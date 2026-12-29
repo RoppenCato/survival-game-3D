@@ -76,12 +76,40 @@ static func did(what_was: String, n := 1) -> void:
 # ---- the bag ----
 
 static func count(it: String) -> int:
-	if it == "arrow": return S.arrows
-	if it == "flintArrow": return S.flints
+	if it in Goods.ARROWS: return sheaf(it)
 	var n := 0
 	for s in S.slots:
 		if s and s.it == it: n += s.n
 	return n
+
+## Arrows of a kind in the quiver. The wooden and those of flint have places of their own in the save, the others lie in S.sheaf.
+static func sheaf(it: String) -> int:
+	return S.arrows if it == "arrow" else S.flints if it == "flintArrow" else int(S.get("sheaf", {}).get(it, 0))
+
+static func _sheaf_add(it: String, n: int) -> void:
+	if it == "arrow": S.arrows += n
+	elif it == "flintArrow": S.flints += n
+	else: S.get_or_add("sheaf", {})[it] = sheaf(it) + n
+
+static func all_arrows() -> int:
+	var n := 0
+	for k: String in Goods.ARROWS: n += sheaf(k)
+	return n
+
+## The kind he draws next: the one he has chosen while there are any of it, else the best there is. "" with an empty quiver.
+static func nocked() -> String:
+	var k: String = S.get("nock", "")
+	if k and sheaf(k) > 0: return k
+	for q: String in Goods.ARROWS: if sheaf(q) > 0: return q
+	return ""
+
+## V with the bow in hand: the next kind he has.
+static func next_arrows() -> void:
+	var has: Array = Goods.ARROWS.filter(func(k: String) -> bool: return sheaf(k) > 0)
+	if not hand_kind() in Arms.SHOOTS or has.size() < 2: return
+	S.nock = has[(has.find(nocked()) + 1) % has.size()]
+	Snd.say("take", 0.35, 1.3)
+	UI.dirty()
 
 static func _buffs(k: String) -> float:
 	var n := 0.0
@@ -98,11 +126,8 @@ static func hand_kind_of(it: Variant) -> String:
 static func stow(it: String, n: int) -> int:
 	var I: Dictionary = ITEM[it]
 	var left := n
-	if it == "arrow":
-		S.arrows += n
-		left = 0
-	elif it == "flintArrow":
-		S.flints += n
+	if it in Goods.ARROWS:
+		_sheaf_add(it, n)
 		left = 0
 	else:
 		for s in S.slots:
@@ -138,7 +163,7 @@ static func give(it: String, n := 1, quiet := false) -> int:
 ## Whether there is room for n of this, or for n things of any kind; if not he is told. Asked only before anything is spent (making, a swap, a roast on its spit):
 ## what he has won already is given, and what there is no room for lies at his feet.
 static func room(it: Variant, n := 1) -> bool:
-	if it == "arrow" or it == "flintArrow": return true
+	if it in Goods.ARROWS: return true
 	var most: int = ITEM[it].max if it else 1
 	var left := n
 	for s in S.slots:
@@ -150,8 +175,7 @@ static func room(it: Variant, n := 1) -> bool:
 	return false
 
 static func spend(it: String, n: int) -> void:
-	if it == "flintArrow": S.flints -= n
-	elif it == "arrow": S.arrows -= n
+	if it in Goods.ARROWS: _sheaf_add(it, -n)
 	else:
 		for i in range(SLOTS - 1, -1, -1):
 			var s = S.slots[i]
@@ -208,12 +232,12 @@ static func wear() -> void:
 	var torch: bool = S.torch_on and k != "torch" and k != "bow" and k != "rod" and not both
 	h.give("L", null if wet or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
 	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not both and not busy and not tool
-	h.give("arm", ITEM[S.gear.shield].model if on_arm else null)
+	h.give("arm", Goods.shape(S.gear.shield) if on_arm else null)
 	# what is not in his hands hangs on him: the shield on his back, the quiver at his hip under it, the sword or the axe in a ring at his belt
 	var on_back: bool = S.gear.get("shield") != null and not on_arm
 	var quiver: Variant = "quiver" if S.gear.get("quiver") else null
-	h.give("shieldBack", ITEM[S.gear.shield].model if on_back and not loaded else null)
-	h.give("shieldLow", ITEM[S.gear.shield].model if on_back and loaded else null)      # and lower, when he has a beast across his shoulders
+	h.give("shieldBack", Goods.shape(S.gear.shield) if on_back and not loaded else null)
+	h.give("shieldLow", Goods.shape(S.gear.shield) if on_back and loaded else null)      # and lower, when he has a beast across his shoulders
 	h.give("quiverHip", quiver if on_back or loaded else null)
 	h.give("back", null if on_back or loaded else quiver)
 	if not _last_arm or not count(_last_arm): _last_arm = _first(["sword", "axe"])
@@ -301,9 +325,14 @@ static func swap(a: int, b: int) -> void:
 	wear()
 	UI.dirty()
 
+## What somebody waits for is not thrown away (ITEM.keep).
+static func may_drop(it: String) -> bool:
+	if ITEM[it].get("keep", false): UI.note("Somebody is waiting for this")
+	return not ITEM[it].get("keep", false)
+
 ## Thrown down: it lies at his feet.
 static func drop(i: int) -> void:
-	if S.slots[i] == null: return
+	if S.slots[i] == null or not may_drop(S.slots[i].it): return
 	Lying.add(S.slots[i].it, int(S.slots[i].n))
 	S.slots[i] = null
 	_hand_right()
@@ -364,6 +393,7 @@ static func by_what(r: Dictionary) -> bool:
 	match r.at:
 		"bench": return by_bench() != null
 		"loom": return by_loom() != null
+		"clamp", "furnace", "anvil": return Smithy.by(r.at) != null
 		"fire": return by_fire() != null
 	return false
 
@@ -388,6 +418,7 @@ static func made(r: Dictionary, n := 1) -> void:
 		if i >= 0: use(i)
 	elif I.has("hand") and S.hand < 0 and i >= 0 and i < 6: use(i)
 	did("made:" + r.it, n)
+	for i_ in n: Smithy.made(r)
 	save()
 
 ## A made thing taken apart for half of what went into it (Robin, 2026-11-11).
@@ -602,6 +633,8 @@ static func what() -> Variant:
 		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
 		return null
 	if h.one.get("root") and not Fight.laying(): return null      # while he lays a beast down E is heard: he cuts it up as soon as his hands are free
+	var great = RaidLoot.carry(p)
+	if great: return great
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
 		if o == null: o = Runes.carry(p)
@@ -644,6 +677,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	RaidLoot.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
 	Frost.what(add, p)

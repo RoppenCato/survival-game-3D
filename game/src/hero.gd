@@ -253,7 +253,7 @@ func give(where: String, model: Variant) -> void:
 	var m := fig.hold(where, n)
 	if m: held[where] = m
 	else: held.erase(where)
-	if m and where == "hip" and (n.containsn("axe") or n.containsn("pick") or n.containsn("cudgel") or n.containsn("adze") or n == "morningStar"):   # what is heavy at its end hangs by its head, the haft down
+	if m and where == "hip" and (n.containsn("axe") or n.containsn("pick") or n.containsn("cudgel") or n.containsn("adze") or n.containsn("mace") or n == "morningStar"):   # what is heavy at its end hangs by its head, the haft down
 		m.rotation.x = PI
 		m.position.y = (m as MeshInstance3D).mesh.get_aabb().end.y - 0.03
 	if where == "hip": fig.parts.loop.visible = n != ""
@@ -981,6 +981,9 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 
 ## A beast over his shoulders is held by its shanks (src/borne.gd says where they are).
 func _by_the_legs() -> void:
+	if RaidLoot.held() != null:      # a chest in his arms (src/raid_loot.gd)
+		reach.merge(RaidLoot.hands(), true)
+		return
 	var b: Variant = one.grab if one.has("grab") else Fight.carrying()
 	if not is_instance_valid(b) or b.fig == null: return
 	if b.fig.fall and b.fig.fall.on_him: reach.merge(b.fig.fall.on_him.hands(), true)
