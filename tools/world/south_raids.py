@@ -15,7 +15,7 @@ class Guarded:
     """A place to be raided: its houses set down, its row filled in as one goes."""
     def __init__(s, w, isle, id, role, at, rung, r=60., name=None, **row):
         s.w, s.isle, s.id, s.at, s.lots = w, isle, id, at, {}
-        s.p = isle.place(id if name is None else name, role, *at, r=r, people=False)
+        s.p = isle.place(id if name is None else name, role, *at, r=r)
         s.row = {'rung': rung, 'at': [round(float(at[0]), 2), round(float(at[1]), 2)], 'seed': rung * 7, 'chests': [], 'great': [], 'men': [], 'night': [], 'folk': [], 'folk_night': [], 'bars': [], 'refuge': [], **row}
         w.about.setdefault('raids', {})[id] = s.row
 
@@ -157,7 +157,7 @@ def lammey(w, i):
     A.folk(-791, 390, True, 'home', 'interact', bed=('hall', 0)).folk(-803, 406, False, 'fork', None, [(-794, 410)], bed=('men', 1)).folk(-786, 380, True, 'away', bed=('hall', 2))
     A.bar('store', 'lock').bar('hall', 'bar', True)
     A.ways((*beach(i, -815, 440, 0), 180), (-868, 408, 90), [(-760, 350), (-870, 420), (-808, 318)], gather=A.door('hall', 4.5))
-    i.road([(*beach(i, -815, 440, 0),), (-815, 440), (-820, 414), (-808, 390), (-799, 384)], 2.4, 'earth', steep=.25, keep=False)
+    i.road([beach(i, -815, 440, 0), (-815, 440), (-820, 414), (-808, 390), (-799, 384)], 2.4, 'earth', steep=.25, keep=False)
     i.road([(-799, 384), (-776, 398), (-748, 404), (-732, 396)], 2.2, 'earth', steep=.25, keep=False)
     i.path([(-808, 390), (-828, 398), (-840, 404)])
     i.field(-764, 408, 26, 18, 'plough', 10); i.field(-752, 376, 24, 22, 'hay', -20); i.field(-850, 372, 26, 20, 'hay', 30)
@@ -188,7 +188,7 @@ def kirkey(w, i):
     K.row['hill'] = {'after': 180, 'at': K.to(676, 476), 'men': ['axeman', 'spearman', 'axeman', 'farmer', 'farmer']}      # those who come from over the hill when they have heard the bell
     K.folk(x + 3, z + 1.6, False, 'pray', None, bed=('priests', 0)).folk(712, 497, False, 'home', 'interact', bed=('priests', 1)).folk(735, 509, False, 'away', None, [(745, 509)], bed=('guest', 0))
     K.ways((*beach(i, 752, 455, 180), 0), (690, 505, 90), [(690, 470), (800, 470)])
-    i.road([(*beach(i, 752, 455, 180),), (752, 455), (757, 474), (758, 492), (748, 498), (740, 498)], 2., 'gravel', steep=.35, keep=False)
+    i.road([beach(i, 752, 455, 180), (752, 455), (757, 474), (758, 492), (748, 498), (740, 498)], 2., 'gravel', steep=.35, keep=False)
     i.path([(738, 500), (722, 508), (700, 498), (676, 480), (664, 474)])
     i.field(698, 474, 22, 14, 'plough', -8)
     hedge(i, [(684, 484), (710, 486)], trees=.03)
@@ -242,7 +242,7 @@ def torgnes(w, i):
     L = [(3, 28), (14, 26.5), (25, 17), (29, 3), (27, -12), (17, -25), (4, -30.5), (-10, -29), (-22, -21), (-29, -7), (-27, 10), (-16, 23), (-3, 28)]
     T.row['walls'] = [{'pts': [list(map(float, q)) for q in L], 'low': [4, .30, .72]}]      # its fifth leg, north-east: the fallen stretch
     T.row['gates'], T.row['towers'] = [{'x': 0., 'z': 28., 'w': 4.6, 'open': True}], [[-9.5, 20.5, 180.], [18.5, -17., 40.]]
-    for a, b in zip(L, L[1:]): i.busy |= near_line(i.x, i.z, np.array([(cx + a[0], cz + a[1]), (cx + b[0], cz + b[1])]) @ np.eye(2) if False else run([(cx + a[0], cz + a[1]), (cx + b[0], cz + b[1])], False, 1.), 4)[0] < 1.6
+    i.busy |= near_line(i.x, i.z, run([(cx + q[0], cz + q[1]) for q in L], False, 1.), 4)[0] < 1.6
     T.chest('cellar', -.8, -.7, 'Feel behind the casks: the jarl\'s tenth', True, silver=30, copperBar=3).chest('frode', 2.8, .4, 'Open the chest', silver=14, copperBar=1).chest('ware', -2., -3.6, 'Open the chest', silver=8, salt=4).chest('hall', 4.4, -1.8, 'Open the chest', silver=6, leather=4)
     T.great('chest', 'frode', -1.2, -3.4).great('crate', 'frode', 1.4, -4.6, 15).great('sack', 'store', .5, -.6).great('barrel', 'store', -.6, .4).great('crate', 'store2', .4, -.5).great('barrel', 'store2', -.7, .5).great('barrel', None, cx + 11, cz - 8, 0).great('sack', None, cx - 14, cz + 12, 50)
     T.man('spearman', cx - 2.6, cz + 30, 0, night=True).man('spearman', cx + 2.6, cz + 30, 0).man('archer', cx - 9.5, cz + 20.5, 0, night=True).man('archer', cx + 18.5, cz - 17, 40).man('sword', *T.door('frode', 2.4), 0, night=True).man('axeman', cx - 8, cz + 4, 90, [(cx + 6, cz + 12), (cx + 10, cz - 6), (cx - 10, cz - 8)], night=True)
@@ -280,9 +280,8 @@ def vestrey(w, i):
     c = (-1196, 6)
     d = deep_in(i.x, i.z, RING, 30.)
     i._lay(ss(-20, 3, d), rise(i.x, i.z))
-    i.kept = np.maximum(i.kept, (d > -3) * .0)
-    P = rampart.follow([(-1196, 62)] + RING[1:], RING_ON, lambda x, z: float(rise(x, z)), 1, 'saddle', y=float(rise(-1196, 62)), closed=True, plain=2, seed=9)
-    print('Vesterborg: %d pieces of wall, its ring closes within %.3f m, a tower turned %.1f degrees at most; it ends %.1f m from the height it began at' % (len(P), *P[0]['miss'][:2], P[-1]['y'] + rampart.STEP * max(0, P[-1]['step']) - P[0]['y']))
+    P = rampart.even(rampart.follow([(-1196, 62)] + RING[1:], RING_ON, lambda x, z: float(rise(x, z)), 1, 'saddle', y=float(rise(-1196, 62)), closed=True, plain=3, seed=9))
+    print('Vesterborg: %d pieces of wall, its ring closes within %.3f m, a tower turned %.1f degrees at most; it ends %.1f m from the height it began at' % (len(P), *P[0]['miss'][:2], abs(P[-1]['y'] + rampart.STEP * max(0, P[-1]['step']) - P[0]['y'])))
     # the ground under the wall is as high as its foot
     for q in P:
         half = rampart.SPAN.get(q['k'], 6.) / 2
