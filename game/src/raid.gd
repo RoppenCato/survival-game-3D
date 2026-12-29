@@ -35,6 +35,14 @@ static func man(kind: String, x: float, z: float, o := {}) -> RaidMen:
 	men.append(m)
 	return m
 
+## He has sailed from a place with something of its own aboard. The story hears of it (Ch2, Angus, GD), and the quests: raided:<id>, raided:any.
+static func raided(id: String) -> void:
+	var q: Dictionary = Play.S.get_or_add("raids", {}).get_or_add(id, {})
+	q.n = int(q.get("n", 0)) + 1
+	q.day = int(Play.S.day.n)
+	Play.did("raided:" + id)
+	Play.did("raided:any")
+
 static func tick(dt: float) -> void:
 	clock += dt
 	var h: Hero = Main.it.hero
