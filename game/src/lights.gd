@@ -291,7 +291,7 @@ func _map(real: float) -> void:
 	for d in Village.doors:
 		if absf(d.x - h.x) < SIDE / 2.0 and absf(d.z - h.z) < SIDE / 2.0 and not Village.lets_in(d): shut.append(d)
 	var pieces := Build.pieces
-	var key := "%d %d %d %d %s" % [Things.walls.size(), Houses.rooms.size(), Build.version, shut.size(), shut[0].n if shut else ""]
+	var key := "%d %d %d %d %s" % [Things.walls.size(), Houses.rooms.size(), Build.version, shut.size(), hash(shut.map(func(d: Village.Door) -> int: return d.n))]
 	if key == _key and Vector2(h.x - _from.x, h.z - _from.z).length() < 7.0 and absf(h.y - _from.y) < 1.6: return
 	_key = key
 	_from = h
@@ -302,8 +302,11 @@ func _map(real: float) -> void:
 		if b.end.x > corner.x and b.position.x < corner.x + SIDE and b.end.y > corner.y and b.position.y < corner.y + SIDE: rooms.append(r)
 	var walls := Things.walls.duplicate()
 	for d: Village.Door in shut: walls.append([d.x - 0.55 * cos(d.a), d.z + 0.55 * sin(d.a), d.x + 0.55 * cos(d.a), d.z - 0.55 * sin(d.a), 0.1, d.y + 2.2, d.y - 0.5, 0])
+	var open := []
+	for d in Village.doors:
+		if absf(d.x - h.x) < SIDE / 2.0 - 2.0 and absf(d.z - h.z) < SIDE / 2.0 - 2.0 and Village.lets_in(d): open.append([d.x, d.z, d.a])
 	var tops := _his_roofs(pieces, h, corner)
-	_task = WorkerThreadPool.add_task(func() -> void: _got = [corner, _lay(h.y, corner, rooms, walls, tops)], false, "the light under the roofs")
+	_task = WorkerThreadPool.add_task(func() -> void: _got = [corner, _lay(h.y, corner, rooms, walls, tops, open)], false, "the light under the roofs")
 
 ## The squares under a roof he has laid himself: {square: how high the roof is}.
 func _his_roofs(pieces: Array, h: Vector3, corner: Vector2) -> Dictionary:
@@ -322,7 +325,7 @@ func _his_roofs(pieces: Array, h: Vector3, corner: Vector2) -> Dictionary:
 	return tops
 
 ## Made by a worker: the light runs from square to square, back and forth over the map, a little less with each step; a wall between two squares lets nothing through.
-static func _lay(y: float, corner: Vector2, rooms: Array, walls: Array, tops: Dictionary) -> PackedFloat32Array:
+static func _lay(y: float, corner: Vector2, rooms: Array, walls: Array, tops: Dictionary, open := []) -> PackedFloat32Array:
 	var out := _open_sky()
 	var top := {}
 	for r: Dictionary in rooms:
@@ -354,6 +357,18 @@ static func _lay(y: float, corner: Vector2, rooms: Array, walls: Array, tops: Di
 				var a := floori(x)
 				var b := roundi(z)
 				if a >= 0 and a < N and b >= 0 and b < N: wx[b * N + a] = 0
+	# A wall that stands askew closes squares on both sides of its line, and its own doorway with them: the daylight came in at some doors and not at others. So an open door opens its squares again, whatever way it is turned.
+	for d: Array in open:
+		var way := Vector2(sin(d[2]), cos(d[2]))
+		for u: float in [-0.4, -0.2, 0.0, 0.2, 0.4]:
+			var was := Vector2i(-1, -1)
+			for s in 19:
+				var p := (Vector2(d[0], d[1]) + Vector2(way.y, -way.x) * u + way * (0.9 - s * 0.1) - corner) / CELL
+				var q := Vector2i(p.floor())
+				if q.x < 1 or q.y < 1 or q.x >= N - 1 or q.y >= N - 1: continue
+				if was.x >= 0 and q.x != was.x: wx[was.y * N + mini(q.x, was.x)] = 1
+				if was.x >= 0 and q.y != was.y: wz[mini(q.y, was.y) * N + q.x] = 1
+				was = q
 	var l := PackedFloat32Array()
 	l.resize(N * N)
 	l.fill(1.0)
