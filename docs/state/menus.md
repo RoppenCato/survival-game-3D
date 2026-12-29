@@ -22,7 +22,12 @@
 
 ## The parts
 
-- **HUD:** health and strength, food at work under them, the bar of six, arrows, what E does at the thing itself with its price (`c`) or a small line (`sub`), marks over heads, a hurt beast's health,
+- **His health and his breath** (Robin, 2026-12-29: "Upddate the Health/stamina panel. It looks outdated compared to the bag. The bag lookss much nicer"; how, is mine) are two carved staves that come out from behind his shield, with the pattern he paints his own with:
+  the upper stout, with his health, the lower slender, with his breath, each with a knot at its end. They grow with his health (306 units long at 100, 484 at 237 and over). What he has just lost stays pale for a moment; the breath turns yellow under 22. Under them what is at work in him, each in a round of bronze with the time it has left going round it.
+  **The bar of six is the belt off his bag**, with the bag's own pockets and mark, while he builds too (larger pockets, `belt_build`); the arrows and the like have a pocket of their own beside it, and what his hands make a round of bronze. All cut by `carve.py` (`staves`, `belt6`, `belt_build`, `pocket`, `badge`, `fill_*`), lit from the upper left as the boards are;
+  the staves' measures stand both there (`STAVE`) and in `hud.gd` (`HEALTH`, `BREATH`). Anything new that stands by the bar takes `pocket` (72 units, 58 within; `UiLook.put(c, "pocket", at, 0.8)`, or stretched with `UiLook.nine`) or `badge` (50). Two others were tried over day, snow and night, an oak plank and a leather strap round both bars: heavier, and no better to read.
+  Where the glass is narrow and the letters large the news at the lower left stands over the bar, not on it (`Hud._news_at`).
+- **HUD:** what E does at the thing itself with its price (`c`) or a small line (`sub`), marks over heads, a hurt beast's health,
   the bow's aim, the fish on the line (`Fish.gauge()`: the line sags while there is give in it, straight and red when it is about to part). No gathering prompt while a foe is after him within 6 m. Red at the edges only under a quarter of his health.
 - **Where the prompt stands** (`Hud._place_for`): at the thing; never on him or on anybody else, but over or beside whoever is in the way, at most 230 units off; else low, over the bar of six. "Set it down" is always there.
   For 0.6 s after a talk, unless he steps away, E does nothing; "Mend the wall" and "Lay the roof" wait 1.8 s and are not offered while he looks at Arnor rather than at the place (`Play.what`).
@@ -66,7 +71,7 @@
 - **How the Tab screen looks** (Robin, 2026-12-28: "The Bag and Character Panel needs updating so it looks better. It looks to plain and "AI" right now"; how, is mine): **he stands in a doorway of carved oak**, posts and arch one plait, behind him a fjord painted as in an old print;
   what he wears lies in sockets round him, an empty one has the outline of what goes there; on a shelf under his feet three numbers with signs (blow, off every blow, at a run; the pointer tells which). His numbers are on a vellum sheet nailed to the same board. **The bag is a sewn satchel**, across it a belt with
   brass rivets for the six at hand. **A chest** is seen from above, rooms with walls between and iron at the corners. The crafting and cooking boards are of the same oak with a rope cut along the rim. The other way tried, a woven red hanging and an open chest, was too loud beside the world.
-  The arena, the map, the shop, the menu and the glass still have the older, plainer oak.
+  The arena, the map and the shop still have the older, plainer oak.
   The boards of the bags, each of its own stuff (leather, sailcloth, dark leather with brass), are cut by the same `carve.py`; the pictures of the bags are of models (`tools/sculpt/bags.py`).
 - **More of the bag:**
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.

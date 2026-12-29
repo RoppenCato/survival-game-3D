@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cparhudpccnhw"
-path="res://.godot/imported/slot_gear.png-3429b5b60666fee3276996afe6cb73f5.ctex"
+uid="uid://m3vr7tihiip3"
+path="res://.godot/imported/fill_lost.png-09c3968114dfdb5d1f7f5c31b5142f84.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/art/slot_gear.png"
-dest_files=["res://.godot/imported/slot_gear.png-3429b5b60666fee3276996afe6cb73f5.ctex"]
+source_file="res://ui/art/fill_lost.png"
+dest_files=["res://.godot/imported/fill_lost.png-09c3968114dfdb5d1f7f5c31b5142f84.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

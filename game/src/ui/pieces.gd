@@ -143,18 +143,16 @@ static func belt_at(size: Vector2, i: int) -> Vector2:
 
 ## The six at his belt, the one in his hand marked, its name and price over them; the few keys beside them, small.
 static func belt(c: Control, size: Vector2, keys: bool) -> void:
-	var a := belt_at(size, 0) - Vector2.ONE * (CELL / 2.0 + 9.0)
-	var plate := Rect2(a, Vector2(STEP * 5.0 + CELL + 18.0, CELL + 18.0))
-	UiLook.nine(c, "shadow", plate.grow(20.0), Color(1, 1, 1, 0.6))
-	UiLook.nine(c, "plaque", plate)
+	var plate := Rect2(belt_at(size, 0) - Vector2.ONE * CELL / 2.0 - Hud.STRAP, UiLook.measure("belt_build"))      # the bag's belt, as while he plays (tools/ui/carve.py, belt6)
+	UiLook.nine(c, "shadow", plate.grow(9.0), Color(1, 1, 1, 0.8))
+	UiLook.lay(c, "belt_build", plate)
 	var six := Builder.six()
 	for i in 6:
 		var k: String = six[i]
 		var at := belt_at(size, i)
 		var may := Builder.may(k)
-		UiLook.nine(c, "slot", Rect2(at - Vector2(CELL, CELL) / 2.0, Vector2(CELL, CELL)))
 		if may: put(c, k, at + Vector2(0, 2), CELL * 0.92, Color.WHITE if Play.can(Builder.price(k)) else Color(1, 1, 1, 0.45))
-		if k == Builder.k and may and not Builder.wreck: UiLook.put(c, "slot_now", at, CELL / 58.0)
+		if k == Builder.k and may and not Builder.wreck: UiLook.put(c, "pocket_now", at, CELL / 58.0)
 		UiLook.write(c, str(i + 1), at + Vector2(-CELL / 2.0 + 5.5, -CELL / 2.0 + 15.0), 14, Color(UiLook.GOLD if k == Builder.k and not Builder.wreck else UiLook.DIM, 0.95), UiLook.bold, 0.0, 1.5)
 	var y := plate.position.y - 20.0
 	var cost := Builder.back() if Builder.wreck else Builder.price(Builder.k)

@@ -47,7 +47,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Any water's doors, people, ground, lakes, and what hangs in the air | `sh tools/run.sh water=south bot=world` ; `bot=lakes` ; `bot=footing n=25` |
 | The map of a water and the sheet of all of them | `sh tools/run.sh water=south bot=charts out=C:/folder [all=1]` |
 | The ships and the yard | `T=560 sh tools/run.sh bot=ships most=1500 quick=1` ; pictures: `do yard ...` (`docs/state/boats.md`) |
-| The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
+| The menus, and all that stands on the glass at once (`only=glass`) | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop [letters=1.3]` (how large he has set the letters and boards) |
 | Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |
 | Pictures of one moment | `game/src/shot.gd`, `play="..."` |
