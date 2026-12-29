@@ -531,7 +531,7 @@ func _go(dt: float, dry: bool) -> void:
 			var q := Ship.held_in(nx, nz, p.y)
 			nx = q.x
 			nz = q.y
-		elif Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz) and not Ship.by(nx, nz):          # no further out than a swimmer goes, but about his own ship
+		elif Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz) and not Ship.by(nx, nz) and not Floes.holds(nx, nz, p.y):          # no further out than a swimmer goes, but about his own ship
 			var q := Frost.homeward(Vector2(p.x, p.z), Vector2(nx, nz), dt / n)
 			nx = q.x
 			nz = q.y
