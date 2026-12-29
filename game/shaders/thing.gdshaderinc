@@ -187,7 +187,11 @@ void fragment(){
 #ifdef SPRING
   vec3 wood=c;
 #endif
+#ifdef LADEN
+  /* its snow is modelled, pads on the boughs: the needles under them stay dark */ float op=weatherOn(c,vW,wn,.13,.16), sh=.12;
+#else
   float op=weatherOn(c,vW,wn,.13,.90), sh=.12;
+#endif
 #ifdef SPRING
   c=mix(c,wood,vTw);
 #endif
@@ -212,7 +216,10 @@ void fragment(){
 void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); }
   else { vec3 so, s=sunIn(vW,ATTENUATION,so)/PI; DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT))+so/PI;
 #ifdef LEAF
-  /* the sun behind a leaf shines through it */ float bk=max(dot(-VIEW,LIGHT),0.); DIFFUSE_LIGHT+=s*vec3(1.15,1.12,.42)*(.10+.75*bk*bk*bk);
+#ifdef LADEN
+  if(vC.g>vC.r*1.12)
+#endif
+  { /* the sun behind a leaf shines through it */ float bk=max(dot(-VIEW,LIGHT),0.); DIFFUSE_LIGHT+=s*vec3(1.15,1.12,.42)*(.10+.75*bk*bk*bk); }
 #endif
   } }
 #endif

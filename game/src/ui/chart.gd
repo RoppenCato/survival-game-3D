@@ -251,6 +251,10 @@ static func _places() -> void:
 		var great: bool = v.role in ["big", "city", "town"]
 		places.append({"pic": v.get("pic", "ruin" if v.role == "ruin" else "hall" if great else "house"), "x": v.x, "z": v.z, "name": v.name, "rank": v.get("rank", 5 if great else 3), "from": v.get("from", 0.0)})
 	if home.get("mouth"): places.append({"pic": "cave", "x": home.mouth.x, "z": home.mouth.z, "name": home.mouth.get("name", words.get("place.cave", "")), "rank": 2, "from": 0.45, "small": true})
+	for k: String in Waters.it.marks:      # spots with a name that are no village
+		var m: Array = Waters.it.marks[k]
+		var word: Dictionary = Text.file("waters").places.get(k, {})
+		if m[3] == 0 and word: places.append({"pic": "", "x": m[0], "z": m[1], "name": word.name, "rank": 1, "from": 0.7, "small": true})
 	for m in home.marks:
 		if m.k == "varde": places.append({"pic": "cairn", "x": m.x, "z": m.z, "name": "The lookout", "rank": 1, "from": 0.7, "small": true})
 		if m.k == "shelter": places.append({"pic": "", "x": m.x, "z": m.z, "name": "The rock shelter", "rank": 0, "from": 1.6, "small": true})
@@ -282,7 +286,7 @@ static func living() -> Array:
 		if q[1]: o.append({"pic": q[0], "x": q[1].x, "z": q[1].z, "name": "", "over": true})
 	var land = Ch1.land()
 	if land: o.append({"pic": "home", "x": land.x, "z": land.z, "name": str(land.get("name", "")), "over": true, "home": true})
-	for q in Ch1.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
+	for q in Ch1.clues() + Keeps.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
 	for q in Quests.marks():
 		if q.x < Land.UNDER: o.append({"w": q.w, "x": q.x, "z": q.z, "name": "", "over": true})
 	for q in Play.S.pins: o.append({"pin": q.k, "x": q.x, "z": q.z, "name": "", "over": true, "of": q})
@@ -358,12 +362,16 @@ static func take_fog(whole: String) -> void:
 	_kept = whole.get_slice("|", 1) if whole.contains("|" + CARVED) else ""
 	_walked = PackedByteArray()
 	_floor = null
-	_seen.fill(0)
-	if text == "":
-		looked()
-		return
+	_seen = spread(text)
+	looked()
+
+## The squares he has seen, out of a save's text, their edges softened.
+static func spread(text: String) -> PackedByteArray:
+	var got := PackedByteArray()
+	got.resize(SQUARES * SQUARES * 2)
+	if text == "": return got
 	var bits := Marshalls.base64_to_raw(text).decompress(SQUARES * SQUARES / 8, FileAccess.COMPRESSION_DEFLATE)
-	if bits.size() != SQUARES * SQUARES / 8: return
+	if bits.size() != SQUARES * SQUARES / 8: return got
 	var on := PackedByteArray()
 	on.resize(SQUARES * SQUARES)
 	for k in on.size(): on[k] = (bits[k >> 3] >> (k & 7)) & 1
@@ -371,8 +379,8 @@ static func take_fog(whole: String) -> void:
 		for i in range(1, SQUARES - 1):
 			var k := j * SQUARES + i
 			var s: int = on[k] * 4 + (on[k - 1] + on[k + 1] + on[k - SQUARES] + on[k + SQUARES]) * 2 + on[k - 1 - SQUARES] + on[k + 1 - SQUARES] + on[k - 1 + SQUARES] + on[k + 1 + SQUARES]
-			if s: _seen[k * 2] = maxi(_seen[k * 2], 255 if s == 16 else 119 + s * 5 if on[k] else s * 9)
-	looked()
+			if s: got[k * 2] = 255 if s == 16 else 119 + s * 5 if on[k] else s * 9
+	return got
 
 # ---------------------------------------------------------------- under the mountain
 

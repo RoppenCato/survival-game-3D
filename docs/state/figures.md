@@ -4,7 +4,7 @@ Owner: Keith (builder). How the browser version did it: `reference/browser3d/REA
 
 ## How it is built, and why
 
-- **The models** are Murray, AD's `.glb` in `game/models/` (hero, people, arnor, wardrobe, deer, boar, wolf, bear, cow, sheep, goat, hen). Godot brings
+- **The models** are Murray, AD's `.glb` in `game/models/` (hero, people, arnor, wardrobe, armoury, deer, boar, wolf, bear, cow, sheep, goat, hen). Godot brings
   them in through a script of ours, `game/models/import.gd` (named in each `.glb.import`): a changed `.glb` is brought in again by itself with
   `sh tools/check.sh`. It lays the bones in one order (legs first, then the body), turns every movement into finished poses thirty a
   second, keeps the painted colours at their full depth and makes simpler shapes for the distance. All twelve load in about 0.3 s.

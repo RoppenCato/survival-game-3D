@@ -373,9 +373,9 @@ static func swing() -> void:
 		"on": func() -> void: chain_t = FEEL.chain,
 		"done": func() -> void:
 			_face(null)
-			if lmb and not k in HELD: swing()
+			if lmb and not RuneMoves.winds(k): swing()
 			elif lmb: wind = 0.001}
-	if k in HELD: o.waits = true
+	if k in HELD or thing == null and RuneMoves.winds(k): o.waits = true
 	o.merge(s)
 	h.act(n if s.has("track") else "idle", o)
 	_cut = {"o": h.one, "kind": k, "arm": A, "m": 1.5 if last else 1.0, "big": last, "foe": foe, "thing": thing, "tool": tool, "met": []}
@@ -404,6 +404,7 @@ static func _heavy() -> void:
 	o.merge(s)
 	h.act("heavy" if s.has("track") else "idle", o)
 	_cut = {"o": h.one, "kind": k, "arm": A, "m": 2.4 if full else 1.6, "big": true, "full": full, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
+	RuneMoves.heavy()
 
 # ---------------------------------------------------------------- the blow out of a leap
 
@@ -617,6 +618,7 @@ static func _strike_thing(thing: Variant, tool: Variant) -> void:
 static func win_back(dealt: float) -> void:
 	if back <= 0.0 or dealt <= 0.0: return
 	var q := minf(back, dealt * FEEL.back)
+	if Runes.on("bloodDebt"): Runes.used("bloodDebt")
 	back -= q
 	heal_to(minf(Play.max_hp(), hp() + q))
 
@@ -628,6 +630,7 @@ static func bash() -> void:
 		_want_bash = FEEL.keep
 		return
 	_want_bash = 0.0
+	if RuneMoves.guard(): return
 	if not tire(COST.bash * (item(Play.S.gear.get("shield")).get("breath", 1.0) if shielded() else 1.0)): return
 	var foe := target(BASH.reach + 0.5)
 	var foot := not torch_lit() and not shielded()
@@ -712,19 +715,21 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	if up and raised < (FEEL.parry_boss if boss else FEEL.parry):
 		_parried(b, u)
 		return "parry"
-	var worn := 0.0
-	for g: String in ["hood", "tunic", "trousers", "shoes", "cloak"]: worn += item(Play.S.gear.get(g)).get("wear", 0.0)
-	d *= 1.0 - worn
+	d *= 1.0 - Garb.worn()
 	var heavy: bool = A.has("heavy")
+	var glance: bool = not up and Garb.helm_on() and randf() < Garb.TURNS
 	if up: d = _blocked(d, u, heavy)
+	elif glance: d = _glanced(d, u)
+	elif d < item(Play.S.gear.get("tunic")).get("firm", 0.0) and not heavy and not A.has("ring") and not A.has("charge"): _shrugged(b, u)
 	else: _hit(d, b, u, A)
 	stat.taken += d
 	back = minf(back + Runes.owed(d * 0.5), Runes.owed(40.0))
 	_back_t = Runes.owed_for(FEEL.back_t)
 	if not up: Runes.struck()
+	else: RuneGifts.caught(b)
 	heal_to(hp() - d)
 	Fight.ask(UI, "dirty")
-	if hp() <= 0.0:
+	if hp() <= 0.0 and not RuneGifts.unfallen():
 		heal_to(0.0)
 		_die()
 	return "block" if up else "hit"
@@ -769,6 +774,27 @@ static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	Edge.strike(h.p - u * 0.5 + Vector3(-u.z * 0.3, 1.5, u.x * 0.3), 0.7 if hard else 0.0)      # at the shield's upper rim, to the left of his head: seen from behind him, lower down it lay hidden by the shield, and a blow caught showed nothing at all
 	stat.block += 1
 	return d
+
+## A blow in ten slides off his helm: it rings, and little of it is felt.
+static func _glanced(d: float, u: Vector3) -> float:
+	var h: Hero = Main.it.hero
+	Snd.say(_either("arms.helm", "shield_stop"))
+	Snd.say("parry", 0.5, 0.8)
+	h.shove = u * 1.2
+	_blow_on_body(u, 0.6)
+	var at: Vector3 = h.p - u * 0.14 + Vector3(0, 1.72, 0)
+	Edge.clash(at)
+	Bits.burst("spark", at, 10, 0.0, 0.9, -u)
+	return d * Garb.GLANCE
+
+## Troll hide: a light blow does not stop him in what he is doing.
+static func _shrugged(b: Foe, u: Vector3) -> void:
+	var h: Hero = Main.it.hero
+	Snd.say("thud", 0.9, 1.1)
+	h.shove = u * 0.8
+	_blow_on_body(u, 0.5)
+	Edge.strike(h.p + Vector3(0, 1.25 if b == null or b.K.has("man") else clampf(b.K.tall * 0.85, 0.6, 1.3), 0) - u * 0.08, 0.0)
+	h.fig.flash(0.16)
 
 static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
 	var h: Hero = Main.it.hero
@@ -849,6 +875,7 @@ static func slipped(b: Foe) -> void:
 static func dash() -> void:
 	var h: Hero = Main.it.hero
 	_drop()
+	if RuneMoves.dash(): return
 	if h.dash:
 		_want_dash = 0.18
 		return
@@ -867,7 +894,7 @@ static func killed(b: Foe) -> void:
 	Play.hurt()
 	if b.by_him: Fight.ask(Play, "did", ["killed:" + ("oldman" if b.k == "bear" else b.k)])
 	stat.killed += 1
-	if b.by_him: Runes.fell()
+	if b.by_him: RuneGifts.fell(b)
 
 # ---------------------------------------------------------------- the bow: let go, the arrow flies and drops, and stays where it strikes
 
@@ -1026,6 +1053,7 @@ static func _send(o: Dictionary) -> void:
 	o.m.global_transform = _pose_of(o)
 	_arrows.append(o)
 	_streak(o)
+	RuneMoves.shot(o)
 
 const SEEN := 1.35         ## an arrow in the air is drawn so much larger than it is: at its true size nobody saw it (Robin, 2026-12-28)
 
@@ -1146,6 +1174,7 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 		var m: Variant = Beasts.met(was, a.p, 0.10 if a.has("own") else 0.0)
 		if m and (s.is_empty() or s0.distance_to(was.lerp(a.p, m.t)) < s0.distance_to(s.at)):
 			a.p = was.lerp(a.p, m.t)
+			if a.has("rune"): RuneMoves.shot_in(a, m.b, u)
 			if a.has("own"):
 				_thrown_in(a, m.b, u)
 				return false
@@ -1155,9 +1184,11 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 	if a.p.y < sea and Land.height(a.p.x, a.p.z) < sea - 0.1 and Ice.at(a.p.x, a.p.z) <= 0.0 and (s.is_empty() or s.at.y < sea):
 		Bits.splash(a.p.x, a.p.z, 0.35)
 		Snd.at("splash", a.p, 0.4)
+		if a.has("rune"): RuneMoves.shot_in(a, null, u)
 		return true
 	if s.is_empty(): return false
 	a.p = s.at
+	if a.has("rune"): RuneMoves.shot_in(a, null, u)
 	var stays: bool = s.what == "ground" or s.what == "wood" and not a.has("spent")
 	if stays and not a.has("spent") and a.has("own"): stays = Flight.in_reach(s.at)
 	if not stays:      # stone turns it away, so does a roof; and what he threw does not hang where he cannot come to it
@@ -1737,7 +1768,7 @@ static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:
 			Stance.guard(h, k, give)
 	elif not rmb: draw = 0.0
 	if wind > 0.0:
-		if not free or rmb or not h.one.is_empty() or not k in HELD: wind = 0.0
+		if not free or rmb or not h.one.is_empty() or not RuneMoves.winds(k): wind = 0.0
 		elif not lmb:
 			if wind > FEEL.wind[0]: _heavy()
 			else: wind = 0.0

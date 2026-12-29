@@ -84,8 +84,20 @@ def bunk(b, h, x0, x1, y0, y1, head=1, seed=0, high=.50, cloth_=(MADDER, MILK), 
     m = (x0 + x1) / 2; ym = (y0 + y1) / 2; n, k = 12, 9; Y, X = np.meshgrid(np.linspace(y0 + .03, y1 - .03, n), np.linspace(x0 + .03, x1 - .03, k), indexing='ij'); dome = (1 - np.abs((X - m) / (x1 - x0) * 2) ** 4) * (1 - np.abs((Y - ym) / (y1 - y0) * 2) ** 8); Z = z + high * .80 + .16 * dome + .03 * noise(X * 5, Y * 5, seed); t = (Y - y0) / (y1 - y0); t = t if head > 0 else 1 - t; st = (np.floor(t * 9) % 2)[..., None]; C = np.where(t[..., None] < .72, lerp(hx(cloth_[0]), hx(cloth_[1]), st), hx('#cbbd9f')); C = C * (.85 + .3 * noise(X * 22, Y * 7))[..., None]; b += up_net(np.stack([X, Y, Z], -1), C)
     yy = y1 - .30 if head > 0 else y0 + .30; furry(b, (m, y0 + (.55 if head > 0 else y1 - y0 - .55), z + high * .80 + .15), (x1 - x0) * .52, .52, seed + 1, 0 if head > 0 else math.pi, .06)
     A = np.arange(16) / 16 * PI2; T = np.linspace(-1, 1, 7); P = np.array([[(m + q * (x1 - x0) * .38, yy + math.cos(a_) * .17 * (1 - abs(q) ** 5) ** .5, z + high * .80 + .20 + math.sin(a_) * .085 * (1 - abs(q) ** 5) ** .5) for a_ in A] for q in T]); s = net(P, hx(MILK) * (.86 + .2 * noise(P[..., 0] * 9, P[..., 1] * 9))[..., None], loop=True); s = s if ((s.p - s.p.mean(0)) * s.n).sum() > 0 else net(P, hx(MILK) * (.86 + .2 * noise(P[..., 0] * 9, P[..., 1] * 9))[..., None], loop=True, flip=True); b += s
-    h.d['beds'].append(dict(at=g3((m, ym, z + high * .80 + .14)), yaw=0.0 if head < 0 else round(math.pi, 4), l=round(y1 - y0, 2), w=round(x1 - x0, 2)))
+    # yaw: the way his feet point as he lies, and the side he gets up on (Folk._in_bed)
+    two = 1.2 <= x1 - x0 < 1.6          # a bed for two; the troll's is his own
+    for k in (-.24, .24) if two else (0,): h.d['beds'].append(dict(at=g3((m + k * (x1 - x0), ym, z + high * .80 + .14)), yaw=0.0 if head > 0 else round(math.pi, 4), l=round(y1 - y0, 2), w=round((x1 - x0) / (2 if two else 1), 2)))
     for y in np.arange(y0 + .35, y1, .6): h.d['solids'].append([round(m, 2), round(-y, 2), round((x1 - x0) / 2, 2), round(z + high + .15, 2)])
+
+
+def bunk_along(b, h, x0, x1, y0, y1, seed=0, **q):
+    """the same with its long side to the wall at the back, its pillow to the left, open toward -y"""
+    class Own: d = dict(beds=[], solids=[], seats=[], slabs=[])
+    o = Bag(); Own.d = {k: [] for k in ('beds', 'solids', 'seats', 'slabs')}; bunk(o, Own, 0, y1 - y0, 0, x1 - x0, 1, seed, side=-1, **q); b.put(o, math.pi / 2, (x1, y0, 0))
+    if far(): return
+    turned = lambda x, z: (round(x1 + z, 3), round(-y0 - x, 3))          # game axes: z is -y
+    for e in Own.d['beds']: x, z = turned(e['at'][0], e['at'][2]); h.d['beds'].append({**e, 'at': [x, e['at'][1], z], 'yaw': round(math.pi / 2, 4)})
+    for e in Own.d['solids']: h.d['solids'].append([*turned(e[0], e[1]), *e[2:]])
 
 
 def shelf_(b, p, D, N, L=1.3, seed=0, rows=1):

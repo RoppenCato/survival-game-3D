@@ -1,10 +1,11 @@
 extends Bot
 ## Building with the mouse and the keys on the building ground:   T=170 sh tools/run.sh ground=build bot=yard_play out=C:/folder [only=rocks | high | points | back]
-## rocks: a piece aimed at a rock, a stump or a table is set on it, and none stands in it, though a corner may go in; high: Ctrl and the wheel, for every kind; points: Q and its points; back: what is undone.
+## rocks: a piece aimed at a rock, a stump or a table is set on it, and none stands in it, though a corner may go in; high: Ctrl and the wheel, for every kind; points: Q and its points; back: what is undone;
+## still: the ghost keeps its place while his eye trembles or passes slowly over what stands, and what a look costs; thing: a chest on a table, in a chest, in a wall.
 
 func play() -> void:
 	var only: String = main.args.get("only", "")
-	for part in ["rocks", "high", "points", "back"]:
+	for part in ["rocks", "high", "points", "back", "still", "thing"]:
 		if only != "" and only != part: continue
 		say("== " + part)
 		Build.clear()
@@ -94,6 +95,34 @@ func _rocks() -> void:
 	await see(Vector3(big.x + 1.0, big.y + 0.05, big.z + 3.6))
 	say("beside the big rock: " + told())
 	await pic("rock_beside")
+	# pressed down into it with the wheel: it will not, and what is in the way shows
+	await see(Vector3(big.x, Bed.top(big.x, big.z), big.z))
+	await wheel(-6, true)
+	want(Builder.state == "bad" and Builder.ghost.block is Bed.Lump, "a floor lowered into the rock will not stand: " + told())
+	await pic("rock_in")
+	click()
+	await step(4)
+	want(Build.parts.is_empty(), "and pressing does not lay it")
+	tap(KEY_R)
+	# raised so high that nothing holds it
+	var c := at(10.0, 10.0)
+	await tp(c.x, c.z + 6.0, c.x, c.z)
+	Builder.choose("wall")
+	await see(c)
+	await wheel(12, true)
+	want(Builder.state == "bad", "a wall in the air will not stand: " + told())
+	await pic("hangs")
+	# he builds on a rock, and the rock is broken: what it alone bore comes down
+	tap(KEY_R)
+	var s: Array = Yard.STONES[2]
+	c = at(s[1], s[2])
+	await tp(c.x, c.z + 6.0, c.x, c.z)
+	var f := await lay("floor", Vector3(c.x, Bed.top(c.x, c.z), c.z))
+	if want(f != null and not f.rock.is_empty(), "a floor on the boulder: " + told()):
+		Things.hide(f.rock)
+		await secs(4.0)
+		want(Build.of(f) == null, "the boulder broken, and the floor comes down")
+		Things.hide([s[0], int(f.rock[1])], false)
 
 ## Every kind goes up and down with Ctrl and the wheel; a floor keeps its height for the next, the others find their own again.
 func _high() -> void:
@@ -255,3 +284,99 @@ func _back() -> void:
 		await step(2)
 		want(Build.parts.size() == n - 1 and Build.of(f) == null, "Z takes what he laid last")
 	await pic("back")
+
+## His eye goes slowly over a house and a rock: the ghost goes on, and never back and forth.
+func _still() -> void:
+	var c := at(10.0, 10.0)
+	for q: Array in House.small(c.x, c.z).slice(0, 18): Build.place(q[0], q[1], q[2], q[3], q[4])
+	var big := at(-40.0, -32.0)
+	for q: Array in [["house", c, 8.0, ["floor", "wall", "roof", "post", "beam", "gable", "stair", "fence", "chest"]], ["rock", big, 9.0, ["floor", "wall", "chest", "post", "floorP"]]]:
+		for k: String in q[3]:
+			await tp(q[1].x + 1.0, q[1].z + q[2], q[1].x, q[1].z)
+			Builder.choose(k)
+			await see(q[1] + Vector3(-3.5, 1.2, 0))
+			var L: Array[Vector3] = []
+			var worst := 0
+			var sum := 0
+			for i in 240:
+				main.view.yaw -= 0.0032
+				main.view.pitch += 0.0009 * sin(i * 1.7)      # and trembles a little
+				await step()
+				if Builder.ghost: L.append(Builder.ghost.at())
+				var t0 := Time.get_ticks_usec()
+				Snap._last = []
+				Builder.aim(1.0 / 60.0)
+				var t := Time.get_ticks_usec() - t0
+				worst = maxi(worst, t)
+				sum += t
+			var back := 0
+			var leaps := 0
+			for i in range(1, L.size() - 1):
+				if L[i].distance_to(L[i - 1]) < 0.2: continue
+				leaps += 1
+				for j in range(i + 1, mini(i + 16, L.size())):
+					if L[j].distance_to(L[i - 1]) < 0.03:
+						back += 1
+						break
+			say("%s over the %s: %d leaps, %d of them back again; a look %.1f ms, at most %.1f" % [k, q[0], leaps, back, sum / 240000.0, worst / 1000.0])
+			if back > 2: say("!! the ghost of %s flutters" % k)
+
+## Things and what they may stand on, and in.
+func _thing() -> void:
+	var c := at(10.0, 10.0)
+	await tp(c.x, c.z + 4.0, c.x, c.z)
+	var t := await lay("table", c)
+	if not want(t != null, "a table: " + told()): return
+	var top := t.y + t.K.box_half[0].y * 2.0
+	Builder.choose("chest")
+	await see(Vector3(t.x, top, t.z))
+	want(Builder.state == "good" and absf(Builder.ghost.y - top) < 0.03, "a chest goes on the table: " + told())
+	await pic("on_table")
+	click()
+	await step(8)
+	want(Build.parts.size() == 2 and Build.parts[1].h > 0.0, "and stands there")
+	await see(t.at + Vector3(0.9, 0.0, 0.2))
+	say("beside it: " + told())
+	Builder.take_away(t)
+	await secs(3.0)
+	want(Build.parts.is_empty(), "the table away, and the chest comes down: %d" % Build.parts.size())
+	Builder.undo()
+	want(Build.parts.size() == 2, "and both back with Z: %d" % Build.parts.size())
+	Build.clear()
+	var a := await lay("chest", c)
+	await see(a.at + Vector3(0.15, 0.0, 0.0))
+	say("a chest in a chest: " + told())
+	Builder.choose("bed")
+	await see(a.at + Vector3(0.5, 0.0, 0.1))
+	want(Builder.state == "bad" and Builder.ghost.block is Build.Piece, "a bed does not go in a chest: " + told())
+	await pic("in_chest")
+	Build.clear()
+	var w := await lay("wall", c)
+	for k: String in ["chest", "bed", "table", "barrel"]:
+		Builder.choose(k)
+		for turned in [false, true]:
+			if turned: await wheel(1)
+			for off: float in [0.0, 0.3]:
+				await see(w.X * Vector3(0.0, 0.05, off))
+				var g := Builder.ghost
+				var p := Build.make(g.k, g.x, g.y, g.z, g.a)
+				var n := 0
+				var P := Bed._points(p.K)
+				for q in P: if Build.dist(w, p.X * q) < -0.02: n += 1
+				if Builder.state == "good" and n > P.size() * 0.12: say("!! %s stands %.0f%% in the wall: %s" % [k, 100.0 * n / P.size(), told()])
+	# a tree in the midst of a wall
+	var pine := at(Yard.TREES[2][1], Yard.TREES[2][2])
+	await tp(pine.x + 0.5, pine.z + 6.0, pine.x, pine.z)
+	Builder.choose("wall")
+	await see(pine + Vector3(0, 0.4, 0))
+	say("at the pine: " + told())
+	await pic("at_pine")
+	Builder.choose("beam")
+	await see(at(20.0, 20.0) + Vector3(0, 6.0, 0))
+	await tp(at(10.0, 26.0).x, at(10.0, 26.0).z)
+	Build.clear()
+	a = await lay("post", at(10.0, 20.0))
+	Builder.choose("floor")
+	await see(a.X * Vector3(-5.0, 5.0, 0.0))
+	say("far off in the air: " + told())
+	await pic("in_the_air")

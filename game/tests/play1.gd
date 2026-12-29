@@ -286,7 +286,7 @@ func _altar() -> void:
 	await tp(X + 2.0, Z - 6.0, X, Z)
 	await pic("own4", {"dist": 5.0, "pitch": 0.25})
 	var other: Array = Runes._shelf.filter(func(q): return not Runes.on(q[0]))[0]
-	await tp(other[2].x + 0.4, other[2].z - 0.9, other[2].x, other[2].z)
+	await tp(other[2].x + 0.1, other[2].z - 0.45, other[2].x, other[2].z)
 	await pic("own5", {"dist": 3.5, "pitch": 0.2})
 	want(await use("Wake"), "he wakes %s: %s" % [other[0], label()])
 	await idle()
@@ -297,7 +297,7 @@ func _altar() -> void:
 func _made() -> void:
 	await _hour(11.0)
 	var s := _ground()
-	for q in [["bench", -1.6, 0], ["hearth", 1.4, 0.4], ["loom", 0, -1.7]]:
+	for q in [["bench", -1.6, 0], ["hearth", 1.4, 0.4], ["loom", 0, -1.7], ["charClamp", -1.9, 2.2], ["furnace", 1.9, 2.2], ["anvil", 0, 2.2], ["smithHearth", 0.2, 3.9]]:
 		if Build.place(q[0], s.x + q[1], Land.height(s.x + q[1], s.y + q[2]), s.y + q[2], 0.0) == null: say("!! %s not placed" % q[0])
 	await tp(s.x, s.y + 0.4, s.x, s.y - 4.0)
 	var made := []

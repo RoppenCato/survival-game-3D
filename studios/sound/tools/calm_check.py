@@ -1,5 +1,6 @@
 """The quiet pieces' notes, read without playing: two a half tone apart that sound together for longer than a beat, and a held note longer than its recording.   python calm_check.py"""
-import sys, band, calm
+import sys, band, calm, choir
+choir.sing = lambda n, *a, **k: __import__('numpy').zeros((n, 2))      # the voices are written with the chords; reckoning them takes minutes
 from band import *
 N = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]; nm = lambda n: N[n % 12] + str(n // 12 - 1)
 class Quiet(Exception): pass

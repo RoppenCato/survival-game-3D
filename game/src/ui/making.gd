@@ -31,6 +31,7 @@ var _many: Array[Button] = []
 var _off: Button
 var _take: Button
 var fire: UiSlate
+var _hues: Array[Button] = []      ## the colours or the patterns of what is chosen, when it can be dyed or painted
 var breaking := ""         ## a made thing he holds over at the bench: laid here it is taken apart
 var _over := -1             ## which of the costs the pointer is on
 var _unfolded := {}         ## the places he does not stand at whose list he has opened
@@ -69,6 +70,12 @@ func _ready() -> void:
 		b.button_group = group
 		_many.append(b)
 	_off = UiPanel.button(self, "Take off", func(): Cooking.off(_fire(), chosen), "Chip")
+	for i in 10:
+		var b := UiPanel.button(self, "", func() -> void: hue(_tones()[i]), "Bare")
+		b.name = "hue%d" % i
+		b.size = Vector2(30, 32)
+		b.draw.connect(_paint_hue.bind(b, i))
+		_hues.append(b)
 	fire = UiSlate.on(self, _paint_fire, Rect2(0, 0, 10, 10))
 	fire.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_take = UiPanel.button(self, "Take", func(): Cooking.take(_fire()), "Chip")
@@ -88,7 +95,8 @@ func _lay_out() -> void:
 	_off.position = Vector2(size.x - 28.0 - 104.0, size.y - 128.0)
 	_off.size = Vector2(104.0, 32.0)
 	card.position = Vector2(LIST + 50.0, 28.0)
-	card.size = Vector2(size.x - LIST - 78.0, size.y - 130.0 - (36.0 if _cooks() else 0.0))
+	card.size = Vector2(size.x - LIST - 78.0, size.y - 130.0 - (36.0 if _cooks() or _tones() else 0.0))
+	for i in 10: _hues[i].position = Vector2(LIST + 50.0 + (size.x - LIST - 78.0) / 2.0 + (i - _tones().size() / 2.0) * 31.0, size.y - 128.0)
 	button.position = Vector2(LIST + 50.0, size.y - 88.0)
 	button.size = Vector2(size.x - LIST - 78.0, 58.0)
 	pin.position = card.position + Vector2(card.size.x - 48.0, 12.0)
@@ -190,6 +198,9 @@ func refresh() -> void:
 	for i in 3:
 		_many[i].visible = cooks and breaking == ""
 		_many[i].set_pressed_no_signal([1, 5, 0][i] == amount)
+	for i in 10:
+		_hues[i].visible = i < _tones().size()
+		_hues[i].queue_redraw()
 	_off.visible = cooks and breaking == "" and Cooking.left(_fire(), chosen) > 0
 	fire.visible = hearth != ""
 	_take.visible = hearth != "" and Cooking.ready(hearth) > 0
@@ -209,6 +220,33 @@ func refresh() -> void:
 func _cooks() -> bool:
 	var r: Variant = recipe(chosen)
 	return r != null and r.get("at") == "fire" and by(r)
+
+## What the chosen thing can be painted or dyed: the shield's patterns, the dyer's colours. Free, and where there is a bench or a loom; what he has already takes the new colour at once.
+func _tones() -> Array:
+	if hearth or breaking or _rows.is_empty() or not (_here.get("bench") or _here.get("loom") or _here.get("anvil")): return []
+	return Goods.PAINTS.keys() if chosen in Goods.PAINTED else Garb.DYES.keys() if Garb.can_dye(chosen) else []
+
+func _tone() -> String: return Play.S.get("paint", "whirl") if chosen in Goods.PAINTED else Garb.dyed(chosen)
+
+func hue(k: String) -> void:
+	if chosen in Goods.PAINTED: Play.S.paint = k
+	else: Play.S.get_or_add("dye", {})[chosen] = k
+	Snd.say("lay", 0.35, 1.2)
+	Play.wear()
+	UI.dirty()
+	refresh()
+
+func _paint_hue(b: Button, i: int) -> void:
+	var T := _tones()
+	if i >= T.size(): return
+	var mid := Vector2(15, 16)
+	var on: bool = T[i] == _tone()
+	if on or b.is_hovered(): b.draw_circle(mid, 15.0, UiLook.GOLD if on else Color(UiLook.GOLD, 0.45), true, -1.0, true)
+	if chosen in Goods.PAINTED: UiLook.picture(b, UiLook.icon("paint_" + T[i]), mid, 28.0)
+	else:
+		b.draw_circle(mid, 12.6, UiLook.INK, true, -1.0, true)
+		b.draw_circle(mid, 11.2, Garb.colour(T[i]), true, -1.0, true)
+	if b.is_hovered(): UI.it.tip.show_for({"name": Goods.PAINTS[T[i]] if chosen in Goods.PAINTED else Garb.DYES[T[i]][0]})
 
 func _fire() -> String:
 	if hearth: return hearth

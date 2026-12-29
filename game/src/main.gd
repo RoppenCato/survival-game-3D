@@ -173,8 +173,12 @@ func _parts(glass: CanvasLayer) -> void:
 	Rite.start()
 	Ch1.start(self)
 	Runes.start()
+	RuneFx.start()
+	RuneMoves.start()
+	RuneGifts.start()
 	Supper.start()
 	Lying.start()
+	Keeps.start()
 	Ears.start()
 	Frost.start()
 	Cap.start()
@@ -317,12 +321,13 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_UP: nearer(true)
 		MOUSE_BUTTON_WHEEL_DOWN: nearer(false)
 
-const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
+const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB], "runes": [KEY_E]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:
 	var c := e.physical_keycode
 	if e.pressed and not e.echo and Rite.skip() and not KEYS.has(c): return      # any key ends a picture that is held
+	if e.pressed and UI.is_open() == "runes" and UI.it.panels.runes.key(c): return
 	if KEYS.has(c):
 		hands.k[KEYS[c]] = 1.0 if e.pressed and (not busy() or roams()) else 0.0
 		if e.pressed and KEYS[c] in ["w", "s"]:
@@ -426,7 +431,9 @@ func _frame(real: float) -> void:
 	Boat.tick(dt)
 	Ch1.tick(dt)
 	Ch2.tick(dt)
+	Keeps.tick(dt)
 	Rite.tick(dt)
+	RuneMoves.tick(dt)
 	Supper.tick(dt)
 	Lying.tick(dt)
 	Ears.tick(dt)
