@@ -125,7 +125,7 @@
     { "id": "lookout", "kind": "find", "what": "lookout", "n": 1, "chapter": 1, "title": "From the top", "by": ["farmer", "merchant"], "goal": "The top of the mountain",
       "ask": ["I've looked up at that mountain every day of my life.", "Go up, would you? Tell me what there is to see."],
       "wait": "Not been up yet? Well. It isn't going anywhere.",
-      "done": "Every island at once? … Sit down. Tell me again.",
+      "done": "Smoke on all those islands? … Sit down. Tell me again.",
       "book": "{name} has lived under the mountain a whole life and never seen the top of it. The cairns show the way up, they say." },
     { "id": "necklace", "kind": "find", "what": "necklace", "n": 1, "chapter": 1, "title": "Lost on purpose", "by": ["weaver", "farmer"], "goal": "The amber necklace",
       "ask": ["My father gave my mother amber once. She threw it in the old cave.", "The one up the mountain. Find it, would you? I never saw it."],
