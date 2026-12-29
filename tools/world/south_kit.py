@@ -122,6 +122,23 @@ def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
 INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52, 1.32, -6.7, 0), ('strawBed', -4.5, 1.32, -6.7, 90), ('strawBed', -4.5, 1.32, -3.3, 90)], 'things': [('rug', 0, 1.2, -11.9, 90), ('rug', 3.2, 1.32, -6.7, 0), ('loom', 4.3, 1.32, -2.9, 270), ('shelf', -2.9, 1.2, -14.55, 0)]}}
 
 
+def jambs(e, half, doors):
+    """A wall's ends as the game takes them: there they are round and reach on by the wall's half thickness, so that a thick one would close the doorway it ends at. Such an end is drawn in."""
+    A, B = np.array(e[:2], float), np.array(e[2:4], float)
+    L = float(np.hypot(*(B - A)))
+    if half < .25 or L < .05: return e
+    u, by = (B - A) / L, [0., 0.]
+    for d in doors:
+        a = np.radians(d['yaw'])
+        for k, p in enumerate((A, B)):
+            r = p - (d['x'], d['z'])
+            side, deep = r[0] * np.cos(a) - r[1] * np.sin(a), r[0] * np.sin(a) + r[1] * np.cos(a)
+            if -.08 < abs(side) - d['w'] / 2 < .25 and abs(deep) < half + .6: by[k] = half - .02
+    k = min(1., (L - .02) / max(1e-6, sum(by)))
+    A, B = A + u * by[0] * k, B - u * by[1] * k
+    return [round(float(v), 3) for v in (*A, *B)]
+
+
 def building(w, n):
     """A row as water.py keeps a building: everything about the middle of its plot, its front to the south."""
     made = w.__dict__.setdefault('_made', {})
@@ -136,7 +153,7 @@ def building(w, n):
     o['roofs'] = [[(v['x0'] + v['x1']) / 2, (v['z0'] + v['z1']) / 2, v['x1'] - v['x0'], v['z1'] - v['z0'], 0.]]
     row = lambda name, x, y, z, a=0., s=1.: [name, np.cos(a) * s, 0, -np.sin(a) * s, 0, s, 0, np.sin(a) * s, 0, np.cos(a) * s, x, y, z, 1, 1, 1, 0.]
     o['things'].append(row(n, 0, 0, 0))
-    for e in q.get('walls', []): o['walls'].append([*e[:4], max(.06, e[4]), e[6], e[5], 0.])
+    for e in q.get('walls', []): o['walls'].append([*jambs(e[:4], e[4], q.get('doors', [])), max(.06, e[4]), e[6], e[5], 0.])
     for d in q.get('doors', []):
         if d['y'] > 1. or not d.get('open', True): continue
         a = float(np.radians(d['yaw']))

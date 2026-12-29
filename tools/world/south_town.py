@@ -259,7 +259,7 @@ def small(w, ak, lower, upper):
     """The cloth market in the upper town, the mint's corner, the square under the castle."""
     C = ((4, 168, 340), (9.5, 169.5, 355), (22, 158, 160), (26.5, 160.5, 140))
     for n, (x, z, t) in zip((3, 7, 5, 8), C): stall(w, ak, upper, n, x, z, t)
-    for n, x, z, t in (('city_lampPost_1', 0, 156, 90), ('city_lampPost_1', 27.6, 169.6, 250), ('city_wagon_1', 18.6, 171.2, 80), ('city_benchStone_1', 10.6, 164.6, 200)): later(w, n, x, z, None, np.radians(t), upper)
+    for n, x, z, t in (('city_lampPost_1', 5.4, 153.2, 0), ('city_lampPost_1', 27.6, 169.6, 250), ('city_wagon_1', 18.6, 171.2, 80), ('city_benchStone_1', 10.6, 164.6, 200)): later(w, n, x, z, None, np.radians(t), upper)
     upper.market = before(C, ((14.8, 165.4, 220), (11.6, 162.8, 60)))
     upper.put('well', 13, 164, 80).put('bench', 27, 166, 250).put('runestone_1', -1, 160.5, 60)
     upper.focus = (15, 160)
@@ -311,6 +311,38 @@ def shut(w):
         own = [d for d in keep if d['lot'] is lot]
         if not any(abs(d['x'] - lot['door']['x']) + abs(d['z'] - lot['door']['z']) < .1 for d in own): lot['door'] = {'x': own[0]['x'], 'y': own[0]['y'], 'z': own[0]['z']}
     print('doors:', len(keep), 'open,', n, 'shut for good')
+
+
+def clear(w, ak):
+    """What stands before an open door is pushed along the wall until it does not: the game does the same as it starts (Village._clear_doors), but into the middle of the lane. What finds no room goes."""
+    D = [(np.array([d['x'], d['z']]) + np.array(spun(0, .5, d.get('a', 0.))), np.array(spun(1, 0, d.get('a', 0.))), d['y']) for d in w.v['v_doors']]
+    C = np.array([d[0] for d in D])
+    moved, gone = 0, []
+    free = lambda p, r: np.min(np.hypot(*(C - p).T)) > r + .77
+    for q in w.solids:
+        if len(q) < 7: continue
+        p = np.array(q[:2], float)
+        k = int(np.argmin(np.hypot(*(C - p).T)))
+        if free(p, q[2]) or abs(q[3] - D[k][2]) > 2.5: continue
+        c, u, _ = D[k]
+        side = 1. if (p - c) @ u >= 0 else -1.
+        off = (p - c) - u * ((p - c) @ u)
+        for s_, more in ((side, 0.), (-side, 0.), (side, .5), (-side, .5), (side, 1.1), (-side, 1.1)):
+            t = c + off + u * s_ * (np.sqrt(max(0., (q[2] + .8) ** 2 - off @ off)) + more)
+            if free(t, q[2]):
+                r = w.rows[q[5]][int(q[6])]
+                r[9] += t[0] - p[0]; r[11] += t[1] - p[1]
+                if abs(r[10] - ak.y(*p)) < .3: r[10] += ak.y(*t) - ak.y(*p)      # it stands on the ground
+                q[0], q[1] = round(float(t[0]), 3), round(float(t[1]), 3)
+                moved += 1
+                break
+        else: gone.append((q[5], int(q[6])))
+    for n, i in sorted(gone, key=lambda g: -g[1]):
+        w.rows[n].pop(i)
+        w.solids = [q for q in w.solids if len(q) < 7 or (q[5], int(q[6])) != (n, i)]
+        for q in w.solids:
+            if len(q) > 6 and q[5] == n and q[6] > i: q[6] -= 1.
+    print('before doors:', moved, 'things pushed aside,', len(gone), 'gone')
 
 
 def hurdle(w, ak, P, gap=None, tall=1.):
@@ -457,7 +489,7 @@ def church(w, ak, p):
     path = water_run([(-27.5, 184.5), P(15, 7.4), P(side and 6, 9.2), P(-4.9, 8.6), P(-14, 8.6), P(-18.6, 5.), P(-18.4, .6)] if own else [(-27.5, 184.5), P(15, 7.4), P(6, 8.)])
     ak.paint('gravel', lambda X, Z: np.clip(1.5 - near_line(X, Z, path, 4.)[0], 0, 1) * (np.hypot(X - x, Z - z) < 40), 1.)
     ring_ = [P(1.5 + (c['a'] - .9) * np.cos(t) * r, 2.5 + (c['b'] - .9) * np.sin(t) * r) for t in np.linspace(0, 2 * np.pi, 41)[:-1] for r in [(abs(np.cos(t)) ** 2.4 + abs(np.sin(t)) ** 2.4) ** (-1 / 2.4)]]
-    ak.wall(ring_, 'low', closed=True, gates=[(-23.6, 183.6, 7.)])
+    ak.wall(ring_, 'low', closed=True, gates=[(-23.6, 183.6, 7.), (-22.3, 189.5, 3.)])
     graves = []
     for u, v, n, m in ((-15.5, 10.6, 4, 2), (-3.5, 11.4, 4, 2), (6.5, 11.8, 3, 1), (13.5, 11., 3, 2), (18.5, -2.5, 2, 3), (8, -10.4, 4, 1), (-7, -10.6, 4, 1)):
         for i in range(n):

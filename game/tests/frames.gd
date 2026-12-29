@@ -1,6 +1,6 @@
 extends Bot
 ## The frame rate where it is heaviest, each place run through in real time with the eye going round:
-##   W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 [only=steading,pine,weather] out=C:/folder       (nobody else on the card)
+##   W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 [only=steading,pine,weather] ["spots=quay:0,392,0,300|market:4,307,0,290"] out=C:/folder       (nobody else on the card)
 
 func play() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -24,9 +24,11 @@ func play() -> void:
 					best = g
 			if not best.is_empty(): L.append(["%s wood%s (%d trees within 22 m)" % [sp, ", big island" if big else "", most], best.x + 1.5, best.z + 1.5, best.x + 9.0, best.z + 9.0])
 	for v in Data.home().v_places: L.append([v.name, v.x + 16.0, v.z + 16.0, v.x, v.z])
+	if main.args.has("spots"):      # places of one's own instead:  "spots=quay:0,392,0,300|market:4,307,0,290"  (where he stands, where he looks)
+		L = Array((main.args.spots as String).split("|", false)).map(func(t: String) -> Array: return [t.get_slice(":", 0)] + Array(t.get_slice(":", 1).split_floats(",")))
 	for q in L:
 		if here.call(q[0].get_slice(" ", 0)): await _at(q)
-	if here.call("weather"):
+	if here.call("weather") and not main.args.has("spots"):
 		var v: Dictionary = Data.home().v_places[0]
 		for k: String in ["storm", "rain", "mist"]:
 			Weather.set_kind(k)
