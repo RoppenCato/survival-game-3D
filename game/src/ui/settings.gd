@@ -6,13 +6,13 @@ extends Control
 const KEYS := [
 	["Going", [["W A S D", "run"], ["Shift", "sprint"], ["Space", "jump"], ["Q", "dodge"], ["C", "sneak"], ["X", "walk"], ["Wheel", "nearer and farther"]]],
 	["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right mouse + Left mouse", "kick, push, or throw"], ["1 to 6", "what you hold"], ["R", "weapon drawn or away"], ["T", "torch"], ["V", "other arrows"], ["G", "orders to your fellows"]]],
-	["Boards", [["Tab", "bag"], ["M", "map"], ["L", "book"], ["B", "build"], ["H", "a hint for the quest"], ["N", "a report: talk, N ends it"], ["Esc", "menu"]]],
+	["Boards", [["Tab", "yourself, making, bags"], ["B", "bags"], ["M", "map"], ["L", "book"], ["F", "build"], ["H", "a hint for the quest"], ["N", "a report: talk, N ends it"], ["Esc", "menu"]]],
 	["Minimap", [["+   -", "nearer and farther"], ["Alt + Wheel", "the same"]]],
 	["In the bag", [["Right mouse", "use, eat, put on"], ["Shift + Left mouse", "over at once"], ["Ctrl + Left mouse", "take half"], ["1 to 6", "to that place in the bar"], ["Q", "sort"], ["Z   V", "into a chest, out of it"], ["Mouse beside the boards", "look round"]]],
 ]
 ## With the mallet in his hand (builder.gd): a page of their own.
 const BUILDS := [
-	["A piece", [["Left mouse", "lay it, held: a row"], ["Right mouse", "all the pieces"], ["1 to 6", "one of the belt's"], ["F", "the same as the one you look at"], ["Del", "take away what you look at"], ["Z", "undo"]]],
+	["A piece", [["Left mouse", "lay it, held: a row"], ["Right mouse", "all the pieces"], ["1 to 6", "one of the belt's"], ["V", "the same as the one you look at"], ["Del", "take away what you look at"], ["Z", "undo"]]],
 	["Its place", [["Wheel", "turn"], ["Ctrl + Wheel", "higher, lower"], ["Q", "hold it by its next point"], ["Shift + Q", "by the one before"], ["R", "let it find its own place"], ["X", "without snapping"]]],
 ]
 
@@ -167,6 +167,7 @@ func _picture() -> Control:
 	UiPanel.chips(_line(v, "Drawn"), [[0, "By itself"], [1, "Finest"], [2, "Quicker"], [3, "Quickest"]], func(): return C.fine, func(x):
 		C.fine = x
 		Pace.chosen())
+	UiPanel.chips(_line(v, "The bag"), [["right", "At the right, making at the left"], ["left", "As before, at the left"]], func(): return C.bags, func(x): C.bags = x)
 	UiPanel.chips(_line(v, "Letters and boards"), [[0.85, "Small"], [1.0, "Medium"], [1.15, "Large"]], func(): return C.size, func(x):
 		C.size = x
 		UI.fit())

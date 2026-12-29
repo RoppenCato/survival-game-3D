@@ -104,6 +104,7 @@ var climbs := false
 var _was_y := 0.0
 var _bow := 0.0
 var _long := 1.0
+var _tipped := 0.0               ## his hips tipped forward for the sprint, in degrees
 var _sidles := 0.0               ## he goes with the bow drawn: sideways, 0 to 1
 var _tips := Vector3.ZERO
 var _ducks := 0.0                ## so far down he stands to his work or on guard under a low roof
@@ -880,7 +881,7 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	U.advance(dt)
 	fig.sample()
 	if _under_it and gc and not tracked: Man.quiet(fig, 0.42)      # his elbows would go through the shield on his back
-	_pose(dt, o, acts, tracked, hopping, rest, F, I)
+	_pose(dt, o, acts, tracked, hopping, rest, F, I, lo, up)
 	body.tick(dt)
 	fig.write()
 	Crossbow.step(self, dt)
@@ -905,7 +906,7 @@ func _aloft(dt: float) -> float:
 	return _arc
 
 ## The pose laid over the movements, and all else that is asked of the body this frame.
-func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, rest: bool, F: bool, I: Hands) -> void:
+func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, rest: bool, F: bool, I: Hands, lo: String, up: String) -> void:
 	var B := body
 	_stow(dt, o)
 	var gone: bool = o.has("throws") and o.q > o.hit and o.q < 0.86      # he has thrown it: the next one he takes from his belt
@@ -1002,6 +1003,12 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	if heavy: B.dy = -0.07
 	elif ground and not stands: B.dy = -0.11 * land      # his knees take it as he runs on
 	B.stride = _long
+	if lo in ["walk", "jog", "run", "sneak_walk"] and not (F or down or swim or rung) and dash.is_empty() and ground:
+		B.step = "sprint" if fast else lo
+		B.step_u = fig.low.act(lo).t / fig.span(lo)
+	B.step_up = up in ["walk", "jog", "run", "sneak_walk"]
+	B.alive = 0.0 if I.aim or P != null and P.by_q else 0.5 if heavy or stoops else 1.0
+	B.felt = dash.is_empty() and shove == null and step == null and not F and not down
 	if _sidles > 0.002:
 		B.toes = lerpf(1.0, 0.45, _sidles)
 		B.apart = 0.085 * _sidles
@@ -1020,7 +1027,8 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.still = stands
 	B.quick = 1.0 if blow else 0.0
 	B.lean = _bow * (0.4 if P != null else 1.0) + (0.16 if heavy else 0.0)
-	B.pelvis = 8.0 if fast else 0.0
+	_tipped = toward(_tipped, 8.0 if fast else 0.0, 8.0, dt)      # (until 2026-12-29 all of it in one picture, as he began to sprint and as he stopped)
+	B.pelvis = _tipped if _tipped > 0.02 else 0.0
 	B.twist = twist
 	B.pitch = pitch
 	B.look = fixed.get("look") if F else null if down or swim else look if look != null else mate

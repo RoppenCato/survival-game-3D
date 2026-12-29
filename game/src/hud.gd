@@ -166,7 +166,8 @@ func _draw_bars(c: Control) -> void:
 		UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 35), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
 
 func _bars_at() -> Vector2:
-	return Vector2(18 if UI.is_open() != "bag" else UiBag.EDGE + UiBag.W + 22.0, 16)      # beside the boards while they stand there
+	if UI.is_open() != "bag" or UiBag.beside() and (not UI.it.panels.bag.left.has_area() or UI.it.panels.bag.left.position.y >= UiBag.HIGH): return Vector2(18, 16)
+	return Vector2(UiBag.EDGE + (UiBag.BIG.x if UiBag.beside() else UiBag.W + 10.0 + UiBag.STRIP.x) + 22.0, 16)      # beside the boards while they stand there
 
 ## What is at work in him, and where each stands under his health: [its name, its middle]. What has nothing left to give is not shown.
 func buffs_at() -> Array:

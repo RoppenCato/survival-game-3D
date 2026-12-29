@@ -162,7 +162,7 @@ func _rules() -> void:
 	want(Rite.on() and h().p.distance_to(was) > 0.4, "a running key lets it go, and he runs")
 	await until(func() -> bool: return Rite.t > Rite._plan.shots[1][0] + 0.8, 30.0)
 	want(main.view.shows != null, "the rising is held")
-	tap(KEY_F)
+	tap(KEY_V)
 	await step(3)
 	want(main.view.shows == null, "a key gives him his own eye back")
 	want(await stones_up(), "the stones stand")
