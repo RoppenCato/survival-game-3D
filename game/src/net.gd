@@ -270,19 +270,30 @@ func path(a: Vector2, b: Vector2) -> PackedVector2Array:
 		i = to
 		var next := Vector2(x0 + (l[i].x + 0.5) * C, z0 + (l[i].y + 0.5) * C)
 		_through_the_middle(o, next)
-		o.append(next)
+		o.append(_in_the_middle(next) if i < l.size() - 1 else next)
 	return o
 
-## Who goes through a door goes through the middle of it, not along its post.
+## A corner of the way that falls in a doorway itself is taken to the middle of it: half a metre to the side stands the post.
+func _in_the_middle(p: Vector2) -> Vector2:
+	for d: Vector3 in _doors:
+		var o := Vector2(d.x, d.y)
+		var q := (p - o).rotated(d.z)
+		if absf(q.x) < 0.75 and absf(q.y) < 0.6: return o + Vector2(0.0, q.y).rotated(-d.z)
+	return p
+
+## Who goes through a door goes through the middle of it, not along its post; so through every door on the way, where one leads through a house and out again.
 func _through_the_middle(way_: PackedVector2Array, b: Vector2) -> void:
 	var a := way_[way_.size() - 1]
+	var met := []
 	for d: Vector3 in _doors:
 		var o := Vector2(d.x, d.y)
 		var from := (a - o).rotated(d.z)      # as the door sees them: its wall along x
 		var to := (b - o).rotated(d.z)
 		if from.y * to.y >= 0.0: continue
-		if absf(lerpf(from.x, to.x, -from.y / (to.y - from.y))) > 0.7: continue
+		var u := -from.y / (to.y - from.y)
+		if absf(lerpf(from.x, to.x, u)) > 0.7: continue
 		var side := signf(from.y)
-		if absf(from.y) > 0.5: way_.append(o + Vector2(0, side * 0.35).rotated(-d.z))
-		if absf(to.y) > 0.5: way_.append(o - Vector2(0, side * 0.35).rotated(-d.z))
-		return
+		if absf(from.y) > 0.5: met.append([u - 0.001, o + Vector2(0, side * 0.35).rotated(-d.z)])
+		if absf(to.y) > 0.5: met.append([u, o - Vector2(0, side * 0.35).rotated(-d.z)])
+	met.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+	for m: Array in met: way_.append(m[1])

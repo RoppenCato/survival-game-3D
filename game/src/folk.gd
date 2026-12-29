@@ -281,13 +281,19 @@ static func _wake(v: Place) -> void:
 	if p.get("altar"): box = box.expand(Vector2(p.altar.x, p.altar.z))
 	box = box.grow(9.0)
 	var walls := Things.walls_in(box)
-	var solids := Things.solids.filter(func(q): return box.has_point(Vector2(q[0], q[1])) and q[4] < -50.0)
+	var solids := Things.solids.filter(func(q): return box.has_point(Vector2(q[0], q[1])) and (q.size() < 6 or q[5] != "folk") and (q[4] < -50.0 or _on_the_ground(q)))
 	var slabs: Array = Data.home().slabs.filter(func(s): return box.intersects(Houses.box(s)))
 	var doors := []
 	for d in Village.doors:
 		if box.has_point(Vector2(d.x, d.z)): doors.append(Vector3(d.x, d.z, d.a))
 	var l := Land.land_at(p.focus[0], p.focus[1])
 	v.task = WorkerThreadPool.add_task(func() -> void: v.net = Net.new(l, box, walls, solids, slabs, doors, Vector2(p.focus[0], p.focus[1])), false, "the ground of " + p.name)
+
+## Whatever stands on the ground, or on a floor low over it, also what was set there at a height of its own.
+static func _on_the_ground(q: Array) -> bool:
+	if q[4] < -50.0: return true
+	var g := Land.height(q[0], q[1])
+	return q[4] < g + 0.4 or q[4] < g + 1.8 and q[4] < Things.slab_at(q[0], q[1], q[4] + 0.3) + 0.4
 
 static func _woken(v: Place) -> void:
 	_spots(v)
@@ -314,6 +320,10 @@ static func _spot(v: Place, x: float, z: float, fx: float, fz: float, role := ""
 	v.spots.append(s)
 	return s
 
+## A wall between the thing and him who would work at it.
+static func _walled(a: Vector2, b: Vector2) -> bool:
+	return Things.walls_near(b.x, b.y).any(func(w: Array) -> bool: return Geometry2D.segment_intersects_segment(a, b, Vector2(w[0], w[1]), Vector2(w[2], w[3])) != null or Geometry2D.get_closest_point_to_segment(b, Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(b) < w[4] + 0.1)
+
 static func _spots(v: Place) -> void:
 	var p := v.p
 	var f := Vector2(p.focus[0], p.focus[1])
@@ -321,7 +331,7 @@ static func _spots(v: Place) -> void:
 		if not WORK.has(q.n) or not _is_of(p, q): continue
 		var d: float = q.r + 0.55
 		for a: float in [q.a] if q.n == "stall" else [q.a, q.a + 1.57, q.a - 1.57, q.a + 3.14]:
-			if not v.net.is_free(q.x + sin(a) * d, q.z + cos(a) * d): continue
+			if not v.net.is_free(q.x + sin(a) * d, q.z + cos(a) * d) or _walled(Vector2(q.x, q.z), Vector2(q.x + sin(a) * d, q.z + cos(a) * d)): continue
 			var s := _spot(v, q.x + sin(a) * d, q.z + cos(a) * d, q.x, q.z, WORK[q.n][0])
 			if s:
 				s.work = WORK[q.n][1]
@@ -580,6 +590,9 @@ static func _go(q: Soul, s: Spot) -> void:
 		var last := q.path.size() - 1
 		if s.sit and last > 0: q.path.append(Vector2(s.x, s.z))
 		else: q.path[last] = Vector2(s.x, s.z)
+	if q.path.size() == 1 and from.distance_to(q.path[0]) > 0.25:      # a step or two: he takes them, he is not set down there
+		q.path.insert(0, from)
+		q.pi = 1
 	q.st = "walk" if q.path.size() > 1 else "stay"
 	_take(q, "")
 	# every third time or so with something in his arms
@@ -751,7 +764,9 @@ static func _walk(q: Soul, dt: float, to_him: float) -> float:
 	if l > 1e-4:
 		q.x += to.x / l * m
 		q.z += to.y / l * m
-	if q.d < 40.0: _give_way(q, dt)
+	if q.d < 40.0:
+		_give_way(q, dt)
+		_off_the_wall(q, dt)
 	if l - m < 0.08:
 		q.pi += 1
 		if q.pi >= q.path.size():
@@ -772,22 +787,30 @@ static func _give_way(q: Soul, dt: float) -> void:
 		var right := Vector2(-cos(a), sin(a))
 		if o.st == "walk" and q.i < o.i and absf(wrapf(o.yaw - a, -PI, PI)) < 1.2: right = -right      # the same way both: one to each side
 		var to := (right + (by / d if d > 0.05 else right) * 0.6).normalized() * minf(1.1, (0.75 - d) * 4.0) * dt
-		if (q.v.net == null or q.v.net.is_free(q.x + to.x, q.z + to.y)) and _by_a_wall(q, to) <= 0.0:
+		if q.v.net == null or q.v.net.is_free(q.x + to.x, q.z + to.y):
 			q.x += to.x
 			q.z += to.y
 		return
 
-## How much nearer a wall than a shoulder's breadth such a step aside would bring him: two who meet in a doorway wait for each other, neither goes into the post.
-static func _by_a_wall(q: Soul, to: Vector2) -> float:
-	var at := Vector2(q.x, q.z)
-	var least := 0.0
+## Whoever has been pushed off his line keeps a shoulder's breadth from walls and posts as he goes on: three abreast do not go through a corner.
+static func _off_the_wall(q: Soul, dt: float) -> void:
 	for w in Things.walls_near(q.x, q.z):
 		if w[5] < q.y + 0.4 or w[6] > q.y + 1.2: continue
-		var a := Vector2(w[0], w[1])
-		var b := Vector2(w[2], w[3])
-		var then := Geometry2D.get_closest_point_to_segment(at + to, a, b).distance_to(at + to)
-		if then < w[4] + 0.16 and then < Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at): least = maxf(least, w[4] + 0.16 - then)
-	return least
+		var at := Vector2(q.x, q.z)
+		var by := at - Geometry2D.get_closest_point_to_segment(at, Vector2(w[0], w[1]), Vector2(w[2], w[3]))
+		var short: float = w[4] + 0.12 - by.length()
+		if short <= 0.0 or by.length() < 0.01: continue
+		by = by.normalized() * minf(short, dt * 1.6)
+		q.x += by.x
+		q.z += by.y
+	for o in Things.near(q.x, q.z):
+		if o.size() > 5 and o[5] == "folk" or o[3] < q.y + 0.4 or o[4] > q.y + 1.2: continue
+		var by := Vector2(q.x - o[0], q.z - o[1])
+		var short: float = o[2] + 0.07 - by.length()
+		if short <= 0.0 or by.length() < 0.01: continue
+		by = by.normalized() * minf(short, dt * 1.6)
+		q.x += by.x
+		q.z += by.y
 
 ## His figure: near the hero every frame, further off now and then.
 static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:

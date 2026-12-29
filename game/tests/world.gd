@@ -203,7 +203,8 @@ func folk() -> void:
 		var words := []
 		for k in doing: words.append("%s %d%%" % [k, roundi(100.0 * doing[k] / all)])
 		say("their day: %s; %.2f ms a frame" % [", ".join(words), cost / 1000.0 / n])
-		want(v.who.all(func(q): return _wakes(q) or q.spot and q.spot.bed != null), "and all are in bed at night %s" % [v.who.filter(func(q): return not (_wakes(q) or q.spot and q.spot.bed != null)).map(func(q): return q.n + " " + q.st)])
+		var up: Array = v.who.filter(func(q): return not (_wakes(q) or q.spot and q.spot.bed != null)).map(func(q): return q.n + " " + q.st)
+		want(up.size() <= maxi(1, v.who.size() / 5) if not Waters.at_home() else up.is_empty(), "and all are in bed at night, but for a few in a town who have far to go %s" % [up])
 
 var _what := ""       ## the last thing somebody stood in
 
