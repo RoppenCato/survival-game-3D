@@ -1,0 +1,137 @@
+{
+ "id": "trial",
+ "heart": [
+  40,
+  -11
+ ],
+ "reach": [
+  766,
+  718
+ ],
+ "chart": [
+  -728,
+  -779,
+  1536.0
+ ],
+ "eye": [
+  -22,
+  184
+ ],
+ "marks": {
+  "trialtop": [
+   -20,
+   -120,
+   20,
+   0
+  ]
+ },
+ "people": {
+  "0": [
+   [
+    "Una",
+    "smith",
+    true,
+    {
+     "home": "smiths"
+    }
+   ],
+   [
+    "Bjarni",
+    "farmer",
+    false,
+    {
+     "home": "hall"
+    }
+   ],
+   [
+    "Tora",
+    "weaver",
+    true,
+    {
+     "home": "weaver"
+    }
+   ],
+   [
+    "Leif",
+    "merchant",
+    false,
+    {
+     "home": "merchant"
+    }
+   ],
+   [
+    "Ivar",
+    "fisher",
+    false,
+    {
+     "home": "fisher"
+    }
+   ],
+   [
+    "Runa",
+    "fisher",
+    true,
+    {
+     "home": "fisher"
+    }
+   ],
+   [
+    "Odd",
+    "elder",
+    false,
+    {
+     "home": "hall"
+    }
+   ],
+   [
+    "Disa",
+    "farmer",
+    true,
+    {
+     "home": "hall"
+    }
+   ],
+   [
+    "Skarde",
+    "farmer",
+    false,
+    {
+     "home": "smiths"
+    }
+   ],
+   [
+    "Marta",
+    "merchant",
+    true,
+    {
+     "home": "merchant"
+    }
+   ]
+  ]
+ },
+ "name": "The Trial",
+ "under": "Where the maker tries his hand",
+ "way": [
+  1,
+  0
+ ],
+ "next": {
+  "west": "home"
+ },
+ "beasts": {
+  "deer": [
+   [
+    0,
+    3
+   ]
+  ],
+  "boar": [
+   [
+    0,
+    2
+   ]
+  ]
+ },
+ "sea_ice": true,
+ "wind": 1.0
+}

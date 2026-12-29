@@ -43,6 +43,7 @@ func _ready() -> void:
 	if not args.has("quiet"):
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, false)
 		DisplayServer.window_move_to_foreground()
+	Grounds.kind = pending.get("ground", args.get("ground", ""))
 	_choose()
 	info = Data.info("info.json")
 	var noise := Data.picture("tex_noise.bin", 256, 256, Image.FORMAT_RGBA8)
@@ -50,7 +51,6 @@ func _ready() -> void:
 	keep = [noise, sheets]
 	RenderingServer.global_shader_parameter_set("uN", noise)
 	RenderingServer.global_shader_parameter_set("uSh", sheets)
-	Grounds.kind = pending.get("ground", args.get("ground", ""))
 	Land.start(info, self)
 	add_child(sky)
 	sky.start(info)

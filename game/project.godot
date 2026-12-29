@@ -255,6 +255,10 @@ uS={
 "type": "sampler2D",
 "value": ""
 }
+uT={
+"type": "sampler2D",
+"value": ""
+}
 uA={
 "type": "sampler2D",
 "value": ""

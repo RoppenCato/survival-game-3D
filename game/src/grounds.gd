@@ -87,6 +87,7 @@ static func raise(into: Dictionary) -> void:
 	l.shade_own = l.shade.duplicate()
 	l.ht = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGF, h.to_byte_array()))
 	l.st = ImageTexture.create_from_image(Image.create_from_data(l.pw, l.ph, false, Image.FORMAT_RGBA8, l.paint))
+	l.tt = Land.none()
 	l.at = ImageTexture.create_from_image(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
 	var water := []
 	for q: Dictionary in _plan.get("lakes", []): water.append({"k": "lake", "x": at.x + q.x, "z": at.y + q.z, "r": q.r, "y": q.y})
@@ -97,7 +98,7 @@ static func raise(into: Dictionary) -> void:
 	Land.far.update(Image.create_from_data(Land.FW, Land.FN, false, Image.FORMAT_RGF, Land.FH.to_byte_array()))
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/ground.gdshader")
-	for p in [["uH", l.ht], ["uS", l.st], ["uA", l.at], ["NB", l.nb], ["NS", l.ns]]: m.set_shader_parameter(p[0], p[1])
+	for p in [["uH", l.ht], ["uS", l.st], ["uT", Land.none()], ["uA", l.at], ["NB", l.nb], ["NS", l.ns]]: m.set_shader_parameter(p[0], p[1])
 	into[l.id] = m
 
 ## The squares it is drawn in, as data/squares.json has them for the others: [island, across, along, lowest, highest].
