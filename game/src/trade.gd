@@ -8,7 +8,7 @@ extends RefCounted
 ## In silver, for one; under one: so many go for a piece of silver (LOT).
 const WORTH := {
 	"wood": 0.1, "stone": 0.1, "fiber": 0.1, "flint": 0.5, "leather": 3, "sinew": 2, "antler": 3, "salt": 2, "rope": 3, "flax": 0.5, "elmWood": 0.5, "timber": 2, "sailcloth": 6, "wolfPelt": 6, "bearPelt": 40,
-	"copperOre": 3, "copperBar": 7, "ironBar": 10, "charcoal": 0.5, "wolfBlood": 6,
+	"copperOre": 3, "copperBar": 7, "ironBar": 10, "charcoal": 0.5, "rivet": 1, "tar": 1, "wolfBlood": 6,
 	"apple": 1, "berries": 0.2, "mushroom": 0.5, "angelica": 1, "roseroot": 2, "fish": 1, "boarMeat": 1, "venison": 1, "meat": 2, "roastBoar": 2, "roastVenison": 2, "cookedMeat": 3, "grilledFish": 2, "smokedFish": 3,
 	"boarStew": 5, "venisonBerries": 5, "angelicaBroth": 4, "fishSoup": 5, "healingDrink": 8,
 	"arrow": 0.1, "flintArrow": 0.3, "ironArrow": 1, "bodkinArrow": 1.5,
@@ -32,7 +32,7 @@ const WHO := {
 	"bodil": {"sub": "Food", "sells": {"apple": 24, "smokedFish": 8, "salt": 20, "boarStew": 4, "mushroom": 12}, "out": 1, "rare": ["healingDrink", "venisonBerries", "angelicaBroth"], "wants": ["food", "raw", "salt"]},
 	"eadric": {"sub": "Smith's gear", "sells": {"ironBar": 16, "copperBar": 12, "charcoal": 40, "copperAxe": 1, "copperPick": 1}, "out": 1, "rare": ["ironPick", "beardedAxe", "ironMace"],
 		"wants": ["copperOre", "copperBar", "ironBar", "charcoal", "arms", "antler"]},
-	"palne": {"sub": "Ship's fittings", "sells": {"rope": 12, "sailcloth": 12, "timber": 24, "salt": 20, "ironBar": 4}, "out": 1, "rare": ["elmWood"], "wants": ["rope", "sailcloth", "timber", "salt", "elmWood", "smokedFish"]},
+	"palne": {"sub": "Ship's fittings", "sells": {"rope": 12, "sailcloth": 12, "timber": 24, "salt": 20, "ironBar": 4, "rivet": 40, "tar": 16}, "out": 1, "rare": ["elmWood"], "wants": ["rope", "sailcloth", "timber", "salt", "elmWood", "smokedFish"]},
 	"oddny": {"sub": "For the trolls", "sells": {"reindeerHide": 12, "copperOre": 30, "hideShield": 1, "furGloves": 1, "furBoots": 1, "mushroom": 20, "wolfPelt": 6}, "out": 1, "rare": ["reindeerCoat", "bearPelt", "roseroot", "reindeerHood"], "wants": ["food", "raw", "antler", "salt", "flax"]}}
 
 static var last := ""         ## who was last open
