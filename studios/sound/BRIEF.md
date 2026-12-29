@@ -19,10 +19,13 @@ menu Robin chooses, as chips, old or new for effects and for music as a whole, a
 **Rules.** You cannot hear: say so, measure (peak, loudness, attack, spectrum, the loop's seam), compare with the piece Robin liked, and say what is for
 Robin's ear. Never play a sound aloud: Robin sits here. No accounts, no keys, no sign-ins, no paid services, nothing of Robin's sent anywhere.
 Code from the web: into a fresh folder under `studios/sound/work/` (not in git), read before it is run. Every sound's origin and licence in `studios/sound/CREDITS.md`.
+**A sound model is started only through `studios/sound/tools/soundbox.sh`** (10 to 13 GB of memory each): one at a time, in its turn among the games, ended when the batch is done.
+
+**Chapter 2 (2026-12-29)** has its sounds and its music: the rite, trolls, the raid, the places, the waters' quiet pieces, small beasts, arms, ships, runes. The names are in `docs/state/sound-names.md`, how it works under "Chapter 2" in `docs/state/sound.md`. **Nobody has heard any of it.**
 
 **How it stands (2026-12-28).** What Robin asked is built: two sets, old and new, chosen in the menu; what each sound is made of is in `CREDITS.md`, what soundbox was good for in `soundbox.md`, how it plays in `docs/state/sound.md`.
 **Robin has heard the new set and likes it:** "The new music and sounds are great." (Robin, 2026-12-28, said to Angus, GD). That is a yes to the set as a whole: no sound or song was named, so none is Checked by itself, and
 what to hear first still stands in `docs/state/sound.md`. **What Robin asked then (2026-12-28), word for word:** "remake the theme using those new tools and see if you can make it sound better"; "Im thinking we wanna do music a bit like in breath of the wild, where it comes and goes now
 and then. And we have it be more ambient. There also needs to be a nicer sound for the parry." Built, measured, heard by nobody: quiet pieces that come and go in every place but fight, rite, the shadow below and the start screen; the theme calmer, with
-three groups played by the song model; four parries. All that was before is still in the menu. Only old: the rite's music and a few names. Sharper effects would need a licence only Robin can accept (Stable Audio). Only measured, and perhaps not heard by Robin yet: the cave's
+three groups played by the song model; four parries. All that was before is still in the menu. Only old: a few names. Sharper effects would need a licence only Robin can accept (Stable Audio). Only measured, and perhaps not heard by Robin yet: the cave's
 echoes, creaks, falling stones and the heavy steps of what draws back (Angus, GD's, in `game/src/cave_deep.gd` and `ears.gd`). The recordings, instruments and models lie in `studios/sound/work/` of the worktree `sound` only (13 GB, not in git: never remove that folder).

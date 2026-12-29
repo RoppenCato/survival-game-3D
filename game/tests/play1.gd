@@ -110,7 +110,7 @@ func _cave() -> void:
 	var lost := 0
 	for i in W.size():
 		var ok := false
-		for k in 4:
+		for k in 8:      # wolves may keep him more than once
 			ok = await go(W[i].x, W[i].z, 1.2, 14.0, _foe_near)
 			if ok: break
 			if _foe_near(): await _fight()
@@ -286,7 +286,7 @@ func _altar() -> void:
 	await tp(X + 2.0, Z - 6.0, X, Z)
 	await pic("own4", {"dist": 5.0, "pitch": 0.25})
 	var other: Array = Runes._shelf.filter(func(q): return not Runes.on(q[0]))[0]
-	await tp(other[2].x + 0.4, other[2].z - 0.9, other[2].x, other[2].z)
+	await tp(other[2].x + 0.1, other[2].z - 0.45, other[2].x, other[2].z)
 	await pic("own5", {"dist": 3.5, "pitch": 0.2})
 	want(await use("Wake"), "he wakes %s: %s" % [other[0], label()])
 	await idle()
@@ -297,7 +297,7 @@ func _altar() -> void:
 func _made() -> void:
 	await _hour(11.0)
 	var s := _ground()
-	for q in [["bench", -1.6, 0], ["hearth", 1.4, 0.4], ["loom", 0, -1.7]]:
+	for q in [["bench", -1.6, 0], ["hearth", 1.4, 0.4], ["loom", 0, -1.7], ["charClamp", -1.9, 2.2], ["furnace", 1.9, 2.2], ["anvil", 0, 2.2], ["smithHearth", 0.2, 3.9]]:
 		if Build.place(q[0], s.x + q[1], Land.height(s.x + q[1], s.y + q[2]), s.y + q[2], 0.0) == null: say("!! %s not placed" % q[0])
 	await tp(s.x, s.y + 0.4, s.x, s.y - 4.0)
 	var made := []
@@ -664,11 +664,8 @@ func _ship() -> void:
 	_give({"timber": 30, "wood": 50, "rope": 10, "salt": 12, "sailcloth": 8, "fish": 10, "leather": 8})
 	await tp(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, g.x, g.z)
 	for i in 3:
-		say("stage %d: %s" % [i, label()])
+		want(await shipwright(i + 1), "stage %d" % (i + 1))
 		await pic("slip%d" % i, {"dist": 11.0, "pitch": 0.3})
-		await use(label())
-		await until(func(): return Ship.stage() > i, 10.0)
-		await secs(1.0)
 	want(Ship.stage() == 3, "she is built")
 	var b = Ship.at()
 	if b == null:

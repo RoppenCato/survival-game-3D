@@ -6,9 +6,14 @@ extends Control
 const KEYS := [
 	["Going", [["W A S D", "run"], ["Shift", "sprint"], ["Space", "jump"], ["Q", "dodge"], ["C", "sneak"], ["X", "walk"], ["Wheel", "nearer and farther"]]],
 	["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right mouse + Left mouse", "kick, push, or throw"], ["1 to 6", "what you hold"], ["R", "weapon drawn or away"], ["T", "torch"]]],
-	["Boards", [["Tab", "bag"], ["M", "map"], ["L", "book"], ["B", "build"], ["Ctrl + Wheel", "a floor on posts higher, lower"], ["H", "a hint for the quest"], ["Esc", "menu"]]],
+	["Boards", [["Tab", "bag"], ["M", "map"], ["L", "book"], ["B", "build"], ["H", "a hint for the quest"], ["Esc", "menu"]]],
 	["Minimap", [["+   -", "nearer and farther"], ["Alt + Wheel", "the same"]]],
 	["In the bag", [["Right mouse", "use, eat, put on"], ["Shift + Left mouse", "over at once"], ["Ctrl + Left mouse", "take half"], ["1 to 6", "to that place in the bar"], ["Q", "sort"], ["Z   V", "into a chest, out of it"], ["Mouse beside the boards", "look round"]]],
+]
+## With the mallet in his hand (builder.gd): a page of their own.
+const BUILDS := [
+	["A piece", [["Left mouse", "lay it, held: a row"], ["Right mouse", "all the pieces"], ["1 to 6", "one of the belt's"], ["F", "the same as the one you look at"], ["Del", "take away what you look at"], ["Z", "undo"]]],
+	["Its place", [["Wheel", "turn"], ["Ctrl + Wheel", "higher, lower"], ["Q", "hold it by its next point"], ["Shift + Q", "by the one before"], ["R", "let it find its own place"], ["X", "without snapping"]]],
 ]
 
 var _tabs: HBoxContainer
@@ -23,7 +28,7 @@ func _ready() -> void:
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 8)
 	add_child(_tabs)
-	for q in ["Sound", "Picture", "Minimap", "Keys"]:
+	for q in ["Sound", "Picture", "Minimap", "Keys", "Building"]:
 		var b := UiPanel.button(_tabs, q, show_page.bind(q), "Chip")
 		b.toggle_mode = true
 		b.custom_minimum_size.x = 120.0
@@ -31,7 +36,8 @@ func _ready() -> void:
 	_pages["Sound"] = _sound()
 	_pages["Picture"] = _picture()
 	_pages["Minimap"] = _minimap()
-	_pages["Keys"] = _keys()
+	_pages["Keys"] = _keys(KEYS, 2)
+	_pages["Building"] = _keys(BUILDS, 1)
 	for q in _pages: add_child(_pages[q])
 	resized.connect(_lay_out)
 	show_page(_now)
@@ -194,19 +200,20 @@ func _minimap() -> Control:
 
 # ---- the keys ----
 
-func _keys() -> Control:
+## A page of keys, in two columns: the second begins with that heading.
+func _keys(L: Array, second: int) -> Control:
 	var s := UiSlate.new()
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	s.paint = func(c: Control):
 		var x := 4.0
 		var y := 20.0
-		for i in KEYS.size():
-			if i == 2:
+		for i in L.size():
+			if i == second:
 				x = c.size.x / 2.0 + 10.0
 				y = 20.0
-			UiLook.write(c, KEYS[i][0], Vector2(x, y), 18, UiLook.OCHRE, UiLook.bold)
+			UiLook.write(c, L[i][0], Vector2(x, y), 18, UiLook.OCHRE, UiLook.bold)
 			y += 27.0
-			for q in KEYS[i][1]:
+			for q in L[i][1]:
 				var at := x
 				for k in str(q[0]).split(" + "):
 					var w := UiLook.key(c, k, Vector2.ZERO, 0.0, true)

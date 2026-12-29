@@ -8,7 +8,7 @@ extends Node3D
 ## They call: Builder.choose(k), Builder.close_board().
 
 const GROUPS := [["Floors and stairs", ["floor", "floorP", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
-	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "butch", "charClamp", "furnace", "altarO", "claim"]],
+	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
 	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
 	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "barrel", "torch", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "rug", "bearRug"]],
@@ -170,6 +170,9 @@ static func _keep() -> void:
 	if Grounds.on(): Grounds.over()
 	else: Play.save()
 
+## The keys stand beside the belt until he has built something, and until he has once raised a piece and once turned to another point of it.
+static func shows_keys() -> bool: return Build.parts.size() < 16 or not (Play.S.get("seen", {}).has("raises") and Play.S.seen.has("points"))
+
 static func board_open() -> bool:
 	return is_open
 
@@ -265,6 +268,7 @@ static func _wheel(s: float, alt := false) -> void:
 static func _raise(s: float) -> void:
 	var by := s * NOTCH * (2.0 if _clock - _notched < 0.045 else 1.0)
 	_notched = _clock
+	Play.S.seen.raises = 1
 	if Snap.levels(Build.KIND[k]):
 		var h := Snap.heights(ghost)
 		Snap.level = clampf(clampf(Snap.level if Snap.level != null else ghost.y, h.x, h.y) + by, h.x, h.y)
@@ -276,6 +280,7 @@ static func _raise(s: float) -> void:
 ## Q: he takes hold of the piece by its next point, and that point goes to the points of what stands (points.gd). The first press leaves it where it is.
 static func _next_point(by: int) -> void:
 	if is_brush(k) or ghost == null or ghost.gap != null: return
+	Play.S.seen.points = 1
 	if Points.pick < 0:
 		turned = ghost.a
 		Points.begin(ghost, Snap._last[1], Snap._last[2])
@@ -323,7 +328,15 @@ static func aim(dt: float) -> void:
 		if state == "good": lay()
 		elif _kept < 0.0: _will_not()
 	# the button held: the next place along is laid as soon as he looks at it
-	if _down and _again <= 0.0 and _still > 0.035 and ghost.held and state == "good" and ghost.e < 0.75: lay()
+	if _down and _again <= 0.0 and _still > 0.035 and ghost.held and state == "good" and ghost.e < 0.75 and _past(): lay()
+
+## With the button held the next piece comes when his look has gone out over the edge of the last, toward it: from low down the place beyond a floor lies almost in line with the floor
+## itself, and a press held a moment too long laid two.
+static func _past() -> bool:
+	if _row == null or sight.p == null or sight.p.id < _row.id or sight.p.k != k: return true
+	var way := Vector2(ghost.x - sight.p.x, ghost.z - sight.p.z)
+	if way.length() < 0.3: return true
+	return (Vector2(sight.x - sight.p.x, sight.z - sight.p.z)).dot(way.normalized()) > minf(0.86, way.length() * 0.43)
 
 ## The points on the glass while he holds the piece by hand: those of the ghost as it is drawn just now.
 static func _marks() -> void:
@@ -334,7 +347,7 @@ static func _marks() -> void:
 static func _judge() -> void:
 	why = ""
 	var g := as_dict(ghost)
-	if Grounds.gratis(): why = str(Ship.refuse(g)) if k == "slip" and Ship.refuse(g) else ""
+	if Grounds.gratis(): why = Shipyard.refuse(g) if k in Shipyard.YARDS else ""
 	elif Play.only(g): why = "That is for Arnor's house"
 	else:
 		var no: Variant = Ch1.theirs(g.x, g.z)
@@ -440,7 +453,7 @@ static func take_away(p: Build.Piece = null, noted := true) -> void:
 		Snd.say("block", 0.25)
 		UI.note("That is Arnor's roof")
 		return
-	if p.k == "slip" and Ship.stage() in [1, 2]:
+	if p.k in Shipyard.YARDS and Fleet.at_yard(p):
 		Snd.say("block", 0.25)
 		UI.note("She stands on it")
 		return

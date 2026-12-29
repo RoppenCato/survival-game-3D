@@ -1,5 +1,5 @@
 extends "res://tests/arms_test.gd"
-## Pictures of the new fighting, from the player's own eye:   W=1720 H=720 sh tools/run.sh bot=arms_look out=C:/folder [only=fly,shield,ripe,leap,rest,arms]
+## Pictures of the new fighting, from the player's own eye:   W=1720 H=720 sh tools/run.sh bot=arms_look out=C:/folder [only=fly,shield,ripe,leap,rest,arms,side,gear]
 
 func play() -> void:
 	Fight.start()
@@ -141,4 +141,38 @@ func _side_() -> void:
 		await see.call("c")
 		on_(8)
 		await see.call("d")
+	main.free_eye = false
+
+## Each set of clothes on him as he runs, sneaks, winds up, strikes and guards, near by, from behind and from the side (sets=jarl,long,..; arms=, shield=).
+func _gear_() -> void:
+	main.free_eye = true
+	var H: Hands = main.hands
+	for w: String in String(main.args.get("sets", "padded,plates,mail,long,jarl,north,troll")).split(","):
+		var sh: String = main.args.get("shield", "paintShield")
+		he(String(main.args.get("arms", "plainSword")).split(","), w, false)
+		Arena.O.shield = sh if sh != "none" else false
+		Arena.gear()
+		Arena.clear()
+		var h: Hero = main.hero
+		for q: Array in [["stand", 0, 2.7], ["run", 34, 2.7], ["run", 7, 1.3], ["sneak", 60, 2.3], ["blow", 8, 3.6], ["guard", 40, 0.7]]:
+			h.place(Arena.at, PI)
+			main.view.yaw = PI
+			H.k.w = 1.0 if q[0] in ["run", "sneak"] else 0.0
+			H.sneak_on = q[0] == "sneak"
+			Fight.guard(q[0] == "guard" and sh != "none")
+			on_(20)
+			if q[0] == "blow":
+				Fight.press(true)
+				on_(1)
+				Fight.press(false)
+			on_(q[1])
+			var c: Vector3 = h.p + Vector3(0, 0.98 if q[0] != "sneak" else 0.8, 0)
+			var a: float = h.yaw + q[2]
+			main.cam.fov = 34.0
+			main.cam.global_position = c + Vector3(sin(a), 0.22, cos(a)) * 3.9
+			main.cam.look_at(c)
+			await shot("gear_%s_%s%d" % [w, q[0], roundi(q[2] * 10)])
+			H.k.w = 0.0
+			H.sneak_on = false
+			Fight.guard(false)
 	main.free_eye = false

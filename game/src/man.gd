@@ -516,6 +516,7 @@ var _known := false
 ##   asks: called with this Man just before he is moved, to have the last word (rite.gd); held: he carries it though he stands; clip: a movement of his own ("eat", "bless", "tend"), with rate; floor: the ground's height at (x, z); hit: called as his stroke lands; far
 static func worker(q: Variant, dt: float, _h: Hero, o: Dictionary) -> void:
 	var m := of(q.fig)
+	if m is TrollFolk: return (m as TrollFolk).lives(q, dt, o)
 	if not m._known: m._meet(q)
 	m.ask()
 	m.p = Vector3(q.x, q.y, q.z)
@@ -584,6 +585,10 @@ func _meet(q: Variant) -> void:
 		_staff.mesh = m
 		_staff.material_override = Main.it.things.mats.held
 		_staff.position.y = -0.36
+		f.place("R").add_child(_staff)
+	if role in ["guard", "gateman"]:       # his spear, its foot on the ground
+		_staff = Fig.thing("raidSpear")
+		_staff.position.y = -0.13
 		f.place("R").add_child(_staff)
 
 func _works(work: String, dt: float, t: float, looks: bool, lands: Callable) -> void:

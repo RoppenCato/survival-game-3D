@@ -14,7 +14,7 @@ extends Node3D
 ## cools, and for a moment all is darker than before, while the eye recovers. It is the land's light for as long as it stands, with hard shadows (weather.gd turns the sun's lamp to come from it), and between the strokes the
 ## light never goes all the way down: one flash with a flicker in it and not four, never brighter than a bright day (no white picture that hurts).
 ## Where it strikes sparks fly out in arcs and lie glowing, the turf is burnt and smoulders for a while. The thunder comes when it should: 343 metres a second.
-## how: {say: false} no sound; {burn: false} nothing on the ground but the sparks; {seed: n} always the same shape.
+## how: {wide: 0.3} so thick against the usual (one close to the eye); {say: false} no sound; {burn: false} nothing on the ground but the sparks; {seed: n} always the same shape.
 
 const LEAD := 0.11               ## seconds the leader takes
 const FIRST := 0.085             ## and the first stroke stands at its full light
@@ -114,7 +114,7 @@ static func strike(from: Vector3, to: Vector3, strength := 1.0, how := {}) -> vo
 	s.m.set_instance_shader_parameter("st", Vector4(0, 0, 1, 0))
 	s.m.set_instance_shader_parameter("head", eye + b - to)
 	s.m.set_instance_shader_parameter("eye", eye - to)
-	s.m.set_instance_shader_parameter("wide", 0.05 + 0.05 * s.k if s.near else far * 0.0011 * (0.5 + s.k))
+	s.m.set_instance_shader_parameter("wide", (0.05 + 0.05 * s.k if s.near else far * 0.0011 * (0.5 + s.k)) * float(how.get("wide", 1.0)))
 	it.add_child(s.m)
 	s.beats.append([LEAD, 1.0])
 	var t := LEAD + FIRST + r.randf_range(0.075, 0.10)

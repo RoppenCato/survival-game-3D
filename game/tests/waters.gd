@@ -6,6 +6,7 @@ extends Bot
 static var leg := 0
 static var was := {}
 static var there := ""
+static var card := false          ## the end of chapter 1 has been told
 
 func play() -> void:
 	leg += 1
@@ -26,6 +27,20 @@ func _home() -> void:
 	await step(5)
 	Waters.it.next = {"south": there}
 	want(Ship.at() != null, "the start of chapter 2 has a ship")
+	want(Ch1.home() != null and Ch1.home().bed != null, "and a home of his own: a stone, a roof over a bed, a fire")
+	want(Play.S.follow == "quest.south", "the quest is %s" % Play.S.follow)
+	want(Runes.altar(Vector3(Starts.HOME.x + 8.6, 0, Starts.HOME.y + 2.8)) != null, "his altar stands")
+	var b := Ship.at()
+	want(Land.height(b.x, b.z) < -1.6 and dist(b.x, b.z) < 75.0, "she lies %.0f m off, over %.1f m of water" % [dist(b.x, b.z), -Land.height(b.x, b.z)])
+	# as one who has only just built her: the end card stands before the way out, and he sails on
+	Play.S.did.erase("sailed")
+	Play.S.c1.erase("sailed")
+	Play.S.quests.erase("quest.south")
+	Play.S.quests["quest.sail-out"].s = "open"
+	Play.S.follow = "quest.sail-out"
+	await secs(6.0)
+	await pic("chapter2", {"dist": 6.0, "pitch": 0.15})
+	await pic("chapter2_back", {"dist": 12.0, "pitch": 0.25, "yaw": PI})
 	await tp(378.0, 191.0, 378.0, 186.0)
 	Play.give("sailcloth", 5, true)
 	_chest(378.0, 186.0, "sailcloth", 3)
@@ -33,14 +48,14 @@ func _home() -> void:
 	Gather.gone(tree)
 	Play.S.hp = 71.0
 	Play.S.lib = {"catFoot": 1}
-	was = {"tree": tree.id, "gone": Play.S.gone.size(), "bag": _bag(), "t": Play.S.day.t, "n": int(Play.S.day.n), "quests": Play.S.quests.size(), "built": Play.S.built.size()}
+	was = {"cloth": _in_chest("sailcloth"), "tree": tree.id, "gone": Play.S.gone.size(), "bag": _bag(), "t": Play.S.day.t, "n": int(Play.S.day.n), "quests": Play.S.quests.size(), "built": Play.S.built.size()}
 	await _sail_off(Vector2(0, 1))
 	say("!! she never came over: %s" % [Ship.at().x if Ship.at() else null])
 
 ## Out past the edge that way, the sail up, the keys as he has them.
 func _sail_off(way: Vector2) -> void:
 	var mid := Vector2(Waters.it.heart[0], Waters.it.heart[1])
-	var r := 3000.0
+	var r := Vector2(Waters.it.reach[0], Waters.it.reach[1]).length() + 200.0
 	while Land.coast(mid.x + way.x * r, mid.y + way.y * r) < -(Ship.OUT - 40.0): r -= 4.0
 	var at := mid + way * r
 	Ship.put(at.x, at.y, atan2(way.x, way.y))
@@ -54,6 +69,7 @@ func _sail_off(way: Vector2) -> void:
 		if UI.is_open() == "end":
 			await secs(1.0)
 			await pic("end")
+			card = true
 			say("the end card stands; sail on")
 			Ship.onward = true
 			UI.shut()
@@ -62,8 +78,9 @@ func _over() -> void:
 	await step(4)
 	want(Waters.now == there and Play.S.water == there, "he is in %s" % Waters.now)
 	want(Play.S.aboard == 3 and Ship.at() != null, "at the helm of his ship")
+	want(card and Play.S.follow == "quest.south", "the end card stood once, and he follows %s" % Play.S.follow)
 	var c := Land.coast(h().p.x, h().p.z)
-	want(c < -150.0 and c > -260.0, "%.0f m off its shore" % -c)
+	want(c < (-30.0 if Waters.it.has("landfall") else -150.0) and c > -260.0, "%.0f m off its shore" % -c)
 	want(_bag() == was.bag and Play.S.hp >= 71.0 and Play.S.hp < 100.0 and Play.S.lib.has("catFoot") and Play.S.name == "Leif", "with all he had: %s" % _bag())
 	want(absf(fposmod(Play.S.day.t - was.t, 24.0) - Crossing.HOURS) < 0.2, "%.1f hours have gone" % fposmod(Play.S.day.t - was.t, 24.0))
 	want(Play.S.gone.is_empty() and Play.S.built.is_empty() and Play.S.places.has("home") and Play.S.places.home.gone.size() == was.gone, "nothing of home water is here; it is laid by")
@@ -130,8 +147,9 @@ func _opened() -> void:
 func _back() -> void:
 	await step(4)
 	want(Waters.now == Waters.HOME and Play.S.aboard == 3, "home again, at the helm")
+	want(Ship.ashore() == null, "in open water, no skerry beside him")
 	want(Play.S.gone.size() >= was.gone and Play.S.places.has(there) and not Play.S.places.has("home"), "what he felled is felled (%d), %s laid by" % [Play.S.gone.size(), there])
-	want(_in_chest("sailcloth") == 3, "the chest at home holds what he laid in it")
+	want(_in_chest("sailcloth") == was.cloth, "the chest at home holds what he laid in it")
 	want(_bag() == was.bag, "and the bag is as it was: %s" % _bag())
 	want(main.smith != null, "Arnor is there")
 	await pic("home_again", {"dist": 11.0, "pitch": 0.12})

@@ -941,7 +941,7 @@ static func what(add: Callable, p: Vector3) -> void:
 	if not ready(): return
 	for s in up:
 		var d := _far(s.at, p)
-		if d < REACH: add.call("Take " + str(Runes.DEF[s.id].n).replace("The ", "the "), s.at.x + sin(s.yaw) * 0.2, s.at.y + 1.95, s.at.z + cos(s.yaw) * 0.2, -1.2 + d, take.bind(s.id), {"sub": Runes.DEF[s.id].x})
+		if d < REACH: add.call("Take " + Runes.called(s.id).replace("The ", "the "), s.at.x + sin(s.yaw) * 0.2, s.at.y + 1.95, s.at.z + cos(s.yaw) * 0.2, -1.2 + d, take.bind(s.id), {"sub": Runes.DEF[s.id].x})
 
 static var _flow := -1.0         ## seconds since the blood began to go out of a stone into his hand
 static var _from: Stone
@@ -1092,20 +1092,6 @@ static func dress_own(a: Variant) -> void:
 				break
 		_a = was
 	_bare()
-
-## The places of the small stones of his library, in a ring behind the altar and a second one when it is full: [where, turned how].
-static func shelf(a: Variant, n: int) -> Array:
-	var L := []
-	var A := _place(a)
-	for i in n:
-		var ring := 0 if i < 13 else 1
-		var of := mini(n, 13) if ring == 0 else n - 13
-		var j := i - ring * 13
-		var u := PI + (j - (of - 1) / 2.0) * (0.235 if ring == 0 else 0.20)
-		var r := (3.35 if ring == 0 else 4.2) + 0.12 * sin(i * 2.7)
-		var p := by(A, sin(u) * r, cos(u) * r)
-		L.append([p, A.a + u + PI + 0.10 * sin(i * 4.1)])
-	return L
 
 ## The stone the first lightning wrote in stands by the village's altar ever after. dry: he has taken what was in it. {m, x, y, z}
 static var _ar: Stone = null

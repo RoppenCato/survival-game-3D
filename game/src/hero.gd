@@ -106,6 +106,7 @@ var _bow := 0.0
 var _long := 1.0
 var _sidles := 0.0               ## he goes with the bow drawn: sideways, 0 to 1
 var _tips := Vector3.ZERO
+var _ducks := 0.0                ## so far down he stands to his work or on guard under a low roof
 var _glance := 0.0
 var _wing := 0.0
 var _bend := 0.0
@@ -127,6 +128,8 @@ var _loose := {}                 ## how far each of their links may bend when it
 var _up := 0.0                   ## how long the shield has been up
 var _empty := false              ## what he threw has left his hand, and he has no other in it yet
 var _work := 0.0                 ## so long yet he keeps the shield on his back after a blow of the hammer
+var _lies := 0.0
+var _low := 0.0                  ## and so long he has gone bent under a low roof
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
 
 func start(_things: Things, at_: Vector3) -> void:
@@ -135,7 +138,7 @@ func start(_things: Things, at_: Vector3) -> void:
 	add_child(fig)
 	fig.top_level = true
 	var cloth := Fig.src("wardrobe")
-	for n: String in fig.S.meshes: fig.put_on(n)
+	for n: String in fig.S.meshes: fig.put_on(n, fig.S)
 	for n: String in cloth.meshes: fig.put_on(n, cloth)
 	for n: String in ["R", "L", "arm"]: fig.place(n)
 	body = Body.new(fig)
@@ -190,33 +193,60 @@ func _archer() -> void:
 
 # ---------------------------------------------------------------- what he wears and holds
 
-## w: {tunic, trousers, shoes, hood, cloak}: the names of the items he has on. Nothing: the ragged shirt and shorts he woke in.
+## w: {tunic, trousers, shoes, hood, cloak, hands}: the names of the items he has on, and tunic_dye and so on what they are dyed. Nothing: the ragged shirt and shorts he woke in.
 func dress(w: Dictionary) -> void:
 	wear = w
 	var wolf: bool = w.get("tunic") == "wolfTunic"
-	var on := {"shirt": not w.get("tunic"), "bare": not w.get("tunic"), "tunic": w.get("tunic") and not wolf, "wolfTunic": wolf, "wrap": not wolf, "shorts": not w.get("trousers"), "legs": not w.get("trousers"),
-		"trousers": w.get("trousers"), "shoes": w.get("shoes"), "feet": not w.get("shoes"), "wolfHood": w.get("hood") == "wolfHood", "wolfCloak": w.get("cloak") == "wolfCloak", "bearCape": w.get("cloak") == "bearCape",
+	var on := {"shirt": not w.get("tunic"), "bare": not w.get("tunic"), "tunic": w.get("tunic") == "tunic", "wolfTunic": wolf, "wrap": not w.get("hands") and (not w.get("tunic") or w.get("tunic") == "tunic"), "shorts": not w.get("trousers"), "legs": not w.get("trousers"),
+		"trousers": w.get("trousers") == "trousers", "shoes": w.get("shoes") == "shoes", "feet": not w.get("shoes"), "wolfHood": w.get("hood") == "wolfHood", "wolfCloak": w.get("cloak") == "wolfCloak", "bearCape": w.get("cloak") == "bearCape",
 		"baldric": in_hand.get("back"), "loop": in_hand.get("hip")}
 	for n: String in on: fig.parts[n].visible = true if on[n] else false
+	# and what came with chapter 2, put on him when it is first worn
+	for n: String in _garb: fig.parts[n].visible = false
+	fig.sleeve = 0.0
+	for g: String in ["tunic", "trousers", "shoes", "hood", "cloak", "hands"]:
+		var P: Dictionary = Garb.PIECE.get(w.get(g), {})
+		fig.sleeve += P.get("sleeve", 0.0)
+		for n: String in P.get("on", []):
+			if not _garb.has(n):
+				_garb.append(n)
+				fig.put_on(n)
+			fig.parts[n].visible = true
+		if P.has("dye"): fig.tint(P.dye[0], Garb.colour(w.get(g + "_dye", P.dye[1])))
+	var H: Dictionary = Garb.PIECE.get(w.get("hood"), {})
+	for n: String in ["body", "face"]: fig.parts[n].mesh = Fig.helmed(fig.S.meshes[n], H.has("curtain")) if H.has("helm") else fig.S.meshes[n]
+	var glove: bool = w.get("hands") == "furGloves"
+	for n: String in ["armL", "armR", "fistL", "fistR", "looseL", "looseR"]:
+		fig.tint(n, Color(0.50, 0.46, 0.44) if glove else Color.WHITE)
+		fig.parts[n].set_instance_shader_parameter("swell", 0.0035 if glove else 0.0)
+	var thick: bool = Garb.PIECE.has(w.get("tunic"))
+	if w.get("cloak") and fig.parts.has(w.cloak): fig.parts[w.cloak].set_instance_shader_parameter("swell", 0.012 if thick else 0.0)      # and lies outside his mail
+	for n: String in ["baldric", "loop"]: fig.parts[n].set_instance_shader_parameter("swell", 0.014 if thick else 0.0)
+	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", 0.034 if w.get("cloak") else 0.0)      # its collar over the cloak
 	if not w.get("cloak"): hang.still_capes()
-	hang.tuck(true if w.get("hood") else false)
+	hang.tuck(true if w.get("hood") and not H.has("helm") else false)
 	fists()
+
+var _garb: Array[String] = []      ## the meshes of the newer clothes that he has had on
 
 const SLUNG := ["arm", "shieldBack", "shieldLow", "back", "quiverHip"]
 const WORK := 0.5                ## seconds the shield stays on his back after the last blow of the hammer
+const CREEPS := 0.18             ## and so long he has gone bent under a low roof before it goes there
 
 ## Whether the shield is on his arm, and the hand under it not free.
 func bears() -> bool:
 	return in_hand.has("arm") and not slung
 
-## The shield goes on his back while he hammers, for then he needs both hands, and home to his arm when he guards, when a foe is near, or when he has done. The rules do not know of it: a blow is caught as
+## The shield goes on his back while he hammers, for then he needs both hands, and as he goes bent under the cave's low roofs (Robin, 2026-12-29: "The left arm/shield acts weird in caves when crawling"), and home to his arm when he guards, when a foe is near, or when he has done. The rules do not know of it: a blow is caught as
 ## ever, and the shield is there by then. The axe and the pick are one hand's when he has it (Strokes.CHOP_ONE; Robin, 2026-12-28: "When wielding axe with shield it should be in one hand").
 func _stow(dt: float, o: Dictionary) -> void:
 	var T := Strokes.TRACK
 	var work: bool = o.get("track") != null and is_same(o.track, T.knock)
 	if work: _work = WORK
-	elif guarding or o.has("blow") or o.has("bash") or o.get("hurt") or down: _work = 0.0
+	elif guarding or o.has("blow") or o.has("bash") or o.get("hurt") or down or alert: _work = 0.0
 	else: _work = minf(_work, 0.5) - dt      # half a second: it does not go to and fro between two blows
+	_low = minf(_low + dt, CREEPS) if stoops else 0.0
+	if _low >= CREEPS and not (guarding or alert or Fight.wind > 0.0 or o.has("blow") or o.has("bash") or o.get("hurt") or down): _work = WORK
 	var on := in_hand.has("arm") and _work > 0.0 and not guarding
 	if on != slung:
 		slung = on
@@ -232,6 +262,8 @@ func _stow(dt: float, o: Dictionary) -> void:
 		_under_it = under
 		_press(under)
 	S.pad = Vector2(0.065, -0.09) if wear.get("cloak") else Vector2.ZERO
+	_lies = toward(_lies, 1.0 if stoops else 0.0, 6.0, dt)
+	S.pad.x -= 0.045 * _lies      # it lies on his back as he goes bent, and hangs there no longer
 
 ## What hangs down his back lies under the shield when it is there: his braids do not fly out through the boards, and of a cloak only the end below its rim swings freely.
 func _press(on: bool) -> void:
@@ -311,7 +343,7 @@ static func _boards(x: float, z: float) -> float:
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
-	g = maxf(g, maxf(Build.deck(x, z, y), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
+	g = maxf(g, maxf(maxf(Build.deck(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
 	g = maxf(g, Tops.floor_at(x, z, y, up))
 	return g
 
@@ -494,7 +526,11 @@ func _go(dt: float, dry: bool) -> void:
 						nx += s.x
 						nz += s.z
 						break
-		if Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz):          # no further out than a swimmer goes
+		if Ship.deck_of:      # on his ship's deck her sides hold him in, however far out she lies
+			var q := Ship.held_in(nx, nz, p.y)
+			nx = q.x
+			nz = q.y
+		elif Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz) and not Ship.by(nx, nz):          # no further out than a swimmer goes, but about his own ship
 			var q := Frost.homeward(Vector2(p.x, p.z), Vector2(nx, nz), dt / n)
 			nx = q.x
 			nz = q.y
@@ -520,7 +556,7 @@ func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Frost.top(p.x, p.z, p.y))
+	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
 	var top := maxf(Tops.floor_at(p.x, p.z, p.y, Tops.STEP if ground or v.y > 0.0 else Tops.HOP), jam)
 	on = Tops.under if top > maxf(deck, g) else null
 	deck = maxf(deck, top)
@@ -532,7 +568,7 @@ func _stand(dt: float, far: float) -> void:
 	if v.y > 0.0 and p.y + 1.82 > minf(_or(Build.ceiling(p.x, p.z, p.y), 1e9), Tops.ceiling(p.x, p.z, p.y)): v.y = 0.0
 	var lv := Sea.over(p.x, p.z, g)
 	var rest := lv - 1.18
-	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1
+	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1 and (swim or not Ship.on_deck())      # (no swell reaches him in her hold)
 	var was := swim
 	if deep and (was and ground or p.y <= rest + 0.06 and (v.y <= 0.0 or ground)):   # the water carries him: he goes under by the speed he came with, and rides the swell
 		if not was:
@@ -564,6 +600,7 @@ func _stand(dt: float, far: float) -> void:
 	var hard := -v.y
 	p.y = fl
 	land = minf(1.0, hard / 11.0)
+	RuneGifts.landed(hard)
 	v.y = 0.0
 	ground = true
 	if jumped and leapt > 0.3:       # he runs on from the foot he reached out with
@@ -599,6 +636,7 @@ func _steps(dt: float, sp: float) -> void:
 	if not aloud: return
 	var soft := 0.35 if Main.it.hands.sneak_on else 0.9
 	Snd.step(Ears.ground(self, up), soft)
+	if Garb.clinks() > 1.0: Snd.say("arms.mail", soft * 0.8, randf_range(0.94, 1.06))
 
 # ---------------------------------------------------------------- how it looks
 
@@ -631,8 +669,9 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	drawn = toward(drawn, p.y, 9.0 if rung else 28.0, dt) if ground and not swim else p.y
 	drawn = clampf(drawn, p.y - 0.35, p.y + 0.35)
 	land = toward(land, 0.0, 9.0, dt)
-	sink = toward(sink, (0.17 if sp > 0.0 else 0.27) if swim else 0.0, 6.0, dt)
-	tilt = toward(tilt, (1.34 if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)
+	var seal := swim and RuneMoves.running("seal")      # he shoots along under the water, stretched out
+	sink = toward(sink, (0.17 if sp > 0.0 or seal else 0.27) if swim else 0.0, 6.0, dt)
+	tilt = toward(tilt, (1.34 if sp > 0.0 or seal else 0.10) if swim else 0.0, 22.0 if seal else 6.0, dt)
 	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
 	var a := yaw + off
@@ -663,8 +702,8 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	var k := 13.0
 	clip = "idle"
 	if swim:
-		clip = "swim" if sp > 0.0 else "tread"
-		r = 1.05 if sp > 0.0 else 0.8
+		clip = "swim" if sp > 0.0 or seal else "tread"
+		r = 2.0 if seal else 1.05 if sp > 0.0 else 0.8
 	elif not ground and (jumped or air > 0.12):
 		clip = "leap"
 		k = 18.0
@@ -942,6 +981,9 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		B.level = 0.9 * _sidles
 		B.dy -= 0.045 * _sidles      # his knees a little bent take up the steps: the bow glides
 	if _tips.length() > 0.001: B.tip = _tips
+	_ducks = toward(_ducks, 0.24 if stoops and P != null and P.track == null and not is_same(P, Strokes.POSE.stoop) or stoops and tracked else 0.0, 11.0, dt)
+	B.kneels = _ducks
+	if _ducks > 0.002: B.dy -= _ducks      # a blow and a guard are made standing; under the cave's low roofs he makes them from his knees
 	B.glance = _glance
 	B.wing = _wing
 	if stands and P != null and (P.sway or P.by_q): B.poise = 1.0
