@@ -67,7 +67,7 @@ static func home() -> void:
 				out = o
 				break
 	Ship.put(X + out.x * (near + 3), Z + 6.0 + out.y * (near + 3), atan2(out.x, out.y) + PI / 2.0)
-	Main.it.hero.p = Vector3(X - 0.6, Land.height(X - 0.6, Z + 8.0), Z + 8.0)
+	Main.it.hero.p = Vector3(X - 1.4, Land.height(X - 1.4, Z + 5.6), Z + 5.6)
 	Main.it.hero.drawn = Main.it.hero.p.y
 	Main.it.hero.yaw = atan2(out.x, out.y)
 	Main.it.view.yaw = Main.it.hero.yaw
@@ -109,7 +109,7 @@ static func _pieces(X: float, Z: float) -> Array:
 	on.call("bench", -5.2, 4.6, PI)
 	on.call("loom", 5.4, -1.0, -H)
 	on.call("claim3", -4.0, 9.0)
-	on.call("altarO", -8.0, -3.0)
+	on.call("altarO", 8.6, 2.8, -0.35)      # near enough to the fire (Runes.FIRE)
 	on.call("seat", 5.4, 6.4, H)
 	for i in 5: on.call("fence", -4.0 + i * 2.0, -6.6 - 0.12 * absf(i - 2.0))
 	return L

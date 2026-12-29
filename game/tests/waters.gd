@@ -29,7 +29,7 @@ func _home() -> void:
 	want(Ship.at() != null, "the start of chapter 2 has a ship")
 	want(Ch1.home() != null and Ch1.home().bed != null, "and a home of his own: a stone, a roof over a bed, a fire")
 	want(Play.S.follow == "quest.south", "the quest is %s" % Play.S.follow)
-	want(Runes.altar(Vector3(Starts.HOME.x + 7.4, 0, Starts.HOME.y + 3.6)) != null, "his altar stands")
+	want(Runes.altar(Vector3(Starts.HOME.x + 8.6, 0, Starts.HOME.y + 2.8)) != null, "his altar stands")
 	var b := Ship.at()
 	want(Land.height(b.x, b.z) < -1.6 and dist(b.x, b.z) < 75.0, "she lies %.0f m off, over %.1f m of water" % [dist(b.x, b.z), -Land.height(b.x, b.z)])
 	# as one who has only just built her: the end card stands before the way out, and he sails on
@@ -147,6 +147,7 @@ func _opened() -> void:
 func _back() -> void:
 	await step(4)
 	want(Waters.now == Waters.HOME and Play.S.aboard == 3, "home again, at the helm")
+	want(Ship.ashore() == null, "in open water, no skerry beside him")
 	want(Play.S.gone.size() >= was.gone and Play.S.places.has(there) and not Play.S.places.has("home"), "what he felled is felled (%d), %s laid by" % [Play.S.gone.size(), there])
 	want(_in_chest("sailcloth") == was.cloth, "the chest at home holds what he laid in it")
 	want(_bag() == was.bag, "and the bag is as it was: %s" % _bag())
