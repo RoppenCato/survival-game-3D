@@ -14,6 +14,7 @@ class Sight:
 	var t := 0.0
 	var ground := false
 	var air := false
+	var rock: Bed.Lump                    ## what he looks at is no ground but a rock, a stump, a table (bed.gd)
 
 ## Where the piece in his hand would go. held: at a place beside what stands; gap: a hole in Arnor's wall; e: how far from his look.
 class Ghost:
@@ -28,6 +29,7 @@ class Ghost:
 	var gap: Variant = null
 	var taken := false
 	var cut: Fit.Cut                       ## how much of it there is room for, if not for all (fit.gd)
+	var block: Variant = null              ## what it would stand in: a Bed.Lump or a Build.Piece
 
 	func at() -> Vector3:
 		return Vector3(x, y, z)
@@ -71,8 +73,8 @@ static var _stamp := 0
 static var _look_no := 0
 static var _last := []            ## what was asked last, and the answer: he who stands still costs nothing
 static var _last_ghost: Ghost
-static var lift := 0.0            ## how much higher he has raised a floor in the open (Ctrl or Alt and the wheel)
-static var level: Variant = null  ## the height he has chosen for a floor on posts (the same): it stays until he turns to something else, so that a whole floor comes out level
+static var lift := 0.0            ## how much higher or lower than it would lie he has set the piece in his hand (Ctrl or Alt and the wheel); until it is laid
+static var level: Variant = null  ## the height he has chosen for a floor (the same): it stays until he turns to something else, so that a whole floor comes out level
 
 static func clear() -> void:
 	corners = {}
@@ -198,6 +200,17 @@ static func look(o: Vector3, d: Vector3, him: Vector3, reach := 8.0) -> Sight:
 				out.p = p
 		var end := minf(t1, hit)
 		var g := _ground_along(o, d, t0, end)
+		var rock := Bed.ray(o, d, t0, minf(end, g))
+		if rock:
+			out.p = null
+			out.rock = rock[1]
+			out.ground = true
+			out.t = rock[0]
+			var on := o + d * out.t
+			out.x = on.x
+			out.y = on.y
+			out.z = on.z
+			return out
 		if g < end:
 			out.p = null
 			var at := o + d * g
@@ -217,7 +230,7 @@ static func look(o: Vector3, d: Vector3, him: Vector3, reach := 8.0) -> Sight:
 	var at := o + d * maxf(t0, t1)
 	out.x = at.x
 	out.z = at.z
-	out.y = maxf(Build.ground_at(at.x, at.z), Build.deck(at.x, at.z, at.y))
+	out.y = maxf(Build.bed_at(at.x, at.z), Build.deck(at.x, at.z, at.y))
 	out.t = maxf(t0, t1)
 	out.ground = true
 	out.air = true
@@ -296,7 +309,7 @@ static func _round_corner(K: Build.Kind, c: Knot, turns: PackedFloat32Array) -> 
 		for w in K.s:
 			var at := c.at - Vector3(w.x * x + w.z * y, w.y, w.z * x - w.x * y)
 			if _bent(K.k):
-				var g := Build.ground_at(at.x, at.z)
+				var g := Build.bed_at(at.x, at.z)
 				if absf(g - at.y) < 0.7: at.y = g
 			o.append(_place(K, at, b))
 	return o
@@ -311,32 +324,59 @@ static func _turns(K: Build.Kind, c: Knot) -> PackedFloat32Array:
 ## itself the way that place asks, unless he has turned it with the wheel (a); in the open it lies where he looks, facing him. `was` is the last frame's:
 ## it keeps its place until another is clearly nearer, or it would flicker. row: the first piece of a row laid with the button held.
 static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
-	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version]
+	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version, Points.pick]
 	if _last == ask and _last_ghost != null: return _last_ghost
 	_last = ask
-	_last_ghost = _aim(k, at, o, d, him, a, free, was, row)
-	if k == "floorP" and level != null: _to_level(_last_ghost)
-	return _last_ghost
+	var g := _aim(k, at, o, d, him, a, free, was, row)
+	_last_ghost = g
+	if g.gap != null: return g
+	if levels(Build.KIND[k]):
+		if level != null: _to_level(g)
+	elif absf(lift) > 0.005: _to_height(g, g.y + lift)
+	if not g.taken: _in_way(g)
+	return g
 
-## The heights a floor on posts can have here: just over the ground under all of it, and as high as its posts reach.
+## What it would stand in, if there is such: too much of it in a rock, a tree through it, a thing in a thing.
+static func _in_way(g: Ghost) -> void:
+	var p := Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
+	if Build.framed(p): return
+	g.block = Bed.in_way(p)
+	if g.block == null and p.K.thing != "": g.block = Build.in_thing(p)
+	if g.block != null: g.h = 0.0
+
+## Whether it is the height itself that he chooses with the wheel (a floor), and not how much higher or lower than it would lie.
+static func levels(K: Build.Kind) -> bool: return K.fam == "F" or K.fam == "f"
+
+## The heights a floor can have here: just over the ground under all of it (without posts a little in it, too), and as high as its posts or its footing reach; what has neither may be set on something higher.
 static func heights(g: Ghost) -> Vector2:
 	var lo := 1e9
 	var hi := -1e9
 	var b := Basis(Vector3.UP, g.a)
 	for q in Build.POSTS:
 		var w := b * q
-		var y := Build.ground_at(g.x + w.x, g.z + w.z)
+		var y := Build.bed_at(g.x + w.x, g.z + w.z)
 		lo = minf(lo, y)
 		hi = maxf(hi, y)
-	return Vector2(hi + 0.05, maxf(hi + 0.05, lo + Build.DEEP - 0.3))
+	var K: Build.Kind = Build.KIND[g.k]
+	if g.k == "floorP": return Vector2(hi + 0.05, maxf(hi + 0.05, lo + Build.DEEP - 0.3))
+	return Vector2(minf(hi, lo + 0.5) - 0.3, maxf(hi + 0.05, lo + K.legs - 0.03) if K.legs > 1.0 else hi + Build.WALL * 3.0)
 
 static func _to_level(g: Ghost) -> void:
 	var h := heights(g)
-	var y := clampf(level, h.x, h.y)
-	if absf(y - g.y) < 0.02: return
+	_to_height(g, clampf(level, h.x, h.y))
+
+static func _to_height(g: Ghost, y: float) -> void:
+	if absf(y - g.y) < 0.004: return
+	var K: Build.Kind = Build.KIND[g.k]
 	g.y = y
-	g.taken = taken(Build.KIND[g.k], g.at(), g.a, Build.near(g.x, g.z, 1.0))
-	g.h = 0.0 if g.taken else Build.hold(Build.make(g.k, g.x, g.y, g.z, g.a))
+	var R := Build.near(g.x, g.z, 3.2)
+	g.taken = taken(K, g.at(), g.a, R)
+	if g.cut != null:      # there is another room for it at another height
+		g.cut = Fit.at(K, g.at(), g.a, R)
+		if g.cut == Fit.NO:
+			g.cut = null
+			g.taken = true
+	g.h = 0.0 if g.taken else Build.hold(Build.make(g.k, g.x, g.y, g.z, g.a, g.cut))
 
 static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
 	var K: Build.Kind = Build.KIND[k]
@@ -346,6 +386,12 @@ static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: 
 	if (k == "roof" or k == "roofT") and not free:
 		var g := _on_rafters(K, at, o, d, him)
 		if g != null: return g
+	if Points.pick >= 0:
+		var g := Points.aim(K, at, o, d, him, a if a != null else 0.0)
+		if g.held:
+			g.taken = taken(K, g.at(), g.a, Build.near(g.x, g.z, 1.0))
+			g.h = 0.0 if g.taken else Build.hold(Build.make(k, g.x, g.y, g.z, g.a))
+		return g
 	if K.fam == "I" and not free:
 		var g := _over_gap(K, at, o, d, him)
 		if g != null: return g
@@ -560,7 +606,7 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 		"R", "r", "H", "V": _weigh_roof(K, p, f, R)
 		"S":
 			# up to the floor that is there, or down from it into the ground, rather than up into the air
-			var low := Build.ground_at(p.at.x, p.at.z) - p.at.y
+			var low := Build.bed_at(p.at.x, p.at.z) - p.at.y
 			if low > 2.3: p.good += 1.0
 			elif range(2, 6).any(func(i: int) -> bool: return i != 4 and corner_at(f.X * K.s[i]) != null): p.good -= 0.45
 			if low > -0.4: p.good -= 0.08
@@ -651,18 +697,24 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 	var step := PI / 4.0 if close != null else PI / 8.0
 	var g := _ghost(K.k, Vector3(at.x, at.y, at.z), a if a != null else base + roundf((face - base) / step) * step, 0.0)
 	if K.thing != "":
-		g.y = maxf(Build.ground_at(g.x, g.z), Build.deck(g.x, g.z, at.y + 0.3))
 		if not free and a == null: _against_wall(K, g, at, him)
+		g.y = maxf(Build.ground_at(g.x, g.z), Build.deck(g.x, g.z, at.y + 0.3))
+		if at.rock != null: g.y = maxf(g.y, _over_rock(K, g, at))
+		elif at.p != null and at.p.k in Build.SHELVES and K.k != "slip": g.y = maxf(g.y, Build.shelf(g.x, g.z, at.y + 0.6))
 		if K.k == "slip": Ship.settle(g)
 	elif K.y > 0.0:
 		if at.ground:
 			var top := -1e9
 			var b := Basis(Vector3.UP, g.a)
-			for q in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
+			for q in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(0, 0, 0)]:
 				var w: Vector3 = b * (q * K.s[1].x)
 				top = maxf(top, Build.ground_at(g.x + w.x, g.z + w.z))
-			g.y = maxf(at.y + K.y, top + 0.05 if K.k == "floorP" else minf(at.y + 0.9, top + 0.05)) + lift
+			var low := Build.ground_at(at.x, at.z)
+			g.y = maxf(low + K.y, top + 0.05 if K.k == "floorP" else minf(low + 0.9, top + 0.05))
+			var rock := _over_rock(K, g, at)
+			if at.rock != null or rock < g.y + 0.6: g.y = maxf(g.y, rock)
 		if K.k == "pier": g.y = maxf(g.y, 0.72)
+	elif at.rock != null: g.y = _over_rock(K, g, at) - 0.04
 	elif at.ground and not _bent(K.k): g.y -= 0.04
 	if at.p != null and at.p.K.deck and not K.w.is_empty() and K.thing == "":
 		var e := Build.deck(at.x, at.z, at.y + 0.1)
@@ -670,6 +722,23 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 	g.taken = K.thing == "" and taken(K, g.at(), g.a, Build.near(g.x, g.z, 1.0))
 	g.h = 0.0 if g.taken else Build.hold(Build.make(K.k, g.x, g.y, g.z, g.a))
 	return g
+
+## How high a piece lies that he sets on a rock: over all of it but a corner here and there, which may go in a little (Bed.POKES).
+static func _over_rock(K: Build.Kind, g: Ghost, at: Sight) -> float:
+	var half := Vector2(K.s[1].x, K.s[1].x) if K.fam in ["F", "f"] else Vector2(K.box_half[0].x, K.box_half[0].z) if K.thing != "" else Vector2(1.0 if K.fam != "P" else 0.1, 0.1)
+	var b := Basis(Vector3.UP, g.a)
+	var L := PackedFloat32Array()
+	var wide := 5 if half.x > 0.2 else 1
+	var deep := 5 if half.y > 0.2 else 1
+	for i in wide:
+		for j in deep:
+			var w := b * Vector3(half.x * (i - (wide - 1) / 2.0) * 0.4, 0, half.y * (j - (deep - 1) / 2.0) * 0.4)
+			L.append(Bed.top(g.x + w.x, g.z + w.z))
+	L.sort()
+	var most := L[-1 - L.size() / 8]
+	if most < -1e8: return at.y if at.rock != null else -1e9
+	if K.fam in ["W", "E"]: return maxf(L[wide / 2], most - 0.30)
+	return most - (0.02 if K.fam == "P" else Bed.POKES * 0.8 if K.fam != "" else 0.05)
 
 static func _against_wall(K: Build.Kind, g: Ghost, at: Sight, him: Vector3) -> void:
 	var deep := K.box_half[0].z

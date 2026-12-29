@@ -661,7 +661,10 @@ static var _slabs := {}
 static func _key(x: float, z: float) -> int:
 	return floori(x / 4.0) * 65536 + floori(z / 4.0)
 
+static var turn := 0      ## goes up whenever something that stops a man is set down or taken away
+
 static func solid(q: Array) -> void:
+	turn += 1
 	solids.append(q)
 	var k := _key(q[0], q[1])
 	if not _cells.has(k): _cells[k] = []
@@ -669,6 +672,7 @@ static func solid(q: Array) -> void:
 	_stale(_near, k)
 
 static func drop_solid(q: Array) -> void:
+	turn += 1
 	var k := _key(q[0], q[1])
 	var L: Array = _cells.get(k, [])
 	for i in L.size():
