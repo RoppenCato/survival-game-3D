@@ -26,3 +26,12 @@ No line names a season or a gift; `{n}` never begins a sentence. **The wolf is l
 **The red figures in the old cave (Duncan drew them, the lore is mine, 2026-12-28; Robin has not judged it):** people drew them before there were sails, so the ship has a crew and no mast; nobody knows who they were.
 The tall one is a troll, folk would say; no line says so, and the game never does. The hand in the clay and the heap of bones are the trolls', from before they went north, and get no words: they say it themselves.
 The fire and the pack in the first hall are Hogni's, a few days old when the quest is given. The rusted knife and the broken pot by the figures are nobody's we know.
+
+**Chapter 2 (2026-12-29): the names, sixteen quests, twenty-one small ones and what everybody says are written; Robin has judged none of it.** Which line is said when: `studios/lore/chapter-2.md`.
+- **Robin's own:** the south's great city and a jarl who does not mind the raids, Skuggaby and its trolls, Arnor and copper. The canon's: Onund, Grima, Eadric, the pact, the thurs. **The rest is mine.**
+- **Onund is the south's jarl.** He was Ormr's captain and got a town so that he would stop asking for silver. He held the second ship the night Thorgunna's farm burned; Arnor knows his face, and nobody is asked to kill for it. Fridmund is kept for home water.
+- **Why the small islands stopped paying:** the jarl was to keep the Wends off and has not. Said as a whisper only.
+- **The trolls have no names we may know:** Mosa, Stokk, Kvist and Grastein are what folk call them; a troll gives the real one to nobody. Mosa is the small troll Grima hid from the sun under her cloak.
+- **No troll strikes a troll and no man of the town does.** The Lodger made no law with anyone, so the hero may. Crawlers have no pact.
+- **How trolls speak:** short, whole sentences, no contractions, "small one"; they count to three and then many; they never hurry and never lie about a debt.
+- **Eadric** has moved from Saltvik to the city, with better tools and the same prices.

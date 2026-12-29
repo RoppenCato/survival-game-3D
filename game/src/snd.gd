@@ -10,6 +10,10 @@ extends Node
 ##   Snd.around({"trees": 0.8, ...})      what is round the hero: wind, leaves, sea, birds, crickets, fire, cave follow from it (src/ears.gd tells it)
 ##   Snd.step("sand", 0.9)                a footfall: grass sand wetsand rock gravel wood water snow mud
 ##   Snd.place("village")                 the music of a place, crossfaded; Snd.place("village", false) when he leaves it
+##   Snd.rite(0.4)                        the rite's music, in layers that grow: 0 nearly nothing, 1 all of it, under 0 all gone at once (the stillness)
+##   Snd.layer("rite.drums", 0.8, 4.0)    one of its layers by itself; layers of one group go round in step
+##   Snd.quiet(0.1, 1.0)                  so much is left of the world's own sounds, in so many seconds; Snd.quiet(1.0, 4.0) gives them back
+##   Snd.region = "south"                 which water he is in: home, south, north; its land, sea and villages have music of their own
 ##   Snd.pick, Snd.volume, Snd.choices()  what the menu shows and sets
 
 const DIR := "res://sounds/"
@@ -17,6 +21,11 @@ const CFG := "user://settings.cfg"
 const SETS := ["new", "old"]
 ## Where two places hold at once, the one further on is heard.
 const PLACES := ["day", "dusk", "night", "mountain", "sea", "village", "cave", "deep", "rite", "fight", "title"]
+## In another water a place has another name, and so its own music. What is not named here is as at home.
+const REGIONS := {"south": {"day": "south", "dusk": "south_dusk", "sea": "south_sea", "village": "south_village"},
+	"north": {"day": "north", "dusk": "north", "night": "north_night", "mountain": "north", "sea": "north_sea", "village": "skuggaby", "cave": "trolls"}}
+const ELSEWHERE := ["south", "south_dusk", "south_sea", "south_village", "city", "north", "north_night", "north_sea", "skuggaby", "trolls"]      ## for the menu; `city` is held by its name, like a village
+const CAVES := ["cave", "trolls"]
 ## Music when something is after him: off (Robin, 2026-12-28: "Skip combat music during combat"). What plays goes on, and where it is quiet it stays quiet. The songs are kept; `true` brings them back, in the menu too.
 const FIGHT_MUSIC := false
 const HANDS := 24      ## how many of his own sounds at once
@@ -33,6 +42,7 @@ static var pick := {"effects": "new", "music": "new", "one": {}}
 static var vol := {"effects": 0.8, "world": 0.7, "music": 0.32}
 static var heard: Array[String] = []     ## what was asked for lately, for the tests
 static var log := []                     ## with `logging` all of it: [when, name, how it was asked for, how loud at his ear (times the file), how far off, how high]
+static var region := "home"               ## which water he is in: "home", "south", "north"
 static var logging := false              ## a test wants to know (game/tests/heard.gd): nothing sounds, but the place and the music are decided as in play
 
 var mute := false                        ## set before it enters the scene: nothing sounds at all
@@ -349,7 +359,7 @@ static func bed(n: String, v: float, lp := 12000.0) -> void:
 static func water(v: float) -> void: bed("fallwater", v * 0.34)
 
 const OPEN_AIR := ["wind", "whistle", "leaves", "wash", "brook", "fallwater"]      ## dulled by the walls round him
-const PLACED := ["fire", "brook"]                                                  ## heard from where they are
+const PLACED := ["fire", "brook", "city_harbour", "harbour_night", "city_market", "city_street", "city_night", "inn", "church", "castle", "skuggaby", "warmhouse", "fjord_ice", "troll_deep", "bees", "frogs", "blaze"]      ## heard from where they are
 
 ## where: the place it comes from; so near or far as it is, how loud is said by v, and the place only which side it is heard on.
 func _bed(n: String, v: float, lp := 12000.0, tc := 0.5, where: Variant = null) -> void:
@@ -566,12 +576,16 @@ static func place(n: String, on := true) -> void:
 	elif on: it.held[n] = true
 	else: it.held.erase(n)
 
-## What is to play now: the place's name.
+## What is to play now: the place's name, in the water he is in.
 func where() -> String:
 	if taste.size(): return taste[0]
+	var p := hour
 	for i in range(PLACES.size() - 1, 2, -1):
-		if held.has(PLACES[i]): return PLACES[i]
-	return hour
+		if held.has(PLACES[i]):
+			p = PLACES[i]
+			break
+	if p in ["day", "dusk", "night", "village"] and held.has("city"): return "city" if hour != "night" else p
+	return REGIONS.get(region, {}).get(p, p)
 
 ## What a place has under the choice that holds. "new": its quiet pieces, which come and go (Robin, 2026-12-28: "a bit like in breath of the wild, where it comes and
 ## goes now and then ... more ambient"); where it has none, its songs. "whole": the new songs from end to end, taking turns. "old": the 2D game's. Chosen by itself: that one.
@@ -608,17 +622,17 @@ func _arrive(from: String, to: String) -> void:
 	if taste.size(): return
 	if from == "title": rest_to = now + randf_range(8.0, 16.0)
 	elif from in ["fight", "rite", "deep"]: rest_to = now + randf_range(30.0, 70.0)
-	elif "cave" in [from, to] and players.any(func(q): return q.has("once")): rest_to = maxf(rest_to, now + randf_range(10.0, 25.0))      # the piece he had is left at the mouth of it
+	elif (from in CAVES) != (to in CAVES) and players.any(func(q): return q.has("once")): rest_to = maxf(rest_to, now + randf_range(10.0, 25.0))      # the piece he had is left at the mouth of it
 	elif fresh and not to in ["fight", "rite", "deep", "title"] and now - over_at > 40.0: rest_to = minf(rest_to, now + randf_range(5.0, 14.0))
 
 ## The piece that is to sound now, or nothing. One that has begun is played to its end wherever he goes, but not in or out of a cave.
 func _piece(e: Dictionary, p: String) -> Dictionary:
 	for q: Dictionary in players:
-		if q.has("once") and q.want > 0.0 and q.a.playing and q.why == str(taste) and q.once.cave == (p == "cave"): return q.once
+		if q.has("once") and q.want > 0.0 and q.a.playing and q.why == str(taste) and q.once.cave == (p in CAVES): return q.once
 	if coming.get("of", "") != e.key:
 		if taste.is_empty() and (now < rest_to or hunted): return {}
 		var i := _which(e)
-		coming = {"f": e.f[i], "g": e.g, "set": e.set, "key": "%s#%d" % [e.key, i], "of": e.key, "rest": e.rest, "cave": p == "cave"}
+		coming = {"f": e.f[i], "g": e.g, "set": e.set, "key": "%s#%d" % [e.key, i], "of": e.key, "rest": e.rest, "cave": p in CAVES}
 	elif taste.is_empty() and (now < rest_to or hunted): return {}
 	return coming
 
@@ -636,7 +650,9 @@ func _music(dt: float) -> void:
 			if not q.a.playing: rest_to = now + randf_range(q.once.rest[0], q.once.rest[1])
 			q.a.queue_free()
 			players.erase(q)
-	var L := songs(p)
+	var L := songs(p) if not (p == "rite" and layered("rite")) else []      # the rite's layers are its music; without them it has a song
+	if L.is_empty() and p == "south_dusk": L = songs("south")
+	if L.is_empty() and p in ELSEWHERE: L = songs(HOME.get(p, "day"))
 	if L.is_empty() and p == "dusk": L = songs("day")
 	var e: Dictionary = {}
 	if L.size() and L[0].has("rest"): e = _piece(L[0], p)
@@ -695,6 +711,98 @@ func tick(coast: float, _wave: float, night: float) -> void:
 	else: hour = "dusk" if night > 0.16 else "day"
 	if night > 0.9: hour = "night"
 
+const HOME := {"south_sea": "sea", "north_sea": "sea", "south_village": "village", "city": "village", "skuggaby": "village", "north_night": "night", "trolls": "cave", "south_dusk": "dusk"}      ## what plays there as long as it has nothing of its own
+
+
+# ------------------------------------------------------------------ music in layers, which the game brings in and holds
+
+## The rite's layers: from which point of its rise each begins to be heard, and by which it is there in full.
+const RISE := {"drone": [0.0, 0.25], "men": [0.12, 0.45], "drum": [0.18, 0.4], "lur": [0.3, 0.5], "women": [0.4, 0.7], "drums": [0.5, 0.75], "strings": [0.62, 0.95], "storm": [0.78, 1.0]}
+
+var stacks := {}           ## group -> {a: its player, s: the stream of all its layers, parts: name -> {i, g, v, want, secs}, read}
+
+## One layer of a group ("rite.drums"): how loud it is to be from now, and in how many seconds it gets there. All of a group begin together and go round in step; when all are still it stops.
+static func layer(n: String, v: float, secs := 4.0) -> void:
+	if it: it._layer(n.get_slice(".", 0), n.get_slice(".", 1), v, secs)
+
+## The rite's music as one thing: k from 0 (a low tone, far off) to 1 (all of it, before the strike). Under 0 everything is let go at once: the stillness.
+static func rite(k: float, secs := 3.0) -> void:
+	bed("rite_wind", clampf(k, 0.0, 1.0) * 0.9 + 0.1 if k >= 0.0 else 0.0)
+	for n: String in RISE:
+		var v := smoothstep(RISE[n][0] - 0.001, RISE[n][1], k) if k >= 0.0 else 0.0
+		if n == "drone" and k >= 0.0: v = maxf(v, 0.4)
+		layer("rite." + n, v, secs if k >= 0.0 else 0.3)
+
+## Whether a group's layers are being played.
+func layered(group: String) -> bool: return stacks.has(group)
+
+func _layer(group: String, part: String, v: float, secs: float) -> void:
+	if logging: on_now[group + "." + part] = v
+	if not stacks.has(group):
+		var e: Dictionary = index.new.get("layers", {}).get(group, {})
+		if e.is_empty() or v <= 0.0 or pick.music == "old" or pick.one.get("song:" + group, "") == "old": return
+		var s := {"a": null, "s": null, "parts": {}, "read": []}
+		var i := 0
+		for n: String in e:
+			s.parts[n] = {"i": i, "g": e[n].g, "v": 0.0, "want": 0.0, "secs": 1.0}
+			i += 1
+		stacks[group] = s
+		if not mute:
+			for n: String in e: s.read.append(_song({"set": "new", "f": e[n].f}))
+	var q: Dictionary = stacks[group].parts.get(part, {})
+	if q.is_empty(): return
+	q.want = clampf(v, 0.0, 1.5)
+	q.secs = maxf(0.05, secs)
+
+func _stacks(dt: float) -> void:
+	for group: String in stacks.keys():
+		var s: Dictionary = stacks[group]
+		var any := false
+		if s.a == null and not mute:      # they begin when all of them have been read
+			var L := []
+			for n: String in s.parts: L.append(_song({"set": "new", "f": index.new.layers[group][n].f}))
+			if L.has(null): continue
+			s.s = AudioStreamSynchronized.new()
+			s.s.stream_count = L.size()
+			for i in L.size():
+				s.s.set_sync_stream(i, L[i])
+				s.s.set_sync_stream_volume(i, -80.0)
+			s.a = AudioStreamPlayer.new()
+			s.a.stream = s.s
+			s.a.bus = "Music"
+			add_child(s.a)
+			s.a.play()
+		for n: String in s.parts:
+			var q: Dictionary = s.parts[n]
+			q.v = move_toward(q.v, q.want, dt / q.secs)
+			if s.s: s.s.set_sync_stream_volume(q.i, _db(sin(minf(q.v, 1.0) * PI / 2.0) * maxf(1.0, q.v) * float(q.g)))
+			if q.v > 0.0 or q.want > 0.0: any = true
+		if any: continue
+		if s.a:
+			s.a.stop()
+			s.a.queue_free()
+		stacks.erase(group)
+		rest_to = maxf(rest_to, now + randf_range(30.0, 70.0))      # and no quiet piece on top of what has just been
+
+var left_of := 1.0         ## how much is left of the world's own sounds
+var left_to := 1.0
+var left_secs := 1.0
+var left_until := 0.0
+
+## Wind, leaves, sea, birds, all that goes on by itself sinks to so much of itself. It comes back by itself after a minute, whatever happens.
+static func quiet(v: float, secs := 1.0) -> void:
+	if it == null: return
+	it.left_to = clampf(v, 0.0, 1.0)
+	it.left_secs = maxf(0.05, secs)
+	it.left_until = it.now + 60.0
+
+func _quiet(dt: float) -> void:
+	if left_to < 1.0 and now > left_until: quiet(1.0, 6.0)
+	if left_of == left_to: return
+	left_of = move_toward(left_of, left_to, dt / left_secs)
+	_volumes()
+
+
 var hush := 1.0
 var hush_to := 1.0
 
@@ -713,6 +821,8 @@ func run(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	_ambience(dt)
 	_beds(dt)
+	_stacks(dt)
+	_quiet(dt)
 	_music(dt)
 
 ## Everything hushes while another window is in front.
@@ -736,7 +846,7 @@ static func _volumes() -> void:
 	for k: String in vol:
 		var b := AudioServer.get_bus_index(k.capitalize())
 		if b >= 0:
-			AudioServer.set_bus_volume_db(b, _db(vol[k]))
+			AudioServer.set_bus_volume_db(b, _db(vol[k] * (it.left_of if it and k == "world" else 1.0)))
 			AudioServer.set_bus_mute(b, vol[k] <= 0.001)
 
 ## Old or new for all effects or for all music: choose("effects", "old"). For music also "whole": the new songs from end to end, instead of the pieces that come and go.
@@ -768,7 +878,7 @@ static func _chosen() -> void:
 static func choices() -> Dictionary:
 	var c := {"effects": {"now": pick.effects, "of": SETS}, "music": {"now": pick.music, "of": ["new", "whole", "old"]}, "songs": [], "sounds": []}
 	if not it: return c
-	for p: String in PLACES:
+	for p: String in PLACES + ELSEWHERE:
 		if p == "fight" and not FIGHT_MUSIC: continue
 		var of := []
 		for s: String in SETS:

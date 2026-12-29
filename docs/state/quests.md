@@ -17,6 +17,12 @@ quests."
 - **Never more than three main ones open at once** (three, only when he does everything at once; else two).
 - **Two kinds.** Main: the thread to the chapter's end. Side: opened by a villager's clue or by coming upon the thing itself.
 
+## What a quest gives (Robin, 2026-12-29)
+
+"Quests should give some reward. It could be as simple as moving the story forward, but could also be opening up new recipes, giving items etc. But there should always be some sort of reward." Each quest has a `gift`
+in `quests.json`: `it` what comes into the bag, `what` a line for what it opens or makes his (which, mine). The log's page shows it from the start under "What you get", the plaque at the end; the small quests' pay too.
+A quest done before it was ever asked gives its things without the plaque. A game begun at a later chapter gets nothing for the ones before. Test: `bot=gifts_test` (no quest without a gift, nothing given twice).
+
 ## The small quests (Robin, 2026-12-28)
 
 "We should add some basic quests like 'hunt 3 boars' etc with appropriate rewards to encourage engaging in the systems ... distributed randomly to islands. Random within reason of course." Code: `game/src/tasks.gd` (Angus, GD);
