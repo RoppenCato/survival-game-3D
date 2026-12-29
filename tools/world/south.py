@@ -42,7 +42,7 @@ houses, yards, free, _ = city.lots(west, east, castle, kinds)
 ak.H, pave, firm = city.lay(ak.x, ak.z, ak.H, houses, west, east, castle)
 ak.kept = np.maximum(ak.kept, firm * 1.)
 masks = {k: (lambda x, z, m=blur(m, .6): bil(m, (np.asarray(x) - ak.x0) / ak.step, (np.asarray(z) - ak.z0) / ak.step)) for k, m in pave.items()}
-for k in ('earth', 'planks', 'cobble'): ak.paint(k, masks[k], 1.2)
+for k in ('earth', 'gravel', 'flags', 'cobble'): ak.paint(k, masks[k], 1.2)
 ak.busy |= np.maximum.reduce(list(pave.values())) > .3
 for q in west + east: ak.busy |= np.hypot(ak.x - q['x'], ak.z - q['z']) < 6
 ak.busy |= land.rock_d(ak.x, ak.z) > -9

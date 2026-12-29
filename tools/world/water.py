@@ -687,7 +687,7 @@ class Isle:
         lot['door'] = first
         for r in B['rooms']:
             w.rooms.append({**box(r), 'l': l, 'y': round(y + r['y'], 3), 'lot': lot, 'loft': {**box(r['loft']), 'y': round(y + r['loft']['y'], 3), **T} if r.get('loft') else None, 'ridge': round(y + r['ridge'], 3), 'eave': round(y + r['eave'], 3), 'along': r['along'], **T})
-        for r in B['slabs']: w.slabs.append({**up(r), **box(r), **T})
+        for r in B['slabs']: w.slabs.append({**up(r), **box(r), **T, **({'a': a + r['a']} if r.get('a') else {})})
         for k, key in (('seats', 'v_seats'), ('beds', 'v_beds'), ('use', 'v_things')):
             for d in B[k]: w.v[key].append({**moved(d), 'l': l, **P})
         for k in ('lamps', 'shafts', 'smokes'):

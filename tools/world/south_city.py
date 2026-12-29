@@ -10,15 +10,15 @@ BOX = (-190., -30., 190., 420.)          # x0, z0, x1, z1: the ground this file 
 
 # name: how broad, what it is paved with, the points it goes through (x, z, y), and how the houses stand along it: '' none, 'L' and 'R' on that side only (left and right as one goes along)
 STREETS = {
-    'strand': (7.0, 'planks', [(-150, 372, 3.0), (-95, 374, 2.5), (-40, 377, 2.3), (0, 378, 2.3), (45, 377, 2.3), (100, 374, 2.5), (150, 371, 3.0)], ''),
+    'strand': (7.0, 'gravel', [(-150, 372, 3.0), (-95, 374, 2.5), (-40, 377, 2.3), (0, 378, 2.3), (45, 377, 2.3), (100, 374, 2.5), (150, 371, 3.0)], ''),
     'gateway': (6.4, 'cobble', [(0, 380, 2.3), (0, 366, 3.2), (0, 352, 4.2), (0, 338, 4.8)], ''),
-    'long': (5.6, 'cobble', [(0, 340, 4.7), (-4, 325, 6.0), (5, 308, 7.6), (6, 292, 8.4), (-14, 276, 10.0), (-38, 262, 12.2), (-50, 243, 15.0), (-36, 224, 18.0), (-6, 214, 21.0), (28, 209, 24.0), (54, 194, 27.4), (56, 175, 30.4), (36, 163, 33.0), (10, 160, 34.4), (-14, 148, 37.6), (-37, 135, 41.4),
+    'long': (5.6, 'cobble', [(0, 340, 4.7), (-4, 325, 6.4), (5, 308, 8.4), (6, 292, 8.5), (-12, 278, 9.0), (-38, 262, 12.0), (-50, 243, 15.0), (-36, 224, 18.0), (-6, 214, 21.0), (28, 209, 24.0), (54, 194, 27.4), (56, 175, 30.4), (36, 163, 33.0), (10, 160, 34.4), (-14, 148, 37.6), (-37, 135, 41.4),
              (-41, 119, 45.2), (-24, 107, 49.0), (6, 102, 52.6), (36, 98, 57.0), (57, 84, 62.6), (66, 64, 68.6), (63, 48, 73.4), (54, 42, 76.0), (40, 42, 76.0)], 'LR'),
     'west': (4.2, 'earth', [(-4, 326, 6.0), (-40, 325, 6.4), (-76, 314, 7.8), (-97, 292, 10.0), (-100, 264, 12.6), (-84, 246, 14.4), (-50, 243, 15.0)], 'LR'),
     'east': (4.2, 'earth', [(-1, 332, 5.4), (40, 331, 6.0), (78, 319, 7.6), (101, 296, 9.8), (104, 266, 12.8), (92, 238, 17.2), (76, 214, 22.2), (54, 194, 27.4)], 'LR'),
-    'cross': (4.0, 'earth', [(18, 293, 8.4), (56, 288, 9.0), (100, 296, 9.8)], 'LR'),
-    'kiln': (3.6, 'earth', [(-14, 276, 10.0), (-54, 285, 9.8), (-97, 292, 10.0)], 'LR'),
-    'steps': (3.6, 'stair', [(16, 282, 8.8), (15, 258, 13.2), (8, 236, 17.4), (4, 212, 21.6)], 'LR'),
+    'cross': (4.0, 'earth', [(18, 293, 8.5), (56, 288, 9.0), (100, 296, 9.8)], 'LR'),
+    'kiln': (3.6, 'earth', [(-14, 277, 9.2), (-54, 285, 9.8), (-97, 292, 10.0)], 'LR'),
+    'steps': (3.6, 'stair', [(16, 282, 8.5), (15, 258, 13.2), (8, 236, 17.4), (4, 212, 21.6)], 'LR'),
     'middle': (3.6, 'earth', [(15, 258, 13.2), (46, 254, 13.6), (76, 262, 13.0), (104, 266, 12.8)], 'LR'),
     'westgate': (4.2, 'earth', [(-124, 262, 12.4), (-100, 264, 12.6)], ''), 'eastgate': (4.2, 'earth', [(128, 258, 13.4), (104, 266, 12.8)], ''),
     'church': (4.0, 'cobble', [(-36, 224, 18.0), (-64, 220, 21.2), (-87, 203, 25.4), (-92, 180, 29.6), (-79, 157, 34.6), (-57, 144, 38.4), (-37, 135, 41.4)], 'LR'),
@@ -27,7 +27,7 @@ STREETS = {
     'hoist': (3.4, 'stair', [(12, 152, 35.4), (10, 134, 41.8), (4, 116, 48.4), (3, 104, 52.4)], 'LR')}
 
 # squares: x, z, half its breadth and depth, turned, y, what with
-SQUARES = {'market': (6, 293, 21, 13.5, .10, 8.5, 'cobble'), 'cloth': (14, 163, 17, 10.5, -.12, 34.4, 'cobble'), 'harbour': (0, 383, 26, 9, 0, 2.2, 'planks'), 'top': (6, 104, 10, 6, 0, 52.7, 'cobble'), 'mint': (-44, 238, 9, 7, .4, 15.6, 'cobble')}
+SQUARES = {'market': (6, 293, 21, 13.5, .10, 8.5, 'cobble'), 'cloth': (14, 163, 17, 10.5, -.12, 34.4, 'cobble'), 'harbour': (0, 383, 26, 9, 0, 2.2, 'cobble'), 'top': (6, 104, 10, 6, 0, 52.7, 'cobble'), 'mint': (-44, 238, 9, 7, .4, 15.6, 'cobble')}
 
 # the churchyard: an oval on a ledge of its own; the church lies along x with its door in the south and its tower in the west
 CHURCH = {'x': -46., 'z': 186., 'a': 25., 'b': 17., 'y': 32.6, 'turn': -.10}
@@ -72,12 +72,44 @@ def town(W, E):
     return np.vstack([ends(W)[::-1], ends(E)[::1], [[ROCK['x'] + 20, ROCK['z'] + 10], [ROCK['x'] - 20, ROCK['z'] + 10]]])
 
 
+_LAID = {}
+
+
 def street(k):
-    """Its points a metre apart: x, z, y; the heights smoothed so that no step is felt where a slope changes."""
+    """Its points a metre apart: x, z, y. The heights are smoothed so that no step is felt where a slope changes; on a square the street lies as the square does, and where it meets a street that was there before it, as that one does."""
+    if k in _LAID: return _LAID[k]
     L = along(STREETS[k][2], 1.)
-    y = L[:, 2]
-    P = np.pad(y, 6, mode='edge')
-    L[:, 2] = np.where(np.minimum(np.arange(len(y)), np.arange(len(y))[::-1]) < 6, y, np.convolve(P, np.ones(13) / 13, 'valid'))
+    P = np.pad(L[:, 2], 6, mode='edge')
+    n = len(L)
+    e = np.minimum(np.arange(n), np.arange(n)[::-1])
+    y = np.where(e < 6, L[:, 2], np.convolve(P, np.ones(13) / 13, 'valid'))
+    want = np.full(n, np.nan)
+    for q in list(STREETS)[:list(STREETS).index(k)]:
+        M = street(q)
+        d = np.hypot(L[:, 0, None] - M[None, :, 0], L[:, 1, None] - M[None, :, 1])
+        i = d.argmin(1)
+        on = d.min(1) < STREETS[q][0] / 2 + .8
+        want[on] = M[i[on], 2]
+    for q in SQUARES.values():
+        on = oval(L[:, 0], L[:, 1], q, 4.) < 1.08
+        want[on] = q[5]
+    I = np.nonzero(np.isfinite(want))[0]
+    if len(I):
+        off = want[I] - y[I]
+        for i in range(n):                                             # what the fixed places lie over the plan, let go of over some twenty metres
+            j = np.searchsorted(I, i)
+            l, r = I[j - 1] if j > 0 else None, I[j] if j < len(I) else None
+            if r == i: L[i, 2] = want[i]
+            elif l is None: L[i, 2] = y[i] + off[j] * max(0, 1 - (r - i) / 22)
+            elif r is None: L[i, 2] = y[i] + off[j - 1] * max(0, 1 - (i - l) / 22)
+            else:
+                t = (i - l) / (r - l)
+                a, b = off[j - 1] * max(0, 1 - (i - l) / max(22, 0)), off[j] * max(0, 1 - (r - i) / 22)
+                L[i, 2] = y[i] + (off[j - 1] * (1 - t) + off[j] * t if r - l < 44 else a + b)
+        P = np.pad(L[:, 2], 3, mode='edge')
+        L[:, 2] = np.where(np.isfinite(want), L[:, 2], np.convolve(P, np.ones(7) / 7, 'valid'))
+    else: L[:, 2] = y
+    _LAID[k] = L
     return L
 
 
@@ -152,6 +184,7 @@ def lots(W, E, K, kinds, keep=(), seed=SEED):
         while i < len(L) - 3:
             m = int(i)
             low = L[m, 1] > 226
+            if k == 'long' and L[m, 2] > 54.5: break                   # the last climb, under the castle's wall, is bare
             share = np.array([kinds[n][2 if low else 3] * (n != last) for n in names], float)
             done = False
             for n in rng.choice(names, size=min(5, (share > 0).sum()), replace=False, p=share / share.sum()):
@@ -191,7 +224,7 @@ def lay(x, z, H, houses, W, E, K):
     """The land's heights H (on the grid x, z) with the city in it. Gives the heights, where stone, earth and planks lie ({kind: 0 to 1}), and where the ground is given and must not be moved again."""
     m, F = np.zeros(H.shape), np.zeros(H.shape)                        # how firmly the height is given there, and which
     near = np.full(H.shape, 1e9)
-    pave = {k: np.zeros(H.shape) for k in ('cobble', 'earth', 'planks')}
+    pave = {k: np.zeros(H.shape) for k in ('cobble', 'earth', 'gravel', 'flags')}
     x0, z0, cs = x[0, 0], z[0, 0], x[0, 1] - x[0, 0]
     def cut(px, pz, r): return slice(max(0, int((pz - r - z0) / cs)), int((pz + r - z0) / cs) + 2), slice(max(0, int((px - r - x0) / cs)), int((px + r - x0) / cs) + 2)
     # the wall's foot first, then plots, then what one walks on: the later has the last word
@@ -213,16 +246,18 @@ def lay(x, z, H, houses, W, E, K):
     c = CHURCH
     f = oval(x, z, (c['x'], c['z'], c['a'], c['b'], c['turn']), 2.4) < 1
     F[f], m[f] = c['y'], 1
+    sq = np.zeros(H.shape, bool)
     for k, q in SQUARES.items():
         o = oval(x, z, q, 4.)
         f = o < 1.04
+        sq |= f
         F[f], m[f] = q[5], 1
         pave[q[6]] = np.maximum(pave[q[6]], 1 - ss(.93, 1.03, o))
     for k, q in STREETS.items():
         for p in street(k):
             a = cut(p[0], p[1], q[0] / 2 + 2)
             d = np.hypot(x[a] - p[0], z[a] - p[1])
-            f = (d < q[0] / 2 + .5) & (d < near[a])
+            f = (d < q[0] / 2 + .5) & (d < near[a]) & ~sq[a]
             F[a] = np.where(f, p[2], F[a]); near[a] = np.where(f, d, near[a]); m[a] = np.where(f, 1, m[a])
             t = 'cobble' if q[1] == 'stair' else q[1]
             pave[t][a] = np.maximum(pave[t][a], 1 - ss(q[0] / 2 - .55, q[0] / 2 + .45, d + .35 * np.sin(p[0] * .9 + p[1] * .7)))
