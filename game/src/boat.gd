@@ -305,8 +305,7 @@ func _row(dt: float) -> void:
 	b.w += side * (0.40 + 1.45 * pull) * dt
 	b.w *= exp(-(1.2 + 0.9 * absf(b.w)) * dt)
 	b.vr += b.w * b.v * 0.48 * dt
-	var turn := b.w * dt
-	b.yaw += turn
+	var turn := b.swing(b.w * dt)
 	if not Hull.up: Main.it.view.yaw += turn * 0.85
 	b.u += (-b.w * b.v * 0.55 - 9.8 * b.r * 0.10) * dt
 	b.u *= exp(-1.7 * dt)

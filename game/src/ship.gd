@@ -80,20 +80,22 @@ func _afloat() -> void:
 func _clear(r: Dictionary) -> void:
 	var M := Keels.marks(r.kind)
 	var o := Vector2(sin(r.yaw), cos(r.yaw))
-	var on := func(q: Vector2, side: float) -> bool:
-		for u: float in [-0.46, -0.23, 0.0, 0.23, 0.46]:
-			for s: float in [-side, side]:
-				var e: Vector2 = q + o * float(M.L) * u + Vector2(o.y, -o.x) * s
-				if Things.slab_at(e.x, e.y, 1.6) > 0.1: return true
-		return false
 	var at := Vector2(r.x, r.z)
-	if not on.call(at, 0.0): return
+	if not _under(at, o, M.L, 0.0): return
 	for far in range(2, 60, 2):
 		for i in 16:
 			var q := at + Vector2.from_angle(i * TAU / 16.0) * far
-			if on.call(q, M.B * 0.5 + 0.6) or not Shipyard.bears(q, o, M): continue
+			if _under(q, o, M.L, M.B * 0.5 + 0.6) or not Shipyard.bears(q, o, M): continue
 			r.merge({"x": q.x, "z": q.y}, true)
 			return
+
+## Whether the boards of a jetty would lie over her there: along her middle line, or so far to either side.
+static func _under(q: Vector2, o: Vector2, long: float, side: float) -> bool:
+	for u: float in [-0.46, -0.23, 0.0, 0.23, 0.46]:
+		for s: float in [-side, side]:
+			var e := q + o * long * u + Vector2(o.y, -o.x) * s
+			if Things.slab_at(e.x, e.y, 1.6) > 0.1: return true
+	return false
 
 func _away(c: Craft) -> void:
 	c.lie(false)
@@ -592,8 +594,7 @@ func _sail(dt: float) -> void:
 	var turn_: float = c.of.turn
 	c.w += side * (0.16 + 0.055 * minf(8.0, absf(c.v)) + (0.12 * c.pull if c.rows else 0.0)) * 1.5 * turn_ * (-1.0 if c.v < -0.2 else 1.0) * dt
 	c.w *= exp(-1.5 * dt)
-	var turn := c.w * dt
-	c.yaw += turn
+	var turn := c.swing(c.w * dt)
 	Main.it.view.yaw += turn * 0.9
 	c.u += -c.w * c.v * 0.35 * dt
 	c.u *= exp(-1.2 * dt)
@@ -653,7 +654,8 @@ static func _deep(c: Craft) -> Vector2:
 	for r in range(2, 72, 3):
 		for i in 16:
 			var d := Vector2(sin(i * PI / 8.0), cos(i * PI / 8.0))
-			if Shipyard.bears(Vector2(c.x, c.z) + d * r, Vector2(o.x, o.z), c.M, 0.12): return d
+			var q := Vector2(c.x, c.z) + d * r
+			if Shipyard.bears(q, Vector2(o.x, o.z), c.M, 0.12) and not _under(q, Vector2(o.x, o.z), c.M.L, c.M.B * 0.5): return d
 	return -Frost.landward(c.x, c.z)
 
 ## White water thrown from her bow, and over it when she meets a sea in a hard wind.

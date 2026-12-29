@@ -206,6 +206,12 @@ func sail(x: float, z: float, r := 25.0, most := 600.0, night := false) -> bool:
 			await step()
 			top = maxf(top, b.v)
 			still = still + 1.0 / 60.0 if absf(b.v) < 0.3 else 0.0
+			if still > 5.0 and still < 5.02:      # against something: astern a little, as anybody would
+				say("   held at %.0f, %.0f, astern" % [b.x, b.z])
+				while b.sail or b.rows: tap(KEY_S)
+				key(KEY_S)
+				await secs(8.0)
+				key(KEY_S, false)
 			if still > 25.0:
 				await eye("lies_still")
 				return want(false, "she comes no further at %.0f, %.0f, '%s'" % [b.x, b.z, label()])

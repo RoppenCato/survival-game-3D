@@ -2,7 +2,7 @@ extends "res://tests/wayne2.gd"
 ## Wayne, QA, the second round on chapter 2: what qa-5-wayne.md had not played. The same stranger, the same keys, each leg from a save that is his at that hour:
 ##   sh tools/play.sh wayne3 errands C:/folder from=324 to=330      (T=570 MOST=540 GODOT="--fixed-fps 60")
 
-const LEGS3 := ["errands", "stock", "homeward", "pines", "yard", "keel", "bell", "thurs", "end", "card", "blot", "rune", "trial", "seen", "stuck", "night", "snow", "vardey", "road", "noon"]      ## each its own working save (480 on), so that two of them can be played at once
+const LEGS3 := ["errands", "stock", "homeward", "pines", "yard", "keel", "bell", "thurs", "end", "card", "blot", "rune", "trial", "seen", "stuck", "night", "snow", "vardey", "road", "noon", "odd", "quay", "raid4", "ram"]      ## each its own working save (480 on), so that two of them can be played at once
 
 func play() -> void:
 	every = float(main.args.get("every", "30"))
@@ -88,6 +88,9 @@ func leg_homeward() -> void:
 	if not await aboard(): return
 	await secs(3.0)
 	await eye("crew_aboard")
+	key(KEY_S)      # astern, away from the quay
+	await secs(12.0)
+	key(KEY_S, false)
 	await out_by(Vector2(0, -1), 900.0)
 
 ## Out by the sea gate, if he is within the walls.
@@ -352,6 +355,11 @@ func leg_blot() -> void:
 		await _asleep()
 		await secs(3.0)
 	say("   day %d, the season since day %d, due: %s; he follows %s" % [Play.S.day.n, Play.S.turned, Runes.due(), followed()])
+	if main.args.has("ripe"):      # kept for the odd moments: leg odd
+		var was := Play.slot
+		Play.slot = int(main.args.ripe)
+		Play.save()
+		Play.slot = was
 	await eye("due")
 	await _arnor()
 	await panel(KEY_L, "book")
@@ -373,7 +381,7 @@ func leg_blot() -> void:
 	await idle()
 	await secs(0.6)
 	await eye("laid")
-	if not want(Play.S.c1.has("own"), "the beast lies on the stones: %s" % Play.S.c1.keys()): return
+	if not want(Play.S.c1.has("own"), "the beast lies on the stones: %s" % [Play.S.c1.keys()]): return
 	t = secs_played
 	if not want(await use("Hold the blót"), "he holds the blot: " + label()): return
 	for i in 3:
@@ -418,7 +426,7 @@ func leg_blot() -> void:
 ## To bed in his own house, at whatever hour, if the game lets him.
 func _asleep() -> void:
 	var n: int = Play.S.day.n
-	if Play.S.day.t > 8.0 and Play.S.day.t < 20.0:
+	if Play.S.day.t > 3.0 and Play.S.day.t < 20.0:
 		say("   (the day goes by to evening)")
 		Play.S.day.t = 21.0
 		Main.it.sky.hour = 21.0
@@ -484,7 +492,7 @@ func leg_rune() -> void:
 		if l.is_empty(): break
 		l.sort_custom(func(a, b): return a.d < b.d)
 		var b: Foe = l[0]
-		await walk(b.x, b.z, 7.0, 90.0)
+		await walk(b.x, b.z, 6.0, 90.0, not RuneMoves.ready(place))
 		if not RuneMoves.ready(place):
 			if b.alive and _foes(14.0).is_empty(): await walk(b.x, b.z, 2.6, 12.0, false)
 			await brawl(40.0)
@@ -494,7 +502,7 @@ func leg_rune() -> void:
 		# full: the move itself
 		await eye("full")
 		if not b.alive: continue
-		await walk(b.x, b.z, 2.4, 12.0, false)
+		await hand("flintAxe")      # with the spear it would be a throw
 		look(b.x, b.z)
 		var hp: float = b.hp
 		match place:
@@ -653,8 +661,15 @@ func then_seen() -> void:
 	await eye("signe_his")
 	say("   rope %d; open: %s" % [Play.count("rope"), _open()])
 
+func _trace(most: float) -> void:
+	var t := secs_played
+	while secs_played - t < most:
+		await secs(0.2)
+		say("      %.2f, %.2f, %.2f v %s swim %s ground %s step %s; ship %.1f, %.1f; near %s; keys %s" % [h().p.x, h().p.y, h().p.z, h().v, h().swim, h().ground, h().step, Ship.at().x, Ship.at().z, Things.near(h().p.x, h().p.z).filter(func(q): return Vector2(q[0] - h().p.x, q[1] - h().p.z).length() < q[2] + 0.4), main.hands.k])
+
 ## From the long jetty, or out of the water, up on the Long Quay.
 func up_quay() -> void:
+	if main.args.has("trace"): _trace(9.0)
 	await secs(1.0)
 	if h().p.y > 2.0 and h().p.z < 394.0: return
 	if not h().swim:
@@ -732,9 +747,11 @@ func then_snow() -> void:
 		Play.S.day.t = 9.0
 		Main.it.sky.hour = 9.0
 		await secs(20.0)
-	await meet("Grima", 300.0)
-	await secs(3.0)
-	await meet("Grima")
+	for i in 5:
+		await meet("Grima", 300.0)
+		await secs(2.0)
+		say("   he follows " + followed())
+		if Play.S.did.has("gave:bell:grima"): break
 	await secs(1.0)
 	await eye("bell_shown")
 	want(Play.count("bell") == 0 and Play.S.did.has("gave:bell:grima"), "Grima has the bell: %s" % bag())
@@ -827,3 +844,227 @@ func then_noon() -> void:
 		await eye("noon2")
 		want(Play.S.did.has("showed:skuli:noon"), "he has seen his shadow")
 		say("   torches %d; open: %s" % [Play.count("torch"), _open()])
+
+# ---- the game left and opened again in awkward moments ----
+
+static var _odd: Array = []
+static var _mid := false          ## the raid is left in the middle: after the first thing taken
+
+func step(n := 1) -> void:
+	await super(n)
+	if _mid and RaidLoot.got.size() > 0:
+		_mid = false
+		say("   " + how_it_is())
+		await _left("raid")
+
+static var _snap := {}
+
+## cases=mist,out,wall,hall,borne,laid,storm,stones,took: each is brought about, the game is left as by the window's cross, opened again, and what he had and where he was is compared.
+func leg_odd() -> void:
+	_odd = Array(str(main.args.get("cases", "borne")).split(","))
+	await _next_odd()
+
+func then_odd() -> void:
+	if _snap.is_empty():      # over the water by himself: the other side of the mist
+		if _odd and _odd[0] == "out!":
+			_odd.pop_front()
+			await _left("out")
+		return
+	var S := _snap
+	_snap = {}
+	await secs(0.4)
+	await eye("again_%s_a" % S.what)
+	await secs(2.6)
+	await eye("again_%s" % S.what)
+	var now := _seen()
+	say("   opened again: %s" % [now])
+	want(now.water == S.water, "%s: the same water: %s, %s" % [S.what, S.water, now.water])
+	want(absf(now.t - S.t) < 0.4 and now.day == S.day, "%s: the same hour: %.2f, %.2f" % [S.what, S.t, now.t])
+	want(now.bag == S.bag and now.worn == S.worn, "%s: the same bag: %s, %s" % [S.what, S.bag, now.bag])
+	want(now.crew == S.crew and now.aboard == S.aboard, "%s: the same crew, and as much aboard: %s %s, %s %s" % [S.what, S.crew, S.aboard, now.crew, now.aboard])
+	want(absf(now.hp - S.hp) < 12.0, "%s: his health: %.0f, %.0f" % [S.what, S.hp, now.hp])
+	if S.what != "hall": want(now.p.distance_to(S.p) < (30.0 if S.aboard else 2.0), "%s: where he was: %s, %s" % [S.what, S.p, now.p])
+	else: want(absf(now.p.y - (Cave.height(now.p.x, now.p.z) if Cave.inside() else Land.height(now.p.x, now.p.z))) < 1.5, "hall: on some floor: %s, inside %s" % [now.p, Cave.inside()])
+	want(now.load == S.load, "%s: the same on his shoulders: %s, %s" % [S.what, S.load, now.load])
+	want(now.own == S.own, "%s: the same on the altar: %s, %s" % [S.what, S.own, now.own])
+	if not S.aboard:      # he can go from there
+		var a: Vector3 = h().p
+		key(KEY_W)
+		await secs(1.2)
+		key(KEY_W, false)
+		var there: Vector3 = h().p
+		key(KEY_S)
+		await secs(1.2)
+		key(KEY_S, false)
+		say("   he goes: %s to %s and back to %s; prompt '%s'" % [a, there, h().p, label()])
+	else:
+		say("   under way: v %.1f, sail %d, mist %.2f" % [Ship.at().v, Ship.at().sail, Crossing.mist])
+	await _next_odd()
+
+## A beast of the kind felled and on his shoulders, by his stones; set down in a fight on the way it is taken up again.
+func _brought() -> bool:
+	var a: Variant = Play.pieces("altarO")[0]
+	for i in 4:
+		var b := await _downed(main.args.get("beast", "deer"))
+		if not want(b != null, "a beast lies felled"): return false
+		await walk(b.p.x, b.p.z, 1.2, 40.0, false)
+		look(b.p.x, b.p.z)
+		await secs(0.6)
+		if not await use("Take it up"): continue
+		await idle()
+		await walk(a.x, a.z, 6.0, 240.0, false)
+		if Fight.carrying() != null: return true
+	return want(false, "he comes to his stones with a beast on his shoulders")
+
+func _seen() -> Dictionary:
+	return {"p": h().p, "aboard": Play.S.aboard, "hp": Play.S.hp, "bag": bag(), "worn": Play.S.gear.values(), "crew": Hird.all(), "t": float(Play.S.day.t), "day": int(Play.S.day.n), "water": Waters.now,
+		"load": Fight.carrying().k if Fight.carrying() else "", "own": str(Play.S.c1.get("own", {}).get("k", "")), "lib": Play.S.lib.duplicate(), "mist": snappedf(Crossing.mist, 0.01)}
+
+func _left(what: String) -> void:
+	await eye("left_" + what)
+	_snap = _seen()
+	_snap.what = what
+	say("   left, %s: %s" % [what, _snap])
+	main._save_and_go()
+	main.load_game(Play.slot)
+	await secs(30.0)
+
+func _next_odd() -> void:
+	if _odd.is_empty(): return
+	var c: String = _odd.pop_front()
+	say("-- " + c)
+	var a: Variant = Play.pieces("altarO")[0] if Waters.now == "home" and Play.pieces("altarO").size() else null
+	match c:
+		"raid":      # ashore with his men, one chest emptied, the place awake or not
+			var id: String = main.args.get("place", "alderholt")
+			await off_place(id, 22.5)
+			_mid = true
+			await plunder(id, 200.0)
+		"mist":
+			if Play.S.aboard == 0 and not await aboard(): return
+			out_by(Vector2(0, 1) if Waters.now != "south" else Vector2(0, -1), 900.0)
+			if not want(await until(func(): return Crossing.mist > 0.45, 400.0), "the mist closes"): return
+			await _left(c)
+		"out":
+			if Play.S.aboard == 0 and not await aboard(): return
+			_odd.push_front("out!")
+			await out_by(Vector2(0, 1) if Waters.now != "south" else Vector2(0, -1), 900.0)
+		"wall":
+			var at: Variant = null
+			for r in range(4, 140, 2):
+				for i in 24:
+					var q := Vector2(0, 345) + Vector2.from_angle(i * TAU / 24.0) * r
+					var y := Things.slab_at(q.x, q.y, 60.0)
+					if at == null and y > Land.height(q.x, q.y) + 5.0 and Things.on_stone(q.x, q.y, y): at = Vector3(q.x, y, q.y)
+			if not want(at != null, "there is a walk on the wall"): return
+			h().p = at + Vector3(0, 0.1, 0)
+			h().drawn = h().p.y
+			await secs(1.5)
+			say("   on the wall: %s, ground %.1f" % [h().p, Land.height(h().p.x, h().p.z)])
+			await _left(c)
+		"hall":
+			await walk(Cave.MOUTH.x, Cave.MOUTH.z + 5.0, 2.0, 300.0)
+			say("   at the mouth: '%s'" % label())
+			if not await use("In"): Cave.enter()
+			await until(func(): return Cave.inside() and UI.fading == null, 10.0)
+			await secs(1.0)
+			var m: Array = Waters.it.marks.warmhall
+			h().p = Vector3(m[0], Cave.height(m[0], m[1]), m[1])
+			h().drawn = h().p.y
+			main.view.y = NAN
+			await secs(2.0)
+			await _left(c)
+		"borne":
+			if not await _brought(): return
+			await _left(c)
+		"laid":
+			if Fight.carrying() == null and not await _brought(): return
+			await walk(a.x, a.z, 2.6, 60.0, false)
+			look(a.x, a.z)
+			await step(6)
+			if not want(await use("Lay it on the altar"), "laid: " + label()): return
+			await idle()
+			await secs(0.6)
+			await _left(c)
+		"storm", "stones", "took":
+			await walk(a.x, a.z, 2.6, 60.0, false)
+			look(a.x, a.z)
+			await step(6)
+			if not want(await use("Hold the blót"), "he holds the blot: " + label()): return
+			if c == "storm":
+				await secs(8.0)
+				await _left(c)
+				return
+			want(await stones_up(), "the stones wait")
+			if c == "stones":
+				await _left(c)
+				return
+			var S: Variant = Rite.up[0]
+			await go(S.at.x, S.at.z, 1.5, 14.0)
+			look(S.at.x, S.at.z)
+			await secs(1.0)
+			if not want(await use("Take"), "he takes %s: %s" % [S.id, label()]): return
+			await secs(1.0)
+			say("   taken: %s; his: %s, awake %s" % [S.id, Play.S.lib, Play.S.bound])
+			await _left(c)
+
+## The long jetty and the quay behind it: what is under his feet, along the seams and on the way up from where a ship sets him down.
+func leg_quay() -> void:
+	var b: Variant = Ship.at()
+	say("   she lies at %.1f, %.1f yaw %.2f" % [b.x, b.z, b.yaw])
+	for x0: float in [-20.0, -10.0, 0.0, 10.0, 20.0]:
+		var low := []
+		for i in range(-60, 61):
+			var x := x0 + i * 0.01
+			if Build.floor_at(x, 394.0, 3.0) < 1.1: low.append(snappedf(i * 0.01, 0.01))
+		say("   the seam at %.0f is %d cm wide: %s" % [x0, low.size(), low.slice(0, 6)])
+	for x: float in [1.4, 1.2, 0.9, 0.5, -0.6, -1.2]:
+		for to: float in [0.0, 1.0]:
+			await tp(x, 401.0, to, 393.0)
+			await secs(0.3)
+			var way := []
+			for i in 40:
+				look(to, 385.0)
+				key(KEY_W)
+				await secs(0.1)
+				if h().swim or i % 5 == 0: way.append("%.2f,%.1f,%.2f%s" % [h().p.x, h().p.z, h().p.y, " swims" if h().swim else ""])
+				if h().swim: break
+			key(KEY_W, false)
+			say("   from %.1f toward %.0f: %s" % [x, to, way])
+	await eye("up")
+
+## A place he is told of, by night, with all his fellows: place=, hour=, most=.
+func leg_raid4() -> void:
+	var id: String = main.args.get("place", "kirkholm")
+	say("   with him: %s" % [Hird.all()])
+	await off_place(id, float(main.args.get("hour", "22.5")))
+	await plunder(id, float(main.args.get("secs", "480")))
+	say("   fell: %s; his fellows now: %s; hurt by %s" % [falls, Hird.all(), hurt])
+
+## Rowed at the quay with every key by one who does not look: she never goes in under it, and astern she always comes out.
+func leg_ram() -> void:
+	var b: Variant = Ship.at()
+	await tp(0.0, 402.0, b.x, b.z)
+	if not await aboard(): return
+	var worst := 0.0
+	for turn_: Array in [[], [KEY_A], [KEY_D], [KEY_A], [KEY_D]]:
+		tap(KEY_W)
+		for k: int in turn_: key(k)
+		for i in 60:
+			await secs(0.2)
+			var o := Vector2(sin(b.yaw), cos(b.yaw))
+			var in_ := 0.0
+			for u in range(-50, 51, 5): if Build.deck(b.x + o.x * b.M.L * u * 0.01, b.z + o.y * b.M.L * u * 0.01, 1.6) > 0.1: in_ += 0.05
+			worst = maxf(worst, in_)
+			if i % 12 == 0: say("   W %s: %.1f, %.1f yaw %.2f v %.1f, %.0f in a hundred of her under boards or stone" % [turn_.map(func(k: int) -> String: return OS.get_keycode_string(k)), b.x, b.z, b.yaw, b.v, in_ * 100.0])
+		for k: int in turn_: key(k, false)
+		for i in 5: if b.sail or b.rows: tap(KEY_S)
+	await eye("rammed")
+	want(worst < 0.36, "at the worst %.0f in a hundred of her was under it" % (worst * 100.0))
+	var z0: float = b.z
+	key(KEY_S)
+	await secs(16.0)
+	key(KEY_S, false)
+	say("   astern for 16 s: %.1f, %.1f" % [b.x, b.z])
+	want(b.z > z0 + 6.0, "and astern she comes out")
+	await eye("out")
