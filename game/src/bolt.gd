@@ -10,7 +10,7 @@ extends Node3D
 ## the first of them only. Then the channel cools: white, violet, red, and falls apart into beads. For as long as it stands it is the land's light, with hard long shadows (weather.gd turns the sun's lamp to come from it);
 ## between the strokes the light never goes all the way down, so that it is one flash with a flicker in it and not five, and it is never brighter than a bright day (no white picture that hurts).
 ## Where it strikes the turf is burnt and smoulders for a while. The thunder comes when it should: 343 metres a second.
-## how: {say: false} no sound; {burn: false} nothing on the ground; {ground: true} one of its forks reaches the ground too; {seed: n} always the same shape.
+## how: {wide: 0.3} a thinner and straighter one (close to the eye); {say: false} no sound; {burn: false} nothing on the ground; {ground: true} one of its forks reaches the ground too; {seed: n} always the same shape.
 
 const LEAD := 0.11               ## seconds the leader takes
 const SOUND := 343.0             ## metres a second
@@ -84,11 +84,12 @@ static func strike(from: Vector3, to: Vector3, strength := 1.0, how := {}) -> vo
 	s.near = not how.get("far", false)
 	s.flash = how.get("flash", lerpf(0.35, 1.0, s.k))
 	s.m = MeshInstance3D.new()
-	s.m.mesh = how.mesh if how.has("mesh") else _drawn(_shape(r, from - to, s.k, s.near, how.get("ground", s.k > 0.85)))
+	s.m.mesh = how.mesh if how.has("mesh") else _drawn(_shape(r, from - to, s.k, s.near, how.get("ground", s.k > 0.85), how.get("wide", 1.0)))
 	s.m.material_override = _mat if s.near else _far_mat
 	s.m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.m.custom_aabb = AABB(Vector3.ONE * -900.0, Vector3.ONE * 1800.0)
 	s.m.position = to
+	s.m.basis = how.get("turn", Basis())
 	s.m.set_instance_shader_parameter("st", Vector4(0, 0, 1, 0))
 	it.add_child(s.m)
 	var t := LEAD
@@ -108,10 +109,20 @@ static func strike(from: Vector3, to: Vector3, strength := 1.0, how := {}) -> vo
 
 ## Out of the clouds, down to a place.
 static func down(x: float, z: float, strength := 1.0, how := {}) -> void:
-	var to := Vector3(x, maxf(0.0, Land.height(x, z)), z)
+	onto(Vector3(x, maxf(0.0, Land.height(x, z)), z), strength, how)
+
+## Into something that stands there: the top of a tree, a stone.
+static func onto(to: Vector3, strength := 1.0, how := {}) -> void:
 	var one := _spare_one(strength) if not how.has("seed") else {}
-	if one: strike(to + one.from, to, strength, how.merged({"mesh": _drawn(one.L)}))
-	else: strike(to + _above(randf() * TAU, randf_range(14.0, 46.0)), to, strength, how)
+	var away := randf() * TAU
+	var tip := 0.0
+	if it:      # one that comes down over the eye itself is seen from below, curled up: close by it leans away from the eye
+		var d := to - it._eye()
+		if Vector2(d.x, d.z).length() < 70.0:
+			away = atan2(d.x, d.z) + randf_range(-0.8, 0.8)
+			tip = 0.36
+	if one: strike(to + one.from, to, strength, how.merged({"mesh": _drawn(one.L), "turn": Basis(Vector3.RIGHT, Vector3(sin(away) * tip, 1, cos(away) * tip), Vector3.BACK) * Basis(Vector3.UP, away - atan2(one.from.x, one.from.z))}))
+	else: strike(to + _above(away, randf_range(14.0, 46.0)), to, strength, how)
 
 static func _above(a: float, lean: float) -> Vector3: return Vector3(sin(a) * lean, HIGH, cos(a) * lean)
 
@@ -237,7 +248,7 @@ static func _finer(r: RandomNumberGenerator, p: PackedVector3Array) -> PackedVec
 	var q := PackedVector3Array()
 	for i in p.size() - 1:
 		var far_ := p[i + 1].length()
-		var bit := _path(r, p[i], p[i + 1], 3 if far_ < 9.0 else 2 if far_ < 22.0 else 1 if far_ < 45.0 else 0, 0.15)
+		var bit := _path(r, p[i], p[i + 1], 4 if far_ < 22.0 else 3 if far_ < 45.0 else 1 if far_ < 90.0 else 0, 0.21)
 		bit.resize(bit.size() - 1)
 		q.append_array(bit)
 	q.append(p[-1])
@@ -284,11 +295,11 @@ static func _drawn(L: Array) -> ArrayMesh:
 	for q: _Ribbon in L: q.into(m)
 	return m
 
-static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool, ground: bool) -> Array:
+static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool, ground: bool, wide := 1.0) -> Array:
 	var L := []       # [way, half its width at the top, at the foot, how far on it begins 0..1, and ends, how deep a fork]
 	var tall := from.length()
-	var w := (0.055 + 0.085 * k) if near else tall * 0.0030
-	var main := _finer(r, _path(r, from, Vector3.ZERO, 6 if near else 7, 0.155)) if near else _path(r, from, Vector3.ZERO, 7, 0.155)
+	var w := ((0.055 + 0.085 * k) if near else tall * 0.0030) * wide
+	var main := _finer(r, _path(r, from, Vector3.ZERO, 6 if near else 7, 0.155 if wide >= 1.0 else 0.09)) if near else _path(r, from, Vector3.ZERO, 7, 0.155)
 	L.append([main, w, w * 0.80, 0.0, 1.0, 0])
 	var forks := int(lerpf(4.0, 11.0, k)) if near else r.randi_range(5, 9)
 	for i in forks:
@@ -305,9 +316,9 @@ static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool
 		core.lay(q[0], q[1] * 3.0, q[2] * 3.0, q[3], q[4], q[5], 0.0)
 		if q[5] < 2:
 			var few := PackedVector3Array()
-			var step := 5 if q[5] == 0 else 2
-			for i in range(0, q[0].size(), step): few.append(q[0][i])
-			if (q[0].size() - 1) % step: few.append(q[0][-1])
+			few.append(q[0][0])      # the light in the air goes the great way of it and not into every bend
+			for i in range(1, q[0].size() - 1): if few[-1].distance_to(q[0][i]) > 5.0 + 0.05 * q[0][i].length() and q[0][-1].distance_to(q[0][i]) > 4.0: few.append(q[0][i])
+			few.append(q[0][-1])
 			halo.lay(few, q[1] * 17.0, q[2] * 17.0, q[3], q[4], q[5], 1.0)
 	return [halo, core]
 
