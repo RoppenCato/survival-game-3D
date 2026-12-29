@@ -55,7 +55,7 @@ func trek(to: Vector2, near := 1.0, most := 60.0, run := false) -> bool:
 	while t < most:
 		var at := Vector2(h().p.x, h().p.z)
 		if at.distance_to(to) < near or h().down: break
-		while i < way.size() and at.distance_to(way[i]) < 0.45: i += 1
+		while i < way.size() and Wits.net.passed(way, i, at): i += 1
 		var next: Vector2 = way[i] if i < way.size() else to
 		look(next.x, next.y)
 		await step(1)
@@ -99,5 +99,6 @@ func _why(to: Vector2, way: PackedVector2Array, i: int) -> void:
 			if t > Tops.NONE: by += " %d: %.1f-%.1f" % [k, s.high(q.x, q.y, s.map.low) - p.y, t - p.y]
 		if by: near.append("in %s%s" % [s.name, by])
 	var next := way[i] - g if i < way.size() else Vector2(INF, INF)
+	if not main.hands.k.w: near.append("his key W let go")
 	say("he stands at %.1f, %.1f (%.1f high) on his way to %.1f, %.1f; corner %d of %d at %.1f, %.1f, %s%s%s at %.1f; by him %s" % [p.x - g.x, p.z - g.y, p.y - Land.height(p.x, p.z), to.x - g.x, to.y - g.y, i, way.size(), next.x, next.y, "bent " if main.hands.sneak_on else "",
 		"with " + str(RaidLoot.held().k) + " " if RaidLoot.held() != null else "", str(h().one.get("n", "")), h().speed, ", ".join(near)])

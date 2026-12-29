@@ -210,6 +210,8 @@ func line() -> void:
 		await secs(0.5)
 		Play.S.hp = 100.0
 		if Raid.line.all(func(q: Dictionary) -> bool: return q.by != null and is_instance_valid(q.by.b) and q.by.here().distance_to(q.at) < 1.0): break
+		for q: Dictionary in Raid.line:
+			if main.args.has("follow") and i % 6 == 0 and q.by != null and q.by.here().distance_to(q.at) > 1.0: say("   on his way: %s %s %s at %.2f, %.2f, %.1f m to go; corner %d of %d at %s, %.1f m a second, stuck %d, foe %s" % [q.by.b.K.n, q.by.mood, q.by.b.st, q.by.here().x - g.x, q.by.here().y - g.y, q.by.here().distance_to(q.at), q.by._i, q.by._way.size(), str(q.by._way[q.by._i] - g) if q.by._i < q.by._way.size() else "", q.by.b.v, q.by.stuck_n, q.by.foe != null])
 	await secs(1.0)
 	want(Raid.line_state == "holds", "they stand in a line across the way: %s, %d of %d" % [Raid.line_state, Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null).size(), Raid.line.size()])
 	tp(mid.x + out.x * 7.0, mid.y + out.y * 7.0, mid.x, mid.y)
@@ -292,6 +294,7 @@ func breaks() -> void:
 		if int(t) == 6 and main.args.has("out"): await pic("bash")
 	want(Raid.line_state == "broken", "shield against shield it breaks: %s after %.0f s, %d of theirs down, %.0f of his health gone" % [Raid.line_state, t, n0 - men().size(), lost_])
 	# and fire behind it
+	Raid._given = true      # their captain goes with the rest: these six are not to give it up for that
 	for m: RaidMen in Raid.men.duplicate(): Beasts.gone(m.b)
 	for i in 6: Raid.man("axeman" if i % 2 else "spearman", at[0].x - at[1].x * 8.0 + i, at[0].y - at[1].y * 8.0, {"i": i})
 	at = await _stands()
@@ -304,9 +307,10 @@ func breaks() -> void:
 		for i in 60:
 			await secs(0.5)
 			Play.S.hp = 100.0
-			least = mini(least, Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null and Raid.men.has(q.by)).size())
+			if i % 8 == 0: say("   %s, burns %s %.2f; %s" % [Raid.line_state, R[0].on, R[0].get("heat", 0.0), men().map(func(m: RaidMen) -> String: return "%s%s%s %.0f" % [m.mood, " fire" if m.blaze != null else "", " slot" if m.slot != null else "", m.b.p.distance_to(h().p)])])
+			least = mini(least, men().filter(func(m: RaidMen) -> bool: return m.blaze == null).size())
 			if Raid.line_state == "broken": break
-		want(Raid.line_state == "broken" or least <= had - 2, "fire %.0f m behind it draws them away: %s, %d of %d left" % [Vector2(R[0].at.x, R[0].at.z).distance_to(at[0]), Raid.line_state, least, had])
+		want(least <= had - 2 and least * 2 >= had, "fire %.0f m behind it draws them away, and never more than half of them: %s, %d of %d left" % [Vector2(R[0].at.x, R[0].at.z).distance_to(at[0]), Raid.line_state, least, had])
 
 func tower() -> void:
 	var m: RaidMen = null

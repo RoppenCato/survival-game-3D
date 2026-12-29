@@ -159,7 +159,7 @@ func _inside(to: Vector2) -> bool:
 	if gate == null or not Wits.net.path(at, WaysIn.by(gate, 0.0, -1.2)).is_empty(): return true
 	var low: Array = RaidWall.lows.filter(func(q: Dictionary) -> bool: return q.a.distance_to(g) < 90.0)
 	var wet: Array = RaidWall.grates.filter(func(q: Dictionary) -> bool: return Vector2(q.x, q.z).distance_to(g) < 100.0)
-	if manner != "bold" and low.is_empty() and Raid.roused < 0.0:
+	if manner != "bold" and low.is_empty() and (Raid.roused < 0.0 or main.args.has("via")):
 		var can := ["rope", "rope"] if Hook.has() else []      # by the way asked for, or one of those there are
 		if wet.size(): can.append("water")
 		if WaysIn.bars.any(func(b: Dictionary) -> bool: return b.get("small", false)): can.append("small")
@@ -178,6 +178,9 @@ func _inside(to: Vector2) -> bool:
 				if Fellow.standing().size() and WaysIn.bars.has(gate) and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
 				return true
 			if Raid.roused >= 0.0 or h().down: break
+		if main.args.has("via") and via == "" and int(_tried.get("via", 0)) < 4:      # beaten off or seen on the way: once more, when it is quieter
+			_tried.via = int(_tried.get("via", 0)) + 1
+			return false
 	if manner != "bold" and low.size():
 		var l: Dictionary = low[0]
 		if not await _way(l.a, 0.6): return false
@@ -194,7 +197,10 @@ func _inside(to: Vector2) -> bool:
 		say("over the low place: at %.1f, %.1f" % [h().p.x - g.x, h().p.z - g.y])
 		if Fellow.standing().size() and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
 		return true
-	return await _break(gate)
+	if not await _break(gate): return false
+	via = "main"
+	say("in by the main gate, broken: after %.0f s" % secs_played)
+	return true
 
 ## A way from here to the ship: the nearest gate opened from within if they are shut. back: then he goes back to where he was.
 func _opens(back: Vector2) -> bool:
@@ -363,7 +369,7 @@ func _way(to: Vector2, near_: float) -> bool:
 				key(KEY_W, true)
 				way = _by_dark(to)
 				i = 1
-		while i < way.size() and at.distance_to(way[i]) < 0.45: i += 1
+		while i < way.size() and Wits.net.passed(way, i, at): i += 1
 		var next: Vector2 = way[i] if i < way.size() else to
 		look(next.x, next.y)
 		await step(1)
@@ -379,6 +385,8 @@ func _way(to: Vector2, near_: float) -> bool:
 			key(KEY_SPACE, true)
 			await step(2)
 			key(KEY_SPACE, false)
+			key(KEY_W, false)      # who falls and wakes lets go of his keys
+			key(KEY_W, true)
 			way = Wits.net.path(Vector2(h().p.x, h().p.z), to)
 			i = 1
 	key(KEY_W, false)
@@ -438,6 +446,16 @@ func _danger() -> bool:
 		var L := _foes(18.0)
 		if L.is_empty() or h().down: break
 		var hurt: bool = Play.S.hp < Play.max_hp() * (0.45 if manner == "careful" else 0.2)
+		if Play.S.hp < Play.max_hp() * 0.7 and secs_played > _ate + 14.0 and L[0].b.p.distance_to(h().p) > 2.6:      # a bite of what he has in his sixth place
+			_ate = secs_played
+			key(KEY_6, true)
+			await step(2)
+			key(KEY_6, false)
+		if hurt and Fellow.standing().size() >= L.size() and _back < 3:      # his men hold them: he steps out of it and gets his breath back
+			_back += 1
+			await _draws_back()
+			t += 8.0
+			continue
 		if manner != "greedy" and (hurt or L.size() > 3 + Fellow.standing().size() * 2) and dist(RaidLoot.ship.at.x, RaidLoot.ship.at.z) < 140.0:
 			await _off()
 			return true
@@ -463,6 +481,24 @@ func _danger() -> bool:
 	key(KEY_S, false)
 	main.hands.sneak_on = manner != "bold" and Raid.roused < 0.0
 	return true
+
+var _ate := -99.0
+var _back := 0
+func _draws_back() -> void:
+	button(MOUSE_BUTTON_RIGHT, false)
+	var way: PackedVector2Array = Wits.net.path(Vector2(h().p.x, h().p.z), Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z))
+	var i := 1
+	var t := 0.0
+	key(KEY_W, true)
+	while t < 4.0 and i < way.size() and not h().down:
+		while i < way.size() - 1 and Wits.net.passed(way, i, Vector2(h().p.x, h().p.z)): i += 1
+		look(way[i].x, way[i].y)
+		await step(1)
+		t += F
+	key(KEY_W, false)
+	while t < 9.0 and not h().down and not _hot(4.0):
+		await step(6)
+		t += F * 6
 
 var _guards := false
 ## A tenth of a second of a fight, as somebody plays who has done it a while and is no master of it.
@@ -510,7 +546,7 @@ func _off() -> void:
 	var t := 0.0
 	while t < 90.0 and Raid.here != "" and not h().down and dist(to.x, to.y) > 2.5:
 		var at := Vector2(h().p.x, h().p.z)
-		while i < way.size() and at.distance_to(way[i]) < 0.6: i += 1
+		while i < way.size() and Wits.net.passed(way, i, at): i += 1
 		var next: Vector2 = way[i] if i < way.size() else to
 		look(next.x, next.y)
 		await step(1)

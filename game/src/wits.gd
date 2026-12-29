@@ -17,6 +17,7 @@ var _way := PackedVector2Array()
 var _short := false                ## there is no way to it, and he goes as near as he can
 var _i := 0
 var _to := Vector2.INF
+var _round := 0.0               ## how long he has been at the corner he goes round
 var _still := 0.0
 var _at := Vector2.INF
 var _anew := 0.0
@@ -179,13 +180,17 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 			_to = Vector2.INF
 			_anew = 0.0
 			b.push += Vector3(cos(b.yaw), 0, -sin(b.yaw)) * (2.4 if b.rng.randf() < 0.5 else -2.4)
-	while _i < _way.size() and at.distance_to(_way[_i]) < 0.45: _i += 1
+	_round = _round + dt if _i < _way.size() and at.distance_to(_way[_i]) < 0.45 else 0.0
+	while _i < _way.size() and (net.passed(_way, _i, at) if net != null else at.distance_to(_way[_i]) < 0.45) or _round > 0.6:      # and no corner is gone round for ever
+		_i += 1
+		_round = 0.0
 	var next := _way[_i] if _i < _way.size() else to
 	var yaw := atan2(next.x - at.x, next.y - at.y)
 	if _short and _i >= _way.size():      # and there he stands and looks over at it; not yet where he wants to be, so he does not stand quite still to those who ask
 		_still = 0.0
 		return [0.02, yaw, 5.0]
 	var off := absf(angle_difference(b.yaw, yaw))
+	if _i < _way.size() and next.distance_to(at) < 0.45: speed *= 0.5
 	return [speed * (0.25 if off > 1.2 else 0.65 if off > 0.6 else 1.0), yaw, 9.0]
 
 ## The hero and he touch (e: towards the hero, gap: how deep). true: he has stepped aside, and the hero is not held.

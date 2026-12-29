@@ -18,6 +18,9 @@ Why it is as it is: `docs/raid-3d.md`. The older rules of Robin's (`CLAUDE.md`, 
 | Fellows: who is his; in the raid; his shield wall; at home | `hird.gd`, `fellow.gd`, `fellow_wall.gd`, `hird_home.gd` |
 | Tried from the start screen: the world, the board, the words on G and the card after, the reckoning | `raid_ground.gd`, `ui/raid.gd`, `ui/raid_hud.gd`, `ui/reckoning.gd` |
 
+**The tests' own sky:** `raid_bot.gd` steps only what a raid is made of, to be quick. Until 2026-12-29 the sky was not among it and stood at nine in the morning, so that every "night" raid of the tests was played against daylight eyes: numbers from
+before that morning are worth nothing for the night. Whoever steps parts of the game himself steps `main._hour` too.
+
 **The ground men walk on** (`net.gd`) knows beforehand which parts of it hang together: a search for a way that is not there cost 50 ms a step before a shut gate. Who cannot come to a place goes as near as he can and looks over at it.
 **It and his body agree on every square** (2026-12-29; before, men and the script player stuck by beds, wells and screens): a way begins and ends on its own side of a thin wall (`beside`); the openings between two pieces of a wattle screen are found as doors are
 (`_gaps`; whole back rooms were nobody's ground); and while he comes up to the place the net feels its free squares over with the things' real outlines (`feel`, seven tenths of a millisecond a frame, done in some twenty seconds).
@@ -51,8 +54,9 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
   them stay.
 - **It is lost** when the captain is down and more than half of them: the rest throw down their arms or run. Nobody hunts the last one through a cabbage patch.
 - **Doors:** a bar holds 8 blows of a light axe or is lifted with a blade in 3 seconds, quietly; a lock 10; a gate 36, or six swings of a log with four men at it. A gate is opened from within with E. Whoever of theirs is inside lifts his own bar and comes out.
+  A bar he has lifted with his blade is not laid again while the raid lasts (it was, by those inside, in the same instant).
 - **Nothing goes through a wall:** no blow, no hand in a chest, no bar of health seen (`Houses.between`).
-- **Over a wall by rope and hook** (`hook.gd`; Angus, GD asked for it after `raid-3d.md` had promised it): he has it from the raid board, and beats it in the game of two ropes and an iron bar. E throws it at any wall he stands before, palisade or stone, from without or
+- **Over a wall by rope and hook** (`hook.gd`; Angus, GD asked for it after `raid-3d.md` had promised it): he has it from the raid board (a tile among what is in his hand, on to begin with), and beats it in the game of two ropes and an iron bar. E throws it at any wall he stands before, palisade or stone, from without or
   within; he climbs till his eyes are over the edge and hangs there as long as he likes; E or forward goes over, back lets him down; struck, he falls. Nobody follows him: his fellows wait for the gate. Not with a great thing in his arms.
 - **Three quiet ways into Vesterborg by night:** the rope; the water gate, whose grate comes down at dusk to three quarters of a metre over the water, so that a boat stays out and a swimmer does not (a slip of boards leads up out of the basin); the small gate in the east, whose bar a blade works up in six
   seconds, behind one man on watch. The main gate is opened from within for the others. **The loud ways:** the ram, the axe, and a lit torch laid at the foot of a gate (E): it stands 42 seconds, heard and seen all the while.

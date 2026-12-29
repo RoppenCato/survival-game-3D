@@ -85,7 +85,7 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 ## nobody's ground, and who slept in it did not come out (Kirkholm, tests/net_at.gd, 2026-12-29).
 static func _gaps(walls: Array) -> Array:
 	var o := []
-	var thin: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3)
+	var thin: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3 and q[5] - q[6] > 1.9)      # a chest beside a screen makes no doorway: one opened the back wall of Havrestad's hall
 	for q: Array in thin:
 		if q[4] > 0.25: continue
 		for e in 2:
@@ -228,17 +228,23 @@ func beside(x: float, z: float, r := 3.0) -> int:
 	return best if best >= 0 else near(x, z, r)
 
 ## Whether one may go straight from one place to another; along a way, only if it is trodden all along.
-func clear(a: Vector2, b: Vector2) -> bool:
+func clear(a: Vector2, b: Vector2, anyhow := false) -> bool:
 	var ka := at(a.x, a.y)
 	var kb := at(b.x, b.y)
 	if ka < 0 or kb < 0: return false
-	var keeps := way[ka] == 1 and way[kb] == 1
+	var keeps := not anyhow and way[ka] == 1 and way[kb] == 1
 	var n := maxi(1, ceili(a.distance_to(b) / 0.25))
 	for i in n + 1:
 		var p := a.lerp(b, float(i) / n)
 		var k := at(p.x, p.y)
 		if k < 0 or free[k] == 0 or keeps and way[k] == 0: return false
 	return true
+
+## He is by this corner of his way and may go on to the next: near it, with nothing before the next one; else he goes all the way to it. By the nearness alone he counted the end of a screen as rounded
+## while he was still on its wrong side, and walked against it for good.
+func passed(way_: PackedVector2Array, i: int, p: Vector2) -> bool:
+	var d := p.distance_to(way_[i])
+	return d < 0.15 or d < 0.45 and (i + 1 >= way_.size() or clear(p, way_[i + 1], true))
 
 ## The net is laid from posts and walls; he goes by the outlines of the things themselves (Tops), and a boulder, a well, a hay rack or a stall is larger than the posts in it: whoever followed the net stood against
 ## it for good. So the ground is felt over once more, from square k on, for so many microseconds. Where it left off; w * h: all of it.
