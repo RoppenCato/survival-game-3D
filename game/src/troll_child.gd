@@ -76,7 +76,7 @@ func _step(dt: float) -> void:
 			elif t < 0.0:
 				st = "peek"
 				t = 3.0 + rng.randf() * 3.0
-				Snd.at("tussar_young", me + Vector3(0, 1.0, 0), 0.4, 1.2)
+				Snd.at("tussar_child", me + Vector3(0, 1.0, 0), 0.5)
 		"peek":
 			clip = "peek"
 			look_ = h.p
@@ -132,12 +132,12 @@ func _runs(h: Hero, afraid := true) -> void:
 		if far > 1.0 and off - far * 0.3 > best:
 			best = off - far * 0.3
 			to = a
-	Snd.at("tussar_young", Vector3(q.x, q.y + 1.0, q.z), 0.8 if afraid else 0.5, 1.3)
+	if afraid: Snd.at("tussar_child_shy", Vector3(q.x, q.y + 1.0, q.z), 0.8)
 
 func _has() -> bool: return gift != "" and not Play.S.get_or_add("c2", {}).has(gift)
 
 func _gives(h: Hero) -> void:
 	Play.S.get_or_add("c2", {})[gift] = 1
 	Lying.add("trollTooth", 1, Vector3(q.x, q.y, q.z).lerp(h.p, 0.5))
-	Snd.at("tussar_young", Vector3(q.x, q.y + 1.0, q.z), 0.8, 1.05)
+	Snd.at("tussar_child_gift", Vector3(q.x, q.y + 1.0, q.z), 0.8)
 	_runs(h, false)

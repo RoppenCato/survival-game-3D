@@ -1,4 +1,4 @@
-/* Trees, plants, rocks, wood: vertex colours (CUSTOM0: sRGB, and how much it sways). LEAF, SWAY, FADE (thins out right before the eye), THIN, ROCK, GRAIN, INK (how much of the line it takes), SHADOWS (only throws a shadow), GLOW (the faint rim of light round what he can use, so many points of the picture broad at 1440 high; 0. marks out the thing itself, which stays free of it: src/glow.gd) */
+/* Trees, plants, rocks, wood: vertex colours (CUSTOM0: sRGB, and how much it sways). LEAF, SWAY, FADE (thins out right before the eye), THIN, ROCK, SLIM (posts, lanterns, roofed lanes: they go whole and early), GRAIN, INK (how much of the line it takes), SHADOWS (only throws a shadow), GLOW (the faint rim of light round what he can use, so many points of the picture broad at 1440 high; 0. marks out the thing itself, which stays free of it: src/glow.gd) */
 #include "res://shaders/common.gdshaderinc"
 #if defined(ROCK) || !defined(MULTI)
 #include "res://shaders/land.gdshaderinc"
@@ -164,9 +164,16 @@ void fragment(){
     float keep=clamp((length(fp)-.42)/.55,0.,1.);     // no more than this: indoors the eye stands by a wall, and a wider hole showed the meadow through it
 #endif
 #endif
+#ifdef SLIM
+    /* nothing is behind a post but more of the street, and one face of it left standing is worse than none: all sides go, from 2.3 m on, between his knees and the eaves (not the floor, nor the roof over him) */
+    float sl=smoothstep(.20,.60,vW.y-uHero.y)*(1.-smoothstep(2.75,3.10,vW.y-uHero.y)); keep=min(keep,mix(1.,clamp((length(fp)-1.2)/1.1,0.,1.),sl));
+#endif
     float hid=0.;     // what hides him goes; but a face hides him only if he stands behind it: a wall that runs beside them both stood open to the street
 #ifndef LEAF
     { vec3 no=normalize(vWN); hid=smoothstep(.10,.28,dot(no.xz,uHero.xz-vW.xz)/max(length(no.xz),.25)); }     // level only: a log is round, and its upper side had a hole in it over his head
+#endif
+#ifdef SLIM
+    hid*=1.-sl;
 #endif
     if(al>0.&&al<cl-.35) keep=min(keep,max(hid,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10)); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
 #endif

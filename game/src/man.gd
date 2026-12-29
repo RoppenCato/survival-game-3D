@@ -202,6 +202,7 @@ func tick(dt: float) -> void:
 	if f.parts.has("cloak") and stepping: _quiet_arms(0.7)
 	if far:
 		_apart = true
+		if _staff: _plants()
 		if _swings: _cloak(dt, false)
 		f.over = false
 		f.write()
@@ -209,6 +210,7 @@ func tick(dt: float) -> void:
 	var B := body
 	if _apart:   # he has been without: his feet start where they are
 		_apart = false
+		if _staff: _staff.transform = Transform3D(Basis.IDENTITY, Vector3(0, _foot, 0))
 		B.planted = 0.0
 		B.foot_l.away = true
 		B.foot_r.away = true
@@ -510,6 +512,7 @@ var _was := 0.0
 var _load := ""
 var _bag: Node3D
 var _staff: MeshInstance3D
+var _foot := 0.0                 ## how far down in his hand it is held
 var _hay: Node3D                 ## the armful he lifts, at the haystack and the trough
 var _known := false
 
@@ -569,6 +572,7 @@ func _meet(q: Variant) -> void:
 	_seed = randf() * 100.0
 	var role: String = q.get("role") if q.get("role") else ""
 	_ways = ["easy"] if f.S.name == "arnor" else Ways.HANDS.get(role, ["easy", "thumb", "belt"])
+	if f.parts.has("armsF"): _ways = _ways.map(func(w: String) -> String: return w + "F" if Ways.STANDS.has(w + "F") else w)      # as a woman is made
 	_way = randi() % 9
 	_leg_on = randi() % 2
 	if role == "elder":
@@ -586,11 +590,13 @@ func _meet(q: Variant) -> void:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
 		_staff.mesh = m
 		_staff.material_override = Main.it.things.mats.held
-		_staff.position.y = -0.36
+		_foot = -0.36
+		_staff.position.y = _foot
 		f.place("R").add_child(_staff)
 	if role in ["guard", "gateman"]:       # his spear, its foot on the ground
 		_staff = Fig.thing("raidSpear")
-		_staff.position.y = -0.13
+		_foot = -0.13
+		_staff.position.y = _foot
 		f.place("R").add_child(_staff)
 
 func _works(work: String, dt: float, t: float, looks: bool, lands: Callable) -> void:
@@ -657,6 +663,11 @@ func _holds(v: float, sits: bool) -> void:
 	if _staff and not sits:
 		var s := cos((gait + 0.5) * TAU) if v > 0.1 else 0.0
 		reach_r = {"p": Vector3(-0.33, 1.12, 0.30 + 0.13 * s if v > 0.1 else 0.27), "y": Vector3(0, 1, 0.10 + 0.16 * s if v > 0.1 else 0.06), "x": Vector3(0, -0.08, 1), "k": 14.0, "e": Vector3(-0.7, -0.7, -0.3)}
+
+## Far off no hand of his is led, and the spear would point where the arm hangs: it stands upright beside him by itself.
+func _plants() -> void:
+	var at_hand := f.to_local(f.place("R").global_position)
+	_staff.global_transform = f.global_transform * Transform3D(Basis.IDENTITY, Vector3(at_hand.x, 1.12 + _foot, at_hand.z + 0.03))
 
 func _take(n: String) -> void:
 	if _load == n: return

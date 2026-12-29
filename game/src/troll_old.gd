@@ -200,7 +200,7 @@ func _at_ledge(dt: float, h: Hero) -> void:
 			_breath -= dt
 			if _breath < 0.0:
 				_breath = 9.0 + rng.randf() * 8.0
-				_say("idle", 0.8, 0.7)
+				_say("idle", 0.8)
 			if _alone > 6.0: _goes(false)
 			elif cd < 0.0 and not h.down and _alone == 0.0: _strikes_at(lx, h, fz > 24.0)
 		"wind", "strike":
@@ -256,14 +256,14 @@ func _strikes_at(lx: float, h: Hero, off_ := false) -> void:
 	stroke = {"by": b.n}
 	_aim = Vector3.ZERO
 	_play(b.n if b.n == "breath" else b.n + _side)
-	_say("tell", 1.0, 0.75)
+	_say("tell", 1.0)
 	if b.n == "sweep": body.let_go[_bone[_side]] = true
 
 func _blow_goes(h: Hero, lx: float, fz: float) -> void:
 	if st == "wind" and t <= 0.0:
 		st = "strike"
 		t += a.dur
-		if a.how == "hand": _say("swing", 1.4, 0.6)
+		if a.how == "hand": _say("swing", 1.4)
 	var s: float = a.wind - t if st == "wind" else a.end - t
 	if a.n == "slam":
 		if s < a.wind - 0.16:      # the last of it he does not follow him any more
@@ -329,7 +329,7 @@ func _blows(h: Hero) -> void:
 	var at := fig.bone("jaw").origin + _u() * 3.0
 	if not did:
 		did = true
-		_say("idle", 1.5, 0.55)
+		_say("idle", 1.5)
 		if Fight.torch_lit() and not h.down:
 			Trolls.say("jutul", "snuff", h.p + Vector3(0, 1.4, 0))
 			Bits.burst("spark", h.lamp.global_position, 18, 0.2, 1.4, _u() * 3.0)
@@ -384,7 +384,7 @@ func _takes_back(n: String, loud := 1.0) -> void:
 	a = {}
 	_play("hurt" + n)
 	t = fig.span("hurt" + n)
-	_say("hurt", 1.2 * loud, 0.7)
+	_say("hurt", 1.2 * loud)
 
 ## He goes back down. had: he has had enough, and leaves what was stuck in his hand.
 func _goes(had: bool) -> void:

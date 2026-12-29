@@ -273,7 +273,7 @@ static func tick(dt: float) -> void:
 		return
 	var was: float = _pry.t
 	_pry.t -= dt
-	if int(was / 0.9) != int(_pry.t / 0.9): Snd.at("creak", h.p, 0.3, 1.3)
+	if int(was / 0.9) != int(_pry.t / 0.9): Snd.at("pry", h.p, 0.4, randf_range(0.94, 1.06))
 	if _pry.t <= 0.0:
 		_his[_pry.b.d] = true
 		if _pry.b.kind == "gate": _throw_open(_pry.b)

@@ -1,12 +1,12 @@
 extends Bot
-## The Stair played on foot:   T=170 sh tools/run.sh water=north bot=qa_stair most=160 out=C:/folder [only=in,who,down]
+## The Stair played on foot:   T=170 sh tools/run.sh water=north bot=qa_stair most=160 out=C:/folder [only=in,who,down,one]
 ## in: from Grima's hall through the mouth to the Warm Hall and on, 60 m and more: nobody is hurt, and nothing that would hurt him is near. who: the tussar at home, spoken with; what holds the
 ## halls below stands where it has room. down: the whole way to the foot of the trolls' own stair and up it, those who hold it kept still.
 
 var _least := 1e9
 
 func play() -> void:
-	var only := Array((main.args.get("only", "in,who,down") as String).split(","))
+	var only := Array((main.args.get("only", "in,who,down,one") as String).split(","))
 	if h().one.get("root"): say("the start holds him: %s" % h().one.get("n", h().one.get("track", "?")))
 	await until(func(): return not h().one.get("root", false), 20.0)      # a new game begins with him getting up: E is his when he stands
 	if "in" in only: await _in()
@@ -17,6 +17,7 @@ func play() -> void:
 		await secs(1.0)
 	if "who" in only: await _who()
 	if "down" in only: await _down()
+	if "one" in only: await _one()
 
 func _foes() -> Array: return Beasts.list.filter(func(b): return b.alive and b.K.get("foe", false) and b.p.x > Land.UNDER)
 
@@ -87,6 +88,32 @@ func _who() -> void:
 		if q[0] == "brute": want(high > 3.0 and wide > 2.0, "the brute has room")
 		if q[0] == "jutul": want(high > 4.0, "the lean one has room")
 		if q[0] == "crawler": want(b.on_rock, "the crawler holds on to the rock")
+
+## He goes down out of the lodger's hall by mistake: how many come for him at once, on the way and standing in the lair. The brute is left out of it.
+func _one() -> void:
+	for q: Array in [["lamp_red", 36.0, 60.0, 27.0, 54.0], ["lamp_ice", 63.0, 91.0, 54.0, 77.0], ["lamp_lodger", 40.0, 114.0, 49.0, 107.0], ["dark_warm", 3.0, 33.0, 13.0, 42.0], ["dark_lodger", 33.0, 112.0, 25.0, 112.0], ["way_out", 2.0, 25.0, 0.0, 14.0]]:
+		for b in _foes(): b.held = true
+		await tp(Cave.AT.x + q[1], Cave.AT.z + q[2], Cave.AT.x + q[3], Cave.AT.z + q[4])
+		await secs(1.5)
+		await pic(q[0], {"dist": 5.5, "pitch": 0.10})
+	for b in _foes(): b.held = b.k == "brute"
+	var C := _foes().filter(func(b): return b.k == "crawler")
+	want(C.size() == 3, "three crawlers live there: %d" % C.size())
+	var most := 0
+	var W: Array = [Vector2(25, 112), Vector2(16, 106), Vector2(8, 102)]
+	await tp(Cave.AT.x + W[0].x, Cave.AT.z + W[0].y)
+	for i in W.size() + 1:
+		var t := 0.0
+		if i < W.size(): await go(Cave.AT.x + W[i].x, Cave.AT.z + W[i].y, 1.4, 12.0)
+		else:
+			while t < 24.0:
+				await secs(0.5)
+				t += 0.5
+				Play.S.hp = 100.0
+				most = maxi(most, C.filter(func(b): return not b.calm() and b.st != "lurk").size())
+		most = maxi(most, C.filter(func(b): return not b.calm() and b.st != "lurk").size())
+		say("   %s: %s" % ["there" if i < W.size() else "24 s in the lair", C.map(func(b): return "%s %.0f m" % [b.st, b.p.distance_to(h().p)])])
+	want(most == 1, "one of them comes for him, not three: %d at the most" % most)
 
 func _down() -> void:
 	for b in _foes(): b.held = true

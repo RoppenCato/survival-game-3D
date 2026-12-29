@@ -10,7 +10,7 @@ Data: `game/src/goods.gd` (`Goods`: things, recipes, paints), laid over the brow
 
 | What | How |
 | --- | --- |
-| A merchant's board | `Trade.open(id)`: skjalm arms, estrid cloth, bodil food, eadric smith, palne ship, oddny in Skuggaby. The greeting is said before it by whoever opens it; `line.trade.buy/sell/poor/full` are said on it (`bye` is for whoever opened it). Told to the quests: `bought:<thing>`, `sold:<thing>`, and `traded:<id>` when he leaves having dealt |
+| A merchant's board | `Trade.open(id)`: skjalm arms, estrid cloth, bodil food, eadric smith, palne ship, oddny in Skuggaby. The greeting is said before it by whoever opens it; `line.trade.buy/sell/poor/full` are said on it (`bye` is for whoever opened it). Told to the quests: `bought:<thing>`, `sold:<thing>`, and `traded:<id>` when he leaves having dealt. `dear` in `WHO` is what one of them asks above a thing's worth: Oddny has two apples at 8 silver each, for whoever will not sail south for Mosa's (mine) |
 | Silver | `Play.give("silver", n)`, `Play.count("silver")`, `Play.spend("silver", n)` |
 | What a thing is worth | `Trade.WORTH` (in silver); a merchant gives half for what he wants |
 | What he was sold today | lies at the end of his board for what he gave, until the day turns: the last four kinds of what he does not deal in himself (`Trade._back`, `price_of`, `lot_of`), so that a slip of the finger does not cost a man his axe |
@@ -81,6 +81,8 @@ armed as he is); `i` picks which of them. Their clothes keep off half of what th
 `Fig.put_on(name)` finds a piece in any of the clothes' files. What is dyed is its own mesh, its edges and fittings another (`_trim`). A fourth colour part says what stuff a corner is: 1 paint, .92 quilting, .80 mail, .62 iron, .44 gilt;
 `figure.gdshader` draws rings and seams from where a corner lies at rest (`CUSTOM1`), so they are as small as they should be and cost no triangles, and gives metal the sky and the ground back in soft fields.
 **One cloth over another** is held apart by `swell` (metres along the normals, an instance's own; set in `Hero.dress` and `Fig.person`): above nothing only at his back, more below the belt where a coat flares under a cloak; below nothing on his breast as well (a hood over a cloak). Below the belt it goes straight out from him, not along the normals (they blew the pleats full and the fringe into lumps); a cloak's `_trim` gets it too. `Hang.coat` and `Hang.sleeve` hold the chains further off his body and arms for a thick coat.
+**A blade is worn in its scabbard** (2026-12-29, `tools/sculpt/scabbards.py`; pieces of the world's models): `scabbard` (iron mouth and chape), `scabbardBronze`, `scabbardJarl`, `sheathSeax`, `sheathSmall`, named for each blade in `Hero.SHEATH`. It hangs at his left as long as the blade is his,
+full or empty. An axe beside it goes to his right hip in a ring (`hipR`, `ringR` in `fig.gd`). `Hero.OUT` says how far a thick coat holds it out. `bot=scabbards only=worn,drawn,wear,run,two,rules`.
 `Fig.sleeve` says how thick his sleeve is, and the shield lies so far further out. Judge a new piece with `arms_look only=gear,carry,seat sets=<name>`: standing, running, sneaking, striking, on guard, sitting, rowing, lying.
 Pictures for the bag come out of the game itself: `sh tools/figs.sh icons=1 out=C:/folder`, `python tools/art/worn.py C:/folder`, `python tools/ui/lit.py`. Dressed men side by side: `line=` and `plan=` (`game/src/lookfig.gd`).
 
