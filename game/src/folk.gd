@@ -127,8 +127,9 @@ static func start() -> void:
 	list = []
 	_places = []
 	_was = ""
-	_chambers = {}
 	_feast_till = -1.0
+	_rooms = {}
+	for r: Dictionary in Houses.rooms: if r.get("lot"): _rooms.get_or_add(Vector2(r.lot.x, r.lot.z), []).append(r)
 	for p: Dictionary in Village.places:
 		var L := of_place(int(p.i))
 		if L.is_empty(): continue
@@ -190,19 +191,20 @@ static func _looks(q: Soul, rnd: RandomNumberGenerator) -> Dictionary:
 
 ## Each has a house of his own, the one of his craft if there is one, and a bed in it.
 static func _houses(v: Place) -> void:
-	var lots := _lots(v.p).filter(func(o): return Village.beds.any(func(b): return _in(o, b)))
+	var many := {}               # how many beds each house has, by where it stands: counted once, a city has hundreds of both
+	var lots := _lots(v.p)
+	for o: Dictionary in lots: many[Vector2(o.x, o.z)] = Village.beds.reduce(func(n: int, b: Dictionary) -> int: return n + int(_in(o, b)), 0)
+	lots = lots.filter(func(o): return many[Vector2(o.x, o.z)] > 0)
 	if lots.is_empty(): lots = _lots(v.p).filter(func(o): return o.id in ["longhouse", "house"])
 	if lots.is_empty(): return
 	var lives := {}
-	var beds := {}      # how many stand in each, counted once
-	for o in lots: if not beds.has(o.z * 1000.0 + o.x): beds[o.z * 1000.0 + o.x] = Village.beds.filter(func(b): return _in(o, b)).size()
 	for q in v.who:
 		var best = null
 		var m := 1e9
 		var own := lots.filter(func(o): return q.more.has("home") and o.get("name") == q.more.home)
 		for o in own if own else lots:
 			var n: float = lives.get(o.z * 1000.0 + o.x, 0) * 2.0 - (3.0 if o.what == LIKE.get(q.role, q.role) else 0.0)
-			var room: int = beds[o.z * 1000.0 + o.x]
+			var room: int = many.get(Vector2(o.x, o.z), 0)
 			if lives.get(o.z * 1000.0 + o.x, 0) >= room: n += 50.0
 			if n < m:
 				m = n
@@ -210,14 +212,13 @@ static func _houses(v: Place) -> void:
 		q.home = best
 		lives[best.z * 1000.0 + best.x] = lives.get(best.z * 1000.0 + best.x, 0) + 1
 
-static var _chambers := {}        ## the rooms of each lot, looked for once: a town has hundreds of both
+static var _rooms := {}           ## the rooms of each house, by where it stands
+
 ## Whether something is in a house (its lot).
 static func _in(o: Dictionary, b: Dictionary) -> bool:
 	var q := Vector2(b.x - o.x, b.z - o.z).rotated(o.get("a", 0.0))
 	if absf(q.x) < o.w / 2.0 and absf(q.y) < o.d / 2.0: return true
-	var k := Vector2(o.x, o.z)
-	if not _chambers.has(k): _chambers[k] = Houses.rooms.filter(func(r: Dictionary) -> bool: return is_same(r.get("lot"), o))
-	return _chambers[k].any(func(r: Dictionary) -> bool:      # a chamber of it behind its plot: the house half in the rock
+	return _rooms.get(Vector2(o.x, o.z), []).any(func(r: Dictionary) -> bool:      # a chamber of it behind its plot: the house half in the rock
 		var p := Houses.into(r, b.x, b.z)
 		return p.x > r.x0 and p.x < r.x1 and p.y > r.z0 and p.y < r.z1)
 

@@ -195,10 +195,11 @@ def cushion(c, rx, ry, h, seed=0, a=0.0, n=None, flat=.0, sag=.10):
 
 
 def drift(path, w, h, seed=0, lean=0.0, step=.35, taper=.5, ground=-.06):
-    """a drift that lies along a line on the ground (against a wall, a fence), highest a little to one side of its middle"""
-    P = np.array(path, float); P = np.c_[P, np.zeros(len(P))] if P.shape[1] == 2 else P; seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))]; n = max(4, int(seg[-1] / (step * pick(1, 2.4)))); T = np.linspace(0, seg[-1], n + 1); Q = np.stack([np.interp(T, seg, P[:, i]) for i in range(3)], 1); D = np.gradient(Q[:, :2], axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True) + 1e-9; S = np.stack([D[:, 1], -D[:, 0]], 1); X = np.array(pick([-1, -.8, -.55, -.3, -.05, .2, .45, .7, .88, 1], [-1, -.55, -.1, .4, 1])); out = np.zeros((n + 1, len(X), 3)); u = T / seg[-1]; e = ss(0, taper * .5, u) * ss(1, 1 - taper * .5, u) if taper else u * 0 + 1
+    """a drift that lies along a line on the ground (against a wall, a fence), highest a little to one side of its middle. taper 0: it goes on in the next one, so its ends are always the same"""
+    P = np.array(path, float); P = np.c_[P, np.zeros(len(P))] if P.shape[1] == 2 else P; seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))]; n = max(4, int(seg[-1] / (step * pick(1, 2.4)))); T = np.linspace(0, seg[-1], n + 1); Q = np.stack([np.interp(T, seg, P[:, i]) for i in range(3)], 1); D = np.gradient(Q[:, :2], axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True) + 1e-9; S = np.stack([D[:, 1], -D[:, 0]], 1); X = np.array(pick([-1, -.8, -.55, -.3, -.05, .2, .45, .7, .88, 1], [-1, -.55, -.1, .4, 1])); out = np.zeros((n + 1, len(X), 3)); u = T / seg[-1]; e = ss(0, taper * .5, u) * ss(1, 1 - taper * .5, u) if taper else u * 0 + 1; g = 1 if taper else ss(0, .22, u) * ss(1, .78, u)
+    if not taper: a = Q[-1, :2] - Q[0, :2]; S[0] = S[-1] = V(a[1], -a[0]) / np.linalg.norm(a)
     for i, x in enumerate(X):
-        ww = w * (.62 + .38 * e) * (1 + .5 * (noise(T * .8 + seed, x + 3) - .5)); prof = max(0.0, 1 - abs((x - lean) / (1 - lean if x > lean else 1 + lean)) ** 1.7); hh = h * e * prof * (.72 + .56 * noise(T * .7 + seed, x * .7)); out[:, i, :2] = Q[:, :2] + S * (x * ww)[:, None]; out[:, i, 2] = Q[:, 2] + hh + ground * (abs(x) > .97)
+        ww = w * (.62 + .38 * e) * (1 + .5 * (noise(T * .8 + seed, x + 3) - .5) * g); prof = max(0.0, 1 - abs((x - lean) / (1 - lean if x > lean else 1 + lean)) ** 1.7); hh = h * e * prof * (1 + .56 * (noise(T * .7 + seed, x * .7) - .5) * g); out[:, i, :2] = Q[:, :2] + S * (x * ww)[:, None]; out[:, i, 2] = Q[:, 2] + hh + ground * (abs(x) > .97)
     return paintsnow(up_net(out, V(1, 1, 1)), seed)
 
 
