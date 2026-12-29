@@ -34,6 +34,7 @@ Looked through on 2026-12-28 (task B6). First what is known to go wrong, then wh
 | **`Callable` on something that was freed** faults a second later | Waiting is done by `Play.later`, in the game's own time, and is dropped with the game |
 | **`queue_free` in the middle of going through a list** | Lists are gone through backwards, or over a copy |
 | **Things made straight on the RenderingServer are never freed** | `Things` frees its own when it leaves the tree |
+| **`PROJECTION_MATRIX[1][1]` is negative in a shader** (the picture is upside down on Vulkan): a least thickness "so many points of the picture" reckoned with it is a negative number, and `max()` never takes it. The lightning was a wire for a day | `abs(PROJECTION_MATRIX[1][1])` (`bolt.gdshader`; `trail.gdshader` still has it without) |
 | **See-through materials are neither sorted well nor drawn many at once** | Leaves are cut out, never see-through; see-through are only the sea, rings, mist and marks |
 | **A save written while the game falls over is half a save** | Written beside and moved over (`Play.save`) |
 | **`Input` keeps a key down when the window loses the keyboard** | `Hands.drop()` when it does |

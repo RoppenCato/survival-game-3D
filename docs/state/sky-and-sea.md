@@ -10,7 +10,7 @@ yet. Every number is a first setting.
 | `sky.gd` (Sky3) | sun, moon, stars, the light of every hour, the seasons' turn; `Sky3.now` holds what others may read | `sky`, `stars` |
 | `clouds.gd` | a sky of its own for each day, closed covers that come from the west and leave to the east | `cloud`, `ceil` |
 | `weather.gd` | which weather a day has, what falls, puddles, drips, when it thunders | `fall` |
-| `bolt.gd` (Bolt) | lightning, near and far, of the weather, the rite and the runes: `Bolt.down(x, z, k)`, `onto(place, k)`, `far(yaw)`, `sheet(yaw)`. A path with forks worked out on another thread, a leader and two to five strokes a tenth of a second apart, light on ground and clouds, a scorched mark, thunder after it by the distance | `bolt`, `scorch` |
+| `bolt.gd` (Bolt) | lightning, near and far, of the weather, the rite and the runes: `Bolt.down(x, z, k)`, `onto(place, k)`, `far(yaw)`, `sheet(yaw)`. A drawing of a stroke hung up as the eye sees it (how: `rite.md`), a leader, one great beat and two or three weaker, sharp light on ground and clouds, dark after, sparks, a scorched mark, thunder after it by the distance. `how`: `from` where in the sky, `wide`, `say`, `burn`, `seed` | `bolt`, `bolt_sparks`, `scorch` |
 | `rite.gd` (Rite) | the sky, light, wind and hush of a blót over the weather's own (`shade`, `wet`, `hush`, `Clouds.away`): `rite.md` | `rite_sky`, `rite_air` |
 | `waves.gd` (Waves), `sea.gd` | the water's height as one sum, and how it is drawn; lakes and rivers | `waves`, `water`, `sea`, `fresh` |
 | `ice.gd` (Ice) | the frozen sea and lakes | `ice`, `frost`, `crack` |
