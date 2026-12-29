@@ -150,6 +150,7 @@ static func stop() -> void:
 	t = -1.0
 	hush = 0.0
 	wet = 1.0
+	Dust.lit = 0.0
 	_said = {}
 	_skip = -1
 	Clouds.away = 0.0
@@ -223,6 +224,7 @@ static func hold(altar: Dictionary, offer: Array, how: Dictionary, taken: Callab
 	_clk = randf() * 50.0
 	_turn = randf() * 6.0
 	wet = 0.0
+	Dust.lit = 0.55
 	Clouds.away = 1.0
 	_make_sky()
 	_make_stones()
@@ -553,7 +555,7 @@ static func _burns(p: Vector3, size: float, e: float, reach: float) -> void:
 	it.add_child(f)
 	f.position = p
 	f.visible = false
-	var s := Lights.source(p + Vector3(0, 0.35 + size * 0.4, 0), 0.0, reach, Lights.FIRE, 1.0)
+	var s := Lights.source(p + Vector3(0, 0.45 + size * 0.75, 0), 0.0, reach, Lights.FIRE, 1.0)
 	s.under = false
 	_fires.append([f, s, size, 0.0, false, e])
 

@@ -121,17 +121,13 @@ func _stone() -> void:
 	await secs(1.0)
 	var a: Variant = Build.pieces.filter(func(q): return q.k == "altarO")[0]
 	Rite.hold(a, Runes.DEF.keys().slice(int(main.args.get("n", "0")), int(main.args.get("n", "0")) + 3), {"own": true, "brief": true, "next": Runes.next()}, func(_id: String) -> void: pass)
-	Rite._skip = 0
+	var st: Array = Rite.SPOTS[0]
+	Rite._plan = Rite._plan.duplicate(true)
+	Rite._plan.shots = [[-2.0, 99.0, Vector3(st[0] + 0.9, st[1] + 3.4, 1.05), Vector3(st[0] + 0.9, st[1] + 3.4, 1.05), Vector3(st[0], st[1], 0.85)]]
+	Rite._said["side 0"] = [1.0, 0.0]
 	var next := 9.3
-	var step_ := float(main.args.get("every", "0.3"))
 	while Rite.t < float(main.args.get("to", "15")):
 		await step()
-		Rite._skip = 1
-		if Rite.t >= next:
-			next += step_
-			var s: Rite.Stone = Rite.up[0]
-			var v: View = main.view
-			v.shows = {"at": s.at + Vector3(0, 0.75, 0), "yaw": s.yaw + 0.45, "pitch": 0.10, "far": 4.0, "aside": 0.0, "cut": true}
-			v.tick(F, h(), Fight.near)
-			await pic("s_%04d" % roundi(Rite.t * 10.0))
-			v.home()
+		if Rite.t < next: continue
+		next += float(main.args.get("every", "0.3"))
+		await pic("s_%04d" % roundi(Rite.t * 10.0))

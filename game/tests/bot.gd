@@ -378,3 +378,20 @@ func pic(name_: String, o := {}) -> void:
 	v.pitch = was[1]
 	v.want = was[2]
 	v.dist = was[3]
+
+## The village's rune: up to the stone the lightning wrote in, and his hand on it (rite.gd).
+func by_ar() -> void:
+	var s: Dictionary = Ch1._stone
+	if s.is_empty(): return say("!! no stone stands by the altar")
+	var a: Dictionary = Ch1.altar()
+	var way := Vector2(a.x + 1.0 - s.x, a.z + 6.0 - s.z).normalized() * 1.3
+	await tp(s.x + way.x, s.z + way.y, s.x, s.z)
+
+func take_ar() -> void:
+	await by_ar()
+	await talk("Lay your hand on the stone")
+
+## Until the stones stand before his own altar and wait for him.
+func stones_up() -> bool: return await until(func(): return Rite.ready(), 60.0)
+## Until the storm he raised is over.
+func rite_over() -> bool: return await until(func(): return not Rite.on(), 100.0)
