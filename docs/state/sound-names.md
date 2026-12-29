@@ -78,6 +78,21 @@ All made. A crawler near him in the dark: `Snd.quiet(0.35, 3.0)` makes the cave 
 
 All made. How far each carries (metres at full loudness): a shout 11 to 22, `shout_crew` 24, an axe on a door 14, the ram 30, the gate 40. Several men may shout at once: each call takes another voice.
 
+**What nobody needs to ask for:** `Ears._raid` listens to the raid itself (`game/tests/heard_raid.gd` tries it).
+
+| Name | How it was made | When |
+| --- | --- | --- |
+| bed `town_awake` | thirteen men's calls near and far, feet of eleven, a door, iron taken down, a dog; no word | from the first cry, by how many are up and how near he is |
+| bed `blaze` | flames in their own wind, straw that spits, timbers | the nearest roof that burns, by how much of it does; heard 90 m |
+| `lur.war` | the lur's players, but short, short, long, and overblown | `lur` in a raid; the rite keeps its long call |
+| `lur.answer` | the same horn from beyond a valley | once, 6 s after the first cry, where there is help over the hill (mine: he is warned that they come) |
+| `gate_crack`, `door_crack` | oak tearing slowly, splinters | a gate or door has lost a third of what it stands, and again at two |
+| `gate_open`, `gate_shut` | as made before | a gate's leaves swing |
+| `shields_close`, `shields_beat`, `line_breaks` | twelve shields; hafts against boards; they knock apart and one goes down | the line holds; every 10 to 17 s while he is not at it; it breaks |
+| `torch_throw` | a flame that flaps as it turns | the torch leaves his hand |
+
+Waiting for a line: `pry` in place of `creak` at `ways_in.gd` 210 (a blade works the bar up).
+
 No music of its own in a fight (Robin).
 
 ## Places (Vern, Roy, Bruce, Keith)

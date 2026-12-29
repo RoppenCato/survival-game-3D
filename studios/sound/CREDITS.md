@@ -480,6 +480,14 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `tussar_child_shy` | The child is gone | B, K, R |
 | `tussar_child_gift` | The child lays down a tooth | B, K, R |
 | `tussar_talk` | The family talks across the hall | M, R |
+| `lur.war` | The horn of alarm | S |
+| `lur.answer` | A horn answers from over the hill | S |
+| `town_awake` | The whole place is up | B, H, K, R |
+| `door_crack` | A board in the door splits | I, K, W |
+| `gate_crack` | The gate begins to give | B, I, K, W |
+| `line_breaks` | The wall of shields breaks | H, K, R |
+| `pry` | A bar worked up with a blade | B, K, R |
+| `torch_throw` | A torch flies | B |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 

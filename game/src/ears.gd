@@ -160,6 +160,7 @@ static func _round(h: Hero) -> Dictionary:
 	_trees(e)
 	_flames(e, p)
 	_fresh(e, p)
+	_raid(p, e)
 	return e
 
 ## The ship he sails: her size, her crew; how she comes down off a sea, the oftener the harder it blows and the faster she goes; her lantern, as it is lit and as it swings.
@@ -213,6 +214,69 @@ static func _flames(e: Dictionary, p: Vector3) -> void:
 			at = q
 	e.fire = best
 	e.fire_at = at
+
+## What nobody asks for in a raid: the place is up, roofs burn, a door or a gate begins to give, the wall of shields, a horn that answers from over the hill.
+const BLAZE := 90.0            ## so far off a burning house is heard; its own reach falls away before that
+static var _was := {"line": "", "help": 0, "bars": {}, "gates": {}, "torch": true, "beat": 0.0, "at": ""}
+static var _raids := [false, false]      ## whether the two beds sounded a moment ago
+static func _raid(p: Vector3, e: Dictionary) -> void:
+	e.raid = Raid.here != ""
+	var up := 0.0
+	var fire := 0.0
+	var fire_at: Variant = null
+	if e.raid:
+		if _was.at != Raid.here: _was = {"line": "", "help": 0, "bars": {}, "gates": {}, "torch": true, "beat": 0.0, "at": Raid.here}
+		var mid := Vector3(RaidSite.at.x, p.y + 1.5, RaidSite.at.y)
+		if Raid.roused >= 0.0:
+			var L := Raid.fighters().filter(func(m: RaidMen) -> bool: return m.mood == "roused")
+			up = clampf(L.size() / 9.0, 0.0, 1.0) ** 0.5 * clampf(1.4 - p.distance_to(mid) / 130.0, 0.0, 1.0)
+			_shields()
+			if Raid.help.is_empty(): _was.help = 2
+			elif _was.help == 0 and Raid.clock - Raid.roused > 6.0 and Raid.help.after - (Raid.clock - Raid.roused) > 3.0:
+				_was.help = 1
+				Snd.at("lur.answer", Vector3(Raid.help.from.x, p.y + 6.0, Raid.help.from.y))
+		for r: Dictionary in RaidFire.burning():
+			var many: int = r.pieces.filter(func(k: Dictionary) -> bool: return k.t >= 0.0).size()
+			var k := clampf(1.0 - p.distance_to(r.at) / BLAZE, 0.0, 1.0) ** 2 * clampf(0.3 + many / 12.0, 0.0, 1.0)
+			if k > fire:
+				fire = k
+				fire_at = r.at
+		_gives_way()
+		var thrown := not RaidFire._torch.is_empty()
+		if thrown and not _was.torch: Snd.at("torch_throw", RaidFire._torch.a)
+		_was.torch = thrown
+		if up > 0.0 or _raids[0]: Snd.it._bed("town_awake", up, 12000.0, 2.5, mid)
+	elif _raids[0]: Snd.bed("town_awake", 0.0)
+	if fire > 0.0 or _raids[1]: Snd.it._bed("blaze", fire, 12000.0, 0.8, fire_at)
+	_raids = [up > 0.0, fire > 0.0]
+
+## The line shuts, they beat on the boards while they wait for him, and it breaks.
+static func _shields() -> void:
+	if Raid.line.is_empty(): return
+	var s := Raid.line_state
+	var a: Vector2 = (Raid.line[0].at + Raid.line[-1].at) / 2.0
+	var at := Vector3(a.x, Main.it.hero.p.y + 1.2, a.y)
+	if s != _was.line:
+		if s == "holds":
+			Snd.at("shields_close", at)
+			_was.beat = Main.it.clock + 11.0
+		if s == "broken" and _was.line == "holds": Snd.at("line_breaks", at)
+		_was.line = s
+	if s == "holds" and Main.it.clock > _was.beat:
+		_was.beat = Main.it.clock + randf_range(10.0, 17.0)
+		if Main.it.hero.p.distance_to(at) > 8.0: Snd.at("shields_beat", at, 0.8)
+
+## A door or a gate that has lost another third of what it stands; and a gate's leaves as they swing.
+static func _gives_way() -> void:
+	for b: Dictionary in WaysIn.bars:
+		var key := Vector3(b.x, b.y, b.z)
+		var left := ceili(b.hp / b.max * 3.0)
+		if left < _was.bars.get(key, 3) and left > 0 and not b.off: Snd.at("gate_crack" if b.kind == "gate" else "door_crack", key + Vector3.UP * 1.4)
+		_was.bars[key] = left
+	for g: Dictionary in RaidWall.gates:
+		var key := Vector3(g.x, g.y, g.z)
+		if _was.gates.has(key) and _was.gates[key] != g.to and not (g.to > 0.5 and _was.bars.get(key, 3) <= 0): Snd.at("gate_open" if g.to > 0.5 else "gate_shut", key + Vector3.UP * 1.4)
+		_was.gates[key] = g.to
 
 ## Rivers and lakes.
 static func _fresh(e: Dictionary, p: Vector3) -> void:

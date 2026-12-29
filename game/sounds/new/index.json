@@ -5127,6 +5127,93 @@
    "spread": 0.03,
    "far": 7,
    "bus": "World"
+  },
+  "lur.war": {
+   "g": 0.3616,
+   "f": [
+    "lur.war_0.ogg",
+    "lur.war_1.ogg",
+    "lur.war_2.ogg"
+   ],
+   "bus": "World",
+   "spread": 0.02,
+   "far": 70
+  },
+  "lur.answer": {
+   "g": 0.1418,
+   "f": [
+    "lur.answer_0.ogg",
+    "lur.answer_1.ogg"
+   ],
+   "bus": "World",
+   "spread": 0.03,
+   "far": 260
+  },
+  "town_awake": {
+   "g": 0.0926,
+   "f": [
+    "town_awake_0.ogg"
+   ],
+   "bus": "World",
+   "loop": 1,
+   "far": 40
+  },
+  "door_crack": {
+   "g": 0.63,
+   "f": [
+    "door_crack_0.mp3",
+    "door_crack_1.mp3",
+    "door_crack_2.mp3",
+    "door_crack_3.mp3"
+   ],
+   "bus": "World",
+   "spread": 0.05,
+   "far": 16
+  },
+  "gate_crack": {
+   "g": 1.0217,
+   "f": [
+    "gate_crack_0.mp3",
+    "gate_crack_1.mp3",
+    "gate_crack_2.mp3"
+   ],
+   "bus": "World",
+   "spread": 0.04,
+   "far": 32
+  },
+  "line_breaks": {
+   "g": 0.7998,
+   "f": [
+    "line_breaks_0.mp3",
+    "line_breaks_1.mp3",
+    "line_breaks_2.mp3"
+   ],
+   "bus": "World",
+   "spread": 0.04,
+   "far": 24
+  },
+  "pry": {
+   "g": 0.1002,
+   "f": [
+    "pry_0.mp3",
+    "pry_1.mp3",
+    "pry_2.mp3",
+    "pry_3.mp3"
+   ],
+   "bus": "World",
+   "spread": 0.06,
+   "far": 5
+  },
+  "torch_throw": {
+   "g": 0.7464,
+   "f": [
+    "torch_throw_0.mp3",
+    "torch_throw_1.mp3",
+    "torch_throw_2.mp3"
+   ],
+   "bus": "World",
+   "spread": 0.05,
+   "far": 12
   }
  },
  "music": {
