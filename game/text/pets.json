@@ -1,0 +1,64 @@
+{
+ "about": "What the dogs and cats are called (Lorne, LD). home: the owner's name, and his beast's. dog, cat: for every other water, drawn by lot, no name twice in one place.",
+ "home": {
+  "Gorm": "Burr",
+  "Ketil": "Haddock",
+  "Hallveig": "Omen",
+  "Bera": "Tangle",
+  "Ingolf": "Patch",
+  "Frida": "Herring",
+  "Liv": "Bargain",
+  "Vigdis": "Barley",
+  "Hakon": "Fog",
+  "Jorunn": "Salt",
+  "Gamli": "Nobody"
+ },
+ "south": {
+  "dog": [
+   "Bishop",
+   "Bramble",
+   "Acorn",
+   "Growl",
+   "Thief",
+   "Mustard",
+   "Clover",
+   "Tar",
+   "Bracken",
+   "Hops",
+   "Bellows",
+   "Cobble"
+  ],
+  "cat": [
+   "Mouser",
+   "Soot",
+   "Butter",
+   "Abbess",
+   "Thimble",
+   "Whey",
+   "Madam",
+   "Crumb",
+   "Cinder",
+   "Nettle",
+   "Moth",
+   "Sleeper"
+  ]
+ },
+ "north": {
+  "dog": [
+   "Drift",
+   "Snati",
+   "Rime",
+   "Tallow",
+   "Husk",
+   "Wick"
+  ],
+  "cat": [
+   "Lamp",
+   "Smoke",
+   "Hush",
+   "Ember",
+   "Mitten",
+   "Porridge"
+  ]
+ }
+}

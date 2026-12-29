@@ -628,8 +628,8 @@
     "(estrid) Turn round. … Yes. We can save the shoes.",
     "(bodil) Try this. No, a small bit. That was not a small bit.",
     "(bodil) It's all fresh. That one's a cheese, it's meant to.",
-    "(eadric) Ah, silver! … No? You had the walk of it.",
-    "(eadric) Tongs, bellows, a good anvil. All you need now is a smith.",
+    "(eadric) You again! With silver this time?",
+    "(eadric) Iron, copper, charcoal. All you need now is a smith.",
     "(palne) Rope? You'll want it long. They all go down in the end.",
     "(palne) Rivets. A man can never have too many, and afterwards it's too late.",
     "(oddny) I sell for the trolls. The price is the price. They know no other kind.",
@@ -839,7 +839,7 @@
   ],
   "line.kobbey.seen": [
     "A sealers' camp, by the ribs of a whale. The ashes are cold and nobody's about.",
-    "The wood's stacked and the chest's not locked. It's left for whoever comes next."
+    "Wood stacked, chest not locked. It's for whoever comes next. That's me."
   ],
   "line.hill.seen": [
     "That hill has knees.",
@@ -1224,7 +1224,7 @@
   ],
   "line.arnor.copper-wait": [
     "No furnace, no fire. No fire, no me.",
-    "Burn the wood black first. Then the ore. Then you may bring me an anvil."
+    "Burn the wood black. Then melt the ore. Then I'll want an anvil. A flat one."
   ],
   "line.arnor.copper-done": [
     "Hear that? That's not a stone on a stick any more.",
