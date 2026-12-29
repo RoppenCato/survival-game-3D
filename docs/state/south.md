@@ -32,6 +32,9 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 - **Shops** stand on the map and the little map with a sign each (`Trade.shops`, `ui/signs.gd`), once he has seen them.
 - **At peace:** Humleby (hops), Epleton (orchards), Sildevik (herring), Tarwick (Rane's yard), roads to all, bridges over the rivers.
 - **Guarded:** Skarvey, Skarvik, Alderholt, Kirkholm, Havrestad, Torgnes, Vesterborg. **Where they stand and what they hold is `south_raids.py`; how they fight is Dale's** (`docs/raid-3d.md`): the rows go to `water.json`, `raids`, and `RaidPlaces` reads them there.
+- **The church on Kirkey** (`city_oldChurch_1`; mine, on Angus, GD's order: "as the Bell Church is in the city but poorer and older"): of stones off the fields, its altar to the east; folk go in by the small porch on the south side, a second door is in the west gable.
+  Within: a clay floor with worn flags, a rough font, one bench, a ship and two saints half gone on the lime, a carved screen with 1.3 m between its posts, the choir with two candles, a lamp and the altar. **What is taken in the raid lies inside it:** the cup and dish and the cross on the altar, the chest in the choir,
+  a crate by the west door (`south_raids.py` `kirkey`, in the church's own measures; the cross in `raid_places.gd` in metres from the place's middle: who moves the church moves it too).
 - **Marks** for the quests (`Waters.it.marks`, `ch2.gd`): `steinborg`, `inn`, `church`, `alfric2`, `alfric3`.
 
 ## Rules worth knowing

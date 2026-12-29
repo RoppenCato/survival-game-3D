@@ -40,7 +40,7 @@ house wall behind it (Alderholt).
 | 1 | Skarvey, a hut | 1 | 12 | alone | |
 | 2 | Skarvik, a hamlet | 3 | 40 | alone | the silver is in the eel barrel, and five in a purse on the table by the fire |
 | 3 | Alderholt, a farm | 4 | 55 | and two | dogs over the silver; meat quiets them; a smokehouse alone; sheep |
-| 4 | Kirkholm, a church | 1 | 80 | and three | never locked, a cellar, priests who only pray; five men over the hill three minutes after the cry |
+| 4 | Kirkholm, a church | 1 | 80 | and three | never locked, by two doors; the silver and the cross on its altar behind a carved screen, a cellar, priests who only pray; five men over the hill three minutes after the cry |
 | 5 | Havrestad, a village with a hall | 7 | 95 | and four | a horn that carries 110 m |
 | 6 | Torgnes, a trading post | 11 / 9 | 140 | and eight | palisade, gates shut at dusk, a tower, a low place at the back |
 | 7 | Vesterborg, a walled town | 26 / 15 | 250 | and ten | a shield wall in the gate, archers on the wall, a water gate; Hemming: his sword and helm are taken from him where he falls, his coat and cloak lie in his chest |
@@ -127,7 +127,7 @@ All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as we
 | `raid_reach`, `net_at at="x,z;x,z"` | rooms and chests nobody can come to; the net drawn round a spot, with what stands there |
 | `raid_town only=` gate, low, dog, horn, fire, church, hill, line, tower, jarl, streets, two, breaks, purse | what is each place's own, each part on the place made anew; `low` by night with `crew=6`: his men over it after him and back |
 | `raid_loose` (with `chapter=2`) | the hut belongs to Skarvik; Tola in the middle of a raid |
-| `raid_room` | six fellows behind him into every small house, with and without a barrel, and through each gate both ways: he is never held |
+| `raid_room` (`big=1`: the great ones too, the church) | six fellows behind him into every small house, with and without a barrel, and through each gate both ways: he is never held |
 | `raid_alone` | he falls with nobody by him; what the place remembers, and when it is whole again |
 | `raid_half` | the game saved and opened again in the middle of one: twice, then he sails; and once more, and he falls |
 | `raid_frames` | the frame rate with a whole place awake |

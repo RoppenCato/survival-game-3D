@@ -44,6 +44,12 @@ static func shape(k: String) -> Node3D:
 			W.log(Vector3(0.006, 0.085, 0), Vector3(0.006, 0.096, 0), 0.026, 0.024, Color("d2b98a"), 0.0, 10)
 			W.log(Vector3(0.006, 0.096, 0), Vector3(0.010, 0.128, 0.004), 0.024, 0.046, c.lightened(0.08), 0.0, 9)
 			for q: Vector3 in [Vector3(0.10, 0.0, 0.03), Vector3(0.128, 0.006, 0.045), Vector3(0.075, 0.0, 0.085)]: W.log(q, q + Vector3(0.001, 0.005, 0.001), 0.019, 0.019, Color(SILVER), 0.0, 12)
+		"chalice":      # what a poor church has on its altar: a cup, and the dish for the bread; as high over the floor as the altar is
+			var a := 0.915
+			for q: Array in [[0.0, 0.012, 0.060, 0.056], [0.012, 0.055, 0.050, 0.014], [0.055, 0.075, 0.024, 0.024], [0.075, 0.105, 0.014, 0.020], [0.105, 0.150, 0.026, 0.062], [0.150, 0.195, 0.062, 0.068]]: W.log(Vector3(0, a + q[0], 0), Vector3(0, a + q[1], 0), q[2], q[3], Color(SILVER), 0.0, 16)
+			W.log(Vector3(0, a + 0.158, 0), Vector3(0, a + 0.166, 0), 0.067, 0.068, Color(GOLD), 0.0, 16)
+			W.log(Vector3(0.04, a, 0.21), Vector3(0.04, a + 0.012, 0.21), 0.070, 0.098, Color(SILVER), 0.0, 18)
+			W.log(Vector3(0.04, a + 0.012, 0.21), Vector3(0.04, a + 0.013, 0.21), 0.072, 0.060, Color(SILVER).darkened(0.12), 0.0, 18)
 		"box":
 			W.board(Vector3(0, 0.12, 0), Vector3(0.22, 0.12, 0.14), Basis.IDENTITY, RaidWall.tone(1))
 			W.board(Vector3(0, 0.25, 0), Vector3(0.24, 0.02, 0.16), Basis.IDENTITY, RaidWall.tone(2))

@@ -147,6 +147,8 @@ INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52
           # the soup Osric has for whoever comes, by the door; hangings on the long walls, a cloth before the altar
           'city_church_1': {'things': [('rug', 0, .32, -8.6, 90), ('rug', 0, .32, -5.6, 90), ('basket', 3.7, .3, 3.4, 20), ('barrel', -3.6, .3, 5.9, 0), ('chest', -3.7, .3, 4.4, 90),
                                        ('wallHanging_1', -4.1, 1.7, .2, 90), ('wallHanging_2', 4.1, 1.7, .2, 270), ('wallHanging_3', -4.1, 1.7, -4.4, 90), ('wallHanging_3', 4.1, 1.7, -4.4, 270)]},
+          # the old one on Kirkey is poor: a cloth before the altar, the tithe's bin, a basket
+          'city_oldChurch_1': {'things': [('rug', 0, .32, -7.5, 90), ('grainBin', 2.75, .3, -3.1, 270), ('basket', -2.9, .3, -4.1, 20)]},
           'city_broad_1': {'skip': ('sackPile',), 'things': [('sackPile', -4.7, .22, .1, 80)]}, 'city_broad_2': {'skip': ('sackPile',), 'things': [('sackPile', -5.0, .22, .1, 80)]},      # it stood in the back door
           'city_chapel_1': {'things': [('rug', 0, .32, -4.4, 0), ('chest', -1.3, .3, -7.2, 90), ('wallHanging_2', -2.4, 1.6, .4, 90)]}}
 
@@ -303,7 +305,7 @@ def building(w, n, wares=None):
 
 
 # The great houses: Murray, AD's by name as soon as he has made them; until then home water's in their place, piece by piece: (kind, which of them, across, deep, turned), first the house itself.
-SPECIAL = {'hall': ('city_hall_1', [('longhouse', 5, 0, 0, 0)]), 'keep': ('city_keep_1', [('city_towerDrum_2', 0, 0, 0, 0)]), 'church': ('city_church_1', [('longhouse', 19, 0, 0, 0), ('city_towerHalf_2', 0, -12.6, -.4, 270)])}
+SPECIAL = {'hall': ('city_hall_1', [('longhouse', 5, 0, 0, 0)]), 'keep': ('city_keep_1', [('city_towerDrum_2', 0, 0, 0, 0)]), 'church': ('city_church_1', [('longhouse', 19, 0, 0, 0), ('city_towerHalf_2', 0, -12.6, -.4, 270)]), 'oldchurch': ('city_oldChurch_1', [('longhouse', 19, 0, 0, 0)])}
 
 
 def special(w, p, kind_, x, z, turn=0., y=None, **o):

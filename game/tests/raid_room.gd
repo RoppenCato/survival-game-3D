@@ -1,6 +1,6 @@
 extends RaidBot
 ## His own men never hold him: with six behind him into every small house of a place, about, and out again, with empty hands and with a barrel; and through each gate both ways.
-##   GODOT="--headless --fixed-fps 60" T=300 sh tools/run.sh ground=raid place=skarvik crew=6 hour=13 bot=raid_room most=260
+##   GODOT="--headless --fixed-fps 60" T=300 sh tools/run.sh ground=raid place=skarvik crew=6 hour=13 bot=raid_room most=260      (big=1: into the great ones too, the church on Kirkey)
 func play() -> void:
 	seed(3)
 	await secs(1.0)
@@ -16,7 +16,7 @@ func play() -> void:
 		var r: Variant = Houses.room_at(d.x - o.x * 0.9, d.z - o.y * 0.9)
 		if r == null or Vector2(d.x, d.z).distance_to(g) > 95.0: continue
 		var area: float = (r.x1 - r.x0) * (r.z1 - r.z0)
-		if area > 60.0: continue
+		if area > 60.0 and not main.args.has("big"): continue
 		var small := not Fellow.roomy(r)
 		# the furthest place in it one can stand
 		var into := Vector2.INF

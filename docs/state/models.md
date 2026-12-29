@@ -192,6 +192,7 @@ For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, loo
 | `city_hall_1` | the jarl's hall, 30 by 11 m on its foot of stone: carved painted posts, three long hearths, benches, high seat, hangings and shields. Its doors `city_doorHall_1` |
 | `city_barracks_1`, `city_stable_1`, `city_chapel_1`, `city_well_1` | what stands in the castle's court |
 | `city_church_1`, `city_bell_1` | nave, choir and round end, a west tower one can climb to its bell (its stairs run along the sides, clear of both doors); painted within |
+| `city_oldChurch_1` | the old village church on Kirkey, by the same script (`old=`): field stones, shingles, a bell in a cot, a porch; within a carved screen, painting half gone, an altar 0.91 m high with no cross of its own, for the one that is raided stands on it. 179,000 and 18,000 |
 | `city_smithy_1` `_potter_1` `_dyer_1` `_cooper_1` `_shoemaker_1` `_comber_1` `_baker_1` `_weaver_1` | workshops open to the street under a hinged flap, a room behind; all can be entered |
 | `city_inn_1`, `city_innWing_1`, `city_yardGate_1` | the inn along the street, its wing along the yard, the gate into the yard |
 | `city_warehouse_1` to `_3`, `city_bath_1` | 1 of the warehouses and the bath house can be entered |

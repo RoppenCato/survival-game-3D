@@ -216,7 +216,7 @@ static func open(c: Dictionary) -> void:
 	if c.open: return
 	c.open = true
 	if c.node != null and is_instance_valid(c.node):
-		if c.shape == "book" or c.shape == "purse": c.node.visible = false
+		if c.shape in ["book", "purse", "chalice"]: c.node.visible = false
 		elif c.shape == "hatch": c.node.transform = Transform3D(Basis(Vector3.RIGHT, -1.25), c.node.position + Vector3(0, 0.42, -0.42))
 	if c.in.is_empty():
 		UI.note("Nothing there")
