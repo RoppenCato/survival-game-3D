@@ -36,6 +36,7 @@ func _own() -> Array: return Lying.thrown()
 ## One throw from where he stands. up: how far over (or, less than nought, under) the level he looks, in radians.
 func one(it: String, x: float, z: float, yaw: float, up: float, what: String, aims := true, runs := false, leaps := false) -> void:
 	var a: Hero = main.hero
+	aims = aims or Play.hand_kind_of(it) == "spear"      # (a spear is thrown with the right button held, else it stabs)
 	Fight.let_go()
 	Play.S.lying = []
 	Lying.start()
@@ -79,6 +80,7 @@ func one(it: String, x: float, z: float, yaw: float, up: float, what: String, ai
 		key(KEY_SHIFT, false)
 	worst.n += 1
 	var where := "%s at %s from %.1f, %.1f yaw %.2f up %.2f%s%s%s" % [it, what, x, z, yaw, up, "" if aims else " unaimed", " running" if runs else "", " leaping" if leaps else ""]
+	if from == Vector3.INF and not _own().is_empty(): from = a.p + Vector3(0, 1.4, 0)      # in what he stood against, before it was seen in the air
 	if from == Vector3.INF:
 		say("!! it never left his hand: " + where)
 		return
@@ -121,7 +123,7 @@ func one(it: String, x: float, z: float, yaw: float, up: float, what: String, ai
 		for i in 25:
 			var c := Vector2(sin(i * 0.785), cos(i * 0.785)) * (0.0 if i == 24 else 0.4 + 0.35 * (i / 8))
 			var y := Cave.stands(q.x + c.x, q.z + c.y)
-			if Cave._firm(q.x + c.x, q.z + c.y) and q.y - y < 5.0 and q.y - y > -2.0: by = true
+			if Cave._wide_at(q.x + c.x, q.z + c.y) > 0.25 and (q.y - y < 5.0 or q.y < 0.3) and q.y - y > -2.0: by = true      # (0: the black water, he swims there)
 		if not by: say("!! he cannot come to it, it is at %.1f, %.1f, %.1f, %.1f from the wall, the floor %.1f: %s" % [q.x, q.y, q.z, Cave._wide_at(q.x, q.z), Cave.stands(q.x, q.z), where])
 		return
 	await secs(1.2)      # what stands in the air falls down
@@ -134,12 +136,12 @@ func one(it: String, x: float, z: float, yaw: float, up: float, what: String, ai
 			var ox: float = q.x + sin(i * PI / 4.0) * r
 			var oz: float = q.z + cos(i * PI / 4.0) * r
 			if not _stands(ox, oz): continue
-			a.place(Vector3(ox, Build.floor_at(ox, oz, q.y + 0.4), oz), 0.0)
+			a.place(Vector3(ox, maxf(Build.floor_at(ox, oz, q.y + 0.4), Sea.level(ox, oz) - 1.35), oz), 0.0)
 			await step(3)
 			got = Play.in_hand() == it or Lying.afloat(a.p) != null      # (in the water E takes it)
-	if not got: say("!! he cannot get it back, it is at %.1f, %.1f (%.1f over the ground): %s" % [q.x, q.z, q.y - Land.height(q.x, q.z), where])
+	if not got: say("!! he cannot get it back, it is at %.1f, %.1f (%.1f over the ground, coast %.1f, he %s): %s" % [q.x, q.z, q.y - Land.height(q.x, q.z), Land.coast(q.x, q.z), a.p, where])
 
-func _floor(s: Vector3) -> float: return Cave.stands(s.x, s.z) if Cave.inside() else Flight.floor_under(s.x, s.z, s.y + 0.6)
+func _floor(s: Vector3) -> float: return Cave.stands(s.x, s.z) if Cave.inside() else Frost.bed(s.x, s.z) if not Build.parts.is_empty() else Flight.floor_under(s.x, s.z, s.y + 0.15)
 
 var _longs := {}
 func _long(it: String) -> Vector2:
@@ -315,3 +317,56 @@ func _beasts(it: String) -> void:
 			b.st = "close"
 		await one(it, x, z, yaw, atan2(Land.height(bx, bz) + 0.7 - Land.height(x, z) - 1.7, d + 3.0), "a %s%s" % [kind, " behind his shield" if b.up > 0.0 else ""], i % 3 != 0)
 	for b: Foe in Beasts.list.duplicate(): if b.alive: Beasts.gone(b)
+
+## Sheets of pictures seen from the side, at a stone, a tree and the ground (only=look, with a picture size: W=1600 H=900).
+func _look(it: String) -> void:
+	var a: Hero = main.hero
+	for w: Array in [["a rock", _loose(func(g): return g.k in ["rock", "crag"])], ["a loose stone", _loose(func(g): return g.k in ["loose", "flint"])], ["a tree", _loose(func(g): return g.k == "tree")]]:
+		for g in w[1]:
+			var x: float = g[0]
+			var z: float = g[1] + 6.0
+			if not _stands(x, z) or not _stands(x, z - 2.5) or Land.coast(x, z) < 6.0 or absf(Land.height(x, z) - Land.height(g[0], g[1])) > 0.4: continue
+			if not range(1, 8).all(func(i): return _stands(x + i, z - 3.0)): continue
+			Fight.let_go()
+			Play.S.lying = []
+			Lying.start()
+			Play.S.slots[0] = {"it": it, "n": 1}
+			Play.S.hand = 0
+			Play.wear()
+			a.place(Vector3(x, Land.height(x, z), z), PI)
+			main.view.yaw = PI
+			main.view.pitch = 0.2
+			button(MOUSE_BUTTON_RIGHT)
+			await step(30)
+			var aim := Vector3(g[0], Land.height(g[0], g[1]) + (0.12 if w[0] == "a loose stone" else 0.4), g[1])
+			var best := INF
+			var at := Vector2(PI, 0.2)
+			for i in 400:      # the mark laid on it as a player lays it
+				main.view.yaw = PI + (i % 20 - 10) * 0.012
+				main.view.pitch = 0.02 + (i / 20) * 0.02
+				main.step(0.0)
+				var d := Flight.mark(a).distance_to(aim)
+				if d < best:
+					best = d
+					at = Vector2(main.view.yaw, main.view.pitch)
+			main.view.yaw = at.x
+			main.view.pitch = at.y
+			await step(3)
+			say("  the mark is %.2f m from the middle of %s" % [Flight.mark(a).distance_to(aim), w[0]])
+			click()
+			var sheet := Image.create_empty(5 * 640, 3 * 400, false, Image.FORMAT_RGB8)
+			for i in 15:
+				await step(2 if i else 8)
+				main.free_eye = true
+				main.cam.global_position = Vector3(x + 6.5, Land.height(x, z) + 2.0, z - 4.0)
+				main.cam.look_at(Vector3(x, Land.height(x, z) + 0.6, z - 4.0))
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				var m := get_viewport().get_texture().get_image()
+				m.convert(Image.FORMAT_RGB8)
+				m.resize(711, 400, Image.INTERPOLATE_LANCZOS)
+				sheet.blit_rect(m, Rect2i(35, 0, 640, 400), Vector2i(i % 5 * 640, i / 5 * 400))
+				main.free_eye = false
+			button(MOUSE_BUTTON_RIGHT, false)
+			sheet.save_jpg("%s/throw_%s_%s.jpg" % [out, it, w[0].replace(" ", "_")], 0.85)
+			break

@@ -100,15 +100,18 @@ static func hits(a: Vector3, b: Vector3) -> Dictionary:
 	var was := a
 	for i in range(1, n + 1):
 		var q := a.lerp(b, float(i) / n)
-		var under := q.y < floor_under(q.x, q.z, was.y + 0.05)
-		if under or Cave.inside() and Cave.rock(q.x, q.y, q.z):
+		if _in_it(q, was.y + 0.05):
 			var free := was
 			var y0 := was.y + 0.05
 			for j in 6:
 				var m := free.lerp(q, 0.5)
-				if m.y < floor_under(m.x, m.z, y0) or Cave.inside() and Cave.rock(m.x, m.y, m.z): q = m
+				if _in_it(m, y0): q = m
 				else: free = m
+			var under := q.y < floor_under(q.x, q.z, y0)
 			best = {"t": (free - a).length() / L, "at": free, "n": _up(free) if under else _off_rock(free, -u / L), "what": "ground" if under else "stone"}
+			if under and Cave.inside() and (best.n.y < 0.6 or _wall_foot(free)):      # where the floor of the cave runs up into its wall
+				best.what = "stone"
+				best.n = _off_rock(free, -u / L)
 			break
 		was = q
 	_solids(a, u, L, best)
@@ -121,6 +124,14 @@ static func hits(a: Vector3, b: Vector3) -> Dictionary:
 			var lies := absf(Build.deck(q.x, q.z, q.y) - q.y) < 0.15
 			best = {"t": far / L, "at": q, "n": Vector3.UP if lies else Vector3(-u.x, 0.0, -u.z).normalized(), "what": "ground" if lies and u.y < 0.0 else "wood", "built": true}
 	return best if best.has("at") else {}
+
+## In the ground, or in the rock of the cave. The rock is kept in cells and stands a hand over the floor one goes on; there the floor counts.
+static func _in_it(q: Vector3, from: float) -> bool:
+	var y := floor_under(q.x, q.z, from)
+	if q.y < y: return true
+	return Cave.inside() and (q.y > y + 0.4 or _wall_foot(q)) and Cave.rock(q.x, q.y, q.z)
+
+static func _wall_foot(q: Vector3) -> bool: return Cave._wide_at(q.x, q.z) < 0.25 and Cave.deck(q.x, q.z) == -INF
 
 static func _up(q: Vector3) -> Vector3:
 	return Vector3.UP if absf(Land.height(q.x, q.z) - q.y) > 0.3 else Land.normal(q.x, q.z)
@@ -309,7 +320,7 @@ static func within_reach(p: Vector3, from: Vector3) -> Vector3:
 	return Vector3(from.x, Cave.stands(from.x, from.z) if Cave.inside() else floor_under(from.x, from.z, from.y), from.z)
 
 static func _open(p: Vector3) -> bool:
-	if Cave.inside(): return Cave._wide_at(p.x, p.z) > 0.6 and Cave._firm(p.x, p.z)
+	if Cave.inside(): return Cave._wide_at(p.x, p.z) > 0.6 or Cave.deck(p.x, p.z) > -INF      # (the bottom of the abyss too: he can go down there and up again)
 	if Land.coast(p.x, p.z) < -9.0 and Ice.at(p.x, p.z) <= 0.0: return true      # (out at sea it floats, and is washed in: Lying._settle)
 	for w: Array in Things.near(p.x, p.z):
 		if Vector2(w[0] - p.x, w[1] - p.z).length() < w[2] - 0.6 and p.y < w[3] - 0.3 and p.y > w[4] - 0.5: return false
@@ -321,5 +332,5 @@ static func in_reach(p: Vector3) -> bool:
 	for i in 9:
 		var c := Vector2(sin(i * 0.785), cos(i * 0.785)) * (0.0 if i == 8 else 0.9)
 		var y := Cave.stands(p.x + c.x, p.z + c.y)
-		if Cave._firm(p.x + c.x, p.z + c.y) and p.y - y < HIGH and p.y - y > -1.2: return true
+		if Cave._wide_at(p.x + c.x, p.z + c.y) > 0.25 and p.y - y < HIGH and p.y - y > -1.2: return true
 	return false

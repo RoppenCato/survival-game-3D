@@ -70,10 +70,7 @@ static func _settle(q: Dictionary) -> void:
 		_wake(q)
 	var p := Vector3(q.x, q.y, q.z)
 	if Ice.grown <= 0.0 and Land.coast(p.x, p.z) < -9.0 and Build.deck(p.x, p.z, p.y + 0.6) < p.y - 1.0:
-		for i in 400:
-			var to := Frost.landward(p.x, p.z)
-			if Land.coast(p.x, p.z) > -3.0 or to == Vector2.ZERO: break
-			p += Vector3(to.x, 0, to.y)
+		p = _shallows(p)
 	p.y = _ground(p)
 	var s = _shown.get(_key(q))
 	if s: s.floats = p.y > maxf(Build.floor_at(p.x, p.z, p.y + 0.6), Frost.bed(p.x, p.z)) + 0.02
@@ -85,6 +82,16 @@ static func _settle(q: Dictionary) -> void:
 	q.y = p.y
 	q.z = p.z
 	Build.look_again(p)
+
+## The nearest water where a swimmer comes to it. (Until 2026-12-29 it went step by step the way the shore was felt to lie, and stopped where two islands' measures meet, 15 m out.)
+static func _shallows(p: Vector3) -> Vector3:
+	var r := 1.0
+	while r < 500.0:
+		for i in 24:
+			var q := Vector3(p.x + sin(i * TAU / 24.0) * r, p.y, p.z + cos(i * TAU / 24.0) * r)
+			if Land.coast(q.x, q.z) > -3.0: return q
+		r += maxf(1.0, r * 0.05)
+	return p
 
 ## The grass is pressed flat under a heap, or it could not be found again.
 static func covers(x: float, z: float) -> bool:

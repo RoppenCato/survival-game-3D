@@ -997,7 +997,7 @@ static func _let_fly(what: String, T: Dictionary) -> void:
 	p = Vector3(p.x, maxf(p.y, h.p.y + 1.35), p.z) + f * 0.35
 	var A := arm(what)
 	var v := Flight.toward(p, _throw_mark(T), T.speed, T.drop, T.sure)
-	v *= 1.0 - 0.25 * smoothstep(0.35, 1.0, asin(clampf(v.y / T.speed, -1.0, 1.0)))      # up into the sky no arm throws as hard
+	v *= 1.0 - 0.36 * smoothstep(0.15, 0.85, asin(clampf(v.y / T.speed, -1.0, 1.0)))      # up into the sky no arm throws as hard
 	_send({"p": p, "v": Flight.strayed(v), "g": T.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": A.d * item(what).get("pw", 1.0) * T.m, "hard": 1.5, "it": what, "own": true, "spin": T.get("spin", 0.0)})
 	Snd.say(_either("throw_axe" if T.has("spin") else "throw_spear", "swish"), 1.3, 0.9)
 	Play.wear()
