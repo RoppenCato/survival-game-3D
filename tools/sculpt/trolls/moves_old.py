@@ -5,7 +5,7 @@ import math
 BIG, LEDGE, ARM, SHY, SHZ, SHX = 9.0, 1.72, 1.876, 2.40, .14, .98
 def at(x, y, z): return [(x - SHX) / ARM, (y + LEDGE - SHY) / ARM, (z - SHZ) / ARM]      # the wrist over the ledge, in the kit's metres
 FLAT = dict(gR=[-90, 0, -90], gL=[-90, 0, -90], gRw=[1], gLw=[1]); LOW = .18                    # palm down, the fingers from him
-STAND = dict(h=[0, -.03, 0], hr=[0, 2, 0], c=[0, 8, 0], n=[0, 8, 0], hd=[0, 2, 0], aR=[.17, -.92, .16], aL=[.15, -.90, .20], eR=[1, .1, -.5], eL=[1, .1, -.5], fR=.25, fL=.2, pL=[.05, 0, .06], pR=[.05, 0, -.08], l=.32, j=1)
+STAND = dict(h=[0, -.03, 0], hr=[0, 2, 0], c=[0, 8, 0], n=[0, 8, 0], hd=[0, 2, 0], aR=[.24, -.70, .22], aL=[.22, -.68, .28], eR=[1, .1, -.5], eL=[1, .1, -.5], fR=.45, fL=.4, pL=[.05, 0, .06], pR=[.05, 0, -.08], l=.32, j=1)
 def idle(u): b = wave(u * 2); s = wave(u); return dict(STAND, h=[.02 * s, -.03 - .008 * b, 0], hr=[0, 2, 1.5 * s], c=[0, 8 - 2 * b, -1.5 * s], hd=[7 * wave(u, .1), 2 + 2 * wave(u * 2, .2), 2 * s], j=1 + 1.2 * max(0, b))
 def walk(u):
     """a hill that has made up its mind: the weight goes wholly over before the other foot is let go"""
@@ -13,7 +13,7 @@ def walk(u):
     def foot(y, l, k): return dict(p=[.04, l * .15, y * S], o=[4, 16 * ss(-.5, -1, y) if k is None else 26 * (1 - k) ** 1.1 * ss(0, .1, k) - 8 * ss(.6, .95, k), 0], t=[16 * ss(-.5, -1, y) if k is None else 0])
     A, B = foot(y0, l0, k0), foot(y1, l1, k1)
     return dict(STAND, h=[.085 * wave(u, .09), -.07 - .022 * b, 0], hr=[-8 * wave(u, .25), 6, -4 * s], c=[7 * wave(u, .22), 15 + 2 * b, 5 * s], n=[-3 * wave(u, .22), 6, 0], hd=[-3 * wave(u, .2), -4 + 3 * wave(u * 2, .12), -3 * s], pL=A['p'], oL=A['o'], tL=A['t'], pR=B['p'], oR=B['o'], tR=B['t'],
-        aL=[.16, -.88 + .05 * abs(s), .16 - .34 * wave(u, .24)], aR=[.18, -.88 + .05 * abs(s), .16 + .34 * wave(u, .24)], fL=.25, fR=.3)
+        aL=[.22, -.70 + .05 * abs(s), .22 - .34 * wave(u, .24)], aR=[.24, -.70 + .05 * abs(s), .22 + .34 * wave(u, .24)], fL=.45, fR=.5)
 HR, HL = at(1.12, LOW, 1.36), at(1.16, LOW, 1.30)
 HOLD = dict(STAND, **FLAT, h=[0, 0, 0], hr=[0, 2, 0], c=[0, 6, 0], n=[0, 2, 0], hd=[0, -8, 0], aR=HR, aL=HL, eR=[1, .55, -.35], eL=[1, .55, -.35], fR=-.10, fL=-.05, l=.18, pL=[0, 0, 0], pR=[0, 0, 0])
 def hold(u): b = wave(u * 2); s = wave(u); return dict(HOLD, h=[.02 * s, .012 * b, 0], c=[2 * s, 6 - 2 * b, 0], hd=[3 * wave(u, .2), -8 + 2 * wave(u * 2, .2), 5 * wave(u, .1)], j=2 + 2.5 * max(0, b), fR=-.10 + .22 * max(0, wave(u, .3)) ** 3, fL=-.05 + .22 * max(0, wave(u, .8)) ** 3)

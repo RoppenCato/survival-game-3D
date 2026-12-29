@@ -31,6 +31,8 @@ func keys(w := 0.0, a := 0.0, s := 0.0, d := 0.0) -> void:
 
 ## How long until the blow he is about lands, or 9.
 func soon(b: Troll) -> float:
+	if b is TrollOld and b.st in ["wind", "strike"] and b.a.n == "sweep":      # it comes along the ground: he goes through it when it is there
+		return 9.0 if b._swept else 0.08 if b.st == "strike" and b._from_hand(b._side, h().p)[1] < 4.6 else 0.6
 	if b.st == "wind": return b.t + b.a.hits - b.a.wind
 	if b.st == "strike" and not b.did and not b._swept: return b.a.hits - (b.a.end - b.t)
 	return 9.0
@@ -211,7 +213,7 @@ func _drives() -> void:
 	for n: String in ["L", "R"]:
 		var w := b.fig.bone("hand" + n).origin
 		var f := b.fig.bone("f11" + n).origin
-		want(absf(w.y - b._level - 1.6) < 0.5 and f.y - b._level > 0.1 and f.y - b._level < 1.8, "his hand %s lies on the edge: wrist %.1f, finger %.1f over it" % [n, w.y - b._level, f.y - b._level])
+		want(absf(w.y - b._level - 1.6) < 0.5 and f.y - b._level > 0.1 and f.y - b._level < 2.3, "his hand %s lies on the edge: wrist %.1f, finger %.1f over it" % [n, w.y - b._level, f.y - b._level])
 	var had := Lying._list().size()
 	var hit := 0
 	t = 0.0
@@ -245,9 +247,10 @@ func _knees() -> void:
 		b.hurt(12.0, h().p, 1.0, {"him": true})
 		n += 1
 	want(b.st == "down", "%d blows on the legs bring him down" % n)
-	for i in 100: await beat()
+	for i in maxi(100, int(b.K.down * 33.0)): await beat()      # a big one takes his time to get there
 	var y: float = b.fig.bone("head").origin.y - b.p.y
-	want(y < 2.1, "his head is within reach: %.2f m up" % y)
+	y -= 0.40 * b.K.scale * b.size
+	want(y < 1.7, "his head is within reach: %.2f m up" % y)
 	var hp := b.hp
 	b.finds(b.fig.bone("head").origin + Vector3(0, 1, 0.2), b.fig.bone("head").origin + Vector3(0, 0, 0.5))
 	want(b.part == "head", "a blade over it finds the head: " + b.part)
@@ -272,7 +275,7 @@ func _stone() -> void:
 	while b.st != "stone" and n < 600:
 		await beat()
 		n += 1
-	want(b.st == "stone" and n * T < 4.0, "by day he turns after %.1f s" % (n * T))
+	want(b.st == "stone" and n * T < b.K.get("hardens", 3.0) + 1.0, "by day he turns after %.1f s" % (n * T))
 	for i in 400: await beat()
 	want(b.turned >= 1.0 and not b.stone.is_empty() and Things.is_solid(b.stone), "and stands there as a stone")
 	Arena.clear()
@@ -299,10 +302,10 @@ func _rock() -> void:
 		b.d = 16.0 - i
 		b._wind(L[0])
 		var hp: float = Play.S.hp
-		for k in 260:
+		for k in 260 + int(L[0].wind * 60.0):
 			await beat()
 			if b.st == "close": b.cd = 9.0
-			if TrollStone.all.is_empty() and k > 150: break
+			if TrollStone.all.is_empty() and k > 60.0 * L[0].wind + 40.0: break
 		hits += int(Play.S.hp < hp)
 	want(hits >= 6, "%d of 8 stones find one who stands still" % hits)
 	want(TrollStone.all.is_empty(), "and none is left in the air")

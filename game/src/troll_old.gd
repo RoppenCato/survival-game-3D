@@ -17,6 +17,7 @@ var to := Vector3.ZERO         ## afoot: where he goes
 var face := INF                ## by the ledge: which way he looks
 var rail := [-1e9, 1e9]        ## how far he follows along it, to his right and to his left of where he came up, in metres
 var base := Vector3.ZERO
+var trod := Callable()         ## called with the place wherever he sets a foot or a hand down
 var drove := false             ## he has had enough of him
 
 var _level := 0.0              ## how high the ledge is
@@ -29,6 +30,9 @@ var _looked := false
 var _alone := 0.0
 var _broken: Array[Node3D] = []
 var _bone := {}
+var _lamp: Node3D              ## somebody has built a cairn on his shoulder, and hung a lantern on it
+var _light: OmniLight3D
+const CAIRN := Vector3(-4.8, 5.1, 2.05)      ## from the root of that arm
 
 ## He comes up over an edge. at: a place on the edge; way: the way he looks; o: rail, `under` (how high the ledge is at a place), more.
 static func rises(at: Vector3, way: float, o := {}) -> TrollOld:
@@ -71,13 +75,40 @@ func dress_up() -> void:
 		body.stride = 0.22
 		body.let_go = {_bone.L: true, _bone.R: true}
 	body.slow = K.slow
+	_lamp = Main.it.things.one("lanternWall")
+	add_child(_lamp)
+	_lamp.top_level = true
+	_lamp.scale = Vector3.ONE * 2.0
+	var f := Flame.make(0.11)
+	_lamp.add_child(f)
+	f.position = Vector3(0, -0.33, 0.215)
+	_light = OmniLight3D.new()
+	_light.light_color = Color("ff9f52")
+	_light.omni_range = 26.0
+	_light.omni_attenuation = 1.1
+	_light.light_specular = 0.2
+	add_child(_light)
+	_light.top_level = true
+
+## The lantern hangs where the shoulder is. By day it is out.
+func _shines() -> void:
+	var at := fig.bone("claR")
+	var c := at * (CAIRN * size)
+	_lamp.visible = visible
+	_light.visible = visible and d < 260.0
+	if not visible: return
+	_lamp.global_position = c
+	_lamp.rotation.y = yaw
+	_light.global_position = c + _u() * 1.6 + Vector3(0, 0.6, 0)
+	var dark: float = 1.0 if under_rock else 1.0 - smoothstep(-0.05, 0.12, Sky3.sun_at(Main.it.sky.hour).y)
+	_light.light_energy = 2.2 * dark * (0.93 + 0.07 * sin(now * 7.1))
 
 func _ledge(x_: float, z_: float) -> float:
 	var g := ground(x_, z_)
 	return (g if absf(g - _level) < 1.6 else _level) - LEDGE
 
-func calm() -> bool: return st in ["hid", "walk", "look", "gone"]
-func awake() -> bool: return alive and not calm()
+func calm() -> bool: return st in ["hid", "walk", "gone"]
+func awake() -> bool: return alive and mode == "ledge" and not calm()
 
 func tick(dt: float) -> void:
 	now += dt
@@ -96,6 +127,7 @@ func tick(dt: float) -> void:
 		_at_ledge(dt, h)
 		if off: return
 	_show(dt)
+	_shines()
 	if mode != "afoot": _where(h)
 	d = Vector2(h.p.x - p.x, h.p.z - p.z).length()
 	td = d
@@ -119,6 +151,7 @@ func _afoot(dt: float, h: Hero) -> void:
 			_looked = true
 			st = "look"
 			t = 11.0
+			if by.dot(Vector2(cos(yaw), -sin(yaw))) < 0.0: _play("look")
 			Trolls.say(k, "roar", fig.bone("head").origin, 0.9)
 	p += Vector3(sin(yaw), 0, cos(yaw)) * v * dt
 	p.y = ground(p.x, p.z)
@@ -126,8 +159,9 @@ func _afoot(dt: float, h: Hero) -> void:
 
 ## A foot of his is set down.
 func _stepped(_o: TrollBody.Sole, at: Vector3) -> void:
-	Trolls.thump(at + Vector3(0, 0.1, 0), 2.6)
+	if not under_rock: Trolls.thump(at + Vector3(0, 0.1, 0), 2.6)
 	Trolls.say(k, "step", at, 1.2)
+	if trod.is_valid(): trod.call(at)
 
 # ---------------------------------------------------------------- by the ledge
 
@@ -266,6 +300,7 @@ func _comes_down(h: Hero) -> void:
 	for i in 3: Trolls.thump(c + _l() * (i - 1) * 1.5 + Vector3(0, 0.1, 0), 1.7)
 	Trolls.say(k, "slam", c, 1.6)
 	Snd.at("leap_slam", c, 1.6, 0.5)
+	if trod.is_valid(): trod.call(c)
 	var far: float = _from_hand(_side, h.p)[1]
 	if absf(h.p.y - c.y) > 1.8: return
 	p = Vector3(c.x, c.y, c.z)
@@ -308,7 +343,7 @@ func _blows(h: Hero) -> void:
 # ---------------------------------------------------------------- struck
 
 func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
-	if not alive or calm() or st in ["up", "down"]: return ""
+	if not alive or mode == "afoot" or calm() or st in ["up", "down"]: return ""
 	by_him = o.has("him")
 	var what := part if part and now - _found < 0.03 else "hand" + _side
 	dmg *= part_k if part else 1.0
@@ -332,7 +367,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	return "hit"
 
 func burn(_secs: float) -> void:
-	if not alive or calm() or st in ["up", "down", "snatch"]: return
+	if not alive or mode == "afoot" or calm() or st in ["up", "down", "snatch"]: return
 	var n: String = "L" if _from_hand("L", him.p)[1] < _from_hand("R", him.p)[1] else "R"
 	_sore[n] += 50.0
 	if _sore[n] >= K.sore: _takes_back(n)
@@ -384,6 +419,7 @@ func _hand_down(_o: TrollBody.Sole, at: Vector3) -> void:
 	var c := Vector3(at.x, _level + 0.1, at.z) + _u() * REACH
 	Trolls.thump(c, 1.1)
 	Trolls.say(k, "slam", c, 0.6)
+	if trod.is_valid(): trod.call(c)
 
 ## Where the hand is that lies nearest him: that is what the rest of the game has to do with. One in the air is out of reach.
 func _where(h: Hero) -> void:

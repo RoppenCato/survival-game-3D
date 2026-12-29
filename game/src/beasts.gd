@@ -542,6 +542,7 @@ static func tick(dt: float, _h: Variant = null) -> void:
 				continue
 		b.tick(dt)
 	TrollStone.tick(dt)
+	TrollChild.tick(dt)
 	Edge.it.foes(dt)
 	_lie_down(dt)
 

@@ -26,8 +26,8 @@ const LOOK := {
 	"troll_kvist": {"skin": {"grain": 2.0, "rough": 0.6}, "hair": {"locks": 4.0, "sway": 0.03}, "eye": {"iris": Color(0.42, 0.46, 0.20), "wide": 0.80, "pupil": 0.36, "gleam": Color(0.80, 0.70, 0.45)}},
 	"troll_grastein": {"skin": {"grain": 1.2, "rough": 1.0}, "hair": {"locks": 4.0, "sway": 0.02}, "eye": {"iris": Color(0.46, 0.45, 0.36), "wide": 0.78, "pupil": 0.28, "gleam": Color(0.80, 0.76, 0.60)}},
 	"troll_harung": {"skin": {"grain": 2.6, "rough": 0.5}, "hair": {"locks": 4.0, "sway": 0.03}, "eye": {"iris": Color(0.32, 0.22, 0.10), "wide": 0.84, "pupil": 0.42, "gleam": Color(0.80, 0.70, 0.45)}},
-	"troll_thurs": {"skin": {"grain": 0.55, "rough": 1.0}, "hair": {"locks": 4.5, "wave": 0.5, "sway": 0.03}, "eye": {"iris": Color(0.55, 0.62, 0.64), "wide": 0.84, "pupil": 0.20, "rays": 0.35, "gleam": Color(0.80, 0.92, 0.95)}},
-	"troll_old": {"skin": {"grain": 0.20, "rough": 1.2}, "hair": {"locks": 4.0, "wave": 0.6, "sway": 0.02}, "eye": {"iris": Color(0.60, 0.50, 0.26), "wide": 0.86, "pupil": 0.22, "rays": 0.4, "gleam": Color(0.90, 0.80, 0.50)}},
+	"troll_thurs": {"skin": {"grain": 0.70, "rough": 1.0}, "hair": {"locks": 4.5, "wave": 0.5, "sway": 0.03}, "eye": {"iris": Color(0.55, 0.62, 0.64), "wide": 0.84, "pupil": 0.20, "rays": 0.35, "gleam": Color(0.80, 0.92, 0.95)}},
+	"troll_old": {"skin": {"grain": 0.20, "rough": 1.2, "veil": 2.8}, "hair": {"locks": 4.0, "wave": 0.6, "sway": 0.02, "veil": 2.8}, "eye": {"veil": 2.8, "iris": Color(0.60, 0.50, 0.26), "wide": 0.86, "pupil": 0.22, "rays": 0.4, "gleam": Color(0.90, 0.80, 0.50)}},
 	"troll_jutul": {"skin": {"grain": 2.2, "rough": 0.7}, "hair": {"locks": 5.0, "sway": 0.02}, "eye": {"iris": Color(0.47, 0.47, 0.33), "wide": 0.64, "pupil": 0.15, "rays": 0.5, "gleam": Color(0.86, 0.86, 0.60)}},
 	"troll_crawler": {"skin": {"grain": 3.0, "rough": 0.7}, "hair": {"locks": 3.0, "sway": 0.02}, "eye": {"iris": Color(0.70, 0.71, 0.64), "wide": 0.80, "pupil": 0.13, "rays": 0.12, "gleam": Color(0.92, 0.95, 0.80)}},
 }
@@ -85,7 +85,8 @@ static var KIND := {
 			_blow({"clip": "bite", "wind": 0.55, "hit": 0.68, "end": 1.25, "how": "bite", "reach": 2.15, "from": 2.1, "off": 0.5, "arc": 0.55, "d": 1.0, "w": 1.3, "heavy": false, "rest": 0.35}),
 			_blow({"clip": "claw", "wind": 0.60, "hit": 0.75, "end": 1.22, "how": "sweep", "reach": 2.35, "near": 0.0, "from": 2.3, "off": 0.9, "over": [-1.2, 0.9], "secs": [0.63, 0.86], "d": 0.75, "w": 1.0, "heavy": false, "then": "bite", "rest": 0.25}),
 			_blow({"clip": "coil", "wind": 0.62, "hit": 0.63, "end": 0.66, "how": "leap", "from": 8.0, "least": 3.0, "off": 0.5, "d": 1.15, "w": 1.6, "cd": 3.5, "rest": 0.5})]},
-	"old": {"n": "The very old one", "foe": true, "boss": true, "troll": true, "firm": true, "hp": 900.0, "dmg": 60.0, "see": 40.0, "r": 1.5, "len": 1.5, "tall": 2.6, "scale": 1.0, "big": 9.0, "far": 900.0, "wide": 1.0, "slow": 3.0,
+	"tussar": {"n": "The tussar", "troll": true, "hp": 1.0, "dmg": 0.0, "see": 0.0, "r": 0.3, "len": 0.3, "tall": 2.3, "scale": 1.0, "walk": 1.0, "run": 1.0, "pace": [1.0, 1.0], "wait": [1.0, 2.0], "turn": 1.0, "aim": 0.0, "voice": "tussar", "day": true, "room": 14.0, "atk": []},      # looked at in the arena
+	"old": {"n": "The very old one", "foe": true, "boss": true, "troll": true, "firm": true, "hp": 660.0, "dmg": 50.0, "see": 40.0, "r": 1.5, "len": 1.5, "tall": 2.6, "scale": 1.0, "big": 9.0, "far": 900.0, "wide": 1.0, "slow": 3.0,
 		"feel": [["handL", "f11L", 1.45, 1.0, "handL"], ["handR", "f11R", 1.45, 1.0, "handR"], ["foreL", "handL", 1.7, 0.6, "handL"], ["foreR", "handR", 1.7, 0.6, "handR"], ["head", "head", 2.5, 0.5, "head"], ["lidR", "lidR", 0.55, 3.0, "eye"]],
 		"walk": 1.25, "run": 1.25, "pace": [11.0, 11.0], "turn": 0.10, "aim": 0.0, "wait": [1.2, 2.6], "voice": "old", "day": true, "room": 17.0, "sore": 150.0, "atk": [
 			_blow({"clip": "slam", "wind": 1.90, "hit": 2.14, "end": 6.2, "how": "hand", "wide": 1.9, "from": 60.0, "d": 1.1, "w": 1.5, "crush": true, "up": 4.9}),
@@ -101,6 +102,7 @@ static func one(kind: String, x: float, z: float, o := {}) -> Troll:
 		"thurs": return TrollThurs.new(kind, x, z, o)
 		"jutul": return TrollLean.new(kind, x, z, o)
 		"old": return TrollOld.new(kind, x, z, o)
+		"tussar": return TrollGuests.new(kind, x, z, o)
 	return Troll.new(kind, x, z, o)
 
 ## What a dead one has for him who kills him, and what is in the stone the day makes of him: a hide is no hide any more, but what he had swallowed is there.
@@ -150,10 +152,10 @@ static func thump(at: Vector3, big := 1.0) -> void:
 	if on == "water":
 		Bits.splash(at.x, at.z, 1.4 * big)
 		return
-	Bits.cloud(at, Vector3.ZERO, 2.2 * big)
+	Bits.cloud(at, Vector3.ZERO, minf(2.2 * big, 3.0))
 	for i in 6:
 		var u := Vector3(sin(i * TAU / 6.0 + big), 0, cos(i * TAU / 6.0 + big))
-		Bits.cloud(at + u * 0.9 * big, u * 1.6, 1.2 * big)
+		Bits.cloud(at + u * 0.9 * big, u * 1.6, minf(1.2 * big, 1.7))
 	if on == "": Bits.burst("clod", at, int(16 * big), 1.0 * big, 1.5)
 	Bits.burst("stone", at, int(10 * big), 0.8 * big, 1.3)
 	Bits.burst("stone", at, int(14 * big), 3.2 * big, 0.75)      # what lay loose round about leaps up where it lies

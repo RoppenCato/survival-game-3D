@@ -118,6 +118,9 @@ func _bake() -> void:
 		add_child(v)
 		var far: float = {"bear": 5.7, "boar": 3.9, "wolf": 4.0}.get(k, b.K.tall * 2.3 if b is Troll else 3.4)
 		var at_ := b.p + Vector3(0, {"bear": 0.85, "boar": 0.42, "wolf": 0.5}.get(k, b.K.tall * 0.54 if b is Troll else 1.32), 0)
+		if b is TrollOld:      # his face, not the hand that lies nearest
+			at_ = b.fig.bone("head").origin
+			far = 15.0
 		var a: float = b.yaw + (0.75 if far > 3.5 else 0.42)
 		two[1].far = far + 2.5
 		two[1].look_at_from_position(at_ + Vector3(sin(a), 0.10, cos(a)) * far, at_)

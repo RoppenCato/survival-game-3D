@@ -403,18 +403,21 @@ const FEEL := [["thiL", "shiL", 0.30, 1.0, "leg"], ["shiL", "footL", 0.24, 1.0, 
 ## How far from the nearest part of him a line passes, 0 and less within it. He remembers which part and where.
 func finds(from: Vector3, to: Vector3) -> float:
 	var best := INF
+	var found := INF
 	for q: Array in K.get("feel", FEEL):
 		if not fig.S.at.has(q[0]) or not fig.S.at.has(q[1]): continue
 		var c := Geometry3D.get_closest_points_between_segments(from, to, fig.bone(q[0]).origin, fig.bone(q[1]).origin + Vector3(0, 0.001, 0))
 		var r_: float = q[2] * K.scale * size
-		var m: float = c[0].distance_to(c[1]) - r_ - (0.12 if q[4] == "head" else 0.0)      # who can reach the head has earned it
-		if m < best:
-			best = m
+		var m: float = c[0].distance_to(c[1]) - r_ - (0.12 if q[4] == "head" else 0.0)
+		var first: float = m - 10.0 if q[4] == "head" and m <= 0.0 else m      # who can reach the head has earned it, though the shoulders are nearer
+		if first < best:
+			best = first
+			found = m
 			part = q[4]
 			part_k = q[3]
 			_struck_at = c[1].move_toward(c[0], r_ * 0.8)
 	_found = now
-	return best
+	return found
 
 ## The same for what flies: how far along its way it meets him, or -1.
 func crossed(from: Vector3, to: Vector3, r_ := 0.0) -> float:

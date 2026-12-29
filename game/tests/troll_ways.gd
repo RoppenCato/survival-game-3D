@@ -176,6 +176,102 @@ func _folk() -> void:
 		want(worst < 0.05, "his feet stand on the ground: %.2f" % worst)
 		q.fig.queue_free()
 
+## The child: plays, hides from who comes, looks out, and dares a little more each time with whoever stands still.
+func _child() -> void:
+	Sky3.to(12.0)
+	Arena.clear()
+	for b: Foe in Beasts.list.duplicate(): Beasts.gone(b)
+	Play.S.torch_on = false
+	Play.wear()
+	Play.S.get_or_add("c2", {}).erase("harung")
+	var a := Arena.at
+	main.hero.place(a + Vector3(0, 0, 11.0), PI)
+	var c := TrollChild.make(a, [a + Vector3(-5, 0, -4), a + Vector3(5, 0, -4), a + Vector3(0, 0, -7)], {"gift": "harung"})
+	await secs(4.0)
+	want(c.st == "play", "it plays while nobody is near")
+	await pic("child_plays", {"pitch": 0.1, "yaw": 0.4, "dist": 3.0})
+	main.hero.place(a + Vector3(0, 0, 5.0), PI)
+	await secs(0.5)
+	want(c.st == "run", "and runs when he comes")
+	await secs(3.5)
+	want(c.st in ["hide", "peek"] and Vector2(c.q.x - a.x, c.q.z - a.z).length() > 3.0, "it hides: %s" % c.st)
+	await pic("child_hides", {"pitch": 0.1, "yaw": 0.4, "dist": 3.0})
+	var seen := {}
+	var near := INF
+	var had := Lying._list().size()
+	var t_ := 0.0
+	while t_ < 150.0 and not Play.S.c2.has("harung"):
+		await beat()
+		t_ += T
+		if not seen.has(c.st):
+			seen[c.st] = true
+			if c.st == "peek": await pic("child_peeks", {"pitch": 0.1, "yaw": 0.4, "dist": 3.0})
+		if c.st == "dare":
+			var d_ := Vector2(c.q.x - h().p.x, c.q.z - h().p.z).length()
+			if d_ < near - 0.6:
+				near = d_
+				if d_ < 5.0: await pic("child_dares", {"pitch": 0.1, "yaw": 0.4, "dist": 3.0})
+	want(Play.S.c2.has("harung"), "it came nearer and nearer, %.1f m at last, and gave after %.0f s: %s" % [near, t_, seen.keys()])
+	want(Lying._list().size() == had + 1, "one tooth lies there")
+	await secs(40.0)
+	want(Lying._list().size() == had + 1, "and no second one")
+	c.queue_free()
+	await beat(2)
+	want(TrollChild.all.is_empty(), "and is gone when it is taken away")
+
+## The tussar in the arena, to be looked at.
+func _guests() -> void:
+	Arena.O.who = {"tussar": 1}
+	he(["ironSword"], "wolf")
+	Arena.begin({"tussar": 1})
+	Sky3.to(float(main.args.get("hour", "20.6")))
+	await secs(4.0)
+	want(Arena.st == "fight", "the ring stands")
+	main.hero.place(Arena.at + Vector3(-2.4, 0, 3.4), PI - 0.5)
+	main.view.yaw = PI - 0.5
+	await secs(2.0)
+	await pic("guests_0", {"pitch": 0.12})
+	await secs(5.0)
+	await pic("guests_1", {"pitch": 0.05, "dist": 2.6})
+	Arena.clear()
+	for i in 6: await get_tree().process_frame      # what is freed goes when the frame ends
+	await beat(2)
+	want(TrollChild.all.is_empty() and not Beasts.list.any(func(q: Foe) -> bool: return q is Troll), "and all of them go: %d, %s" % [TrollChild.all.size(), Beasts.list.map(func(q: Foe) -> String: return q.k)])
+
+## Every blow of `who`, four pictures each from the player's eye: as it is raised, just before it falls, as it falls, and what is left of it.
+func _row() -> void:
+	who = main.args.get("who", "brute")
+	Arena.O.who = {who: 1}
+	Arena._room_for({who: 1})
+	he(["ironSword"], "wolf")
+	Arena.begin({who: 1})
+	var b := them()
+	b.dm = 0.0
+	for q: Dictionary in b.K.atk:
+		await _until(b, ["close", "rest"], 8.0)
+		var off: float = lerpf(q.get("least", 0.0), q.get("from", 4.0), 0.5) if q.how != "lob" else q.least + 1.5
+		if q.get("at", 1.0) < 0.0: off = 2.6
+		Play.S.hp = Play.max_hp()
+		h().down = false
+		var u := Vector3(0, 0, 1.0 if q.get("at", 1.0) >= 0.0 else -1.0)
+		b.p = Arena.at + Vector3(0, 0, -off * 0.5)
+		b.hx = b.p.x
+		b.hz = b.p.z
+		b.yaw = 0.0
+		b.v = 0.0
+		main.hero.place(b.p + u * off, PI)
+		main.hero.yaw = atan2(-u.x, -u.z)
+		main.view.yaw = main.hero.yaw
+		b.d = off
+		b._wind(q)
+		var was := 0.0
+		var i_ := 0
+		for t_: float in [q.wind * 0.55, q.wind - 0.05, q.hit + 0.03, q.hit + 0.45]:
+			await secs(t_ - was)
+			was = t_
+			await pic("row_%s_%s_%d" % [who, q.n, i_], {"pitch": 0.04 if b.K.tall < 6.0 else -0.12})
+			i_ += 1
+
 ## The very old one's whole visit, in pictures from the player's eye.
 func _old() -> void:
 	for b: Foe in Beasts.list.duplicate(): Beasts.gone(b)
