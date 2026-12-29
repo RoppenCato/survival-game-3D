@@ -155,6 +155,8 @@ func see_glass() -> void:
 	for k in ["arrow", "flintArrow"]: Play.S.held[k] = 1
 	Crafting.begin(Play.known().filter(func(r: Dictionary) -> bool: return r.it == "torch")[0], 3)
 	want(not Crafting.job.is_empty(), "his hands are at work with the bag shut")
+	Play.S.rune_on = ["height", "stoneGuard", "slide"].filter(func(id: String) -> bool: return Runes.DEF.has(id))
+	Play.S.rune_wait = {"height": 6.4}
 	for q: Array in [["day", 11.0, "summer", 84.0], ["night", 0.5, "summer", 22.0], ["snow", 12.0, "winter", 52.0]]:
 		Play.S.day.t = q[1]
 		main.sky.hour = q[1]
@@ -184,6 +186,8 @@ func see_glass() -> void:
 	await snap("glass_build")
 	Builder.open(false)
 	Play.S.slips = []
+	Play.S.rune_on = []
+	Play.S.rune_wait = {}
 	Sky3.set_season("summer", true)
 	main.sky.hour = float(main.args.get("clock", "11"))
 	main.sky.tick(0.0, true)
