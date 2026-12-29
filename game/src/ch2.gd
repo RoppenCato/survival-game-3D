@@ -238,7 +238,7 @@ static func arnor() -> Variant:
 		_said("arnor", "copper")
 		UI.fresh()]
 	if _did("talk:onund:terms") and not _did("talk:arnor:onund"): return [Text.lines("line.arnor.onund"), _said.bind("arnor", "onund")]
-	if _did("talk:arnor:copper") and not _did("forged") and randf() < 0.6: return [_one("line.arnor.copper-wait"), Callable()]
+	if _did("talk:arnor:copper") and not _did("forged") and Play.pieces("anvil").is_empty() and randf() < 0.6: return [[Text.lines("line.arnor.copper-wait")[0 if Play.pieces("furnace").is_empty() else 1]], Callable()]      # "no furnace" only while there is none
 	return null
 
 # ---------------------------------------------------------------- whoever he speaks with

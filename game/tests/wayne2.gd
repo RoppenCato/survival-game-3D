@@ -1168,7 +1168,12 @@ func leg_smith() -> void:
 	if not free.is_empty(): await _laid("anvil", free[0])
 	var v: Variant = Play.pieces("anvil")[0] if not Play.pieces("anvil").is_empty() else null
 	if v:
-		await walk(v.x, v.z, 1.6, 40.0, false)
+		if not await walk(v.x, v.z, 1.8, 12.0, false):      # round the bench and the stones, which this bot does not find
+			for i in 12:
+				var p := Vector2(v.x + sin(i * PI / 6.0) * 1.5, v.z + cos(i * PI / 6.0) * 1.5)
+				if Build.bars(p.x, p.y, Land.height(p.x, p.y) + 0.5) == null:
+					await tp(p.x, p.y, v.x, v.z)
+					break
 		look(v.x, v.z)
 		await step(6)
 		say("   at the anvil: '%s'; the hearth %.1f m off" % [label(), hearth_at.distance_to(Vector2(v.x, v.z))])
