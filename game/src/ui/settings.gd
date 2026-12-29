@@ -196,7 +196,6 @@ func _minimap() -> Control:
 			x += w + 6.0
 		UiLook.write(c, "nearer and farther", Vector2(x + 6.0, 23.0), 19, UiLook.CREAM)
 	h.add_child(keys)
-	UiPanel.chips(_line(v, "The quest under it"), [[true, "Shown"], [false, "Hidden"]], func(): return C.quest, func(x): C.quest = x)
 	return v
 
 # ---- the keys ----

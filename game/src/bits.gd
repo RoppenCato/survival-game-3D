@@ -7,6 +7,7 @@ const KINDS := {
 	"leaf": {"c": ["6f8f35", "8aa844", "557a30"], "s": 0.055, "v": 1.6, "up": 0.9, "g": 1.5, "life": 2.6, "flat": 0.12, "sway": true},
 	"needle": {"c": ["3f6a3a", "2f5634", "557a4a"], "s": 0.045, "v": 1.6, "up": 0.9, "g": 2.0, "life": 2.0, "flat": 0.10, "sway": true},
 	"blood": {"c": ["8a1f1a", "a52c22", "6b1512"], "s": 0.022, "v": 2.6, "up": 1.8, "g": 11.0, "life": 0.7, "flat": 0.9},
+	"mist": {"c": ["b8342a", "c8463a", "96241c"], "s": 0.055, "v": 0.7, "up": 0.5, "g": 2.0, "life": 0.22, "flat": 0.8},      # the red in the air for a moment where he is struck
 	"spark": {"c": ["ffd98a", "ffb04a", "fff0c4"], "s": 0.018, "v": 5.0, "up": 2.5, "g": 9.0, "life": 0.35, "flat": 0.5},
 	"shaken": {"c": ["c3cf62", "a9c04e", "8aa844", "d6c45c"], "s": 0.085, "v": 0.9, "up": 0.3, "g": 0.95, "life": 3.4, "flat": 0.12, "sway": true},   # leaves out of a tree something ran into
 	"clod": {"c": ["5d4a33", "6f5a3e", "4a3a28"], "s": 0.062, "v": 1.3, "up": 2.0, "g": 8.0, "life": 0.9, "flat": 0.7},      # earth and turf thrown up by a hoof
@@ -101,6 +102,18 @@ static func burst(kind: String, at: Vector3, n := 10, wide := 0.0, k := 1.0, pus
 			Dust.puff(at, push * 0.4, clampf(0.35 + 0.05 * n, 0.4, 2.0) * maxf(1.0, wide), true)
 			return
 	it._burst(kind, at, n, wide, k, push)
+
+## Where a point or an edge has gone in: a spray back out of the wound against the way it came, some drops through, and a little red in the air. From far off the drops are drawn larger, or he
+## who shot saw nothing of it.
+static func wound(at: Vector3, u: Vector3, k := 1.0) -> void:
+	if not it: return
+	var eye := it.get_viewport().get_camera_3d()
+	var far := clampf(eye.global_position.distance_to(at) / 9.0, 1.0, 3.4) if eye else 1.0
+	var from := it.live.size()
+	it._burst("blood", at - u * 0.06, int(20 * k), 0.05, 0.85 * k, -u * 2.3 * k + Vector3(0, 0.5, 0))
+	it._burst("blood", at + u * 0.10, int(7 * k), 0.04, 0.7 * k, u * 2.6 * k)
+	for i in range(mini(from, it.live.size()), it.live.size()): it.live[i].s *= far
+	it._burst("mist", at - u * 0.10, int(10 * k), 0.12, 0.6 + 0.4 * k, -u * 0.8)
 
 ## A cloud struck out of the ground, whatever the ground is: earth, water or snow.
 static func cloud(at: Vector3, way := Vector3.ZERO, size := 1.0) -> void:
