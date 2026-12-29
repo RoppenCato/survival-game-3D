@@ -8,7 +8,8 @@ Last updated: 2026-12-29.
 
 ## Now (Angus, GD)
 
-**Robin's list of 2026-12-29 is built: the seventeen fixes and the whole of chapter 2.** `docs/chapter-2-list.md` says part by part how it stands, `docs/chapter-2-checklist.md` what waits for Robin's eye.
+**Robin's thirteen reports of 2026-12-29 and what was added in the chat are built** (`docs/list-2026-12-29.md`, with the words): the faults told of with N, bags as in World of Warcraft, his back alive as he runs, quests that teach,
+a highest spot on every island, a new map, a new sky. Before that, the same day: seventeen fixes and the whole of chapter 2 (`docs/chapter-2-list.md`, `docs/chapter-2-checklist.md`).
 Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and looked at in pictures. What Robin says when playing comes before everything below.
 
 **What stands today** (`Play.bat`): chapters 0, 1 and 2, each with a start of its own on the start screen. Beside them there: the arena, **the raids** (seven places to try, with men, arms and hour to choose) and **the building ground**
@@ -16,9 +17,10 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 
 ## Waiting on Robin
 
-- **N in the game tells me what is wrong** (built 2026-12-29, `docs/state/reports.md`): the first try with Robin's own voice and microphone. "read my reports" in the chat, and I begin.
-- **To play**, in whatever order: the building ground (snapping points with Q, pieces on rocks), the raids from the start screen, chapter 2 from its start; then what was mended in chapters 0 and 1 (the shield arm, the drawn bow, the cave, the rite).
-- The choices in `docs/decisions.md`, T2 to T57, when there is something to say about them.
+- **N in the game** (`docs/state/reports.md`): "read my reports" in the chat, and I begin. Mended ones are cleared out of their folder.
+- **To play**, in whatever order: the bag (B) and the making board beside it, the way it was before (settings, "The bag"); a small quest that teaches; a high place and what is seen from it; the run and its back; the map and the sky.
+  Then the building ground (F and V now: B is the bag), the raids from the start screen, chapter 2 from its start.
+- The choices in `docs/decisions.md`, T2 to T61, when there is something to say about them.
 - **By ear:** every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio

@@ -1094,6 +1094,18 @@ def steady(x, sec=0.6):
     return x * g
 
 
+def soft(x, over=1.6, rounds=3):
+    """A loop without its snaps: in each of four bands whatever stands more than `over` times above its own 80 ms for a millisecond or two is pressed down to that; the rustle itself is left."""
+    n = len(x); X = np.fft.rfft(x); f = np.fft.rfftfreq(n, 1 / SR); edge = (0, 2200, 3600, 5600, SR); y = np.zeros(n)
+    def ring(v, sec): k = max(3, int(sec * SR) | 1); w = np.hanning(k + 2)[1:-1]; return np.convolve(np.r_[v[-k:], v, v[:k]], w / w.sum(), "same")[k:-k]      # the end goes over into the beginning
+    for lo, hi in zip(edge, edge[1:]):
+        b = np.fft.irfft(X * ((f >= lo) & (f < hi)), n)
+        for _ in range(rounds):
+            quick = np.sqrt(ring(b * b, 0.0015)); slow = np.exp(ring(np.log(quick + 1e-7), 0.08)); g = np.minimum(1, over * slow / (quick + 1e-9)); b = b * ring(g, 0.001)
+        y += b
+    return y
+
+
 def bed(x, cross=1.2): return norm(loop(x, cross), -1.5)
 
 
@@ -1107,7 +1119,7 @@ def wind():
 
 @sound("leaves", kind="bed", bus="World", loop=1)
 def leaves():
-    """Real leaves moving, three layers of two trees."""
+    """Real leaves moving, three layers of two trees; the twigs that snap in the recordings are pressed down, or it crackles."""
     a, b = (_raw(W + "tree_shaking_branches_0%d.wav" % i) for i in (1, 2))
     n = int(15 * SR); y = np.zeros(n)
     r = np.random.default_rng(5)
@@ -1117,7 +1129,7 @@ def leaves():
         while t < n:                                      # grains a second and more long, laid over one another
             m = int(r.uniform(1.2, 2.2) * SR); m = min(m, len(s) - 1); o = int(r.uniform(0, len(s) - m)); g = s[o:o + m] * np.hanning(m)
             i = np.arange(t, t + m) % n; y[i] += g; t += m // 3
-    return [norm(y, -1.5)]
+    return [norm(soft(y), -1.5)]
 
 
 @sound("brook", kind="bed", bus="World", loop=1)
@@ -1467,6 +1479,12 @@ def hen_start():
 
 # ================================================================ the maker
 
+def closed(x, sec=0.012):
+    """A loop whose last sample meets its first: the step between them is spread over 12 ms on either side, or it ticks once a round."""
+    x = np.array(x, float); n = int(sec * SR); d = (x[0] - x[-1]) - (x[-1] - x[-2] + x[1] - x[0]) / 2; w = (1 + np.cos(np.linspace(0, np.pi, n))) / 2
+    x[:n] -= d / 2 * w; x[-n:] += d / 2 * w[::-1]; return x
+
+
 def make(names):
     os.makedirs(OUT, exist_ok=True)
     old = json.load(open(os.path.join(GAME, "old", "index.json"), encoding="utf8"))["sounds"]
@@ -1478,7 +1496,7 @@ def make(names):
         want = np.mean([loud50(read(os.path.join(GAME, "old", f))) for f in o["f"]]) + db(o["g"]) + a["up"]
         L = [trim(x, -60, 0.0005, 0.005) if a["kind"] not in ("bed",) else x for x in RECIPES[n]()]
         assert all(len(x) and np.isfinite(x).all() for x in L), n
-        if a["kind"] == "bed": L = [norm(x, -1.5) for x in L]
+        if a["kind"] == "bed": L = [norm(closed(x) if a["more"].get("loop") else x, -1.5) for x in L]
         else:                                                                 # each as loud as the others, the loudest one's top at -1.5 dB
             v = [loud50(norm(x, 0)) for x in L]; low = min(v)
             L = [norm(x, 0) * lin(low - q - 1.5) for x, q in zip(L, v)]

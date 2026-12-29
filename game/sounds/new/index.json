@@ -810,7 +810,7 @@
    "loop": 1
   },
   "leaves": {
-   "g": 14.5385,
+   "g": 4.1119,
    "f": [
     "leaves_0.ogg"
    ],
@@ -5443,6 +5443,59 @@
    "spread": 0.05,
    "far": 18,
    "bus": "World"
+  },
+  "bag_open": {
+   "g": 0.2772,
+   "f": [
+    "bag_open_0.mp3",
+    "bag_open_1.mp3",
+    "bag_open_2.mp3",
+    "bag_open_3.mp3",
+    "bag_open_4.mp3"
+   ],
+   "spread": 0.04
+  },
+  "bag_shut": {
+   "g": 0.1778,
+   "f": [
+    "bag_shut_0.mp3",
+    "bag_shut_1.mp3",
+    "bag_shut_2.mp3",
+    "bag_shut_3.mp3",
+    "bag_shut_4.mp3"
+   ],
+   "spread": 0.04
+  },
+  "bag_hang": {
+   "g": 0.2789,
+   "f": [
+    "bag_hang_0.mp3",
+    "bag_hang_1.mp3",
+    "bag_hang_2.mp3",
+    "bag_hang_3.mp3",
+    "bag_hang_4.mp3"
+   ],
+   "spread": 0.04
+  },
+  "skin_field": {
+   "g": 0.5753,
+   "f": [
+    "skin_field_0.mp3",
+    "skin_field_1.mp3",
+    "skin_field_2.mp3",
+    "skin_field_3.mp3",
+    "skin_field_4.mp3"
+   ],
+   "spread": 0.05
+  },
+  "vista": {
+   "g": 0.0759,
+   "f": [
+    "vista_0.ogg",
+    "vista_1.ogg",
+    "vista_2.ogg"
+   ],
+   "spread": 0
   }
  },
  "music": {

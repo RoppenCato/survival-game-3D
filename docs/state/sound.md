@@ -62,7 +62,9 @@ village and cave, a short quiet piece is played once and lets itself out; then t
 
 Five times a second (0.03 ms a time) `Ears` tells `Snd` of the trees near by and whether they have leaves, the shore, brook and lake, fires, wind, rain, season, night and dusk, the fells,
 the torch, a boat and its sail, and whether walls and a roof shut him in. Fire, brook, lake, sea and birds are heard from where they are. Indoors wind, leaves, waves and running water go
-through a dull bus of their own (Outside). A frozen sea and lake are still; birds hold their peace in rain. **With snow lying the wood is quieter:** what is off a little dies away a third sooner, the wind and the needles are a third and a half lower (not in a hard
+through a dull bus of their own (Outside); its filter and its loudness glide, and under the open sky it stands open at 16 kHz from the first moment.
+**A bed that has a place (`PLACED` in `snd.gd`) is told how loud it is by `v` alone; the place says only on which side.** Its player always stands 4 m from his ear (`OFF`): Godot plays a thing at his very ear as loud as it may, whatever was asked.
+When its place is gone (he has passed the edge) it dies away on the side where it was. A frozen sea and lake are still; birds hold their peace in rain. **With snow lying the wood is quieter:** what is off a little dies away a third sooner, the wind and the needles are a third and a half lower (not in a hard
 wind), brushed bushes half as loud, and only tits, sparrows, crows and ravens are left, less than half as often. His own steps in the snow stand out. The cave tells its own (`cave.gd`).
 
 It also says which music holds: `title` on the start screen; `rite`; `fight` while something that means to kill him is within 25 m, and 5 s after (which has no music, see above); `deep` for the whale, the great one and
@@ -81,7 +83,7 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 
 ## What the new set holds
 
-**480 names of effects (three with other candidates) in 1929 files, 46 quiet pieces, 15 songs** (`game/sounds/` is 125 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
+**485 names of effects (three with other candidates) in 1952 files, 46 quiet pieces, 15 songs** (`game/sounds/` is 126 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
 (`python new_effects.py chop` makes one anew), every song `studios/sound/tools/songs.py`, its players `band.py`; `soundbox.md` says what that program was good for.
 
 - **Effects** are measured against the old ones by `tools/compare.py` (`studios/sound/compared.txt`: strike, attack, decay, bands, how unlike the takes are). A new one had to do at
@@ -201,6 +203,13 @@ In the menu: old or new for effects, for music, and for each by itself. What is 
 12. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
 13. **Chapter 2, in this order** (Settings, Sound; every row is there): the rite as a whole ("The offering"), the great bell and the market, Skuggaby's music and its warm room, the raid's alarm and a door that gives, the crawler in the dark, the brute's roar, the south's and the north's pieces, a longship's oars; then the beasts.
 14. **Made last:** under "Runes" Thor's Blow, the Stone-biter, the Hook, the Shield-cast and the Road of Lights; the horn of alarm and the one that answers; "The hill gets up"; the tussar's talk (does it sound like talk, or like cut tape?); a seller's call, the watchman, a door that opens on the snow; thirty oars against four.
+15. **The fire's edge** (his report of 2026-12-29): walk to and fro 11 m from a fire, at home and on the big island; is the crackle gone? Then **the wood**: the leaves no longer snap, and wind, leaves and sea are as clear from the first step as they used to be
+    only after his first time under a roof. Too bright? It is one number (`OPEN` in `snd.gd`; until then it was 2000 Hz).
+16. **Are chapter 2's places loud enough?** Inn, church, market, streets, harbour, castle, Skuggaby and the Warm Hall were 13 to 32 dB louder within them than asked for, and have the loudness they were made for now.
+17. **The leather bag** ("Gathering": opened, shut, hung in its place), **skinning in the field**, **the axe that comes back**, and **"The land lies open below him"** (under "Quests and menus"): is one harp right, or should it be wider?
+
+**A choice, not made:** a single sound from a place (`Snd.at`: a blow, a dog, a door) grows louder than its number when it is nearer than its `far`: with `far` 14 it is 17 dB up at 2 m. That is how Robin has heard the game and liked it, so it is left; but the numbers and `Snd.log` do not say so.
+If near things seem too loud against his own blows, this is where to turn.
 
 Open for him: accepting Stability AI's licence would give sharper made effects (`studios/sound/soundbox.md`). The season songs of the 2D studio (spring, autumn, winter) lie ready for when the seasons come.
 
@@ -209,13 +218,13 @@ Open for him: accepting Stability AI's licence would give sharper made effects (
 There is no `game/export_presets.cfg` yet. `game/sounds/.gdignore` keeps the folder out of Godot's own list of files, and an export packs only what is in that list, so **an exported game
 would be silent**: `Snd` would find neither `index.json` nor any file. One of two:
 
-1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (114 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
+1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (126 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
    `OS.get_executable_path().get_base_dir() + "/sounds/"` when `OS.has_feature("template")`, `res://sounds/` otherwise. Everything is read as plain files (`FileAccess`,
    `load_from_buffer`), so nothing else changes.
-2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 1892 files, and it must be seen that the raw
+2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 2341 files, and it must be seen that the raw
    `.ogg` and `.mp3` are packed beside the imported ones; if only the imported ones are, `_read` has to use `load()`.
 
-Then start the exported game once and look in its log: `Snd` must find 359 and 104 entries. `studios/sound/CREDITS.md` goes with a release.
+Then start the exported game once and look in its log: `Snd` must find 485 and 104 entries. `studios/sound/CREDITS.md` goes with a release.
 
 ## How it works
 
@@ -224,3 +233,10 @@ places at once, 4 of one name. Songs are read beside the game (a long one takes 
 left for less than a minute and a half, a song goes on where it was. All hushes while another window is in front.
 
 `sh studios/sound/tools/test_snd.sh` loads every file, asks for every name in both sets, runs the beds and the crossfades, with no sound driver, in four parts side by side (names, places, quiet, menu: about a minute; `PART=quiet` one of them).
+
+**Clicks, crackle and edges:**
+- `sh studios/sound/tools/test_snd.sh test_edges.gd` (no window, no card; `PART=inn,fire` or `PART=doors` some of it) lays a steady tone in the place of each recording, walks in and out of every bed that has a place, through a door and into a cave:
+  a fault is anything over 3 dB off what was asked for, or a tick; moments when the computer stalls are left out and counted.
+- `GODOT="--audio-driver Dummy" T=120 W=480 H=270 sh tools/play.sh hark all C:/folder way=C:/way.json` (a report's trail; or `edges=fires`, `doors`, `water`, `spots`) records in the real game what each bus would play, unheard by anyone;
+  `python studios/sound/tools/hark.py C:/folder World` lists every click with how hard it is and whose recording it lies in (near 1: it is that recording's own).
+- `python studios/sound/tools/seam.py` says which loops tick where the end meets the beginning (`mend` closes them). A new bed is closed as it is made (`closed` in `new_effects.py`), and `soft` presses down what snaps in one that should only rustle.

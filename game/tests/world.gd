@@ -110,7 +110,7 @@ func village() -> void:
 	var V: Node3D = Village.it
 	if Village.places.is_empty(): return
 	if Waters.at_home(): want(Village.places.size() == 6 and Village.place_at(380, 110).name == "Brynjasmark" and Village.place_at(0, 0) == null, "six places, and which one he is in")
-	if Waters.at_home(): want(Village.places[0].has("altar") and Village.fires.size() == 30 and Village.beds.size() == 38, "an altar at Brynjasmark, thirty fires, beds")
+	if Waters.at_home(): want(Village.places[0].has("altar") and Village.fires.size() == 31 and Village.beds.size() == 38, "an altar at Brynjasmark, thirty fires and the camp of those out fishing, beds")
 	var p: Dictionary = Village.places[0]
 	var s = Village.free_spot(p.focus[0], p.focus[1], 1.4, 3, 30)
 	want(s != null and Things.near(s.x, s.z).all(func(q): return Vector2(q[0] - s.x, q[1] - s.z).length() > q[2] + 1.39), "a free spot by the fire: %s" % s)
