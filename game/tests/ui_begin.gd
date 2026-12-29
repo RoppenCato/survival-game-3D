@@ -9,7 +9,8 @@ func play() -> void:
 	match leg:
 		1: await _begin()
 		2: await _begun()
-		3: want(true, "back from the game to the beginning without a fault")
+		3: await _second()
+		4: await _south()
 
 func _begin() -> void:
 	if not want(not Play.keep and Play.folder() == Play.TRIAL, "nothing here touches his own saves"): return
@@ -49,6 +50,40 @@ func _begun() -> void:
 	await secs(0.2)
 	await press_on("Start screen")
 	await _gone("Start screen did not go back")
+
+## Chapter 2 by its own button: his house, his ship, his stone, and what there is to do.
+func _second() -> void:
+	UI.open("title")
+	await secs(0.6)
+	await snap("title")
+	await press_on("New game")
+	await secs(0.2)
+	UI.it.panels.title._name.text = "Leif"
+	UI.it.panels.title._slot = 2
+	await press_on("Chapter 2")
+	await secs(0.2)
+	await snap("title2")
+	await press_on("Begin")
+	await _gone("Begin did not begin")
+
+func _south() -> void:
+	await secs(1.5)
+	want(Play.S.name == "Leif" and Waters.at_home(), "he stands in home water")
+	want(Ship.at() != null, "his ship is afloat")
+	want(not Play.pieces("altarO").is_empty(), "his altar stands")
+	var open_: Array = Play.S.quests.keys().filter(func(k): return Play.S.quests[k].get("s", "") != "done")
+	want(not open_.is_empty(), "there is something to do: %s" % ", ".join(open_))
+	want(UI.is_open() == "" and UI.fading == null, "nothing stands over the picture")
+	await snap("chapter2")
+	want(h().ground and not h().down, "he stands on his feet")
+
+func snap(name_: String) -> void:
+	if main.args.get("out", "") == "": return
+	for i in 3:
+		main.step(F)
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [main.args.out, name_], 0.9)
 
 ## Frame by frame until this world is gone and the next one stands.
 func _gone(words: String) -> void:

@@ -227,6 +227,12 @@ def market(b):
         c = p - unit(p) * .75 + V(0, 0, 2.75); b += beam(p + V(0, 0, 3.28), p - unit(p) * .85 + V(0, 0, 3.28), .06, .07, WALNUT, V(0, 0, 1)); b.put(lantern((0, 0, 0), 1.3, i, .22), i * .8, tuple(c)); (i % 2 == 0 and not far()) and d['lamps'].append(dict(at=g3(c), warm=True, under=True, e=1.5, reach=9))
     if not far():          # lanterns on lines across it, high up
         for i in range(4): swag(b, pts[i] + V(0, 0, 4.7), pts[i + 4] + V(0, 0, 4.7), .55, lambda bb, p, j: bb.put(lantern((0, 0, 0), .8, j, .12), j, tuple(p - V(0, 0, .30))) if j % 2 == 0 and np.hypot(p[0], p[1]) > 1.6 else None, i, 1.1)
+        # the fire in the middle under the great kettle (cold_things.py), and four benches turned to it
+        d['things'].append(['cold_kettle', 0, .03, 0, 0]); d['fires'].append(dict(at=[0, .17, 0], size=.62, e=2.8, reach=14)); d['smokes'].append([0, 2.2, 0]); d['solids'].append([0, 0, .70, 1.1])
+        for i in range(4):
+            a = i * math.pi / 2; x, z = math.sin(a) * 2.9, math.cos(a) * 2.9; back = a + math.pi; d['things'].append(['cold_bench', round(x, 2), .05, round(z, 2), round(back, 3)])
+            for k in (-.6, .3): d['seats'].append(dict(at=[round(x + math.cos(back) * k + math.sin(back) * .02, 2), .55, round(z - math.sin(back) * k + math.cos(back) * .02, 2)], yaw=round(back, 3)))
+            d['solids'] += [[round(x + math.cos(back) * k, 2), round(z - math.sin(back) * k, 2), .28, .55] for k in (-.8, 0, .8)]
     d['shafts'].append([0, .3, 0, 11.5])
 
 

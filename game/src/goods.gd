@@ -47,10 +47,30 @@ const ITEM := {
 	# shields
 	"paintShield": {"n": "Painted shield", "max": 1, "gear": "shield", "model": "paint", "guard": 0.16},
 	"ironShield": {"n": "Iron-bound shield", "max": 1, "gear": "shield", "model": "paint+shieldIron", "guard": 0.10},
-	"hideShield": {"n": "Reindeer-hide shield", "max": 1, "gear": "shield", "model": "hideShield", "guard": 0.17, "breath": 0.6}}
+	"hideShield": {"n": "Reindeer-hide shield", "max": 1, "gear": "shield", "model": "hideShield", "guard": 0.17, "breath": 0.6},
+	# what is worn is made of. The hides come off the north's beasts and trolls, cloth from who weaves it
+	"cloth": {"n": "Wool cloth", "max": 20},
+	"reindeerHide": {"n": "Reindeer hide", "max": 20},
+	"trollHide": {"n": "Troll hide", "max": 10},
+	# on the head. wear: so much of a blow is kept off; warm: against the cold; which meshes and colours, and what a helm does: Garb
+	"ironCap": {"n": "Iron cap", "max": 1, "gear": "hood", "wear": 0.07}, "nasalHelm": {"n": "Nasal helm", "max": 1, "gear": "hood", "wear": 0.08},
+	"spectacleHelm": {"n": "Spectacle helm", "max": 1, "gear": "hood", "wear": 0.09}, "crestedHelm": {"n": "Old kings' helm", "max": 1, "gear": "hood", "wear": 0.10},
+	"jarlHelm": {"n": "The jarl's helm", "max": 1, "gear": "hood", "wear": 0.11},
+	"woolHood": {"n": "Wool hood", "max": 1, "gear": "hood", "wear": 0.04, "warm": 0.6}, "reindeerHood": {"n": "Reindeer hood", "max": 1, "gear": "hood", "wear": 0.06, "warm": 1.0},
+	# on the body
+	"paddedCoat": {"n": "Padded coat", "max": 1, "gear": "tunic", "wear": 0.20, "warm": 0.6}, "lamellarCoat": {"n": "Plated hide coat", "max": 1, "gear": "tunic", "wear": 0.22},
+	"mailShirt": {"n": "Mail shirt", "max": 1, "gear": "tunic", "wear": 0.24}, "mailCoat": {"n": "Long mail", "max": 1, "gear": "tunic", "wear": 0.27},
+	"jarlCoat": {"n": "The jarl's mail", "max": 1, "gear": "tunic", "wear": 0.29}, "reindeerCoat": {"n": "Reindeer coat", "max": 1, "gear": "tunic", "wear": 0.19, "warm": 1.6},
+	"trollCoat": {"n": "Troll-hide coat", "max": 1, "gear": "tunic", "wear": 0.28, "warm": 0.8, "firm": 14.0},
+	# legs, feet, hands, shoulders
+	"boundLegs": {"n": "Bound trousers", "max": 1, "gear": "trousers", "wear": 0.09, "warm": 0.4}, "highBoots": {"n": "High boots", "max": 1, "gear": "shoes", "wear": 0.06, "warm": 0.2},
+	"furBoots": {"n": "Fur boots", "max": 1, "gear": "shoes", "wear": 0.06, "warm": 0.6}, "bracers": {"n": "Arm guards", "max": 1, "gear": "hands", "wear": 0.03},
+	"furGloves": {"n": "Fur gloves", "max": 1, "gear": "hands", "wear": 0.02, "warm": 0.4}, "woolCloak": {"n": "Wool cloak", "max": 1, "gear": "cloak", "wear": 0.05, "warm": 0.6},
+	"jarlCloak": {"n": "The jarl's cloak", "max": 1, "gear": "cloak", "wear": 0.09, "warm": 0.6}}
 
 ## What the weapons that came before do more than before, now that they are had in the world as well as in the arena.
 const MORE := {"daneAxe": {"arm": {"hook": 1.8}}, "maul": {"arm": {"k": 2.0, "arc": 0.9, "bal": 1.8, "crush": 52.0}}, "morningStar": {"arm": {"cost": 7.0, "bal": 1.6, "crush": 36.0}},
+	"wolfHood": {"warm": 0.6}, "wolfTunic": {"warm": 0.6}, "wolfCloak": {"warm": 0.6}, "bearCape": {"warm": 0.8},
 	"seax": {"arm": {"d": 6.5, "reach": 1.2, "k": 0.7, "cost": 3.5, "quick": 1.3, "open": 2.2, "back": 2.0}}}
 
 ## clamp, furnace, anvil: where it is made (Crafting, Play.by_what). `key`: what he must have held for it to be known, `need`: and this.
@@ -75,7 +95,25 @@ const RECIPES := [
 	{"it": "bodkinArrow", "n": 10, "c": {"ironBar": 1, "charcoal": 1, "wood": 2, "fiber": 2}, "key": "ironBar", "need": "ironArrow", "at": "anvil"},
 	{"it": "hornBow", "c": {"elmWood": 4, "antler": 2, "sinew": 2}, "key": "elmBow", "need": "antler", "at": "bench"},
 	{"it": "paintShield", "c": {"wood": 6, "leather": 2, "copperBar": 1}, "key": "copperBar", "at": "bench"},
-	{"it": "ironShield", "c": {"wood": 6, "leather": 2, "ironBar": 2, "charcoal": 1}, "key": "ironBar", "at": "anvil"}]
+	{"it": "ironShield", "c": {"wood": 6, "leather": 2, "ironBar": 2, "charcoal": 1}, "key": "ironBar", "at": "anvil"},
+	# clothes: sewn at the bench, ringed and beaten at the anvil
+	{"it": "paddedCoat", "c": {"sailcloth": 3, "flax": 8, "leather": 1}, "key": "sailcloth", "need": "copperOre", "at": "bench"},
+	{"it": "lamellarCoat", "c": {"leather": 8, "antler": 2, "sinew": 3, "copperBar": 1}, "key": "copperBar", "at": "bench"},
+	{"it": "bracers", "c": {"leather": 3, "copperBar": 1}, "key": "copperBar", "at": "bench"},
+	{"it": "highBoots", "c": {"leather": 4, "sinew": 1, "fiber": 2}, "key": "copperBar", "at": "bench"},
+	{"it": "woolHood", "c": {"cloth": 2}, "key": "cloth", "at": "bench"},
+	{"it": "boundLegs", "c": {"cloth": 3, "leather": 1}, "key": "cloth", "at": "bench"},
+	{"it": "woolCloak", "c": {"cloth": 5, "copperBar": 1}, "key": "cloth", "at": "bench"},
+	{"it": "ironCap", "c": {"ironBar": 2, "leather": 1, "charcoal": 1}, "key": "ironBar", "at": "anvil"},
+	{"it": "nasalHelm", "c": {"ironBar": 3, "copperBar": 1, "leather": 1, "charcoal": 2}, "key": "ironBar", "need": "ironCap", "at": "anvil"},
+	{"it": "spectacleHelm", "c": {"ironBar": 5, "leather": 1, "charcoal": 3}, "key": "ironBar", "need": "nasalHelm", "at": "anvil"},
+	{"it": "mailShirt", "c": {"ironBar": 7, "cloth": 2, "leather": 1, "charcoal": 3}, "key": "ironBar", "need": "ironCap", "at": "anvil"},
+	{"it": "mailCoat", "c": {"ironBar": 11, "cloth": 3, "leather": 2, "charcoal": 5}, "key": "ironBar", "need": "mailShirt", "at": "anvil"},
+	{"it": "reindeerCoat", "c": {"reindeerHide": 4, "sinew": 2}, "key": "reindeerHide", "at": "bench"},
+	{"it": "reindeerHood", "c": {"reindeerHide": 1, "wolfPelt": 1}, "key": "reindeerHide", "at": "bench"},
+	{"it": "furBoots", "c": {"reindeerHide": 2, "sinew": 1}, "key": "reindeerHide", "at": "bench"},
+	{"it": "furGloves", "c": {"reindeerHide": 1, "sinew": 1}, "key": "reindeerHide", "at": "bench"},
+	{"it": "trollCoat", "c": {"trollHide": 3, "sinew": 4, "rope": 1}, "key": "trollHide", "at": "bench"}]
 
 ## The arrows, the best first: what lies in the quiver, each kind with its number.
 const ARROWS := ["bodkinArrow", "ironArrow", "flintArrow", "arrow"]
@@ -93,6 +131,8 @@ static func lay_over(all: Dictionary) -> void:
 
 const PAINTS := {"whirl": "The whirl", "spokes": "Black and yellow", "halves": "Two moons", "waves": "The sea", "cross": "The cross", "star": "The star", "raven": "The raven", "knot": "The knot", "serpents": "The serpents", "rays": "The sun"}
 
+const PAINTED := ["paintShield", "ironShield"]
+
 ## The shape of a shield, or of anything else he wears or holds: the paint he chose stands in for "paint".
 static func shape(it: String, S := {}) -> String:
 	var m: String = Data.items().ITEM[it].get("model", it)
@@ -103,5 +143,5 @@ static func shape(it: String, S := {}) -> String:
 
 ## The chosen paint also in the bag's pictures.
 static func icon(it: String) -> String:
-	if it in ["paintShield", "ironShield"]: return "paint_" + str(Play.S.get("paint", "whirl"))
+	if it in PAINTED: return "paint_" + str(Play.S.get("paint", "whirl"))
 	return it

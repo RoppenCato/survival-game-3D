@@ -1,8 +1,9 @@
-"""Asks soundbox (running at 127.0.0.1:17555: sh studios/sound/work/mirli.sh --port 17555 --no-ui) for takes of each thing in a list, and measures them.
-   python ask_soundbox.py LIST.txt     a line: name | seconds | how many | what is heard
+"""Asks soundbox for takes of each thing in a list, and measures them. Only through soundbox.sh, which starts the server in its turn and ends it again:
+   sh studios/sound/tools/soundbox.sh ask LIST.txt     a line: name | seconds | how many | what is heard
    Takes go to studios/sound/work/gen/<name>_<seed>.wav; one that is there already is not made again."""
 import json, os, sys, time, urllib.request, urllib.error
 from lab import *
+if not os.environ.get("SOUNDBOX_TURN"): sys.exit("a model waits its turn: sh studios/sound/tools/soundbox.sh ask LIST.txt")
 URL = "http://127.0.0.1:17555/api/render"
 MODEL = os.environ.get("MODEL", "audiocpp-midashenglm-gen")
 OUT = os.path.join(WORK, "gen")

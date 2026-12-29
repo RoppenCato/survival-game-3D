@@ -203,6 +203,7 @@ var one_hand := false            ## no shield: a one-handed stroke leaves the le
 var empty_l := false             ## and there is nothing in it: it goes back as the right goes forth
 var reach_r := {}                ## a hand led to somewhere: {p, y, x, e: Vector3; w: true if they are the world's; k, m, out, haft; bob, sway, cap; with: so much of the free arm's swing it has}
 var reach_l := {}
+var kneels := 0.0                  ## so far down on his knees he does what he does standing elsewhere (a low roof): his hands are that much lower too
 var laden := 0.0                 ## he has a shield on his arm: how freely it goes with him (1 as he goes about, less before a foe; 0: he has none)
 var snap := -1.0                 ## seconds since he raised the shield; it snaps into its place (_snap). -1: it has long been there, or is not up
 var busy_l := false              ## his left hand is about something else than the pose says: it goes where reach_l has it
@@ -278,6 +279,8 @@ class Hand:
 	var holds := 0               ## what is in it, for how a wrist may go: EMPTY, HAFT or BOARD
 	var with := Vector3.ZERO
 	var slip := 0.0              ## how far a haft is turned in the fist (Fig.hang turns the thing itself so)
+	var rode := false            ## it was his chest's the last time (its place said from there), and where that was
+	var chest := Transform3D.IDENTITY
 	var strays := 0.0            ## how far the thing points from where it was wanted, because no wrist goes there (for the tests)
 
 ## The shield on his arm: a weight that is carried along by his chest and his arm's swing, comes a little after them and tips as it goes (_weigh).
@@ -781,7 +784,7 @@ func tick(dt: float) -> void:
 	right.holds = HAFT if f.held.has("R") else EMPTY
 	left.holds = BOARD if laden > 0.0 else HAFT if f.held.has("L") or left.hs > 0.5 else EMPTY
 	_arm(right, reach_r, on and (T.has_r if T else pose.has_r), RP, dt, T.rides_r if T else on and pose.rides)
-	_arm(left, reach_l, on and not busy_l and (T.has_l and not (T.one and one_hand) if T else pose.has_l), LP, dt, T != null and T.rides_l)
+	_arm(left, reach_l, on and not busy_l and (T.has_l and not (T.one and one_hand) if T else pose.has_l), LP, dt, T.rides_l if T else on and pose.rides)
 	q[0] = (Ki * G[0]).normalized()
 	f.at = Ki * P[0]
 
@@ -871,15 +874,18 @@ func _leg(o: Foot, led: float, going: float, fyaw: float, y0: float, ground: boo
 		if o.wheel > 1.0: toe = G[i + 2].inverse() * Quaternion(Vector3(c, 0, -s), -o.wheel * D * 0.8 * led) * G[i + 2] * toe
 		q[i + 3] = toe.normalized()
 
-const SHARE := 0.50              ## how much of the free arm's swing is left to the arm with the shield on it
-const GIVES := 0.028             ## how far it stays behind for each metre a second he gains
-const PLACE := Vector2(260.0, 17.6)     ## its spring and its damping: they put it a tenth of a step behind him,
-const TIP := Vector2(140.0, 9.5)        ## and its tipping a little more
+const SHARE := 0.11              ## how much of the free arm's swing is left to the arm with the shield on it
+const GIVES := 0.012             ## how far it stays behind for each metre a second he gains
+const HEFT := 0.22               ## and how much of his chest's way up and down it does not follow
+const PLACE := Vector2(340.0, 37.0)     ## its spring and its damping: it comes a little after him and is there, and never swings past (Robin, 2026-12-29: "Makes the arm look like jelly")
+const TIP := Vector2(260.0, 32.0)
 
-## The shield goes with him: with his chest wholly, with the arm by a share of what the movement has a free arm do, so that every gait gives it its own swing. It is let go of a little as he
-## starts, stops, springs and lands. Robin, 2026-12-28: "The shield looks weird when you run, cause its completely still while the character moves".
+## The shield goes with him: a strong arm, bent, carries it by his chest and has no more than a tenth of a free arm's swing. It weighs: it follows his bobbing by three parts in four, and gives a
+## little as he starts, stops, springs and lands. Robin, 2026-12-28: "The shield looks weird when you run, cause its completely still while the character moves"; and the day after, of what that
+## became: "Its also moving too much when walking/running." So it lies between the two, and nearer to still.
 ## much: how much of it is seen now. hand: where the movements have the hand.
-func _weigh(A: Hand, hand: Vector3, much: float, dt: float) -> void:
+## rides: its place is said from his chest, so it has his chest's way already.
+func _weigh(A: Hand, hand: Vector3, much: float, dt: float, rides := false) -> void:
 	var W := weight
 	if dt < 1e-4: return
 	var c := P[SPINE2]
@@ -906,11 +912,11 @@ func _weigh(A: Hand, hand: Vector3, much: float, dt: float) -> void:
 	W.v = W.v.lerp(v, 1.0 - exp(-8.0 * dt))
 	W.k = ez(W.k, much, 9.0 if much > W.k else 24.0, dt)
 	var arm := h - W.hand
-	var to := ((c - W.mid) * 0.9 + arm * SHARE + (Fq.inverse() * (W.v - v) * GIVES).limit_length(0.10)).limit_length(0.24)
+	var to := ((c - W.mid) * (-HEFT if rides else 0.9 - HEFT) + arm * SHARE + (Fq.inverse() * (W.v - v) * GIVES).limit_length(0.05)).limit_length(0.12)
 	var s := minf(dt, 1.0 / 30.0)
 	W.pv += ((to - W.p) * PLACE.x - W.pv * PLACE.y) * s
 	W.p += W.pv * s
-	var tip := Vector3(-0.95 * arm.z, wrapf(cy - W.yaw, -PI, PI) - 0.45 * arm.z, -0.25 * W.pv.y).clampf(-0.5, 0.5)
+	var tip := Vector3(-0.20 * arm.z, (0.0 if rides else wrapf(cy - W.yaw, -PI, PI)) - 0.10 * arm.z, -0.12 * W.pv.y).clampf(-0.3, 0.3)
 	W.rv += ((tip - W.r) * TIP.x - W.rv * TIP.y) * s
 	W.r += W.rv * s
 
@@ -1082,7 +1088,20 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	var led := posed or not r.is_empty()
 	if not led: A.hs = A.hs * exp(-13.0 * dt) if A.hs > 0.02 else 0.0      # and it has let go of the haft
 	var heavy := A.side > 0.0 and laden > 0.0
-	if heavy: _weigh(A, cp, laden * (0.75 if posed and pose.sway and not pose.track else 1.0 if not posed and r.has("swing") else 0.0), dt)
+	var chest := Transform3D(Basis((G[SPINE2] * back[SPINE2]).normalized()), P[SPINE2])
+	var on_chest: bool = rides if posed else r.has("c")
+	if A.side > 0.0:
+		if on_chest and A.rode and heavy:      # it has gone with his chest since the last picture; what is left to do is seen from there
+			var by := chest * A.chest.affine_inverse()
+			var turn := by.basis.get_rotation_quaternion()
+			var all := minf(1.0, 0.24 * dt * 60.0 / maxf(1e-4, turn.get_angle()))      # as he throws himself into a blow it is not flung round in one picture
+			turn = Quaternion().slerp(turn, all)
+			A.p = A.p.lerp(by * A.p, all)
+			A.e = turn * A.e
+			A.q = (turn * A.q).normalized()
+		A.rode = on_chest or posed and pose.sway      # on guard it stands still before him, and goes with his chest from the blow's first moment
+		A.chest = chest
+	if heavy: _weigh(A, cp, laden * (0.75 if posed and pose.sway and not pose.track else 1.0 if not posed and r.has("swing") else 0.0), dt, on_chest)
 	elif A.side > 0.0:
 		weight.known = false
 		weight.k = 0.0
@@ -1109,7 +1128,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	var easy := 0.0
 	var swung := Vector3.ZERO      # and what it has of the free arm's own swing
 	if posed:
-		kk = kh
+		kk = minf(kh, 22.0) if heavy and rides else kh      # the shield is no blade: it comes to its place by his chest at its own pace
 		slow = cap
 		var v := cur[at_]
 		tp = Vector3(v.x, v.y, v.z)
@@ -1144,7 +1163,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 		m = r.get("m", 1.0)
 		slow = r.has("cap")
 		outward = r.get("out", 0.0)
-		if not r.has("y"): easy = 1.0      # (also when something has come into the hand this very moment)
+		if not r.has("y"): easy = 1.0      # nothing said of how the hand is turned (his shield struck aside while a hand is led): it stays as it is
 		if A.side > 0.0: haft = r.get("haft", 0.0)
 		# no edge given: the least turning from how the hand is
 		if easy > 0.0: tq = cq
@@ -1162,6 +1181,11 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 		if r.has("e"):
 			by_e = true
 			te = Fi * (r.e as Vector3) if worldly else r.e
+		if on_chest:
+			tp = chest * tp
+			tq = (chest.basis.get_rotation_quaternion() * tq).normalized()
+			te = chest.basis * te
+	if by_p and not on_chest and not r.has("w"): tp.y -= kneels
 	if led and A.w < 0.02:   # it starts from where the hand is, and is led from there
 		A.q = A.lq if A.known else cq
 		A.p = A.lp if A.known else cp

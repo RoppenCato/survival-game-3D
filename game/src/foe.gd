@@ -378,9 +378,9 @@ func _voice(loud: float, rate := 1.0) -> void:
 var hooked_t := 0.0        ## seconds since a blow last stopped on its shield, counted down
 var _caught := 0
 
-## What his mail leaves of a blow (K.mail: how much it takes); a bodkin and a mace feel little of it.
+## What his mail leaves of a blow (K.mail, or what Garb.look gave him: how much it takes); a bodkin and a mace feel little of it.
 func _mail(o: Dictionary) -> float:
-	return 1.0 - float(K.get("mail", 0.0)) * (1.0 - maxf(o.get("pierce", 0.0), 0.6 if o.has("crush") else 0.0))
+	return 1.0 - float(K.get("mail", look.get("mail", 0.0) if look else 0.0)) * (1.0 - maxf(o.get("pierce", 0.0), 0.6 if o.has("crush") else 0.0))
 
 ## Stopped by its shield: it gives a step, and nothing more.
 func _on_shield(u: Vector3, hard: float) -> void:
