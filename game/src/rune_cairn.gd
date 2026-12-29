@@ -76,7 +76,7 @@ static func _back() -> void:
 # ---------------------------------------------------------------- what he does there
 
 static func what(add: Callable, p: Vector3) -> void:
-	if not is_instance_valid(_m) or Fight.carrying() != null: return
+	if not is_instance_valid(_m) or Fight.carrying() != null or Fight.near != null: return      # (not with somebody after him)
 	var far := Vector2(p.x - _at.x, p.z - _at.z).length()
 	if far > REACH: return
 	match _st:

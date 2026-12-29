@@ -1,6 +1,6 @@
 extends "res://tests/runes_look.gd"
 ## The rune of the cairn on Vardey: the scene there, and the North Road itself.   W=1600 H=900 GODOT="--fixed-fps 60" sh tools/run.sh bot=runes_cairn out=C:/folder [only=cairn,road,film] [clock=23]
-## The north need not be there: the mark is set by hand on an open place by the sea in home water, with a cairn as high as a man.
+## At home the mark is set by hand on an open place by the sea, with a cairn as high as a man; with water=north it is Vardey's own.
 
 func _ready() -> void:
 	if not Main.it.args.has("only"): Main.it.args.only = "cairn,road,film"
@@ -12,6 +12,11 @@ func _raise() -> void:
 	Play.S.did.erase("rune:world")
 	Play.S.lib.erase("north")
 	Play.S.did["talk:arnor:hello"] = 1
+	var real: Array = Waters.it.get("marks", {}).get("vardey.cairn", [])
+	if real:      # the north itself: water=north
+		_k = Vector2(real[0], real[1])
+		RuneCairn.start()
+		return
 	var at: Variant = null      # bare ground a little above the sea, with room about it
 	for i in 4000:
 		var x := -40.0 + 90.0 * sin(i * 2.4) * sqrt(i / 4000.0) * 2.6
