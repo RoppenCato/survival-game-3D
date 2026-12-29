@@ -93,7 +93,7 @@ static func _by_lot(v: Folk.Place) -> Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("pets") + v.i * 7919
 	var o := []
-	var left := v.who.duplicate()
+	var left := v.who.filter(func(q: Folk.Soul) -> bool: return q.post == null and not q.more.has("beat") and not q.more.has("post"))      # none for those on guard
 	for kind: String in ["dog", "cat"]:
 		var n := mini(3, roundi(v.who.size() / float(ONE_FOR[kind]) + r.randf() * 0.5))
 		for i in n:
