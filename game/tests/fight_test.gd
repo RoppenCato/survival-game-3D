@@ -318,6 +318,10 @@ class Duel:
 	var click := 0.0
 	var hold := 0.0
 	var side := 0.0
+	var looks := {}        ## and those he lets come without striking into them
+
+## Whether one who has learnt leaves off striking when he sees a blow told (tests/beast_test.gd).
+var waits := false
 
 ## Fights until one side lies still. Gives {won, t, lost, blows, parry, slip}.
 func duel(who: Dictionary, arms: Array, wear: String, shield: bool, skill: float, most := 90.0) -> Dictionary:
@@ -371,6 +375,10 @@ func duel(who: Dictionary, arms: Array, wear: String, shield: bool, skill: float
 func _mind_blows(q: Duel, live: Array, shield: bool) -> void:
 	for b: Foe in live:
 		var soon := 9.0
+		if waits and q.skill > 0.0 and b.d < 5.0 and (b.st in ["gore", "warn", "charge"] or b.st == "wind") and b.wt - b.t > 0.24 and not q.looks.has(b):      # he has seen what it is about to do, and strikes no more until it is done
+			q.looks[b] = rng.randf() < q.skill
+		elif not b.st in ["gore", "warn", "charge", "wind", "strike"]: q.looks.erase(b)
+		if q.looks.get(b, false): q.click = maxf(q.click, 0.10)
 		if b.st == "wind": soon = b.t + float(b.a.get("dur", 0.4)) * float(b.a.get("hit", 0.4))
 		elif b.st == "strike" and not b.did: soon = b.t - float(b.a.dur) * (1.0 - float(b.a.hit))
 		elif b.st == "gore": soon = maxf(0.0, b.t)

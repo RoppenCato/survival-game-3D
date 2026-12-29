@@ -5,16 +5,16 @@ extends Node3D
 ## Main calls: Builder.start(node), Builder.open(on, kind), Builder.input(e) -> bool while hands.build is on, Builder.aim(dt) when the eye has moved.
 ## The menus read: Builder.on, Builder.k (the piece in hand), Builder.belt (six), Builder.GROUPS (what the board shows, in its order), Builder.may(k), Builder.label(k),
 ## Builder.price(k), Builder.is_open (the board is up), Builder.state ("good", "bad", "dear"), Builder.why (why it will not stand there, in words, "" when it will).
-## They call: Builder.choose(k), Builder.close_board().
+## They call: Builder.choose(k), Builder.put_in(i, k), Builder.close_board(); the board says in Builder.over which piece the pointer is on.
 
 const GROUPS := [["Floors and stairs", ["floor", "floorP", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
-	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
+	["Out of doors", ["fence", "wattle", "stoneW", "prowP", "rail", "pier", "lampP", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
 	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
-	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "barrel", "torch", "copperLamp", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "rug", "bearRug"]],
+	["In the house", ["bench", "hearth", "bed", "bedC", "table", "seat", "chest", "barrel", "torch", "copperLamp", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "highS", "rug", "bearRug"]],
 	["The ground", ["earth", "gravel", "moss", "grass"]]]
-const BELT := ["floorP", "wall", "door", "window", "roof", "earth"]
-const BELT_FILE := "user://belt.json"
+const BELT := ["floorP", "wall", "door", "window", "roof", "gable"]
+const BELT_FILE := "user://belt.json"      ## where the six were kept before each game had its own
 static func _tap() -> void:   ## one knock of the mallet
 	Main.it.hero.act("overhead", {"track": Strokes.TRACK.knock, "from": 0.36, "to": 0.98, "dur": 0.26, "hit": 0.42, "k": 60.0, "slow": 0.7})
 const KEEP := 0.22          ## pressed a moment before the place is right: kept so long
@@ -32,8 +32,9 @@ static var sight: Snap.Sight             ## what he looks at
 static var state := "good"
 static var why := ""
 
-static var _used := [0, 0, 0, 0, 0, 0]
-static var _uses := 0
+static var over := ""                    ## the piece on the board the pointer is on: 1 to 6 puts it in that place of the six (Robin, 2026-12-29)
+static var fresh_in := {}                ## a place of the six just filled -> when, for the glass to show
+
 static var _down := false                ## the button is held
 static var _row: Build.Piece             ## the first piece laid since it was pressed
 static var _again := 0.0
@@ -61,8 +62,8 @@ static func start(_into: Node = null) -> void:
 	sight = null
 	state = "good"
 	why = ""
-	_used = [0, 0, 0, 0, 0, 0]
-	_uses = 0
+	over = ""
+	fresh_in = {}
 	_down = false
 	_row = null
 	_again = 0.0
@@ -76,10 +77,17 @@ static func start(_into: Node = null) -> void:
 	Snap.lift = 0.0
 	Snap.level = null
 	Points.auto()
+	Looks.chosen = {}
 	belt = BELT.duplicate()
-	if Play.keep and FileAccess.file_exists(BELT_FILE):
-		var b: Variant = JSON.parse_string(FileAccess.get_file_as_string(BELT_FILE))
-		if b is Array and b.size() == 6 and b.all(func(q): return Build.KIND.has(q) or is_brush(q)): belt = b
+
+static func is_belt(b: Variant) -> bool:
+	return b is Array and b.size() == 6 and b.all(func(q: Variant) -> bool: return q is String and (Build.KIND.has(q) or is_brush(q)))
+
+## The six of this game. One from before 2026-12-29 has the six he had for all his games.
+static func _own_belt() -> void:
+	var b: Variant = Play.S.get("belt")
+	if not is_belt(b) and Play.keep and not Grounds.on() and FileAccess.file_exists(BELT_FILE): b = JSON.parse_string(FileAccess.get_file_as_string(BELT_FILE))
+	belt = b.duplicate() if is_belt(b) else BELT.duplicate()
 
 # ---------------------------------------------------------------- what he can build
 
@@ -115,19 +123,23 @@ static func six() -> Array:
 		more = more.filter(func(q: String) -> bool: return q != out[i])
 	return out
 
-## The piece in his hand from now on. The six at his belt: one picked from the board takes the place of the one longest unused.
+## A piece put in one of the six places; one that was in another of them changes places with what was here.
+static func put_in(i: int, q: String) -> void:
+	if not may(q): return
+	var s := six()
+	var j := s.find(q)
+	if j >= 0: s[j] = s[i]
+	s[i] = q
+	belt = s
+	Play.S.belt = belt.duplicate()
+	fresh_in[i] = Time.get_ticks_msec()
+	_save_in = 2.5
+	if UI.it: UI.it.panels.build.again()
+
+## The piece in his hand from now on. The six stay as he has set them.
 static func choose(q: String) -> void:
 	if not may(q): return
 	wreck = false
-	var i := six().find(q)
-	if i < 0:
-		i = _used.find(_used.min())
-		belt[i] = q
-		if Play.keep:
-			var f := FileAccess.open(BELT_FILE, FileAccess.WRITE)
-			if f: f.store_string(JSON.stringify(belt))
-	_uses += 1
-	_used[i] = _uses
 	if q != k: _anew()
 	_eyed = null
 	Build.show_gone(null)
@@ -148,6 +160,7 @@ static func _anew() -> void:
 
 static func open(yes: bool, kind := "") -> void:
 	var hands: Variant = Main.it.hands if Main.it else null
+	if yes and not on: _own_belt()
 	if yes and kind != "" and may(kind) or yes and not may(k): choose(kind if kind != "" and may(kind) else "bench")
 	if on == yes: return
 	on = yes
@@ -167,6 +180,7 @@ static func open(yes: bool, kind := "") -> void:
 		Play.work("mallet")
 	else:
 		Play.work(null)
+		Looks.chosen = {}
 		Build.show_gone(null)
 		Build.show_ghost(null)
 		Paint.show_brush(null)
@@ -200,6 +214,7 @@ static func open_board() -> void:
 
 static func close_board() -> void:
 	is_open = false
+	over = ""
 	UI.dirty()
 
 # ---------------------------------------------------------------- the mouse and the keys
@@ -224,9 +239,9 @@ static func _mouse(e: InputEventMouseButton) -> bool:
 		MOUSE_BUTTON_RIGHT:
 			if e.pressed: open_board()
 		MOUSE_BUTTON_WHEEL_UP:
-			if e.pressed: _wheel(-1.0, e.alt_pressed or e.ctrl_pressed)
+			if e.pressed: _wheel(-1.0, e.ctrl_pressed, e.alt_pressed)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			if e.pressed: _wheel(1.0, e.alt_pressed or e.ctrl_pressed)
+			if e.pressed: _wheel(1.0, e.ctrl_pressed, e.alt_pressed)
 		_: return false
 	return true
 
@@ -259,10 +274,15 @@ static func _key(c: int, back := false) -> bool:
 		KEY_Z: undo()
 		KEY_R:
 			_anew()
+			Looks.chosen.erase(k)
 			UI.dirty()
 		KEY_J:
 			if not wreck: lay()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+			if is_open and over != "":
+				Snd.say("lay", 0.3, 1.25)
+				put_in(c - KEY_1, over)
+				return true
 			choose(six()[c - KEY_1])
 			if is_open: close_board()
 		_: return false
@@ -324,14 +344,20 @@ static func goes() -> String:
 
 const NOTCH := 0.1         ## with Ctrl held a piece goes up or down so much for each notch of the wheel; twice as much when the notches come fast
 
-static func _wheel(s: float, alt := false) -> void:
+## The wheel turns the piece in his hand; one with looks of its own (a wall, a door) shows the next of them where it stands beside others, and turns only with Alt.
+static func _wheel(s: float, ctrl := false, alt := false) -> void:
 	if wreck: return
 	if is_brush(k):
 		Paint.wider(-s)
 		return
 	if ghost == null: return
-	if alt:
+	if ctrl or alt and not Looks.has(k):
 		_raise(-s)
+		return
+	if Looks.has(k) and ghost.held and Points.pick < 0 and turned == null and not alt:
+		Looks.turn(ghost, int(s))
+		_wait = 1
+		Snd.say("swish", 0.12, 1.8)
 		return
 	turned = ghost.a + s * (PI / 4.0 if ghost.held and Points.pick < 0 else PI / 8.0)
 	_wait = 1
@@ -378,12 +404,13 @@ static func aim(dt: float) -> void:
 	if h.speed < 0.3 and not h.swim and h.one.is_empty(): h.yaw += angle_difference(h.yaw, Main.it.view.yaw) * (1.0 - exp(-7.0 * dt))
 	var o := cam.global_position
 	var d := -cam.global_basis.z
-	sight = Build.look(o, d, h.p)
+	sight = Build.look(o, d, h.p, 11.0 if wreck else 8.0, wreck)
 	if wreck:
+		UiPoints.show_marks({}, 3 if sight.p != null else 2)
 		_wrecking()
 		return
 	if is_brush(k):
-		UiPoints.show_marks({})
+		UiPoints.show_marks({}, 1)
 		_paint(h.p)
 		return
 	Paint.show_brush(null)
@@ -415,10 +442,12 @@ static func _past() -> bool:
 	if way.length() < 0.3: return true
 	return (Vector2(sight.x - sight.p.x, sight.z - sight.p.z)).dot(way.normalized()) > minf(0.86, way.length() * 0.43)
 
-## The points on the glass while he holds the piece by hand: those of the ghost as it is drawn just now.
+## The point he holds the piece by, lit on the ghost as it is drawn just now.
 static func _marks() -> void:
 	var g: Ghosts = Build.it.ghost if Build.it else null
-	UiPoints.show_marks(Points.marks(Transform3D(Basis(Vector3.UP, g.a), g.at), Build.KIND[k]) if g and Points.pick >= 0 and not is_open else {})
+	var m := Points.marks(Transform3D(Basis(Vector3.UP, g.a), g.at), Build.KIND[k], Main.it.cam.global_position) if g and Points.pick >= 0 and not is_open else {}
+	UiPoints.show_marks(m, 0 if is_open else 1)
+	if g: g.light(m.get("at"))
 
 ## Whether it would stand, why not, and whether he has what it costs.
 static func _judge() -> void:
@@ -485,7 +514,7 @@ static func lay() -> void:
 		Play.raise(g.gap)
 		_onward()
 		return
-	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut)
+	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut, g.v)
 	if p == null: return
 	Play.pay(c)
 	knock(k, 1.3)
@@ -525,7 +554,7 @@ static func _onward() -> void:
 
 ## The piece he looks at taken away, and all it cost given back. noted: Z brings it back.
 static func take_away(p: Build.Piece = null, noted := true) -> void:
-	if p == null: p = sight.p if sight else null
+	if p == null: p = _under_cross()
 	if p == null or Build.of(p) == null: return
 	if Play.his(p.d):
 		Snd.say("block", 0.25)
@@ -617,11 +646,19 @@ static func wipe() -> void:
 	ghost = null
 	UI.dirty()
 
+## The piece that lies under the cross as it is drawn.
+static func _under_cross() -> Build.Piece:
+	if sight == null: return null
+	if wreck: return sight.p
+	var cam: Camera3D = Main.it.cam
+	return Build.look(cam.global_position, -cam.global_basis.z, Main.it.hero.p, 11.0, true).p
+
 ## The same as that: the piece he looks at comes to hand.
 static func same() -> void:
-	if sight == null or sight.p == null: return
-	if not may(sight.p.k): return
-	choose(sight.p.k)
+	var p := _under_cross()
+	if p == null or not may(p.k): return
+	choose(p.k)
+	Looks.like(p)
 	Snd.say("take", 0.5)
 
 # ---------------------------------------------------------------- what it sounds like, what flies

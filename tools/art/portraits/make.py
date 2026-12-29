@@ -6,7 +6,7 @@ import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(HERE + '/../../..').replace('\\', '/'); MAIN = 'C:/dev/SG 3D'
 BLENDER = os.environ.get('BLENDER', 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe'); GODOT = next(p for p in (ROOT + '/engine/Godot_v4.8-stable_win64_console.exe', MAIN + '/engine/Godot_v4.8-stable_win64_console.exe') if os.path.exists(p))
-WOMEN = 'hallveig jorunn dagny bera halla liv sigrun vigdis gunnhild frida nanna asa'.split()
+WOMEN = 'hallveig jorunn dagny bera halla liv sigrun vigdis gunnhild frida nanna asa eadgyth gyda estrid bodil wulfrun grima snaefrid ulfhild bergljot asgerd oddny'.split()
 def who(turn, look, nod, tilt, age, smile, brow, lid=0., high=.55, **k): return dict(turn=turn, look=look, nod=nod, tilt=tilt, age=age, face=dict(smile=smile, brow=brow, lid=lid), high=high, **k)
 # turn: the shoulders, degrees to the picture's right; look: the head beyond them; nod: down; tilt: the crown to the right
 FOLK = {
@@ -34,6 +34,14 @@ FOLK = {
     'nanna': who(34, -14, 5, -6, 0, .35, [.55, .15], .2),                      # the youngest, eyes too big for her face
     'arnor': who(26, -6, 5, 2, .5, 0, [0, 0], 0, glb='arnor', wear=['body']),      # the smith of the burnt steading: his figure is a piece of its own
     'asa': who(14, 10, 5, -5, .95, .50, [.50, -.20], 0),                       # hollow-cheeked, grey, kind
+    # the south and the north: those of whom the book has a page (game/text/waters.json, about), with everybody's heads and their own clothes, in the north without the furs
+    'onund': who(30, -12, -2, 0, .7, .15, [-.10, -.10], .1), 'eadgyth': who(22, -6, -3, 2, .8, -.10, [.10, -.10], .05), 'toste': who(36, -10, 3, 0, .5, -.35, [-.35, -.10], 0), 'ubbe': who(14, 4, 2, -2, .8, .10, [.30, 0], .3),
+    'osric': who(26, 6, 4, 4, .7, .65, [.35, .20], .1), 'gyda': who(18, -8, 0, 5, .5, .45, [-.10, .40], 0), 'skjalm': who(40, -24, 2, 3, .35, .50, [.10, .35], .15), 'estrid': who(30, -14, 6, -3, .4, .20, [-.15, .30], .1),
+    'bodil': who(16, 6, 0, 4, .35, .75, [.30, .30], .1), 'palne': who(24, 8, 8, -2, .6, -.45, [.50, -.20], .2), 'alfric': who(34, -10, 6, 5, 1.0, .30, [.60, -.10], .25), 'godwin': who(20, -4, 2, 3, .5, -.20, [.60, -.20], -.1),
+    'tyge': who(38, -16, 3, 4, 1.2, .20, [.10, .40], .1), 'wulfrun': who(28, -10, -3, 0, .8, -.20, [-.30, -.10], 0), 'cenred': who(22, 8, 3, 4, .9, .70, [.40, .20], .1), 'asser': who(32, -8, 5, 0, .5, -.30, [.40, -.30], .15),
+    'frode': who(42, -26, 1, 4, .4, .60, [-.10, .40], .2), 'hemming': who(34, -10, -6, -2, .45, .25, [-.30, .10], .05), 'grima': who(18, 4, 0, 3, 1.1, .40, [.40, .10], .05), 'olvir': who(26, -12, 2, 4, .9, .80, [.30, .30], .2),
+    'snaefrid': who(36, -18, -2, 0, 0, .15, [0, .10], -.05), 'skeggi': who(28, -16, -6, 3, .4, .20, [.35, .10], 0), 'bard': who(12, 14, 3, -4, .5, .20, [.50, -.10], .3), 'ulfhild': who(38, -16, 2, -3, .2, .30, [-.20, .10], 0),
+    'bergljot': who(20, 6, 3, 5, .5, .80, [.35, .30], .15), 'asgerd': who(30, -20, 5, 3, .45, .30, [-.10, .35], .1), 'eilif': who(40, -6, 4, 0, .7, -.10, [.10, -.05], .25), 'oddny': who(24, -12, 1, 4, .35, .50, [.15, .35], .05),
 }
 if __name__ == '__main__':
     A = [a for a in sys.argv[1:] if '=' not in a]; kv = dict(a.split('=') for a in sys.argv[1:] if '=' in a); out = os.path.abspath(A[0]).replace('\\', '/'); names = A[1:] or list(FOLK); maps = out + '/maps'; os.makedirs(maps, exist_ok=True); k = float(kv.get('k', 2))

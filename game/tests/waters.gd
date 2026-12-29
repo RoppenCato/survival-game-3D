@@ -47,6 +47,7 @@ func _home() -> void:
 	var tree: Dictionary = Things.grow.filter(func(d): return d.k == "tree" and d.l == 1 and Vector2(d.x - 378.0, d.z - 186.0).length() < 90.0)[0]
 	Gather.gone(tree)
 	Play.S.hp = 71.0
+	Runes.put_off(Play.S.rune_on.back())      # (he sets out with three)
 	Runes.learn("catFoot")
 	was = {"cloth": _in_chest("sailcloth"), "tree": tree.id, "gone": Play.S.gone.size(), "bag": _bag(), "t": Play.S.day.t, "n": int(Play.S.day.n), "quests": Play.S.quests.size(), "built": Play.S.built.size()}
 	Crossing.sets_out(Ship.at().x, Ship.at().z)

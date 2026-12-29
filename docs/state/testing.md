@@ -14,10 +14,13 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Every part of both chapters, three at a time (6 minutes) | `sh tools/playall.sh C:/folder` |
 | The longer tests that look for trouble, three at a time | `sh tools/qaall.sh C:/folder` ; with a word, those lines only: `sh tools/qaall.sh C:/folder qa_sea` |
 | The frame rate, sixteen places in real time (nobody else on the card, Robin's browser neither: `nvidia-smi` must say a few per cent; else run the old and the new version in turn and compare) | `W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 out=C:/folder` |
+| Every beast against every weapon and coat of its chapter, whole fights at three hands, arrows, the stag at bay, food in a fight | `sh tools/run.sh bot=beast_test only=fells,hits,duels,arrows,bay,food,torch who=boar,wolf` ; pictures `bot=beast_look` |
 | The newer fighting rules (shields that hold, throws, leaps, the glow, the crossbow, every weapon) | `sh tools/run.sh bot=arms_test only=shields,throws,leaps,ripe,cross,all` ; pictures `bot=arms_look` |
 | The rite, looked at over time, and its rules | `sh tools/play.sh rite_look rules C:/folder`; pictures: `rite_look village C:/folder every=2 from=0 to=70 season=winter place=1` (`own`, `brief`, `stone`). In other tests: `by_ar()`, `take_ar()`, `stones_up()`, `rite_over()` in `bot.gd` |
 | Lightning: its rules, the drawing itself over the sea, near, by day, in storm, far | `sh tools/play.sh bolt_look rule,shapes,near,day,storm,far C:/folder` |
-| What the small quests teach: cutting up in the field, the Stray, a dish for two things brought, the necklace in the cave | `sh tools/run.sh bot=learnt only=cut,axe,dish,beads,old`; `only=look pic=1 out=...` (with a window) |
+| The achievements: what each asks and gives, a home ticked off piece by piece, saves from before | `sh tools/run.sh bot=feats_test` ; pictures `only=look out=...` |
+| The book: every page there can be, its links, what is seen of a place, other waters, a small glass, what it costs | `sh tools/run.sh bot=book_test [water=south] [only=pages,links,fog,small,empty,none,pace]` ; pictures `only=look at=people,place.brynjasmark out=...` |
+| What the small quests teach: the Stray, a dish for two things brought, the necklace in the cave | `sh tools/run.sh bot=learnt only=axe,dish,beads,old`; `only=look pic=1 out=...` (with a window) |
 | The small quests: the deal, a hunt asked, counted, told and paid, the wolf's altar, Arnor's three | `sh tools/run.sh bot=tasks_test only=deal,whole,altar,arnor` |
 | The small quests of the south and the north, each asked, given and ended by talk; the city's peace; the shops | `sh tools/run.sh water=south bot=small_test clock=11` ; `water=north` |
 | How much game there is and how far to the nearest; the butcher's tables; a boar cut up in Torstensdal | `sh tools/run.sh bot=game_count` |
@@ -44,6 +47,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Dogs and cats: a stranger barked at, patted, with their owners, by the fire at night, a swing beside one | `T=600 sh tools/run.sh bot=pets_test most=600 out=C:/folder [place=0] [only=stranger,follow,cats,night,cost]` |
 | Whether every animal's legs keep pace with the ground, the order its feet land in and how deep a sole goes under the ground (more than 5 mm is seen); `pic=1` a sheet of each from the side | `GODOT="--fixed-fps 60" W=480 H=300 T=100 L=200 sh tools/run.sh bot=gaits out=C:/folder [only=wolf,dog]` |
 | How a cat or a dog moves: sheets of its walk, run, turning, rest and leaps, and in numbers how far a standing paw slides | `W=1100 H=860 GODOT="--fixed-fps 60" T=150 sh tools/run.sh bot=pets_moves most=140 out=C:/folder [kind=dog] [coat=red] [only=slide,shape,walk,run,turn,rest,leap]` ; in its village at playing distance: `W=2560 H=1440 ... only=village [log=1] [up=1]` ; does every cat of a village come from each of its places to each other: `T=150 sh tools/run.sh bot=pets_moves most=140 out=C:/folder only=ways [place=0]` (0, 1, 3 and 5 have cats) |
+| How lively the cave's small life is where he goes bent: how many move at once, set off together, how fast; a strip of it | `sh tools/run.sh bot=cave_lively only=count,strip [at=1 still=1 every=0.8] out=C:/folder` |
 | The cave's spiders, centipedes and bats; the way through from point to point | `sh tools/run.sh bot=cave_vermin_test out=C:/folder` ; `sh tools/run.sh bot=cave_walk wolves=1 out=C:/folder` |
 | North from the open sea at the side of home | `GODOT="--fixed-fps 60" sh tools/play.sh play2 aside C:/folder` |
 | Over to another water and home again: the start of chapter 2, the mist, a chest and a bed there, saved, fallen, home, over once more | `T=400 sh tools/play.sh waters all C:/folder [to=trial]` |
@@ -66,16 +70,18 @@ beyond the edge back into it). For less than a second after it opens a sliver of
 
 ## The runes
 
-`sh tools/run.sh bot=runes_test [only=rules,heavies,guards,dashes,shots,gifts,marks,odd,kinds] most=380` with `T=400` before it (some twenty minutes of play in all; one part at a time when many run): every rune at each of its three ages
-does what it says, with every weapon it goes with; what cannot be done keeps the blood; the odd ways; every move on every kind of foe, as a table. `bot=runes_look` films those that need more than the ring (a mountainside, water, a wall).
-`bot=runes_look only=all` tries each on living foes and lays four moments of it on a sheet; `bot=runes_cairn` the cairn on Vardey and its rune; `bot=runes_saves` old saves.
-`bot=runes_board` presses through the board. In the ring by hand: `rune hook:2,tooth,1`, `mark dazed`, `weak 20` in a `play=` (`Arena.act`).
+`T=300 W=480 H=270 GODOT="--fixed-fps 60" sh tools/run.sh bot=runes_test only=rules,combat,utility,gathering`: three at a time, waits, saves, and each rune with and without it, in numbers. `only=odd,places` (`T=500`): each out of a leap, in
+water, twice, dying, with its mark gone, with every weapon, in the cave. `only=gain n=24` (`T=500`; `shots=1` only the bow): fights to the end with and without, as the table in `runes.md`; run it when a number changes.
+`sh tools/run.sh ground=raid place=skarvik hour=12 crew=3 bot=runes_afield`: in a raid among his own men, and struck down there; `bot=runes_afield only=boat`: aboard.
+`W=3440 H=1440 ... bot=runes_look out=C:/folder [only=height,...,bar]`: a strip of each rune, and of the signs beside the bar. `bot=runes_board out=C:/folder`: the menu with none, few and all, by presses, and the arena's. `bot=runes_cairn`:
+the cairn on Vardey (`T=300`). `bot=runes_saves`: five old saves.
 
 ## A save opened again
 
 `sh tools/play.sh saved all C:/folder` (`game/tests/saved.gd`): he gets things, builds, wakes a rune, takes what grows about him, saves; the game is opened anew from that save and everything is compared. So are the beasts he has killed (one lying, one on the table half cut, one on his back, and the Old Man), which are then used; and last a save without their key is opened.
 Winter, boats, building, the rite, things broken off, an hour of coming and going, and chapter 1 whole in one game: `qa_winter`, `qa_sea`, `qa_build`, `qa_rite`, `qa_mid`, `qa_round`, `qa_whole`; `docs/testing/qa-3-terry.md`.
 Building on an empty island: `ground=build` with `bot=yard_play`, `yard_house`, `yard_hands`, or `bot=yard_test` from the start screen (`building.md`); any test can have that island with `ground=build`. What is built there by a script is the run's own file and goes with it.
+What a wall looks like and where it may stand (2026-12-29): `yard_walls`, `looks_test`, `belt_test`, `cross_test`, `points_look`, `stand_built` on that island, `their_ground` in each water, `sh tools/test.sh joinery_test`; `building.md` says what each is for.
 **Look for `!!` in what a run says:** the count in its last line begins again whenever the game is loaded.
 The odd cases (struck, fallen, left and loaded in the middle of something, a full bag, the wrong order): `bot=qa_odd`, `qa_chain`, `qa_ch1`; `docs/testing/qa-1-terry.md`.
 

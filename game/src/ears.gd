@@ -254,6 +254,7 @@ static func _flames(e: Dictionary, p: Vector3) -> void:
 			best = k
 			at = f[0]
 	for f: Dictionary in Build.fires():
+		if f.lamp: continue      # behind horn it makes no sound
 		var q := Vector3(f.x, f.y, f.z)
 		var k := (1.0 - p.distance_to(q) / FIRE) * 0.9
 		if k > best:

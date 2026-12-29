@@ -672,8 +672,10 @@ func _note(c: Control) -> void:
 func _plaques(c: Control) -> void:
 	if not UI.quest_news.is_empty():
 		var q: Dictionary = UI.quest_news[0]
-		_ribbon(c, q, Vector2(size.x / 2.0, 84.0), true, "DONE" if q.done else "IN YOUR BOOK", q.title)
-		_gifts(c, q)
+		if q.has("feat"): UiFeat.board(c, q, size.x)
+		else:
+			_ribbon(c, q, Vector2(size.x / 2.0, 84.0), true, "DONE" if q.done else "IN YOUR BOOK", q.title)
+			_gifts(c, q)
 	if not UI.made_news.is_empty():
 		var m: Dictionary = UI.made_news[0]
 		_ribbon(c, m, _news_at(), false, m.get("over", NEWS), m.title)
@@ -700,6 +702,7 @@ func _ribbon(c: Control, q: Dictionary, at: Vector2, mid: bool, over: String, ti
 	for i in maxi(1, its.size()): UiLook.put(c, "ring", m + Vector2(45.0 * i, 0), 1.0, 0.0, Color(1, 1, 1, a))
 	for i in its.size(): UiLook.draw_icon(c, its[i], m + Vector2(45.0 * i, 0), 31.0, Color(1, 1, 1, a))
 	if its: pass
+	elif q.has("feat"): UiFeat.sign_on(c, q.feat if q.feat else "high", m, 38.0, Color(1, 1, 1, a))
 	elif q.done: UiLook.put(c, "seal", m, 0.92 * (1.0 + 0.5 * maxf(0.0, 1.0 - q.age * 4.0)), 0.0, Color(1, 1, 1, a))
 	else: UiLook.write(c, "!", m + Vector2(0, 10.0), 30, Color("f4c94e", a), UiLook.bold, 0.5)
 	UiLook.spaced(c, over, Vector2(r.position.x + left + UiLook.spaced_width(over, 13, 1.4) / 2.0, r.position.y + 23.0), 13, 1.4, Color("e8c060", a))

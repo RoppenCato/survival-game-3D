@@ -376,7 +376,7 @@ static func _boards(x: float, z: float) -> float:
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
-	g = maxf(g, maxf(maxf(Build.deck(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
+	g = maxf(g, maxf(maxf(Build.footing(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
 	g = maxf(g, Tops.floor_at(x, z, y, up))
 	return g
 
@@ -546,7 +546,7 @@ func _go(dt: float, dry: bool) -> void:
 				if _too_steep(nx, nz, h0, run):
 					nx = p.x
 					nz = p.z
-		var on := maxf(p.y, _or(Build.deck(p.x, p.z, p.y), -1e9))
+		var on := maxf(p.y, _or(Build.footing(p.x, p.z, p.y), -1e9))
 		var bar := Build.bars(p.x, p.z, on)
 		if bar == null:      # (what is built over him where he stands does not hold him fast)
 			bar = _barred(nx, nz, on)
@@ -590,7 +590,7 @@ func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
+	deck = maxf(maxf(_or(Build.footing(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
 	var top := maxf(Tops.floor_at(p.x, p.z, p.y, Tops.STEP if ground or v.y > 0.0 else Tops.HOP), jam)
 	on = Tops.under if top > maxf(deck, g) else null
 	deck = maxf(deck, top)
@@ -775,7 +775,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		_go_w = toward(_go_w, 1.0 if sp > 0.0 else 0.0, 3.0, dt)
 	_on_w = toward(_on_w, 1.0 if swim else 0.0, 4.0, dt)
 	if swim: (trail.material_override as ShaderMaterial).set_shader_parameter("state", Vector2(_go_w, _on_w))
-	_light()
+	_light(dt)
 
 var _go_w := 0.0
 var _on_w := 0.0
@@ -903,7 +903,7 @@ func _aloft(dt: float) -> float:
 	else:
 		var x := p.x + v.x * 0.2
 		var z := p.z + v.z * 0.2
-		var under := maxf(Land.height(x, z), _or(Build.deck(x, z, p.y), -1e9))
+		var under := maxf(Land.height(x, z), _or(Build.footing(x, z, p.y), -1e9))
 		under = maxf(under, Sea.over(x, z, under) - 1.18)
 		var deep := maxf(0.0, p.y - under)
 		var soon := (v.y + sqrt(v.y * v.y + 2.0 * float(MOVE.g) * deep)) / float(MOVE.g)
@@ -961,7 +961,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P.has_l = free and reach.L == null and not in_hand.has("L")
 		key = "free"
 	elif rung and climbs and not acts:
-		P = _free_pose(Strokes.climb(sin(p.y / 0.60 * TAU), F and fixed.has("rope")), 30.0, 18.0)
+		P = _free_pose(Strokes.climb(sin(p.y / 0.60 * TAU), F and fixed.has("rope")) if not Perch.busy() else Perch.pose(), 30.0, 18.0 if not Perch.busy() else 34.0)
 		P.has_r = true
 		P.has_l = true
 		P.kh = 40.0
@@ -1110,7 +1110,7 @@ func _fixed(dt: float) -> void:
 	if F.get("arms"):      # he stands on a boat's boards with the bow: his arms are his own
 		clip = F.clip
 		_clips(dt, 1.0, F.get("k", 9.0), false, I)
-		_light()
+		_light(dt)
 		return
 	one = {}
 	stance = null
@@ -1119,7 +1119,7 @@ func _fixed(dt: float) -> void:
 	if F.get("lie"): reach = LIE.duplicate()
 	clip = F.clip
 	_clips(dt, hold.rate, hold.k, false, I)
-	_light()
+	_light(dt)
 
 # ---------------------------------------------------------------- his face, the torch, the water
 
@@ -1144,20 +1144,23 @@ func _face(dt: float) -> void:
 	grasp("L", k)
 
 ## The torch burns in the hand that has it, and lights what is round him.
-func _light() -> void:
+func _light(dt := 0.0) -> void:
 	if flame == null and torch_on and ResourceLoader.exists("res://src/flame.gd"):
 		flame = load("res://src/flame.gd").make(0.42)
 		flame.top_level = true
 		add_child(flame)
 	if flame: flame.visible = torch_on
 	if not torch_on:
-		lamp.light_energy = 0.0
+		lamp.light_energy = BeltLamp.SHINES * _glare() if BeltLamp.tick(self, dt) else 0.0
 		return
 	var g: Node3D = fig.place("L" if in_hand.get("L") == "torch" else "R")
 	var a := g.global_transform * Vector3(0, 0.40, 0)
 	if flame: flame.global_position = a
 	lamp.global_position = a + Vector3(0, 0.35, 0)
-	lamp.light_energy = (0.5 + (6.0 * lerpf(0.95, 0.40, Main.it.view.bent) if Cave.inside() else 5.2 * float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
+	lamp.light_energy = _glare()
+
+func _glare() -> float:
+	return (0.5 + (6.0 * lerpf(0.95, 0.40, Main.it.view.bent) if Cave.inside() else 5.2 * float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
 
 ## Rings about a swimmer, and a wake behind him when he goes.
 func _wake() -> MeshInstance3D:

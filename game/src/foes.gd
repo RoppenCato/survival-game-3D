@@ -53,13 +53,15 @@ static func _man(o: Dictionary) -> Dictionary:
 		"ring": 3.6, "wait": [0.5, 1.6], "voice": "man", "arms": {}}.merged(o, true)
 
 ## hp, dmg; see: how far it notices him; run, trot; r: how thick; len: how long; tall; pace: the speeds its walk, run and trot were made for; ring: how near it
-## waits; wait: seconds between its turns; fears: a held torch keeps it off; firm: a light blow does not stop what it has begun; block: how often it guards; spring: how often it leaps back out of reach when it is cut.
+## waits; wait: seconds between its turns; fears: a held torch keeps it off; firm: a light blow does not stop what it has begun; block: how often it guards; spring: how often it leaps back out of reach when it is cut;
+## flanks: it goes round him and comes in from where he does not look; bites: a bite that has gone home is let go at once, and it is out of his reach again.
+## The numbers of 2026-12-29 (Robin: "All the animals are very easy to kill and deal very little damage"): docs/state/combat.md, "The beasts, weighed".
 static var FOE := {
-	"wolf": {"n": "Wolf", "foe": true, "hp": 64.0, "dmg": 21.0, "see": 15.0, "run": 7.6, "trot": 4.3, "r": 0.46, "len": 0.74, "tall": 0.93, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
-		"ring": 4.6, "wait": [0.8, 2.0], "voice": "wolf", "fears": true, "spring": 0.65, "atk": [
+	"wolf": {"n": "Wolf", "foe": true, "hp": 78.0, "dmg": 28.0, "see": 15.0, "run": 7.6, "trot": 4.3, "r": 0.46, "len": 0.74, "tall": 0.93, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
+		"ring": 4.6, "wait": [0.8, 2.0], "voice": "wolf", "fears": true, "spring": 0.65, "flanks": true, "bites": true, "atk": [
 			_blow({"at": 0.53, "wind": 0.50, "dur": 0.46, "hit": 0.42, "from": 4.4, "reach": 1.21, "go": 9.5, "rest": 0.85}),
 			_blow({"at": 0.53, "wind": 0.34, "dur": 0.36, "hit": 0.45, "from": 1.7, "reach": 1.11, "go": 3.2, "rest": 0.6, "d": 0.8})]},
-	"bear": {"n": "The Old Man", "foe": true, "boss": true, "hp": 480.0, "dmg": 40.0, "see": 17.0, "run": 6.0, "trot": 3.8, "r": 0.95, "len": 1.1, "tall": 1.5, "scale": 1.0,
+	"bear": {"n": "The Old Man", "foe": true, "boss": true, "hp": 540.0, "dmg": 60.0, "see": 17.0, "run": 6.0, "trot": 3.8, "r": 0.95, "len": 1.1, "tall": 1.5, "scale": 1.0,
 		"pace": [0.8, 5.3, 2.6], "ring": 5.2, "wait": [0.3, 1.0], "voice": "bear", "firm": true, "atk": [
 			_blow({"n": "attack2", "w": "windup2", "at": 0.27, "wind": 0.72, "dur": 0.62, "hit": 0.34, "from": 2.6, "reach": 1.9, "arc": 1.25, "go": 6.5, "rest": 1.1}),
 			_blow({"n": "attack", "w": "windup", "at": 0.42, "wind": 0.98, "dur": 0.66, "hit": 0.32, "from": 3.2, "reach": 2.5, "arc": 1.9, "go": 2.0, "rest": 1.45, "d": 1.25, "ring": 2.6, "heavy": true}),
@@ -110,6 +112,7 @@ static func _begin(b: Foe, blow: Dictionary, wind: float) -> void:
 	b.t = wind
 	b.kept = 0.0
 	b.stroke = {"n": b.stroke.get("n", 0) + 1}
+	b.stung = 0
 	if b.him is Foe: b.him.beset = clock
 	else: turns.last = clock
 
@@ -188,7 +191,9 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 	var hammer: int = 0 if h is Foe else Fight.hammer
 	var hot: bool = hammer > WAYS.press
 	if hot: b.cd -= dt
+	if K.has("flanks") and d < 3.5 and not scared: b.cd -= dt * 0.8      # who walks at it has it upon him the sooner
 	var may: bool = not scared and b.cd < 0.0 and level and busy(list) < turns.n + int(hot) and clock - _last(h) > turns.gap * (WAYS.press_gap if hot else 1.0)
+	if may and K.has("flanks") and b.stung == 0 and b.cd > -1.3 and not hot and d > 3.5 and _before(h, b) < 0.75: may = false      # it waits a little for him to look elsewhere, but not when he has just cut it or walks at it
 	if may and away < 0.6:
 		var L: Array = K.atk.filter(func(q): return not q.has("link") and d - K.r < q.from and d > q.least)
 		if L.size():
@@ -213,7 +218,7 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 				gap = absf(e)
 				s = -1.0 if e >= 0.0 else 1.0
 		if s != 0.0: b.way0 = -s
-		b.side = b.way0 * K.trot * 0.5
+		b.side = b.way0 * K.trot * (0.62 if K.has("flanks") else 0.5)
 		if b.rng.randf() < dt * 0.35: b.way0 = -b.way0
 	if scared and d < 6.4: go = -K.trot
 	# a man with a shield holds it up a while when his man is near and then lets it hang; and he puts it up when he sees a blow begin, the sooner the more quickly the same blows come
@@ -285,6 +290,7 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 					Bits.burst("stone", at, 9, 1.0)
 			if hits:
 				var q: String = h.taken(K.dmg * A.d * b.dm, b, A) if h is Foe else Fight.struck(K.dmg * A.d * b.dm, b, A)
+				b.home_ = q == "hit"
 				if q == "parry":
 					b.stagger(1.25 if K.has("boss") else 1.75)
 					return [0.0, b.yaw, 0.0]
@@ -294,12 +300,16 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 					b.push -= Vector3(sin(b.yaw), 0.0, cos(b.yaw)) * 1.6
 	if b.t < 0.0:
 		if A.has("then") and d < 4.2 and not h.down and not b.lost: _begin(b, K.atk[A.then], K.atk[A.then].wind)
+		elif K.has("bites") and b.home_: b.let_go(h)
 		else:
 			b.st = "rest"
 			b.lost = false
 			b.t = A.rest + b.rest_more
 			b.rest_more = 0.0
 	return [go, b.yaw, 0.0]
+
+## How far it is from where he looks: 0 right before him, PI at his back.
+static func _before(h: Variant, b: Foe) -> float: return absf(angle_difference(h.yaw, atan2(b.p.x - h.p.x, b.p.z - h.p.z)))
 
 ## Whether a blow from there finds a raised shield. It stops everything, the hardest blow too, and takes no harm (Robin, 2026-12-28): it is beaten aside by a bash or a kick
 ## (Fight.bash), gone round, or waited out.

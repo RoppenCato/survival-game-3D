@@ -42,6 +42,8 @@ var bal_t := 0.0
 var side := 0.0
 var way0 := 1.0
 var rest_more := 0.0
+var home_ := false        ## its last blow has gone home
+var stung := 0            ## blows it has taken since it last struck back (a boar)
 var saw: Dictionary = {}  ## the last blow of his it has answered with its shield
 var grudge := 0.0         ## it has been struck, and comes however far off he is
 var one := {}             ## a movement over all others: {n: "hit" | "death" | "attack", t, d}
@@ -180,7 +182,7 @@ func put(at_x: float, at_z: float) -> void:
 	_flat = 0.0
 	_rock = Vector2.ZERO
 	_rock_v = Vector2.ZERO
-	if not K.has("man"): size = 1.0 if K.has("boss") else rng.randf_range(0.94, 1.06)
+	if not K.has("man"): size = (1.0 if K.has("boss") else rng.randf_range(0.94, 1.06)) * K.get("big", 1.0)
 	visible = true
 
 var size := 1.0
@@ -323,7 +325,8 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 		side -= u * side.dot(u)
 		if side.length() > 0.2: side = side.normalized()
 		w = (u * 0.55 + side).normalized()
-	push += (u + side * Fight.FEEL.aside).normalized() * Fight.FEEL.throw * maxf(Fight.FEEL.throw_least, hard)
+	var way := 1.0 if K.has("man") or hard >= 1.5 or not st in ["wind", "strike", "charge", "gore", "gores"] else 0.3      # a beast that has thrown itself at him is not stopped by a prick
+	push += (u + side * Fight.FEEL.aside).normalized() * Fight.FEEL.throw * maxf(Fight.FEEL.throw_least, hard) * way
 	# the blow rocks it over the way it goes
 	var q := atan2(w.x, w.z) - yaw
 	_rock_v += Vector2(cos(q) * 1.0, -sin(q) * 1.4) * maxf(1.2, hard)
@@ -342,7 +345,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	elif k == "deer":
 		flee(from)
 		one = {"n": "hit", "t": 0.0, "d": 0.22}
-	else: _answer_boar(hard)
+	else: _answer_boar(dmg * _mail(o) / most)
 	return "hit"
 
 ## His blow met nothing: it draws him a step after it, head first.
@@ -402,18 +405,17 @@ func _answer(hard: float, unaware: bool) -> void:
 	var mid := st == "wind" or st == "strike"
 	# one struck a moment ago stands the next light blow and answers it: nobody is held helpless by quick cuts
 	if not mid and hard < 1.5 and pz > 0.0:
+		if K.has("flanks") and st == "rest":      # what hunts by speed does not stand to be cut a third time
+			_springs(8.5)
+			return
 		cd = 0.0
+		stung = 1
 		Foes.turns.last = -9.0
 		_jerk(0.18)
 		return
 	if not mid: pz = Foes.WAYS.poise
-	if not mid and hard < 1.5 and rng.randf() < K.get("spring", 0.0):   # it leaps back out of reach, and is soon in again
-		push += Vector3(p.x - him.p.x, 0.0, p.z - him.p.z).normalized() * 6.5
-		hop = HOP
-		hop_up = 0.28
-		_jerk(0.24)
-		st = "close"
-		cd = 0.35 + rng.randf() * 0.5
+	if not mid and hard < 1.5 and rng.randf() < K.get("spring", 0.0):
+		_springs(6.5)
 		return
 	var boss: bool = K.has("boss")
 	if hard >= 1.5 and not boss or not mid and not boss or hard >= 2.2:
@@ -423,6 +425,28 @@ func _answer(hard: float, unaware: bool) -> void:
 			if st != "rest":
 				st = "rest"
 				t = 0.75 if hard >= 1.5 else 0.34
+
+## It leaps back out of reach, and is soon in again.
+func _springs(go: float) -> void:
+	push += Vector3(p.x - him.p.x, 0.0, p.z - him.p.z).normalized() * go
+	hop = HOP
+	hop_up = 0.28
+	_jerk(0.24)
+	st = "close"
+	a = {}
+	cd = (0.35 if not K.has("flanks") else 0.15) + rng.randf() * 0.5
+	stung = 1
+
+## A bite has gone home: it lets go and is out of his reach again before he has turned.
+func let_go(h: Variant) -> void:
+	home_ = false
+	push += Vector3(p.x - h.p.x, 0.0, p.z - h.p.z).normalized() * 6.0
+	hop = HOP
+	hop_up = 0.22
+	st = "close"
+	a = {}
+	cd = 0.7 + rng.randf() * 0.9
+	way0 = 1.0 if rng.randf() < 0.5 else -1.0
 
 ## What it struck with is stopped by his shield: it stays there an instant and springs back a little, and does not go on through. The blow takes as long as it would have.
 func catch_blow() -> void:
@@ -444,15 +468,31 @@ func _jerk(secs: float, far := false) -> void:
 	one = {"n": "hit", "t": 0.0, "d": secs}
 	if far: one.far = true
 
-func _answer_boar(hard: float) -> void:
-	if calm() or st == "rest":
+const HEFT := 0.22         ## a blow that takes so much of a boar's life at once checks it; the common cuts do not, however many
+
+## A boar is not held by quick cuts (Robin, 2026-12-29: "very easy to kill"): after the second it swings its tusks at him. Only a heavy blow checks it, and not twice running.
+func _answer_boar(share: float) -> void:
+	stung += 1
+	if open > 0.0:      # it reels, or stands dazed: let it
+		_jerk(0.28)
+		return
+	if calm():
 		st = "turn"
 		t = 0.5
-	if st == "charge" or (st == "warn" or st == "gore") and hard < 1.5: return
-	_jerk(0.28)
-	if hard >= 1.5:
+	elif st == "rest" or st == "turn" or st == "back":
+		if stung > 1:
+			st = "turn"
+			t = minf(t, 0.10)
+	if st == "charge": return
+	if st == "warn" and t < wt - 0.42 and share < HEFT:      # who hacks at it while it tears the ground has it upon him the sooner
+		t = minf(t, 0.18)
+		return
+	if share >= HEFT and pz <= 0.0:
+		pz = 2.6
+		_jerk(0.30, true)
 		st = "rest"
-		t = 0.9
+		t = 0.8
+	elif st != "warn" and st != "gore": _jerk(0.24)
 
 ## How far a blow or a parry puts it out of balance; quite out, it stands open. Gives true the moment it breaks.
 func bal_up(n: float) -> bool:
@@ -587,6 +627,7 @@ func ripe() -> float:
 		if st == "wind": left = t + maxf(a.dur * a.hit, way)
 		elif not did and caught <= 0.0: left = maxf(t - a.dur * (1.0 - a.hit), way)
 	elif st == "gore": left = maxf(0.0, t) + 0.10
+	elif st == "bay" and d < 4.5: left = maxf(0.0, t) + maxf(0.0, d - 1.5) / 6.0
 	elif st == "charge" and absf(angle_difference(yaw, atan2(him.p.x - p.x, him.p.z - p.z))) < 0.4: left = maxf(0.0, d - 1.3) / maxf(2.0, v)
 	if left < -0.02: return 0.0
 	var w: float = Fight.FEEL.parry_boss if K.has("boss") else Fight.FEEL.parry
