@@ -179,8 +179,12 @@ func _chip(n: String, r: Dictionary) -> void:
 func _kinds() -> Dictionary:
 	var l := Keels.ORDER.filter(func(k: String) -> bool: return Shipyard.known(k) or she.kind == k)
 	return {"id": "kind", "n": "Ship", "on": true, "of": l.map(func(k: String) -> Dictionary:
-		var why := Shipyard.no_room(yard, k) if not she.has("id") and yard != null else ""
-		return {"id": k, "n": Keels.KIND[k].n, "c": "", "now": she.kind == k, "ok": why == "" and (not she.has("id") or she.kind == k), "why": why})}
+		var why := Shipyard.no_room(yard, k) if (not she.has("id") or _idle() and she.kind != k) and yard != null else ""
+		return {"id": k, "n": Keels.KIND[k].n, "c": "", "now": she.kind == k, "ok": why == "" and (not she.has("id") or she.kind == k or _idle()), "why": why})}
+
+## Nothing is being built at this yard while one that floats is on the board: another kind pressed there is a new ship of that kind (Wayne, QA: a yard laid for the greater ship showed the one he has,
+## and every other kind on it was dead).
+func _idle() -> bool: return yard != null and _afloat() and Fleet.at_yard(yard) == null
 
 func _fits() -> Dictionary:
 	return {"id": "fit", "n": "Fitted out", "on": true, "of": Keels.FIT.keys().map(func(k: String) -> Dictionary:
@@ -282,6 +286,7 @@ func _next() -> Dictionary:
 
 func _keep(row: String, k: String) -> void:
 	var q := _choice(row, k)
+	if row == "kind" and q.ok and _idle() and she.kind != k: _take(plan)
 	if not q.ok or row == "kind" and she.has("id"):
 		_shake = 1.0
 		Snd.say("block", 0.3)
