@@ -19,6 +19,7 @@ func play() -> void:
 	if "hands" in only: await _hands()
 	if "door" in only: await _door()
 	if "fuzz" in only: await _fuzz()
+	if "show" in only: await _show()
 	if "cost" in only: await _cost()
 	if "card" in only: await _card()
 	say("%d ok" % oks)
@@ -406,3 +407,30 @@ func _card() -> void:
 	var n := 0
 	for p in Build.parts: n += p.trim.size()
 	for on in 2: say("%s: the card %.2f ms, a frame %.1f ms" % ["with %d shapes besides" % n if on else "without", S[on][0] / S[on][1], S[on][2] / S[on][1]])
+
+## One house with a little of everything, as a sensible builder would have it.
+func _show() -> void:
+	Build.clear()
+	floors("floorP", -4, 4, -5, 5)
+	room("logs", -4, 4, -5, 5, {Vector2i(-1, 5): "door", Vector2i(-3, 5): "window", Vector2i(3, 5): "window", Vector2i(4, 2): "window", Vector2i(4, -2): "window"})
+	roof("roof", -4, 4, -5, 5, W)
+	for z: int in [-5, 5]: for x: int in [-3, 3]: put("gable", x, W, z, 0.0 if x > 0 else PI)
+	for z: int in [-5, 5]: for x: int in [-1, 1]: put("wall", x, W, z)
+	for z: int in [-5, 5]: for x: int in [-1, 1]: put("gable", x, W * 2 - 0.8, z, 0.0 if x > 0 else PI)
+	timbers(-4, 4, -5, 5)
+	push(wall_at(4, 0, 2), 2)
+	push(wall_at(3, 0, 5), 1)
+	push(wall_at(-1, 0, 5), -1)
+	var d := wall_at(-1, 0, 5)
+	var side := 1.0 if (d.inv * (O + Vector3(-1, 0, 20))).z > 0.0 else -1.0
+	Build.place("hood", d.x, d.y, d.z, d.a + (0.0 if side > 0.0 else PI), 0, null, 2)
+	for z: int in [-1, -3, -5]: Build.place("prop", O.x + 4.0, O.y, O.z + z, H, 0, null, 0)
+	Build.place("hung", O.x + 1.0, O.y + 1.6, O.z + 5.0, 0.0, 0, null, 0)
+	Build.place("hung", O.x + 4.0, O.y + 1.6, O.z + 0.0, H, 0, null, 2)
+	for p in Build.parts: p.pop = 1.0
+	await step(12)
+	say("%d pieces: %s" % [Build.parts.size(), Build.parts.filter(func(q: Build.Piece) -> bool: return q.K.fam == "N").map(func(q: Build.Piece) -> String: return q.k)])
+	h().place(O + Vector3(5.4, 0, 8.6), -2.6)
+	await from("show_a", O + Vector3(10.0, 1.9, 11.5), O + Vector3(1.2, 2.5, 2.0))
+	await from("show_b", O + Vector3(1.0, 1.9, 15.0), O + Vector3(0.6, 2.7, 4.0))
+	await from("show_c", O + Vector3(12.0, 1.7, 3.5), O + Vector3(3.0, 2.0, -0.6))

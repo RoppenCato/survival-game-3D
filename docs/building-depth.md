@@ -5,13 +5,13 @@ To the ideas below: "Yeah its important we have it rather "simple" and dont caus
 
 **The rule (mine):** depth is in the piece, never in loose pieces beside the grid. What is added hangs on another piece, has one place there, takes its width, closes its own seams and falls with it. Whatever can come by itself, free, does. **Three new pieces on the board at the most.**
 
-## To be built, in this order
+## Built, 2026-12-30 (how, mine; the rules and numbers are in `docs/state/building.md`)
 
-1. **The roof, by itself.** It reaches further out over the walls, more at the gables than along the sides; rafter ends and the beam's end show under it; the thatch's edge is thick and rounded, its foot kicks out a little and the ridge sags by a hand. Houses that stand get it too.
-2. **What comes free on a wall:** beam ends under the eaves, a post at every third length of a long side, stones along the foot where it stands on the ground.
-3. **A wall pushed out or in:** by a key and the wheel, 30 or 60 cm; cheeks, sill and a small roof close by themselves. A bay with a window, a door in a niche, an alcove for a bed. No piece of its own.
-4. **On the wall's face, the best few, each with looks for the wheel:** a leaning prop (the longhouses of Trelleborg and Fyrkat had them); a small roof over a door or window; one piece for what hangs there (shield, antlers, nets, drying fish).
+1. **The roof, by itself** (`eaves.gd`). Half a metre out past the gable, 36 cm further past the wall, its foot bent outward; red carved boards and horns at the gable, a pole and beams' ends under the eaves. The tip lifts a hand at the gable instead of the ridge sagging: that needs no knowledge of how long a house will be. Houses that stand get it too.
+2. **What comes free on a wall** (`dress.gd`): stones along the foot where it stands on the ground, a flat one before a door; round posts against a side of four walls or more, at every second joint (every third left long sides of five bare).
+3. **A wall pushed out or in** (`dress.gd`): Shift and the wheel, 30 or 60 cm, in the hand or where it stands. Cheeks, sill, a lid under the eaves or a small roof of boards at a gable, knees where it stands out in the air, and corners where two meet, close by themselves. No piece of its own.
+4. **On the wall's face** (`faces.gd`), three pieces: a leaning prop, a small roof over a door or window, and one for what hangs there (shield, antlers, net, fish).
 
 ## Kept for later, not decided
 
-A carved band and a carved frame round a door; shutters and a shelf under a window; stacked firewood. Half a square deep (1.4 m): a porch, a gallery with posts and rail, a lean-to whose roof goes on from the main one (the porch and the lean-to had Robin's yes on 2026-10-26 for the 2D game, `building-review.md`). An upper floor that stands out 40 cm. A second skirt of roof, a smoke louvre, crossed gable boards.
+A carved band and a carved frame round a door; shutters and a shelf under a window; stacked firewood. Half a square deep (1.4 m): a porch, a gallery with posts and rail, a lean-to whose roof goes on from the main one (the porch and the lean-to had Robin's yes on 2026-10-26 for the 2D game, `building-review.md`). A second skirt of roof, a smoke louvre, crossed gable boards.
