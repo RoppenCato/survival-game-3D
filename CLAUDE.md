@@ -60,6 +60,7 @@ the south with its great city, the north with Skuggaby and the trolls, raids, ru
   the real keyboard and mouse events in real time and tells of every slow frame; `fps=1`; `cost=62,4` what each part costs the card, `prof=62,4` the processor.
 - **The game plays itself through** (`game/tests/`, `docs/state/testing.md`): `sh tools/play.sh play0 shore,house,boar C:/folder` a few parts, `sh tools/playall.sh C:/folder` both chapters, `sh tools/qaall.sh C:/folder` the longer tests; `sh tools/play.sh saved all C:/folder` what a save keeps.
   A run by script never touches the player's own saves or settings (`quiet=1`); an error in a script counts as a fault. **Chapter 2:** `sh tools/play.sh play2 over|market|inn|errands|north|hill|cairn C:/folder` (sails over, lands, walks and speaks by the keys). The longer ones: `qa_whole`, `qa_winter`, `qa_sea`, `qa_build`, `qa_rite`, `qa_mid`, `qa_round`, `qa_odd`, `qa_chain`.
+  **A trailer** (Robin, 2026-12-30): the shots are `game/tests/film*.gd`, filmed frame by frame with `sh tools/film/shot.sh`, cut to the raid's music by `python tools/film/cut.py <folder> tools/film/trailer.json out.mp4`; afterwards `sh tools/film/done.sh`.
   Looking at one person, place or room: `bot=eyes at="a:12:@Gorm/fork:0.9"`; things that hang in the air: `bot=footing`.
   `sh tools/both.sh` the same eye in both versions.
 - **Frame time on Robin's computer at 3440 by 1440 (2026-12-28, the finished world, `bot=frames`):** 100 to 123 a second in the villages, in storm, night and winter;
