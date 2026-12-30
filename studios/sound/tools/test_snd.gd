@@ -33,7 +33,35 @@ func run() -> void:
 	print("TEST ", part, ": ", "faults " + str(bad) if bad else "all well")
 	quit(1 if bad else 0)
 
+## Every single sound is there before anybody hears it, also when the scene is left while they are being read.
+func ready_() -> void:
+	var u := Time.get_ticks_msec()
+	while s._reader and Snd.kept.size() + s._here.size() < 200 and Time.get_ticks_msec() - u < 20000: await process_frame
+	s.queue_free()
+	await process_frame
+	await process_frame
+	var had := Snd.kept.size()
+	if had < 200: no("what was read is lost when the scene goes: %d" % had)
+	s = load("res://src/snd.gd").new()
+	root.add_child(s)
+	while s._reader and Time.get_ticks_msec() - u < 60000: await process_frame
+	print("  %d were read when the scene went, %d in the end, after %.1f s" % [had, Snd.kept.size(), (Time.get_ticks_msec() - u) / 1000.0])
+	if s._reader: no("the reading has no end")
+	Snd.late.clear()      # the first frame here comes before anything can have been read; the game loads for two seconds first
+	for set_: String in Snd.SETS:
+		for k: String in s.index[set_].sounds:
+			var e: Dictionary = s._entry("sounds", k)
+			for i in e.f.size():
+				if s._stream(e, i) == null: no("%s %d is not there" % [k, i])
+	for r in 3:
+		for c: Dictionary in Snd.choices().sounds:
+			s.said.clear()
+			Snd.say(c.id)
+	if Snd.late.size(): no("%d files were read in the frame that wanted them: %s" % [Snd.late.size(), Snd.late.slice(0, 5)])
+	for a: Node in s.pool: a.stop()
+
 func names() -> void:
+	await ready_()
 	var n := 0
 	var secs := 0.0
 	for set_: String in Snd.SETS:
