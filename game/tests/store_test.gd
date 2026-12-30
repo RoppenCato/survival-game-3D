@@ -62,8 +62,12 @@ func play() -> void:
 func _to_him() -> void:
 	var q = Folk.by_name("Old Aslak")
 	await tp(q.x + 1.2, q.z + 0.6, q.x, q.z)
+	for i in 240:      # the village comes to life beside the game, and he goes to his yard with it
+		if q.v.on: break
+		await get_tree().process_frame
+		await step()
+	await tp(q.x + 1.2, q.z + 0.6, q.x, q.z)
 	await step(10)
-	q = Folk.by_name("Old Aslak")
 	Ch1.talk_to(q)
 	await step(6)
 
