@@ -404,7 +404,9 @@ static func _stones(o: Array, name_: String, x0: float, x1: float, deep: float, 
 		var lo := P[i * 8 + 5]
 		var hi := P[i * 8 + 6]
 		if int(P[i * 8 + 3]) == CORE:
+			var n: int = o[0].size()
 			_part(o, S, i, deep, (x1 - x0) / 2.0, (x0 + x1) / 2.0, back)
+			for j in range(n, o[0].size()): o[0][j].y = maxf(o[0][j].y, -deep)
 			continue
 		var band := int(P[i * 8 + 4]) / 4
 		var a := lo

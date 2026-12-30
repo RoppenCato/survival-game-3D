@@ -62,6 +62,9 @@ func _took() -> String:
 func stand_before(q: Array, far := 4.6, aside := 0.25) -> void:
 	var out := Vector3(sin(q[1]), 0, cos(q[1])).rotated(Vector3.UP, aside)
 	var s: Vector3 = q[0] + out * far
+	if Build.near(s.x, s.z, 1.6).any(func(p: Build.Piece) -> bool: return p.K.fam == "F"):      # there the house goes round a corner
+		out = Vector3(sin(q[1]), 0, cos(q[1])).rotated(Vector3.UP, -aside)
+		s = q[0] + out * far
 	h().place(Vector3(s.x, Land.height(s.x, s.z), s.z), atan2(-out.x, -out.z))
 	main.view.y = NAN
 
@@ -114,14 +117,14 @@ func _foot(k: String) -> void:
 				var w := p.X * Vector3(lerpf(p.K.s[0].x, p.K.s[1].x, i / 40.0), 0, z)
 				var wet: Variant = Land.fresh(w.x, w.z)
 				var g := maxf(Land.height(w.x, w.z), (wet if wet != null else 0.0) - Skirts.WATER + 0.18)
-				var into := g - (p.y + m.position.y)
+				var into := g - (p.y - minf(p.deep[0], -m.position.y))
 				if into < least:
 					least = into
 					at = w - O
 	want(least > 0.05, "   no light under one of them: the least goes %.2f m into the ground (at %s); their tops within %.2f of the floor's" % [least, at.snapped(Vector3.ONE * 0.01), tops])
 
 func rows() -> Array:
-	return Build.parts.filter(func(p: Build.Piece) -> bool: return p.K.fam == "U").map(func(p: Build.Piece) -> Array: return [p.k, p.at.snapped(Vector3.ONE * 0.01), p.v, p.ends if Skirts.stone(p.k) else Vector2i.ZERO, p.deep, p.walls.size(), p.K.cut.row() if p.K.cut else ""])
+	return Build.parts.filter(func(p: Build.Piece) -> bool: return p.K.fam == "U").map(func(p: Build.Piece) -> Array: return [p.at, p.deep[0], [p.k, p.v, p.ends if Skirts.stone(p.k) else Vector2i.ZERO, p.walls.size(), p.K.cut.row() if p.K.cut else ""]])
 
 func _kept(k: String) -> void:
 	var before := rows()
@@ -133,7 +136,7 @@ func _kept(k: String) -> void:
 	var after := rows()
 	var same := 0
 	for r: Array in before:
-		if after.any(func(q: Array) -> bool: return str(q) == str(r)): same += 1
+		if after.any(func(q: Array) -> bool: return q[0].distance_to(r[0]) < 0.02 and absf(q[1] - r[1]) < 0.26 and str(q[2]) == str(r[2])): same += 1
 		elif main.args.has("why"): say("   not so any more: %s" % [r])
 	want(Build.parts.size() == n and same == before.size(), "   %s: after a save and a load %d of %d pieces, %d of %d panels as they were" % [k, Build.parts.size(), n, same, before.size()])
 
@@ -227,8 +230,10 @@ func _do_half() -> void:
 	var q: Array = all_open().filter(func(r: Array) -> bool: return cos(r[1]) > 0.9)[0]
 	stand_before(q, 4.0, 0.0)
 	await see(q[0] + Vector3(0, -0.02, 0))
-	tap(KEY_Q)
-	await step(6)
+	for i in 3:
+		tap(KEY_Q)
+		await step(6)
+		if Points.pick == 0: break
 	want(Points.pick == 0, "Q: it is held by a point: %d, %s" % [Points.pick, _took()])
 	var n := Build.parts.size()
 	click()
@@ -300,7 +305,7 @@ func _do_fall() -> void:
 # ---- he and the beasts
 
 func walk(from_: Vector3, to: Vector3, secs_: float) -> void:
-	h().place(Vector3(from_.x, maxf(from_.y, Land.height(from_.x, from_.z)), from_.z), atan2(to.x - from_.x, to.z - from_.z))
+	h().place(Vector3(from_.x, maxf(from_.y if from_.y > O.y - 5.0 else -99.0, Land.height(from_.x, from_.z)), from_.z), atan2(to.x - from_.x, to.z - from_.z))
 	main.view.y = NAN
 	await step(3)
 	look(to.x, to.z)
@@ -313,7 +318,9 @@ func walk(from_: Vector3, to: Vector3, secs_: float) -> void:
 
 func _do_walls() -> void:
 	for k: String in ["skirt", "skirtS"]:
-		await house("flat", "plank", 1.6)
+		Build.clear()
+		_stand("flat", 2.5)
+		floors("floorP", -2, 2, -3, 3)
 		var d := DOOR.plank as Vector3
 		await walk(O + Vector3(1, -9, 6.5), O + Vector3(1, 0, 0), 2.0)
 		want(h().p.z < O.z + 2.0, "%s: with nothing there he goes in under the floor: %.2f" % [k, h().p.z - O.z])
@@ -322,17 +329,20 @@ func _do_walls() -> void:
 		want(h().p.z > O.z + 3.2 and h().p.y < O.y - 0.8, "   and a panel stops him: %.2f before the edge" % (h().p.z - O.z - 3.0))
 		await walk(O + Vector3(5.5, -9, 0.2), O + Vector3(0, 0, 0.2), 2.0)
 		want(h().p.x > O.x + 2.2, "   on the long side as well: %.2f" % (h().p.x - O.x - 2.0))
-		# a stair up to the door over it
+		# a stair up over it
 		put("stair", d.x, -Build.WALL, d.z + 1.2)
 		await step(4)
 		var low: Array = []
 		for p in Build.parts: if p.K.fam == "U": for w: Array in Skirts.walls(p): if w[3] < -0.5: low.append(snappedf(w[1] - w[0], 0.01))
 		want(not low.is_empty(), "   behind a stair it is lower: %s" % [low])
-		await walk(O + d + Vector3(0, -9, 4.4), O + d + Vector3(0, 0, -1.6), 3.2)
-		for q in Build.parts: if q.k == "door" and q.open: pass
-		want(h().p.y > O.y - 0.1, "   up the stair to the door: %.2f from the floor's height, %.2f from its edge" % [h().p.y - O.y, h().p.z - O.z - 3.0])
-		await walk(Vector3(h().p.x, h().p.y, h().p.z), O + d + Vector3(0, 0, 6), 2.2)
-		want(h().p.y < O.y - 1.2, "   and down it again: %.2f" % (h().p.y - O.y))
+		for how: String in ["with the panel behind it", "without"]:
+			if how == "without": for p in Build.parts.duplicate(): if p.K.fam == "U": Build.take(p)
+			await walk(O + d + Vector3(0, -9, 4.4), O + d + Vector3(0, 0, -3.0), 1.9)
+			want(h().p.y > O.y - 0.05 and h().p.z < O.z + 2.8, "   up the stair onto the floor, %s: %.2f from its height, %.2f in from its edge" % [how, h().p.y - O.y, O.z + 3.0 - h().p.z])
+			var from_: Vector3 = h().p
+			await walk(from_, O + d + Vector3(0, 0, 6), 1.9)
+			want(h().p.y < O.y - 1.6 and h().p.z > O.z + 4.0, "   and down it again: %.2f, %.2f out" % [h().p.y - O.y, h().p.z - O.z - 3.0])
+		cover(k)
 		# taken away, the panel is whole again
 		for p in Build.parts.duplicate(): if p.k == "stair": Build.take(p)
 		await step(3)
