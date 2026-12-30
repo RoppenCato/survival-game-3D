@@ -156,7 +156,7 @@ falls nearly always, at the burnt gate he is driven off. The rope lies on the ra
 
 **What was changed because of it:** Skarvik got its purse; Torgnes is meant for eight, not six, and two of its men are away by night (six were beaten off every other time); the corner rules above; fellows over the low place.
 
-**Frame time** at Vesterborg with twelve fellows, all awake, 3440 by 1440 (`raid_frames`; old and new code in turn, four and five rounds, the card and the processor shared with others, so only the comparison counts). Robin, 2026-12-29: "its slightly laggy". Milliseconds of our own code, the middle of the rounds:
+**Frame time** at Vesterborg with twelve fellows, all awake, 3440 by 1440 (`raid_frames`; old and new code in turn, four and five rounds, the card and the processor shared with others, so only the comparison counts). Robin, 2026-12-29: "its slightly laggy". Milliseconds of our own code, the middle of the rounds: Measured once more on everything put together (2026-12-30, three rounds in turn): the fight 38, 30, 51 a second before, 43, 43, 62 after; `raid_frames` sets him in the open since then, not in a room.
 
 | | Before | After | One in a hundred, before | After |
 | --- | --- | --- | --- | --- |

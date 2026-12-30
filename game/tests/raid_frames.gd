@@ -9,7 +9,11 @@ func play() -> void:
 	await secs(1.0)
 	await _spell("asleep to him, by the ship", 4.0)
 	# the whole crew within the walls, everyone awake
-	tp(g.x, g.y + 24.0, g.x, g.y)
+	var o := RaidSite._free(g + Vector2(0.0, 24.0), 8.0)      # in the open: the place itself may be a room
+	for i in 60:
+		if Houses.roof_over(o.x, o.y) == INF: break
+		o = RaidSite._free(g + Vector2(randf_range(-12.0, 12.0), randf_range(12.0, 28.0)), 5.0)
+	tp(o.x, o.y, g.x, g.y)
 	for q: Fellow in Fellow.crew:
 		var at := RaidSite._free(g + Vector2(randf_range(-9.0, 9.0), randf_range(14.0, 26.0)), 5.0)
 		q.b.p = Vector3(at.x, Land.height(at.x, at.y), at.y)
