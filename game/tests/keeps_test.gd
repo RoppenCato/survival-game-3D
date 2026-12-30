@@ -37,7 +37,7 @@ func play() -> void:
 	Play.S.hp = 20.0
 	Play.sleep({"x": bed.x, "y": bed.y, "z": bed.z, "a": bed.a})
 	await until(func(): return UI.fading == null and h().fixed == null, 12.0)
-	want(Play.S.buffs.has("thorgunnaKeys") and Play.max_hp() == 115.0, "he wakes the better for them: %.0f" % Play.max_hp())
+	want(Play.S.buffs.has("thorgunnaKeys") and Play.max_hp() == Meals.HP + 15.0, "he wakes the better for them: %.0f" % Play.max_hp())
 	# the seat, tried by the steading's fire, for home water has no Warm Hall
 	Waters.it.marks = {"warmhall": [Things.fire.x, Things.fire.z, 5, 0]}
 	await tp(Things.fire.x + 1.6, Things.fire.z + 1.2, Things.fire.x, Things.fire.z)
@@ -51,7 +51,7 @@ func play() -> void:
 	want(Keeps.sits() and h().fixed != null, "he sits")
 	await snap("seat")
 	await secs(3.0)
-	want(Play.S.buffs.has("warmHall") and Play.max_st() == 135.0, "the fire is in him: breath %.0f" % Play.max_st())
+	want(Play.S.buffs.has("warmHall") and Play.max_st() == Meals.ST + 35.0, "the fire is in him: breath %.0f" % Play.max_st())
 	main.hands.k.w = true
 	await secs(0.5)
 	main.hands.k.w = false

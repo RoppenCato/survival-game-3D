@@ -86,25 +86,20 @@ func _to_asked() -> void:
 	want(Play.S.q == "house", "asked for the house")
 
 func _to_half() -> void:
-	for i in [0, 2]: Play.raise(Houses.mends[i])
-	var n := 0
-	for l in Build.lacks():
-		if n == 5: break
-		Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
-		n += 1
+	Play.spend("wood", Play.count("wood"))
+	Play.give("wood", 5, true)
 
 func _to_whole() -> void:
-	want(Houses.mends.filter(func(m): return m.on).size() == 2, "two gaps mended: %d" % Houses.mends.filter(func(m): return m.on).size())
-	for g in Houses.mends:
-		if not g.on: Play.raise(g)
-	for l in Build.lacks(): Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
-	Play.whole()
-	want(Play.mark() == "?", "the house is whole and he waits to be told")
+	want(Play.count("wood") == 5 and Play.mark() == "" and not Play.mended_all(), "five lengths of eight, and he waits")
+	Play.give("wood", 5, true)
+	want(Play.mark() == "?", "it is enough, and he waits to be given it")
 
 func _to_carrying() -> void:
-	want(Play.mark() == "?" and Play.mended_all(), "after the load he still waits to be told")
+	want(Play.mark() == "?", "after the load he still waits to be given it")
 	await _arnor()
-	want(Play.S.q == "meat", "asked for a boar")
+	want(Play.S.q == "meat" and Play.count("wood") == 2, "asked for a boar, the wood is his: " + bag())
+	await secs(3.2)
+	want(Play.mended_all(), "and his wall is closed")
 	Play.give("stoneAxe", 1, true)
 	await tp(-40, 8)
 	var b := Beasts.make("boar", h().p.x, h().p.z + 1.4, {"once": true})
@@ -136,6 +131,7 @@ func _to_roasting() -> void:
 	var f: Dictionary = Things.fire
 	await tp(f.x + 1.5, f.z, f.x, f.z)
 	Play.give("boarMeat", 2, true)
+	Play.give("berries", 20, true)
 	await cook("roastBoar", 0)
 	await secs(Cooking.EACH + 2.0)
 	want(Cooking.rows("yard")[0].n == 1 and Cooking.rows("yard")[0].of == 5, "a roast on the fire: %s" % Play.S.cook)
@@ -316,7 +312,6 @@ func _fall() -> void:
 
 func _order() -> void:
 	await _set_out("shore", 9.0)
-	for g in Houses.mends: Houses.mended(g.i, false)      # after `load` the last game's walls stand, and the new save knows nothing of them
 	for it in ["wood", "fiber", "sinew", "leather", "stone"]: Play.give(it, 20, true)
 	var w: Dictionary = Things.benches[0]
 	await tp(w.x + 1.5, w.z, w.x, w.z)
@@ -328,11 +323,7 @@ func _order() -> void:
 	Play.give("roastVenison", 1, true)
 	Play.did("cooked:roastVenison")
 	await _arnor()
-	want(Play.S.q == "house", "boar, deer and roast before the house: %s, %s" % [Play.S.q, _open()])
-	for g in Houses.mends:
-		if not g.on: Play.raise(g)
-	for l in Build.lacks(): Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
-	Play.whole()
+	want(Play.S.q == "house", "boar, deer and roast before the wall: %s, %s" % [Play.S.q, _open()])
 	for q in ["meat", "deer", "sleep"]:
 		await _arnor()
 		await secs(2.5)

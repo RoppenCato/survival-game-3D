@@ -3,11 +3,11 @@ extends RefCounted
 ## Games begun further on (Robin, 2026-11-14: a start from each chapter on the start screen). Chapter 1's own is still Play.chapter_one; what he has by then is mine.
 
 const HOME := Vector2(564.0, 243.0)          ## by the big island's south bay: far from every village, on level ground, a beach and deep water before it (looked for by numbers)
-const BAG := [["flintSpear", 1], ["flintAxe", 1], ["flintPick", 1], ["elmBow", 1], ["cudgel", 1], ["torch", 2], ["roastVenison", 10], ["venisonBerries", 4], ["healingDrink", 3], ["rope", 4], ["timber", 4], ["wood", 40]]
+const BAG := [["flintSpear", 1], ["flintAxe", 1], ["flintPick", 1], ["elmBow", 1], ["cudgel", 1], ["torch", 2], ["roastVenison", 6], ["boarStew", 4], ["angelicaBroth", 6], ["healingDrink", 3], ["rope", 4], ["timber", 4], ["wood", 40]]
 const CHEST := [["wood", 60], ["stone", 60], ["fiber", 40], ["leather", 14], ["sinew", 8], ["salt", 8], ["wolfPelt", 6], ["flint", 20], ["sailcloth", 3], ["elmWood", 12], ["antler", 4], ["healingDrink", 2]]
 const GEAR := {"quiver": "quiver", "shield": "shield", "tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "wolfCloak"}
 const RUNES := ["height", "seal", "cleanCut", "ar"]      ## his own altar has been used three times since the village's blót; the first three are active
-const KNOWN := ["wood", "stone", "fiber", "leather", "sinew", "antler", "berries", "boarMeat", "venison", "roastBoar", "roastVenison", "stoneAxe", "stonePick", "woodSword", "bow", "arrow", "flint", "flax",
+const KNOWN := ["wood", "stone", "fiber", "leather", "sinew", "antler", "berries", "boarMeat", "venison", "roastBoar", "roastVenison", "berryDrink", "stoneAxe", "stonePick", "woodSword", "bow", "arrow", "flint", "flax",
 	"elmWood", "timber", "rope", "salt", "sailcloth", "wolfPelt", "wolfBlood", "loomParts", "mushroom", "angelica", "roseroot", "fish", "healingDrink", "cudgel", "rod", "flintArrow", "throwAxe", "l_ship", "l_sail", "stoneTold"]
 
 ## Chapter 2 from its start: home water is behind him, his home stands on the big island, and the karve lies off its shore, ready to sail south or north. It is the spring after.
@@ -28,7 +28,7 @@ static func chapter_two() -> void:
 	S.runes = {}
 	S.rune_on = []
 	for id: String in RUNES: Runes.learn(id)
-	for k: String in KNOWN + BAG.map(func(q): return q[0]) + GEAR.values() + Ch1.DISHES.map(func(d): return "d_" + d): S.held[k] = maxi(1, S.held.get(k, 0))
+	for k: String in KNOWN + BAG.map(func(q): return q[0]) + GEAR.values() + ["d_boarStew", "d_angelicaBroth", "d_venisonBerries", "d_smokedFish", "l_fish"]: S.held[k] = maxi(1, S.held.get(k, 0))
 	S.seen.steading = 1
 	S.seen.builds = 1
 	for k: String in ["sailed", "claimed", "talk:arnor:steading"]: S.did[k] = 1

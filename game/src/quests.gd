@@ -15,7 +15,7 @@ static var NAMES: Dictionary:
 				for q: Dictionary in Text.file("waters").get(k, []): _names[q.id] = q.name
 		return _names
 const BEFORE_CH1 := ["talk:arnor:meet", "mended:house", "talk:arnor:mended", "killed:boar", "butchered:boar", "talk:arnor:deer", "made:bow", "made:quiver", "killed:deer",
-	"gave:roastVenison:arnor", "mended:boat", "talk:arnor:boat"]
+	"gave:roastVenison:arnor", "gave:wood:arnor", "mended:boat", "talk:arnor:boat"]
 
 static var _t := 0.0
 static var _busy := false
@@ -93,9 +93,10 @@ static func look(quiet := false) -> void:
 			if not quiet:
 				UI.quest(q.title, true, gifts(q))
 				_give(q)
-		for q in all():
-			if _state(q.id) != "" or not q.needs.all(func(n): return _state(n) == "done") or not met(q.opens): continue
+		for main in [true, false]: for q in all():
+			if q.main != main or _state(q.id) != "" or not QuestTree.reached(q) or not met(q.opens): continue
 			var over := met(q.done)     # done before it was ever asked: passed over without a word
+			if not over and QuestTree.open_count() >= QuestTree.MOST: continue      # it waits until there is room
 			Play.S.quests[q.id] = {"s": "done" if over else "open", "shown": [], "day": Play.S.day.n}
 			again = true
 			if over:
@@ -104,6 +105,7 @@ static func look(quiet := false) -> void:
 			new_ones.append(q)
 			if not quiet: UI.quest(q.title, false)
 	for main in [false, true]: for q: Dictionary in new_ones: if q.main == main: taken(q.id)      # several at once: the story's own is in front
+	QuestTree.looked()
 	Tasks.look()
 	Feats.look(quiet)
 	_busy = false
@@ -234,13 +236,14 @@ static func marks() -> Array:
 	if Grounds.on() or Arena.here or Rite.quiet(): return []
 	var over := {}
 	var small := Tasks.marks()
+	var next := QuestTree.next()
 	for q in all():
 		var who = q.get("mark")
 		if not NAMES.has(who): continue
 		var s := _state(q.id)
 		if s == "open":
 			if _ready(q.done): over[who] = "?" if _spoken(who) else "!"
-		elif s == "" and q.needs.all(func(n): return _state(n) == "done") and _ready(q.opens) and not over.has(who) and _been(who): over[who] = "!"
+		elif s == "" and not over.has(who) and q in next: over[who] = "!"
 	if Play.S.c1.get("blot", 0) == 3: over.hallveig = "!"
 	var o := []
 	var b = Fight.carrying()

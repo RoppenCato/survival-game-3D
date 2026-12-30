@@ -331,7 +331,7 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_UP: nearer(true)
 		MOUSE_BUTTON_WHEEL_DOWN: nearer(false)
 
-const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
+const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "store": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:
@@ -516,6 +516,7 @@ func _frame(real: float) -> void:
 	Cold.tick(real)
 	Heights.tick(dt)
 	Sights.tick(dt)
+	HisWall.tick(real)
 	if smith: smith.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
 	Folk.tick(dt, hero)

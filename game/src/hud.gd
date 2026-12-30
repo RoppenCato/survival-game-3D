@@ -199,11 +199,11 @@ func _draw_buffs(c: Control) -> void:
 		var b: Dictionary = Play.S.buffs[k]
 		if k == on: c.draw_arc(p, 25.0, 0.0, TAU, 48, UiLook.BRIGHT, 1.6, true)
 		UiLook.put(c, "badge", p, 0.92)
-		var icon: String = b.get("icon", k)
+		var icon: String = b.get("it", b.get("icon", k))
 		if Play.ITEM.has(icon): UiLook.draw_icon(c, icon, p, 28.0)
-		var long: float = b.long if b.has("long") else Play.ITEM[k].food.get("for", 600.0) if Play.ITEM.has(k) and Play.ITEM[k].has("food") else 600.0
+		var long: float = b.get("long", 600.0)
 		c.draw_arc(p, 19.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(b.t / long, 0.0, 1.0), 40, UiLook.GOLD, 2.6, true)
-		UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 34), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
+		if b.t < 1e5: UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 34), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
 
 ## A piece of a picture as wide as r, from x on, at its own size: nothing of it is stretched.
 static func _cut(c: CanvasItem, name: String, r: Rect2, x: float, tint := Color.WHITE) -> void:
@@ -227,12 +227,16 @@ func buffs_at() -> Array:
 	var o := []
 	var low := not UiVitals.in_corner()
 	var p := Vector2(UiCharge.free_from(self) - 30.0, belt_at(0).y - 8.0) if low else _bars_at() + Vector2(26.0, 112.0)      # low: at the left of the bar of six and of his runes, as the arrows stand at its right
-	for k: String in Play.S.buffs:
+	var all: Array = Play.S.buffs.keys()
+	all.sort_custom(func(a: String, b: String) -> bool: return _first(a) < _first(b))      # his meal and his drink always in the same two places
+	for k: String in all:
 		var b: Dictionary = Play.S.buffs[k]
 		if not (b.get("hp") or b.get("st") or b.get("run")): continue
 		o.append([k, p])
 		p.x += -50.0 if low else 50.0
 	return o
+
+static func _first(k: String) -> int: return {"food": 0, "drink": 1}.get(k, 2)
 
 ## The one the pointer is on, or "". Its card: UiFacts.buff.
 func over_buff(at: Vector2) -> String:

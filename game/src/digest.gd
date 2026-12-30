@@ -27,6 +27,15 @@ static func hunted() -> bool:
 static var _look := 0.0
 static var _on := false
 
+## The same, asked for at most twice a second: may he rest by the fire (Play._breath).
+static var _asked := -9.0
+static var _after := false
+static func quarry() -> bool:
+	if absf(Play.now - _asked) > 0.5:
+		_asked = Play.now
+		_after = hunted()
+	return _after
+
 static func tick(dt: float) -> void:
 	if owed <= 0.0: return
 	if Play.S.hp <= 0.0 or not is_same(Play.S, _whose):

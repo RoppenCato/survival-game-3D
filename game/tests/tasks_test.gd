@@ -153,19 +153,11 @@ func _arnor() -> void:
 	Play.spend("roastVenison", Play.count("roastVenison"))
 	for k in ["made:bow", "talk:arnor:deer"]: Play.S.did[k] = 1
 	Play.S.did.erase("gave:roastVenison:arnor")
-	want(Tasks.offers().get("Arnor") == "wood0", "Arnor asks for wood first: " + str(Tasks.offers().get("Arnor")))
+	want(Tasks.offers().get("Arnor") == "boars0", "Arnor asks for boars: " + str(Tasks.offers().get("Arnor")))
 	var w: Array = Play._words()
-	want(w[0].size() == 2 and w[0][1].contains("twenty"), "in his words: " + str(w[0]))
-	w[1].call()
-	Play.spend("wood", Play.count("wood"))
-	Play.give("wood", 12)
-	want(Tasks.have("wood0") == 12, "twelve brought: %d" % Tasks.have("wood0"))
-	Play.give("wood", 8)
-	want(Tasks.ready("wood0"), "twenty")
-	w = Play._words()
 	say("   " + str(w[0]))
 	w[1].call()
-	want(Tasks.state("wood0") == "done" and Play.count("beltPouch") == 1 and Play.count("wood") == 0, "paid with a pouch for his belt")
+	want(Tasks.state("boars0") == "open", "and he has it")
 
 ## The red figures and Hogni's fire in the cave speak once each, the fire only while he lies unfound; Old Aslak has a word about the figures, once.
 func _drawn() -> void:

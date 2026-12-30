@@ -30,7 +30,7 @@ func stand_in() -> void:
 	S.gear = {"tunic": "tunic", "shoes": "shoes", "quiver": "quiver"}
 	S.arrows = 23
 	S.wait = {"berries": 70.0}
-	S.buffs = {"roastVenison": {"hp": 10, "st": 22, "t": 610.0}, "boarStew": {"hp": 28, "st": 30, "t": 200.0}}
+	S.buffs = {"drink": {"it": "cider", "st": 42, "run": 0.03, "t": 610.0, "long": 1080.0}, "food": {"it": "boarStew", "hp": 34, "mend": 2, "t": 200.0, "long": 900.0}}
 	for k in Play.ITEM: if k in ["wood", "stone", "fiber", "leather", "sinew", "flint", "quiver", "wolfPelt", "elmWood", "fish", "roseroot", "flax"]: S.held[k] = 1
 	for k in ["big", "l_fish", "d_boarStew", "l_ship"]: S.held[k] = 1
 	for r in Play.known(): S.seen["r_" + r.it] = 1 if r.it in ["elmBow", "wolfCloak"] else 2
@@ -183,7 +183,7 @@ func see_glass() -> void:
 	for b: Array in hud.buffs_at(): want(not staves.has_point(b[1] - Vector2(0, 24)) and b[1].y + 38.0 < 178.0, "what is at work in him stands between the staves and the slips")
 	Play.S.gear.tunic = null
 	var short := hud._long()
-	Play.S.buffs["boarStew"] = {"hp": 200, "st": 30, "t": 200.0}
+	Play.S.buffs["food"] = {"it": "boarStew", "hp": 200, "t": 200.0, "long": 900.0}
 	want(hud._long() > short and hud._long() <= Hud.STAVES.x, "more health, a longer stave (%d, then %d)" % [short, hud._long()])
 	await snap("glass_long")
 	UI.made_news = [{"title": "Quiver, Leather tunic, Leather shoes", "its": ["quiver", "tunic", "shoes"], "of": [], "done": false, "age": 0.5, "long": 9.0}]
@@ -757,7 +757,7 @@ func see_book() -> void:
 	await press_on("Thorgunnastad")
 	want(L._find_row("Make a bow") != null, "and opens it")
 	# small quests: with a count, what they give, and a way to give them up
-	for q: Array in [["boars3", "Gorm"], ["fish5", "Gamli"], ["wood0", "Arnor"], ["stew1", "Gorm"]]: Tasks._take(q[0], q[1])
+	for q: Array in [["boars3", "Gorm"], ["fish5", "Gamli"], ["boars0", "Arnor"], ["stew1", "Gorm"]]: Tasks._take(q[0], q[1])
 	want(Quests.tracked()[0] == "task.stew1", "the last one taken on is the one he is on: %s" % [Quests.tracked()])
 	Play.S.track = []
 	Play.did("killed:boar")
@@ -800,7 +800,7 @@ func see_book() -> void:
 	await snap("task_wood")
 	tap(KEY_L)
 	await secs(0.4)
-	for q: String in ["boars3", "fish5", "wood0", "stew1"]: Quests.give_up("task." + q)
+	for q: String in ["boars3", "fish5", "boars0", "stew1"]: Quests.give_up("task." + q)
 	UI.it.panels.book._go("people")
 	await secs(0.12)
 	await snap("book3")
