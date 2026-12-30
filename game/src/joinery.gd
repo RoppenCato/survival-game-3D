@@ -16,7 +16,7 @@ enum {OWN, BARE, TURN, ROUND}
 const DOWN := 8              ## added to a ROUND end: it goes down past the edge of the floor there,
 const EAVES := 16            ## it ends under a roof,
 const TIED := 32             ## in the beams that cross at its head,
-const STOUT := 64            ## and is thicker, beside logs
+const STOUT := 64            ## and is thicker, beside big logs
 const OPEN := ["rail", "wattle", "stair"]      ## what no wall's post minds
 const ON_STONES := 4         ## added to how it ends on the left: it stands on a stone footing, and its sill goes down between the stones
 const TWO_BAYS := 1.30       ## a wall narrower than this has no stud in its middle
@@ -105,7 +105,7 @@ static func _round_post(k: String, c: Fit.Cut, x: float, how: int) -> Array:
 	var high: float = Build.KIND[k].s[2].y
 	if c: high = minf(high, c.high(x))
 	high -= 0.30 if how & TIED else 0.10 if how & EAVES else 0.0
-	return [Transform3D(Timbers.UPRIGHT, Vector3(x, 0, 0)), PackedFloat32Array([Timbers.POST - 0.005 + (0.03 if how & STOUT else 0.0), -0.20 if how & DOWN else 0.0, high, Timbers.CUT, Timbers.CUT, 0.0, 0.0]), 1 if x < 0.0 else 4]
+	return [Transform3D(Timbers.UPRIGHT, Vector3(x, 0, 0)), PackedFloat32Array([Timbers.POST - 0.005 + (0.04 if how & STOUT else 0.0), -0.20 if how & DOWN else 0.0, high, Timbers.CUT, Timbers.CUT, 0.0, 0.0]), 1 if x < 0.0 else 4]
 
 # ---------------------------------------------------------------- where each part goes
 
@@ -336,11 +336,11 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 			var F := ends(q)
 			var j := 0 if Vector2(F[0].x - at.x, F[0].z - at.z).length_squared() < Vector2(F[1].x - at.x, F[1].z - at.z).length_squared() else 1
 			if Vector2(F[j].x - at.x, F[j].z - at.z).length_squared() > 0.0036: continue
+			if q.k == "logBig": stout = STOUT
 			var its := reach(q, -1.0 if j == 0 else 1.0)
 			if its.x > mine.x + 0.06 or its.y < mine.y - 0.06: continue      # it does not cover all of this end
 			var line := absf(sin(q.a - p.a)) < 0.1
 			turns = turns or not line
-			if q.k in LOGS: stout = STOUT
 			if logs:
 				if line or q.k in FRAME: o[i] = BARE
 			elif stones:

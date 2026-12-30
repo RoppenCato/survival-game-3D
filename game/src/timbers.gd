@@ -6,8 +6,8 @@ class_name Timbers
 ## under it, where the eaves do not hide it and a floor or a roof can lie on it; at the foot of a wall on the ground it lies on it, over a stone wall on top. The logs are tools/sculpt/roundwood.py's, laid out here to the length there is.
 
 const KINDS := ["post", "postS", "beam", "rake", "rakeL"]
-const POST := 0.17                               ## half as thick as each; more beside log walls, so that it stands out from those too
-const BEAM := 0.155
+const POST := 0.19                               ## half as thick as each; more only beside walls of the big logs, so that it stands out from those too
+const BEAM := 0.18
 const RAKE := 0.14
 const DY := [-0.30, -0.08, 0.10]                 ## how far over its line a beam lies: UNDER it, its SILL, OVER it. Which, a piece's v says
 enum {UNDER, SILL, OVER}
@@ -107,18 +107,18 @@ static func _flat(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.
 
 # ---------------------------------------------------------------- how thick, how long, and how it ends
 
-## Half as thick as it is, by the walls it goes with.
+## Half as thick as it is, by the walls it goes with; a post by every wall that ends there, at whatever height, so that posts on top of each other are one tree.
 static func radius(p: Build.Piece, R: Array[Build.Piece]) -> float:
 	if p.K.fam == "K":
 		var mid := p.X * ((p.K.s[0] + p.K.s[1]) / 2.0)
 		for q in R: if q.k in Joinery.LOGS and _along(q, mid, p.X.basis.x) and mid.y > q.y - 1.1 and mid.y < q.y + q.K.s[2].y + 0.6: return q.K.box_half[0].z + 0.05
 		return RAKE
 	var r := POST if p.K.fam == "P" else BEAM
-	var more := 0.05 if p.K.fam == "P" else 0.03
+	var more := 0.05 if p.K.fam == "P" else 0.04
 	for q in R:
 		if q.K.fam != "W" or not q.k in Joinery.LOGS: continue
 		if p.K.fam == "P":
-			if q.y > p.y + p.K.s[1].y - 0.3 or q.y + q.K.s[2].y < p.y + 0.3 or Joinery.ends(q).all(func(e: Vector3) -> bool: return _flat(e, p.at) > NEAR): continue
+			if Joinery.ends(q).all(func(e: Vector3) -> bool: return _flat(e, p.at) > NEAR): continue
 		elif not (absf(q.y - p.y) < 0.06 or absf(q.y + q.K.s[2].y - p.y) < 0.06) or not _along(q, p.X * ((p.K.s[0] + p.K.s[1]) / 2.0), p.X.basis.x): continue
 		r = maxf(r, q.K.box_half[0].z + more)
 	return r
