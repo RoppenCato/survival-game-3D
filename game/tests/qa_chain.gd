@@ -134,7 +134,7 @@ func _to_roasting() -> void:
 	Play.give("berries", 20, true)
 	await cook("roastBoar", 0)
 	await secs(Cooking.EACH + 2.0)
-	want(Cooking.rows("yard")[0].n == 1 and Cooking.rows("yard")[0].of == 5, "a roast on the fire: %s" % Play.S.cook)
+	want(Cooking.rows("yard")[0].n == 1 and Cooking.rows("yard")[0].of == 6, "a roast on the fire: %s" % Play.S.cook)
 
 func _to_home() -> void:
 	want(Cooking.rows("yard").size() == 1 and Cooking.rows("yard")[0].n >= 1, "the roast is on the fire still: %s" % Play.S.cook)
