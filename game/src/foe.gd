@@ -719,6 +719,11 @@ func _go(dt: float) -> void:
 				n.z = c.y + e.y * wide
 				if v > 5.0: hit = q
 		n = Beasts.keep_off(self, n)
+		for q: Array in Beasts.walls_near(p.x, p.z):      # shoved or thrown, never through one: his body lay in the rock of the cave
+			if p.y > q[5] - 0.2 or p.y + K.tall < q[6] or leaps and q[5] - p.y < 1.45 or not Things.through(p.x, p.z, n.x, n.z, q): continue
+			n.x = p.x
+			n.z = p.z
+			break
 		if hit != null and alive: _ran_into(hit, n, dt)
 		p.x = n.x
 		p.z = n.z

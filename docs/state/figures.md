@@ -283,6 +283,9 @@ threw them, meet the ground and the walls, roll, and come to rest, no two alike.
 - `Fall.HOW` has the joints of each kind, `Fall.ROLL` how hard a beast rolls over on its side. The ground is `Land.height` (`Paws.stage` in the tests).
 
 A chest and haunches are held in shape by distances alone, and a hard crash could turn one inside out, left for right, and then it lay twisted: `right_way_out()` stops it.
+- **Walls stop a body** (2026-12-30): what of its way goes into a wall of rock or of a house is taken from it and it slides down (`_walled`, `_off_walls`; a town's thick wall is left out, men die on top of one); a weapon that is dropped falls back from it.
+  In the cave the height at the foot of the rock goes up ten metres within a stride: that is no floor, and a leg over a sudden edge is lifted, not thrown (`_bedded`, `_beds`). Before, 78 of 269 struck down at the foot of the cave's walls went into the rock; now 3, half a metre. The hero was sent at 1,170 places along them, at a run and in leaps: none lets him through (`cave_leaks`).
+- **No step goes over the middle of a wall** (`Things.through`, asked by the hero and by every foe): a stone at its foot could shove him past the middle, and the wall itself pushed him on out into the black.
 
 ## The beast on his shoulders (`game/src/borne.gd`)
 

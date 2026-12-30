@@ -146,6 +146,8 @@ func _init(fig: Fig, going: Vector3, blow: Vector3, k: float) -> void:
 	P.resize(S.own)
 	off.resize(S.own)
 	for i in S.own: off[i] = S.rest[i].origin * size
+	_under = Cave.inside() and not Paws.stage.is_valid()
+	_bed = Vector3(home.origin.x, Land.height(home.origin.x, home.origin.z), home.origin.z)
 	_bones()
 	for i in S.own: _q0.append(G[i])
 	var turned := home.basis.orthonormalized().get_rotation_quaternion()
@@ -236,11 +238,71 @@ func _throw(going: Vector3, blow: Vector3, k: float) -> void:
 		var u := clampf((p[i].y - y0) / h, 0.0, 1.0)
 		var j := (0.35 + 0.9 * u) * k * 2.2
 		o[i] -= Vector3(going.x * (0.55 + 0.45 * u) + blow.x * j - blow.z * side * (u - 0.4), 0.35 * k * u, going.z * (0.55 + 0.45 * u) + blow.z * j + blow.x * side * (u - 0.4)) * STEP
+	_beds = PackedFloat32Array()
+	for q in p: _beds.append(q.y)
 	for q: Array in Things.near(p[_low].x, p[_low].z):
 		if q[2] > 0.0 and q[3] > y0 + 0.3 and q[4] < y0 + 1.0 and not Things.movers.any(func(m: Array) -> bool: return is_same(m, q)): _near.append(q)
 
+## The walls by it: [a corner, the way along it, how long, the way off it on the side where the body is, how thick, top, foot]. A body thrown at a wall slides down it.
+## (Without them it went into the cave's rock, was borne up by the rock's own height as by a floor, and lay outside the cave.) A town's thick wall is left out: men die on top of one.
+var _walls := []
+const BY := 2.2
+func _walled() -> void:
+	_walls.clear()
+	if Paws.stage.is_valid(): return
+	var at := p[_low]
+	for q: Array in Things.walls_near(at.x, at.z):
+		if q[4] > 0.6 or at.y > q[5] - 0.2 or at.y + 0.6 < q[6]: continue
+		var a := Vector2(q[0], q[1])
+		var u := Vector2(q[2], q[3]) - a
+		var l := u.length()
+		if l < 0.01: continue
+		u /= l
+		var d := Vector2(at.x, at.z) - a
+		var along := d.dot(u)
+		if along < -BY or along > l + BY: continue
+		var off := Vector2(-u.y, u.x)
+		var s := d.dot(off)
+		if absf(s) > BY: continue
+		_walls.append([a, u, l, off if s >= 0.0 else -off, q[4], q[5], q[6]])
+
+func _round_it() -> void:
+	_walled()
+	if _under: _bedded()
+
+## Joint i against them: what of its way goes into the wall is taken from it, and what stuck in it comes out smoothly.
+func _off_walls(i: int) -> void:
+	for q: Array in _walls:
+		if p[i].y > q[5] or p[i].y < q[6]: continue
+		var d := Vector2(p[i].x, p[i].z) - (q[0] as Vector2)
+		var along := d.dot(q[1])
+		if along < 0.0 or along > q[2]: continue
+		var off: Vector2 = q[3]
+		var in_ := float(q[4]) + r[i] * 0.8 - d.dot(off)
+		if in_ <= 0.0 or in_ > 0.9: continue
+		var went := Vector2(p[i].x - o[i].x, p[i].z - o[i].z).dot(off)
+		var back := minf(in_, maxf(0.0, -went) + 0.02)
+		p[i].x += off.x * back
+		p[i].z += off.y * back
+		var keep := went + back      # out of it, but not flung out
+		o[i].x += off.x * keep
+		o[i].z += off.y * keep
+
 func _ground(x: float, z: float) -> float:
-	return Paws.stage.call(x, z) if Paws.stage.is_valid() else maxf(Land.height(x, z), _ice)
+	if Paws.stage.is_valid(): return Paws.stage.call(x, z)
+	var h := maxf(Land.height(x, z), _ice)
+	if _under and h > _bed.y: h = minf(h, _bed.y + 0.25 + 0.9 * Vector2(x - _bed.x, z - _bed.z).length())
+	return h
+
+## In the cave: the floor under the trunk. At the foot of the rock the height of the floor goes up ten metres in one stride, into the rock: that is no ground, and it flung him up the wall.
+var _under := false
+var _bed := Vector3.ZERO
+var _beds := PackedFloat32Array()      ## and under each joint
+func _bedded() -> void:
+	var at := p[_low]
+	var way := Vector2(at.x - _bed.x, at.z - _bed.z).length()
+	var h := Land.height(at.x, at.z)
+	if h < _bed.y + 0.05 + 0.9 * way: _bed = Vector3(at.x, h, at.z)
 
 # ---- the ice bears it; in water too deep to lie in it floats, half under, and goes up and down with the waves
 
@@ -329,6 +391,7 @@ func tick(dt: float) -> void:
 		return
 	t += dt
 	_water()
+	_round_it()
 	# the movement of dying goes along with the body, and for a moment the body still holds to it
 	f.low.mix("death", 0.0, dt, 16.0)
 	f.low.act("death").set_part(t / (1.05 if kind == "man" else 0.75))
@@ -410,7 +473,9 @@ static func of(fig: Fig) -> Fall:
 
 ## It comes to rest where it is at once, unseen.
 func settle() -> void:
-	for i in 420: _step(0.0, Vector3.ZERO)
+	for i in 420:
+		if i % 4 == 0: _round_it()
+		_step(0.0, Vector3.ZERO)
 	_hit = -1.0
 	o = p.duplicate()
 	_sleep(DRY)
@@ -426,6 +491,7 @@ func _rest(joints: PackedVector3Array) -> void:
 	while not known and n < 420:
 		n += 1
 		t += STEP
+		if n % 4 == 1: _round_it()
 		_step(0.0, Vector3.ZERO)
 	for i in p.size(): g[i] = _ground(p[i].x, p[i].z) + r[i]
 	o = p.duplicate()
@@ -487,7 +553,11 @@ func _step(tone: float, with: Vector3) -> void:
 			d.y *= 0.8
 			b += d * tone
 		p[i] = b
-		g[i] = (_board(b, i, a) if on else _ground(b.x, b.z)) + r[i]
+		var bed := (_board(b, i, a) if on else _ground(b.x, b.z)) + r[i]
+		if _under and not on:
+			if bed > b.y: bed = minf(bed, maxf(_beds[i], b.y) + 0.02)      # a leg over a sudden edge is lifted, not thrown
+			_beds[i] = bed
+		g[i] = bed
 	var stands := clampf((1.3 - t) / 0.5, 0.0, 1.0)
 	if not on and stands > 0.0:      # on the way down what is under the lowest joint has the ground to stand on too: without it the legs went into the earth to the hock
 		for q: Array in _hoofs:
@@ -564,6 +634,7 @@ func _step(tone: float, with: Vector3) -> void:
 			b.z += (p[i].z - b.z) * hold
 			if on: b.y = p[i].y
 			elif b.y > p[i].y: b.y = p[i].y + (b.y - p[i].y) * 0.15
+			elif _under and b.y < p[i].y - 0.012: b.y = p[i].y - 0.012
 			o[i] = b
 		for q: Array in _near:
 			var dx: float = p[i].x - q[0]
@@ -573,6 +644,7 @@ func _step(tone: float, with: Vector3) -> void:
 			if l < m and p[i].y < q[3]:
 				p[i].x = q[0] + dx / l * m
 				p[i].z = q[1] + dz / l * m
+		if _walls and not on: _off_walls(i)
 
 ## On a table the legs lie out from the belly, on his side: laid down there with a swing they would go on, over the body or under it, to the far one. And none stands in the air.
 func legs_out() -> void:
@@ -719,7 +791,13 @@ func _fly(dt: float) -> void:
 			d.wet = true
 		if d.on == 0.0:
 			d.v.y -= 11.5 * dt
-			at += d.v * dt
+			var to_: Vector3 = at + d.v * dt
+			for q: Array in Things.walls_near(at.x, at.z) if not Paws.stage.is_valid() else []:
+				if at.y > q[5] or at.y < q[6] or not Things.through(at.x, at.z, to_.x, to_.z, q): continue
+				d.v = Vector3(d.v.x * -0.25, d.v.y, d.v.z * -0.25)      # off the wall, and down
+				to_ = Vector3(at.x, to_.y, at.z)
+				break
+			at = to_
 			var turn: float = d.w.length()
 			if turn > 0.01: B = Basis(d.w / turn, turn * dt) * B
 			var u := (B * (d.axis as Vector3)).normalized()

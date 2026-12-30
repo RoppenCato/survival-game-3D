@@ -534,6 +534,11 @@ func _go(dt: float, dry: bool) -> void:
 			nx = by.x
 			nz = by.y
 			if not hit: break
+		for q in walls:
+			if p.y > q[5] - 0.3 or p.y + 1.7 < q[6] or q.size() > 8 or roof or not Things.through(p.x, p.z, nx, nz, q): continue
+			nx = p.x
+			nz = p.z
+			break
 		var run := Vector2(nx - p.x, nz - p.z).length()
 		if ground and not dry and run > 1e-5:   # too steep to walk up: along it
 			var h0 := Land.height(p.x, p.z)

@@ -774,6 +774,19 @@ static func walls_near(x: float, z: float) -> Array:
 		_walls_near[k] = L
 	return L
 
+## Whether a step from a to b goes over the middle of a wall. What stands close to one can shove him, and once past its middle the wall itself pushed him on out
+## (a stone at the foot of the cave's rock did so, and he stood in the black outside it): such a step is not taken at all.
+static func through(ax: float, az: float, bx: float, bz: float, w: Array) -> bool:
+	var ex: float = w[2] - w[0]
+	var ez: float = w[3] - w[1]
+	var from: float = (ax - w[0]) * ez - (az - w[1]) * ex
+	var to: float = (bx - w[0]) * ez - (bz - w[1]) * ex
+	if from * to >= 0.0: return false
+	var u := from / (from - to)
+	var L := ex * ex + ez * ez
+	var t: float = (ax + (bx - ax) * u - w[0]) * ex + (az + (bz - az) * u - w[1]) * ez
+	return t > -0.02 * L and t < 1.02 * L
+
 ## Every wall and fence that touches a stretch of ground.
 static func walls_in(box: Rect2) -> Array:
 	var got := {}

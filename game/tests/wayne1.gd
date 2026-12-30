@@ -488,7 +488,9 @@ func leg_cave() -> void:
 	var l: Array = Beasts.list.filter(func(b): return b.k == "wolf" and not b.alive)
 	if not want(not l.is_empty(), "a dead wolf lies about: %s" % [l.map(func(b): return "%.0f m" % b.d)]): return
 	l.sort_custom(func(a, b): return a.d < b.d)
-	if not await under(l[0].x, l[0].z, 1.1): return
+	if not await under(l[0].x, l[0].z, 1.1):
+		say("   he stands at %.1f, %.1f, %.1f, %.1f m from the rock; the wolf lies at %.1f, %.1f, %.1f, %.1f m from it" % [h().p.x - Cave.AT.x, h().p.y - Cave.AT.y, h().p.z, Cave._wide_at(h().p.x, h().p.z), l[0].x - Cave.AT.x, l[0].p.y - Cave.AT.y, l[0].z, Cave._wide_at(l[0].x, l[0].z)])
+		return
 	look(l[0].x, l[0].z)
 	await step(6)
 	want(await use("Take it up"), "he takes up the wolf: " + label())
