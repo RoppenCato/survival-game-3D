@@ -62,6 +62,18 @@ static func cuts_with() -> bool: return Play.tool is String and Play.tool == KNI
 ## What it is to the knife: the north's deer are reindeer (Beasts._reindeer), and in all else they do they are deer.
 static func kind(b: Foe) -> String: return "reindeer" if b.fig and b.fig.kind == "reindeer" else b.k
 
+## How far he has come with a kind of beast (Robin, 2026-12-30: "This is what im thinking for butchering animals achievement. For each animal"): so many cut up, at a table or where they fell.
+const FIELD_AT := 5            ## he can cut it up where it fell, for half
+const LIGHT_AT := 25           ## on his shoulders it slows him no longer
+const WHOLE_AT := 50           ## where it fell it gives as much as at a table
+const TWICE_AT := 75           ## at a table it gives twice as much
+const TWO_AT := 100            ## he carries two of them
+const ALL_AT := 250            ## and where it fell it gives twice as much as well
+
+static func count(k: String) -> int: return int(Play.S.did.get("butchered:" + k, 0)) + int(Play.S.did.get("field:" + k, 0))
+static func light(k: String) -> bool: return count(k) >= LIGHT_AT
+static func two(k: String) -> bool: return count(k) >= TWO_AT
+
 static func knows(k: String) -> bool: return Play.S.did.has("learnt:field:" + k)
 
 ## All of it, as at a table (the rune), or half.
