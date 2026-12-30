@@ -12,7 +12,7 @@ func _ready() -> void:
 	z_index = 20
 	visible = false
 
-## what: {name, sub, rows and now: see UiFacts, lines: [[text, colour]]}.
+## what: {name, sub, rows and now: see UiFacts, lines: [[text, colour]], rare: a green frame and the word (Robin, 2026-12-30: "Rare material should have a green frame around its tooltip and say rare")}.
 func show_for(what: Dictionary) -> void:
 	_asked = true
 	showing = what
@@ -41,6 +41,8 @@ func tick(dt: float) -> void:
 	if m.x + 20.0 + s.x > room.x - 8.0: position.x = m.x - s.x - 14.0
 
 const PAD := 14.0
+const RARE := Color("2f7d38")          ## the green of it on vellum; on dark wood RARE_LIT
+const RARE_LIT := Color("7fd07a")
 const WIDE := 330.0          ## its own words are broken when they are longer
 
 func _sub() -> Array:
@@ -50,6 +52,9 @@ func _size() -> Vector2:
 	if _what == null: return Vector2.ZERO
 	var w := UiLook.wide(_what.name, 22, UiLook.bold)
 	var h := 32.0
+	if _what.get("rare"):
+		w = maxf(w, UiLook.wide("Rare", 18, UiLook.bold))
+		h += 21.0
 	for l: String in _sub():
 		w = maxf(w, UiLook.wide(l, 17, UiLook.italic))
 		h += 21.0
@@ -67,7 +72,13 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, _size())
 	UiLook.box_on(get_canvas_item(), r, "vellum", "card", true)
 	var y := 32.0
-	UiLook.write(self, _what.name, Vector2(PAD, y), 22, UiLook.INK, UiLook.bold)
+	if _what.get("rare"):
+		draw_rect(r.grow(1.0), Color("1c3a1e"), false, 5.0)
+		draw_rect(r.grow(0.5), Color("4fa552"), false, 2.6)
+	UiLook.write(self, _what.name, Vector2(PAD, y), 22, RARE if _what.get("rare") else UiLook.INK, UiLook.bold)
+	if _what.get("rare"):
+		y += 21.0
+		UiLook.write(self, "Rare", Vector2(PAD, y), 18, RARE, UiLook.bold)
 	for l: String in _sub():
 		y += 21.0
 		UiLook.write(self, l, Vector2(PAD, y), 17, UiLook.SOFT, UiLook.italic)

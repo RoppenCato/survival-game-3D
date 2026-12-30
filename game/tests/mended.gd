@@ -146,7 +146,8 @@ func try_cut() -> void:
 		Play.S.did["learnt:field:" + kind] = 1
 		await secs(0.3)
 		var had := {}
-		for it in Butchery.FIELD[kind]: had[it] = bag_n(it)
+		var due := Butchery.gives(kind, false)
+		for it in due: had[it] = bag_n(it)
 		Main.it.view.yaw = h.yaw + 0.8
 		key(KEY_E)
 		await secs(0.2)
@@ -161,7 +162,7 @@ func try_cut() -> void:
 		await until(func(): return not Butchery.at_it(), 5.0)
 		await secs(1.2)
 		var ok := true
-		for it in Butchery.FIELD[kind]: ok = ok and bag_n(it) - had[it] == Butchery.FIELD[kind][it]
+		for it in due: ok = ok and bag_n(it) - had[it] == due[it]
 		want(ok, "%s in the field: half of it (%s)" % [kind, bag()])
 		want(Fight.body() == null and Play.tool == null, "nothing left lying, nothing left in his hand")
 	# let go at once: over his shoulders

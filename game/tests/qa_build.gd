@@ -282,7 +282,7 @@ func _leaves() -> void:
 	await tp(b.x, b.z + 1.0, b.x, b.z)
 	main.building(true, "fence")
 	await secs(0.3)
-	if want(label() == "Sleep", "E is the bed's: " + label()):
+	if want(label() == "Sleep till morning", "E is the bed's: " + label()):
 		tap(KEY_E)
 		await secs(1.0)
 		want(not main.hands.build, "asleep he does not build")

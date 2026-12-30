@@ -63,6 +63,9 @@ var _all: Button
 var _into: Button
 var _full: Button
 var _tidy: Button
+var _split: Button
+var undo: UiApart            ## whether he will take a thing apart, and what it gives
+var splits := false          ## "Take apart" is pressed: the next press is on the thing
 var _flap := {}
 var leaf := {}                ## the flaps that fill themselves: {name: UiFlap}
 var page := "Gear"
@@ -85,12 +88,15 @@ func build() -> void:
 	_into = button(self, "Stack in  Z", stack_in, "Chip")
 	_full = button(self, "Fill up  V", fill_up, "Chip")
 	_tidy = button(self, "Sort  Q", tidy.bind(true), "Chip")
+	_split = button(self, "Take apart", _press_split, "Chip")
 	for f: String in FLAPS:
 		_flap[f] = button(self, f, turn_to.bind(f), "Bare")
 	_hand = UiSlate.on(self, _paint_held)
 	_hand.z_index = 10
 	asks = UiPurpose.new()
 	add_child(asks)
+	undo = UiApart.new()
+	add_child(undo)
 
 static func beside() -> bool: return UI.choices.bags == "right"
 var covers := false              ## a board reaches up where the small map is (it steps aside: src/ui/mini.gd)
@@ -114,6 +120,8 @@ func enter(id: Variant) -> void:
 	over = null
 	turning = 0
 	asks.shut()
+	undo.shut()
+	_splits(false)
 	_lay_out()
 	man.wake()
 	_show_making()
@@ -121,6 +129,8 @@ func enter(id: Variant) -> void:
 func leave() -> void:
 	held = {}
 	asks.shut()
+	undo.shut()
+	_splits(false)
 	turning = 0
 	man.sleep()
 	making.leave()
@@ -177,7 +187,7 @@ var wins := {}               ## each bag's own ground in it, its head and its ro
 var _posts: Array = []       ## how the bags stand in it: one row of pegs, or two side by side
 
 ## How high a bag's rows are, and how large the second bag is with its bags standing so.
-static func rows_of(k: int) -> int: return Satchels.size(k) / FOUR
+static func rows_of(k: int) -> int: return ceili(Satchels.size(k) / float(FOUR))      # the sack's second row has two
 static func high(l: Array) -> float: return l.reduce(func(n: float, k: int) -> float: return n + rows_of(k) * STEP + SEAM, -SEAM - (STEP - CELL))
 const WIDE := HEAD + FOUR * STEP - (STEP - CELL)
 static func second_size(posts: Array) -> Vector2:
@@ -253,7 +263,8 @@ func _hang_up(hung: Array, x: float, way: int, end: float, top: float) -> bool:
 	if hung.is_empty(): return true
 	var ways: Array = [[hung]]
 	if hung.size() > 1: ways.append(shared(hung))
-	if hung.size() > 1 and hung.reduce(func(n: int, k: int) -> int: return n + rows_of(k), 0) > DEEP: ways.reverse()
+	var deep: bool = hung.reduce(func(n: int, k: int) -> int: return n + rows_of(k), 0) > DEEP
+	if hung.size() > 1 and (deep or chest and pack.end.y - second_size([hung]).y < 22.0 + CHEST + AIR): ways.reverse()      # and lower where a chest is to stand over it
 	for posts: Array in ways:
 		var s := second_size(posts)
 		if s.x > (end - x) * way or pack.end.y - s.y < top: continue
@@ -284,6 +295,8 @@ func _seat() -> void:
 	_tidy.position = Vector2(pack.end.x - 138.0, pack.end.y - 57.0)
 	_tidy.size = Vector2(102, 34)
 	_tidy.text = "Sort" if chest else "Sort  Q"
+	_split.position = Vector2(pack.end.x - 262.0, pack.end.y - 57.0)
+	_split.size = Vector2(118, 34)
 	var x := right.position.x + 36.0
 	for q in [[_into, 126.0], [_full, 116.0], [_all, 112.0]]:
 		q[0].visible = chest != ""
@@ -396,7 +409,33 @@ func _gui_input(e: InputEvent) -> void:
 		_show.queue_redraw()
 		_hand.queue_redraw()
 
+## Pressed with something in his hand it is about that; else the next press says what (Robin, 2026-12-30: "You should be able to disasbmle any bag/weapon/armor to get half the cost back").
+func _press_split() -> void:
+	if held: _ask_split(held)
+	else: _splits(not splits)
+
+func _splits(on: bool) -> void:
+	splits = on
+	_split.add_theme_color_override("font_color", UiLook.GOLD if on else UiLook.CREAM)
+	_hand.queue_redraw()
+
+func _ask_split(q: Dictionary) -> void:
+	var s: Variant = _at(q.k, q.i)
+	held = {}
+	_splits(false)
+	if s == null: return
+	if Crafting.gives_back(s.it).is_empty():
+		UI.note("That cannot be taken apart")
+		return
+	var by := cells().filter(func(c: Dictionary) -> bool: return c.k == q.k and str(c.i) == str(q.i))
+	undo.about(q.k, q.i, s.it, by[0].r if by else _split.get_rect())
+
 func _down(e: InputEventMouseButton) -> void:
+	if undo.visible: undo.shut()
+	if splits:
+		if over and _at(over.k, over.i) != null: _ask_split(over)
+		else: _splits(false)
+		return
 	if held:                                   # the second press lays it down
 		_lay(e.position)
 		return
@@ -424,7 +463,8 @@ func _up(e: InputEventMouseButton) -> void:
 ## Laid down where the pointer is. Beside the boards it is thrown down at his feet, but only by a press of its own, never by letting go of the button there.
 func _lay(p: Vector2, let_go := false) -> void:
 	if asks.visible: asks.shut()
-	if over:
+	if _split.get_rect().has_point(p): _ask_split(held)
+	elif over:
 		put(held.k, held.i, "peg" if over.k == "cog" else over.k, over.i, held.n)      # on a bag's corner is as on its peg: into it
 		held = {}
 	elif making.breaking and right.has_point(p):
@@ -454,6 +494,8 @@ func _throw() -> void:
 
 func _second() -> void:
 	if asks.visible: asks.shut()
+	if undo.visible: undo.shut()
+	if splits: return _splits(false)
 	if held:                                   # one of them laid down
 		if over and over.k in ["bag", "chest"] and held.k in ["bag", "chest"]:
 			var s = _at(over.k, over.i)
@@ -483,8 +525,10 @@ func _input(e: InputEvent) -> void:
 	if _leaf() and _leaf().visible and _leaf().key(c):
 		get_viewport().set_input_as_handled()
 		return
-	if asks.visible and c in [KEY_ESCAPE, KEY_TAB]:
+	if (asks.visible or undo.visible or splits) and c in [KEY_ESCAPE, KEY_TAB]:
 		asks.shut()
+		undo.shut()
+		_splits(false)
 		get_viewport().set_input_as_handled()
 		return
 	match c:
@@ -741,7 +785,8 @@ func step(dt: float) -> void:
 		making.hold(held.it if held and held.k == "bag" and station == "bench" and UiMaking.gives_back(held.it) else "")
 		making.tick(dt)
 	var s: Variant = _at(over.k, over.i) if over else null
-	if asks.visible: pass
+	if asks.visible or undo.visible: pass
+	elif splits and s != null and held.is_empty(): UI.it.tip.show_for(_back_of(s.it))
 	elif over and held.is_empty() and over.k == "cog": UI.it.tip.show_for(_told(over.i))
 	elif s != null and held.is_empty(): UI.it.tip.show_for(about(s.it))
 	elif over and held.is_empty() and (over.k == "peg" or str(over.i) == "neck"): UI.it.tip.show_for({"name": "Round your neck" if over.k == "gear" else "A bag can hang here", "sub": "" if over.k == "gear" else "It gives you more places."})
@@ -763,6 +808,11 @@ func _paint(c: Control) -> void:
 	if chest:
 		_lay_board(c, "chest", right)
 	for q in cells(): _cell(c, q)
+
+## The card while "Take apart" is pressed: what the thing under the pointer gives.
+func _back_of(it: String) -> Dictionary:
+	var got := Crafting.gives_back(it)
+	return {"name": Play.ITEM[it].n, "sub": "Taken apart it gives" if got else "It cannot be taken apart", "rows": got.keys().map(func(k: String) -> Array: return [Play.ITEM[k].n, str(got[k]), ""]), "now": ""}
 
 ## The card at a bag's cogwheel: which bag it is, how many places, what he has set it aside for.
 func _told(k: int) -> Dictionary:
@@ -834,7 +884,7 @@ static func short() -> Array:
 	var N := {}
 	for r: Array in numbers_of_him(): if r.size() > 1: N[r[0]] = r
 	return [["blow", N.blow[2], {"name": N.blow[1], "sub": "What it takes from one who is struck."}],
-		["chest", N.chest[2].replace(" in 100", ""), {"name": "%s off every blow you take" % N.chest[2], "sub": "What you wear."}],
+		["chest", N.chest[2], {"name": "Armour %s" % N.chest[2], "sub": UiLook.first_up(softer()) + "." if Garb.armour() else "What you wear is no help against a blow."}],
 		["boot", N.boot[2].replace(" m a second", ""), {"name": "%s at a run" % N.boot[2], "sub": ""}]]
 
 func _shelf(c: Control) -> void:
@@ -847,6 +897,9 @@ func _shelf(c: Control) -> void:
 		UiLook.write(c, q[1], Vector2(x - w / 2.0 + 30.0, r.get_center().y + 7.0), 21, UiLook.BRIGHT, UiLook.bold, 0.0, 1.6)
 		if i: c.draw_line(Vector2(r.position.x + r.size.x * i / 3.0, r.position.y + 7.0), Vector2(r.position.x + r.size.x * i / 3.0, r.end.y - 7.0), Color(0.08, 0.04, 0.02, 0.6), 1.4)
 		i += 1
+
+## What his armour does about a blow, said quietly beside the points (Robin, 2026-12-30: "It should be armor numbers").
+static func softer() -> String: return "%d in 100 off every blow" % roundi(Garb.worn() * 100.0)
 
 ## His numbers, in the 2D game's four groups. [its sign, words, number, {bar}]
 static func numbers_of_him() -> Array:
@@ -869,7 +922,7 @@ static func numbers_of_him() -> Array:
 		["Fighting"],
 		["blow", "A blow with " + ("your fists" if it == null or k == "fist" or k in Arms.SHOOTS else "the " + str(Play.ITEM[it].n).to_lower()), "%.0f" % (Fight.ARM.fist.d if it == null or k in Arms.SHOOTS else arm.d * pw)],
 		["bow", "An arrow", "%.0f" % bow if bow else "no bow"],
-		["chest", "Off every blow you take", "%d in 100" % roundi(Garb.worn() * 100.0)],
+		["chest", "Armour", str(Garb.armour())],
 		["shield", "On guard", "a shield" if Fight.shielded() else "your bare arms" if it == null else "what you hold"],
 		["Moving"],
 		["boot", "At a run", "%.1f m a second" % (Hero.MOVE.run * RuneGathering.quick())],
@@ -878,7 +931,7 @@ static func numbers_of_him() -> Array:
 		["pick", "Breaking stone", tool.call(best.pick)]]
 
 ## On the great board they stand beside him, short: the sign, a word, the number.
-const SHORT := {"heart": "Health", "wind": "Breath", "blow": "Blow", "bow": "Arrow", "chest": "Off blows", "boot": "Run", "axe": "Felling", "pick": "Stone"}
+const SHORT := {"heart": "Health", "wind": "Breath", "blow": "Blow", "bow": "Arrow", "chest": "Armour", "boot": "Run", "axe": "Felling", "pick": "Stone"}
 func _numbers(c: Control) -> void:
 	var sheet := Rect2(left.position + SHEET.position, SHEET.size)
 	UiLook.nine(c, "shadow", sheet.grow(11.0), Color(1, 1, 1, 0.7))
@@ -899,9 +952,12 @@ func _numbers(c: Control) -> void:
 		UiLook.put(c, "ink_" + r[0], Vector2(x + 9.0, y - 6.0), 0.55)
 		UiLook.write(c, SHORT[r[0]], Vector2(x + 25.0, y), 18, UiLook.INK)
 		var n: String = r[2]
-		for q: Array in [[" in 100", "%"], [" m a second", " m/s"], ["no bow", "none"]]: n = n.replace(q[0], q[1])
+		for q: Array in [[" m a second", " m/s"], ["no bow", "none"]]: n = n.replace(q[0], q[1])
 		if r.size() > 3: n = n.get_slice(" of ", 1) if r[4] >= 0.999 else n.replace(" of ", "/")
 		UiLook.write(c, n, Vector2(end, y), 18, UiLook.INK, UiLook.bold, 1.0)
+		if r[0] == "chest" and Garb.armour():
+			y += 17.0
+			UiLook.write(c, "%d in 100 off a blow" % roundi(Garb.worn() * 100.0), Vector2(end, y), 14, Color(UiLook.INK, 0.62), UiLook.italic, 1.0)
 		if r.size() > 3:
 			var bar := Rect2(x + 1.0, y + 6.0, end - x - 1.0, 7.0)
 			c.draw_rect(bar, Color(UiLook.INK, 0.18))
@@ -928,6 +984,7 @@ func _stats(c: Control) -> void:
 		y += 23.2
 		UiLook.put(c, "ink_" + r[0], Vector2(x + 11.0, y - 6.0), 0.58)
 		UiLook.write(c, r[1], Vector2(x + 32.0, y), 19, UiLook.INK)
+		if r[0] == "chest" and Garb.armour(): UiLook.write(c, softer(), Vector2(end - 52.0, y), 16, Color(UiLook.INK, 0.62), UiLook.italic, 1.0)
 		if r.size() > 3:
 			var bar := Rect2(end - 104.0, y - 12.5, 104.0, 13.0)
 			c.draw_rect(bar, Color(UiLook.INK, 0.18))
@@ -954,6 +1011,7 @@ func _cell(c: Control, q: Dictionary) -> void:
 	if hot and fits or held and q.k in ["gear", "peg"] and fits: UiLook.put(c, "pocket_over", mid)
 
 func _paint_held(c: Control) -> void:
+	if splits: UiLook.write(c, "Take apart: press on a thing", point() + Vector2(0, 44), 18, UiLook.GOLD, UiLook.medium, 0.5, 2.2)
 	if held.is_empty(): return
 	var p := point()
 	UiLook.draw_icon(c, held.it, p + Vector2(2, 3), 56.0, Color(0, 0, 0, 0.35))

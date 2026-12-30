@@ -26,10 +26,10 @@ but we can have just one cathegory for now until we expand it." "Achievement sho
 
 | | What is asked | What it gives |
 | --- | --- | --- |
-| Afraid of the pig | 5 boars butchered at a table | he butchers a boar where it fell |
-| More holes than hide | 5 deer | the same for deer |
-| All coat | 5 wolves | the same for wolves |
-| Hollow hairs | 4 reindeer | the same for reindeer |
+| Afraid of the pig | boars butchered, in six steps | see "The steps" |
+| More holes than hide | deer | the same |
+| All coat | wolves | the same |
+| Hollow hairs | reindeer | the same |
 | Worth coming back to | nine ticks: walls all round, a roof over the bed, a door, a floor, a bed, a hearth, a light, a workbench, a chest | the carved bed, and a better rest in it: +20 health and +30 breath for 20 minutes |
 | Nobody leaves hungry | 25 meals cooked | two get done at once over every fire |
 | Sitting still | 12 fish | they bite in half the time |
@@ -44,7 +44,20 @@ but we can have just one cathegory for now until we expand it." "Achievement sho
 | Good neighbour | 6 small quests | a silver cloak pin, +12 breath |
 
 - **No bear and no seal:** neither is ever cut up at a table (the Old Man is skinned where he falls, there is no seal to hunt).
-- **Cut up where it fell gives half** (`Butchery.FIELD`), and all of it with the rune of the clean cut (`Runes.on("cleanCut")`; `runes.md`).
+- **The steps** (Robin, 2026-12-30, who asked for six at 5, 25, 50, 75, 100 and 250: "It should feel better, faster and more QoL as you move further with each. I want it to feel rewarding to butcher at a table, but I dont want it to feel punishing when you dont, later when you've progressed for a while"). They count by the kind, wherever it was cut up (`Butchery.count`), and are written once for all beasts (`ladders` in `feats.json`, `Feats._climb`):
+
+  | Butchered | What it gives |
+  | --- | --- |
+  | 5 (at a table, since before it he can do it nowhere else) | he butchers one where it fell, for half |
+  | 25 | one on his shoulders slows him no longer |
+  | 50 | where it fell it gives as much as at a table |
+  | 75 | a table gives twice as much |
+  | 100 | he carries two of them |
+  | 250 | where it fell it gives twice as much too |
+
+  Robin's list had "You get same amount of material butchering at the spot" at 250 beside "as much ... as a table" at 50; I read the last as the table's double, so that each step is worth something (mine). Mine as well: the knife goes quicker (85, 70 and 55% of the time from 25, 50 and 100), and
+  at 250 a rare thing is found in the field as often as at a table. The plaque and the page say one thing for each step; the page shows all six, those won ticked. An old save's achievement becomes the first step (`Feats.take_over`).
+- **Cut up where it fell gives half at first** (`Butchery.gives`), and all a table gives with the rune of the clean cut (`Runes.on("cleanCut")`; `runes.md`).
 - **The home** is counted from what truly stands within 14 m of the bed he has it round, not from pieces strewn about: walls are shut when 47 of 48 ways out from the bed end at one (a chink is a home, a length left open is not). It is looked through
   anew only when something was built or taken down. A home on another island counts as the one that has most.
 - **The three quests that taught the knife are gone from the small quests** ("Five to the table" and the others; Robin). Whoever had them open finds them no more in the log; what was cut up counts. Whoever had learnt it has the achievement.

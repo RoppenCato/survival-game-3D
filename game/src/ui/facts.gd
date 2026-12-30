@@ -13,7 +13,7 @@ static func of(it: String, beside := true) -> Dictionary:
 	var rows := []
 	for k: String in mine: rows.append([k, mine[k], his.get(k, "") if other else ""])
 	for k: String in his: if not mine.has(k): rows.append([k, "", his[k]])
-	return {"name": I.n, "sub": words(it), "rows": rows, "now": Play.ITEM[other].n if other else ""}
+	return {"name": I.n, "sub": words(it), "rows": rows, "now": Play.ITEM[other].n if other else "", "rare": I.get("rare", false)}
 
 static func words(it: String) -> String: return Text.file("ui").get("item." + it, Play.ITEM[it].get("t", ""))
 
@@ -93,8 +93,9 @@ static func numbers(it: String) -> Dictionary:
 		o["Stops of a blow"] = "%d in 100" % roundi(100.0 - float(I.get("guard", Fight.THROUGH.shield)) * 100.0)
 		if I.get("breath", 1.0) != 1.0: o["Breath to hold it"] = "x %s" % _n(I.breath)
 		o["Bare arms stop"] = "%d in 100" % roundi(100.0 - Fight.THROUGH.bare * 100.0)
-	if I.has("wear"): o["Off every blow"] = "%d in 100" % roundi(I.wear * 100.0)
+	if I.has("armour"): o["Armour"] = str(int(I.armour))
 	if I.get("gear") == "neck" and I.has("hp"): o["Health"] = "+%s, always" % _n(I.hp)
+	if I.get("gear") == "neck" and I.has("st"): o["Breath"] = "+%s, always" % _n(I.st)
 	if Garb.PIECE.get(it, {}).has("helm"): o["Turns aside"] = "one blow in %d" % roundi(1.0 / Garb.TURNS)
 	if I.has("firm"): o["Light blows"] = "do not stop you"
 	if I.has("warm"): o["Warmth"] = "a little" if I.warm < 0.7 else "good" if I.warm < 1.2 else "very good"

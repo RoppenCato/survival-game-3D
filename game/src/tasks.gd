@@ -7,15 +7,16 @@ extends RefCounted
 const NUMBER := ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 const TENS := {20: "twenty", 30: "thirty"}
 const CALLS := 2                 ## and so many call to him in one village at a time
-const HERE := ["mushrooms4", "roseroot3", "lookout", "deer2", "boars3", "wolves4", "salt4", "necklace"]     ## asked on the big island only, where the cave, the mountain and the beasts are
+const HERE := ["mushrooms4", "roseroot3", "lookout", "deer2", "boars3", "wolves4", "salt4", "dishRoast"]     ## asked on the big island only, where the cave, the mountain and the beasts are
+const IN := {"necklace": [0], "angelica4": [3]}      ## and these in one village: the necklace where the way to the cave begins, the broth at Saltvik, whose one dish by a quest it is (Meals.POTS)
 
 ## What must be behind him before it is asked: where each hangs in the tree (docs/state/quests.md). A quest of the story by its id, "task:" one of these, or a condition as in quests.json. First what is on the island he is on;
 ## what sends him over the water, only after the quest that takes him there. Which follows which is mine.
 const WHEN := {
 	"boars0": "talk:arnor:mended",
-	"lookout": "talk:aslak:brother", "roseroot3": "task:lookout", "angelica4": "task:roseroot3",
+	"lookout": "talk:aslak:brother", "roseroot3": "task:lookout", "angelica4": "quest.saltvik",
 	"deer2": "task:boars3", "dishRoast": {"all": ["task:deer2", "held:roastVenison"]}, "leather4": "task:boars3",
-	"mushrooms4": "seen:cave", "necklace": {"all": ["seen:cave", "task:mushrooms4"]}, "stew1": {"all": ["held:d_boarStew", "task:mushrooms4"]}, "wolves4": "quest.village.blot",
+	"mushrooms4": "talk:aslak:brother", "necklace": null, "stew1": {"all": ["held:d_boarStew", "task:mushrooms4"]}, "wolves4": "quest.village.blot",
 	"flint5": {"all": ["quest.aslak.craft", "quest.home"]}, "flintAxe1": "held:flint", "axe10": "held:throwAxe", "salt4": "quest.saltvik", "timber3": {"all": ["held:flintAxe", "quest.saltvik"]},
 	"fish5": "quest.fish", "skerry": "task:fish5", "elm4": "quest.elm-bow",
 	"beer5": "task:venison6", "stones20": "task:wall", "straps6": "quest.raid", "pelts4": "task:straps6", "rope4": "quest.raid", "soup6": "task:salt6",
@@ -28,16 +29,16 @@ const PAST := {"flintAxe1": "held:flintAxe", "lookout": "look", "skerry": "seen:
 const PAYS := {
 	"boars0": {"woolHood": 1},
 	"boars3": {"clothSack": 1}, "deer2": {"venisonBerries": 3}, "wolves4": {"woolCloak": 1}, "leather4": {"bracers": 1},
-	"flint5": {"venisonBerries": 3}, "fish5": {"smokedFish": 5}, "mushrooms4": {"boarStew": 3}, "roseroot3": {"roseTea": 1}, "angelica4": {"angelicaBroth": 3}, "dishRoast": {"leafRoast": 1},
+	"flint5": {"venisonBerries": 3}, "fish5": {"smokedFish": 5}, "mushrooms4": {"boarStew": 3}, "roseroot3": {"healingDrink": 3}, "angelica4": {"angelicaBroth": 3}, "dishRoast": {"leafRoast": 1},
 	"salt4": {"smokedFish": 4}, "elm4": {"boundLegs": 1}, "timber3": {"highBoots": 1}, "stew1": {"healingDrink": 2}, "flintAxe1": {"throwAxe": 3}, "axe10": {},
 	"lookout": {"venisonBerries": 3}, "necklace": {}, "skerry": {"smokedFish": 4},
 	# the south pays in silver, as a town does; the north in copper and what keeps one warm
-	"boars4": {"silver": 6, "apple": 5}, "venison6": {"silver": 9}, "straps6": {"silver": 12}, "rope4": {"silver": 9}, "salt6": {"silver": 6, "smokedFish": 3},
+	"boars4": {"silver": 6, "boarApples": 2}, "venison6": {"silver": 9}, "straps6": {"silver": 12}, "rope4": {"silver": 9}, "salt6": {"silver": 6, "smokedFish": 3},
 	"pelts4": {"silver": 14}, "beer5": {"silver": 6, "angelicaBroth": 2}, "stones20": {"silver": 6}, "soup6": {"silver": 4, "healingDrink": 2}, "wall": {"silver": 5},
 	"wolves5": {"reindeerHood": 1}, "berries20": {"boarStew": 3}, "dishStew": {"reindeerStew": 1}, "oil8": {"copperBar": 2}, "roof20": {"copperBar": 2}, "ore6": {"copperBar": 4}, "hood3": {"furBoots": 1},
 	"line2": {"smokedFish": 5}, "roots4": {"healingDrink": 3}, "crawlers2": {"copperBar": 4}, "icehall": {"furGloves": 1}}
 ## What it teaches: a dish, or a rune that is always with him. In words it stands in tasks.json (gift.what). To cut a beast up where it fell is an achievement since that night (feats.gd).
-const TEACHES := {"axe10": {"rune": "axeback"}, "dishRoast": {"dish": "leafRoast"}, "dishStew": {"dish": "reindeerStew"}, "roseroot3": {"dish": "roseTea"}}
+const TEACHES := {"axe10": {"rune": "axeback"}, "dishRoast": {"dish": "leafRoast"}, "dishStew": {"dish": "reindeerStew"}, "angelica4": {"dish": "angelicaBroth"}, "boars4": {"dish": "boarApples"}}
 const LISTS := {"tasks": "home", "south": "south", "north": "north"}      ## which water each list of tasks.json is asked in
 
 static var _known := {}
@@ -122,7 +123,7 @@ static func _fit(id: String) -> Array:
 	if by == ["arnor"]: return [["Arnor", -1]]
 	var o := []
 	for v: int in _places():
-		if id in HERE and v > 2 or _raided(v): continue
+		if id in HERE and v > 2 or IN.has(id) and not v in IN[id] or _raided(v): continue
 		for w: Array in Folk.of_place(v):
 			if not _asks_not(w[0]) and (by.is_empty() or w[1] in by): o.append([w[0], v])
 	return o
@@ -188,6 +189,7 @@ static func _is(c: Variant) -> bool:
 ## Whether it could be asked now.
 static func _open_to(id: String) -> bool:
 	if state(id) != "" or PAST.has(id) and _is(PAST[id]): return false
+	if id == "necklace" and Play.S.held.has("adze") and not Play.S.did.has("seen:necklace"): return false      # he has been in there to the end for Hogni: nobody sends him back for it (Robin, 2026-12-30: "It was also weird cause i got the quest seemingly late, when i had already been to the cave")
 	if int(text(id).chapter) == 1 and not (Play.S.did.has("talk:aslak:brother") or Play.S.did.has("talk:hallveig:wait")): return false      # the story first
 	if Play.S.season == "winter" and Waters.season("winter") == "winter" and text(id).what in Gather.NO_WINTER: return false      # nothing of it grows then; what the cold north asks for else he brings from home
 	return not WHEN.has(id) or _is(WHEN[id])
@@ -304,7 +306,7 @@ static func _teach(w: Dictionary) -> void:
 ## A save from when other things were asked: what is asked no more is let go.
 static func take_over(F: Dictionary) -> void:
 	for k: String in F.quests.keys(): if of(k) and text(of(k)).is_empty(): F.quests.erase(k)
-	for id: String in F.tasks.keys(): if text(id).is_empty(): F.tasks.erase(id)
+	for id: String in F.tasks.keys(): if text(id).is_empty() or IN.has(id) and not F.quests.has("task." + id) and not IN[id].any(func(v: int) -> bool: return Folk.WHO[v].any(func(w: Array) -> bool: return w[0] == F.tasks[id])): F.tasks.erase(id)      # asked in another village now: who asks it is dealt anew
 	if of(str(F.get("follow", ""))) and not F.quests.has(F.follow): F.follow = ""
 
 ## Given up: it can be asked again, and counts from nothing then.

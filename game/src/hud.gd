@@ -290,6 +290,7 @@ func _draw_arrows(c: Control) -> void:
 static func slot(c: CanvasItem, at: Vector2, s: Variant, w: float, frame := "slot", tint := Color.WHITE) -> void:
 	if frame: UiLook.nine(c, frame, Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w)), tint)
 	if s == null: return
+	if Play.ITEM[s.it].get("rare"): c.draw_rect(Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w)).grow(-w * 0.075), Color(UiTip.RARE_LIT, 0.85 * tint.a), false, maxf(1.6, w * 0.035))
 	UiLook.draw_icon(c, s.it, at, w * 0.80, tint)
 	var wait: float = Play.S.wait.get(s.it, 0.0)
 	if wait > 0.0:
@@ -472,7 +473,7 @@ func _bodies() -> Array:
 func _place_for(q: Vector2, box: Rect2) -> Vector2:
 	var dt := clampf(UI.clock - _asked_at, 0.0, 0.1)
 	_asked_at = UI.clock
-	var it_ := "%s %s" % [hint.label, hint.who.get_instance_id() if hint.get("who") is Object else ""]
+	var it_ := "%s %s" % ["bed" if hint.has("rows") else hint.label, hint.who.get_instance_id() if hint.get("who") is Object else ""]
 	var new_: bool = _whose != it_
 	var glass := Rect2(12.0, 40.0, size.x - 24.0, size.y - 40.0 - 112.0 - UiVitals.lift())
 	var low := Vector2(size.x / 2.0, size.y - LOW - UiVitals.lift() - maxf(0.0, box.end.y - 19.0))
@@ -511,6 +512,7 @@ func _prompt(c: Control) -> void:
 		if not hint.get("soft", false): return
 		q = size / 2.0
 	var dull: bool = hint.get("dull", false)
+	if hint.has("rows"): return _rows(c, q)
 	var w := UiLook.wide(hint.label, 21, UiLook.medium) + (30.0 if dull else 64.0)
 	var box := Rect2(-w / 2.0, -19.0, w, 38.0)
 	if hint.get("sub"):
@@ -538,6 +540,26 @@ func _prompt(c: Control) -> void:
 		var cw := price(c, hint.c, Vector2(q.x, q.y + 44.0), true)
 		c.draw_style_box(_pill, Rect2(q.x - cw / 2.0 - 13.0, q.y + 25.0, cw + 26.0, 38.0))
 		price(c, hint.c, Vector2(q.x, q.y + 44.0))
+
+## Several things in one prompt, one under the other (a bed's: rest.gd): the lit one has the E, the wheel goes to the next. What cannot be done now stands there darker.
+func _rows(c: Control, q: Vector2) -> void:
+	var L: Array = hint.rows
+	var w: float = L.reduce(func(m: float, r: Dictionary) -> float: return maxf(m, UiLook.wide(r.t, 21, UiLook.medium)), 0.0) + 92.0
+	var box := Rect2(-w / 2.0, -19.0, w, 12.0 + L.size() * 32.0)
+	q = _place_for(q, box)
+	stood = Rect2(q + box.position, box.size)
+	c.modulate.a = 1.0
+	c.draw_style_box(_pill, stood)
+	for i in L.size():
+		var y := stood.position.y + 22.0 + i * 32.0
+		var on: bool = i == Rest.pick
+		if on:
+			UiLook.nine(c, "row_over", Rect2(stood.position.x + 5.0, y - 16.0, w - 10.0, 32.0))
+			UiLook.key(c, "E", Vector2(stood.position.x + 24.0, y))
+			for s: float in [-1.0, 1.0]:      # the wheel, up and down
+				var t := Vector2(stood.end.x - 20.0, y + s * 4.0)
+				c.draw_colored_polygon(PackedVector2Array([t + Vector2(-5.0, 0.0), t + Vector2(5.0, 0.0), t + Vector2(0.0, s * 6.0)]), UiLook.GOLD)
+		UiLook.write(c, L[i].t, Vector2(stood.position.x + 46.0, y + 6.8), 21, Color(UiLook.DIM, 0.75) if L[i].why else UiLook.BRIGHT if on else UiLook.CREAM, UiLook.medium)
 
 ## What a thing costs, in a row about a point: each with what he has of it over what it takes, red where he is short.
 static func price(c: CanvasItem, cost: Dictionary, at: Vector2, only_measure := false, gain := false) -> float:
@@ -684,7 +706,7 @@ func _toasts(c: Control) -> void:
 		for i in row.size():
 			var t: Dictionary = row[i]
 			UiLook.draw_icon(c, t.it, Vector2(x + 24.0, p.y), 34.0 * (1.0 + 0.22 * maxf(0.0, 1.0 - t.t * 7.0)), Color(1, 1, 1, a))
-			UiLook.write(c, words_[i], Vector2(x + 46.0, p.y + 6.5), 20, Color(UiLook.BRIGHT, a), UiLook.medium)
+			UiLook.write(c, words_[i], Vector2(x + 46.0, p.y + 6.5), 20, Color(UiTip.RARE_LIT if Play.ITEM[t.it].get("rare") else UiLook.BRIGHT, a), UiLook.medium)
 			x += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium)
 			UiLook.write(c, asked_[i], Vector2(x, p.y + 6.5), 18, Color(UiLook.GOLD, a), UiLook.bold)
 			x += UiLook.wide(asked_[i], 18, UiLook.bold)
