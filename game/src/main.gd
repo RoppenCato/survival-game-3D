@@ -88,7 +88,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	snd.mute = args.has("mute") or args.has("shot") or args.has("looks") or args.has("play") or args.has("bot")
+	snd.mute = args.has("mute") or args.has("shot") or args.has("looks") or args.has("play") or args.has("bot") and not args.has("film")      # film=1: the sound goes into the film (--write-movie --audio-driver Dummy) and to nobody's ears
 	add_child(snd)
 	add_child(bits)
 	bits.start(things)
