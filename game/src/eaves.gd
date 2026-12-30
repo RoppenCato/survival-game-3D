@@ -50,7 +50,7 @@ static func ends(p: Build.Piece, R: Array[Build.Piece]) -> int:
 		var on := low and (K.corner != 3 or K.rz > 0.7)
 		if low and not _goes_on(p, p.X * F * Vector3(K.ox, -0.3, foot + 0.3), R): o |= LAST2 if i else LAST
 		if on and _low(p, F, x0, x1, foot, R): o |= LOW2 if i else LOW
-		if o & (LOW2 if i else LOW) and foot == 1.0:
+		if o & (LOW2 if i else LOW):
 			var l := x0
 			var r := x1
 			if _borne(p.X * F, l, foot, R) and not _bend(p, p.X * F, l, -1.0, R): o |= ARM2 if i else ARM
@@ -77,6 +77,9 @@ static func _full(p: Build.Piece, w: Vector3, R: Array[Build.Piece]) -> bool:
 	for q in R:
 		if q == p or not q.K.fam in ["W", "G", "F", "f", "S", "H", "V", "R", "r"]: continue
 		if q.K.corner and Build._top(q, w, 0.0, 0.0) < w.y: continue
+		if q.K.cut != null and q.K.fam in ["W", "G"]:      # it was cut to go under a slope: over that is nothing of it
+			var l := q.inv * w
+			if l.y > q.K.cut.high(l.x) + 0.05: continue
 		if Build._by(q, w, 0.06): return true
 	return false
 
@@ -103,7 +106,7 @@ static func _meets(p: Build.Piece, R: Array[Build.Piece]) -> bool:
 	for q in R:
 		if q == p or absf(q.y - p.y) > 0.4 and q.K.fam != "I": continue
 		if q.K.fam == "I" and absf(q.y - top.y) < 0.6 and Vector2(q.x - top.x, q.z - top.z).length() < 0.6: return true
-		if q.K.fam == "R" and q.K.corner == 0 and cos(q.a - p.a) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02: return true
+		if q.K.fam in ["R", "r"] and q.K.corner == 0 and cos(q.a - p.a) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02: return true
 	return false
 
 static func _ridge_ends(p: Build.Piece, e: float, w: float, R: Array[Build.Piece]) -> bool:
@@ -127,6 +130,7 @@ static func look(p: Build.Piece, e: int, crest: bool) -> Look:
 	var K := p.K
 	if e == 0 and not crest: return L
 	var pitch := Fit._pitch(K.k)
+	var say := pitch + (10.0 if K.fam == "r" else 0.0)      # as the card is told it
 	if K.fam == "I":
 		for s: float in [-1.0, 1.0]:
 			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Build.shape_of(p.k, p.v), Fit.stretch(K), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))
@@ -147,7 +151,7 @@ static func look(p: Build.Piece, e: int, crest: bool) -> Look:
 	for i in (2 if K.corner == 3 else 1):
 		var F := Transform3D.IDENTITY if i == 0 else Fit.other_half(K)
 		var out := foot if e & (LOW2 if i else LOW) else 0.0
-		var lean := Vector4(out, pitch, 0, 0)
+		var lean := Vector4(out, say, 0, 0)
 		if i: L.half = lean if out > 0.0 else Vector4.ZERO
 		else: L.own = lean if out > 0.0 else Vector4.ZERO
 		var high := LIFT if e & TOP else 0.0
@@ -155,21 +159,21 @@ static func look(p: Build.Piece, e: int, crest: bool) -> Look:
 			var side := s if i == 0 else -s
 			if not e & (RIGHT if side > 0.0 else LEFT): continue
 			var edge := x1 if s > 0.0 else x0
-			_strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, pitch, high, s), Vector2(box.z, box.w))
+			_strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, say, high, s), Vector2(box.z, box.w))
 			var tip := F * Transform3D(Basis.IDENTITY, Vector3(edge + s * OUT, 0, 0))
 			var board := ("windFoot" if e & (LAST2 if i else LAST) else "windUp") + tag
-			L.more.append([_facing(board, s), tip, Vector4(out, pitch, high, s * 2.0), Vector4(-99, 99, box.z, box.w)])
-			if e & TOP and tag != "S":
-				var peak := Vector3(0, K.up - K.s[2].y if K.corner == 3 else 0.0, 0)
-				if K.corner == 3: peak = Vector3(0, K.up - Build.KIND[K.k].s[2].y, K.oz - Build.KIND[K.k].s[2].z)
+			L.more.append([_facing(board, s), tip, Vector4(out, say, high, s * 2.0), Vector4(-99, 99, box.z, box.w)])
+			if e & TOP:
+				var peak := Fit.crest(K).origin
 				var over := 0.052 if i or _second(p) else 0.0
-				L.more.append([_facing("windTop" + tag, s), tip * Transform3D(Basis.IDENTITY, peak + Vector3(s * over, 0, 0)), Vector4(0, pitch, high, s * 6.0), NO_CUT])
-		if out > 0.0 and foot == 1.0:
+				L.more.append([_facing("windTopL" if low else "windTop", s), tip * Transform3D(Basis.IDENTITY, Vector3(s * over, peak.y - (1.0 if low else 2.0), peak.z + 1.0)), Vector4(0, pitch, high, s * 6.0), NO_CUT])
+		if out > 0.0:
 			var a := x0 - (OUT + 0.05 if e & ((RIGHT if i else LEFT)) else 0.0)
 			var b := x1 + (OUT + 0.05 if e & ((LEFT if i else RIGHT)) else 0.0)
-			_pole(L, F, a, b, pitch)
-			if e & (ARM2 if i else ARM): _arm(L, F, x0, pitch)
-			if e & (ARM2_R if i else ARM_R): _arm(L, F, x1, pitch)
+			var at := F * Transform3D(Basis.IDENTITY, Vector3(0, 0, foot - 1.0))
+			_pole(L, at, a, b, pitch)
+			if e & (ARM2 if i else ARM): _arm(L, at, x0, pitch)
+			if e & (ARM2_R if i else ARM_R): _arm(L, at, x1, pitch)
 	if crest:
 		for s: float in [-1.0, 1.0]:
 			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Fit.crest_shape(K, p.id), Transform3D(Basis.IDENTITY, Vector3(0, Fit.crest(K).origin.y, Fit.crest(K).origin.z)), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))

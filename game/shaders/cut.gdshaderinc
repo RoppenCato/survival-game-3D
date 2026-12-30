@@ -3,15 +3,15 @@
 instance uniform vec4 cutBox = vec4(-99.,99.,-99.,99.);
 instance uniform vec4 cutTop = vec4(99.,0.,99.,0.);
 instance uniform vec4 reach = vec4(-1.);
-/* where a roof ends (src/eaves.gd). x: its foot's line, from where its eaves bend out (0: they do not), y how steep it is, z how much higher its tip at the gable is at the top, w what this is: 1 and -1 the strip past the gable, toward which side;
+/* where a roof ends (src/eaves.gd). x: its foot's line, from where its eaves bend out (0: they do not), y how steep it is (10 more: a short piece, whose foot lies at .5), z how much higher its tip at the gable is at the top, w what this is: 1 and -1 the strip past the gable, toward which side;
    2 the wind-board there, 3 the thatch over the top, 4 an outer corner, 5 an inner one, 6 what stands on the peak */
 instance uniform vec4 lean = vec4(0.);
 varying vec3 vO;
 float leanTo(float u){ float t=clamp((u-.72)/.61,0.,1.); return t*t*(2.-t); }
-vec3 leanOut(vec3 v){ float m=abs(lean.w); if(lean.x<=0.&&lean.z<=0.) return v;
-  if(lean.z>0.&&m>.5){ float t=m>1.5&&m<2.5?clamp(1.+v.x*sign(lean.w)/.5,0.,1.):m>5.5?1.:clamp((v.x*sign(lean.w)-.5)/.5,0.,1.), k=m>5.5?1.:m>2.5?1.-.5*abs(v.z):clamp((1.-v.z)*.5,0.,1.); v.y+=lean.z*t*t*k; }
-  if(lean.x>0.){ float o=lean.x-1., u=m>4.5&&m<5.5?min(v.x,v.z):m>3.5&&m<4.5?max(v.x,v.z):v.z, s=leanTo(u-o), h=v.y-(lean.x-u)*lean.y;
-    v.y+=s*(clamp(h,0.,.35)*.20-.36*.12*lean.y); if(m>3.5&&m<4.5){ v.x+=.36*leanTo(v.x); v.z+=.36*leanTo(v.z); } else if(m>4.5&&m<5.5){ if(v.x>v.z) v.z+=.36*s; else v.x+=.36*s; } else v.z+=.36*s; }
+vec3 leanOut(vec3 v){ float m=abs(lean.w); if(lean.x<=0.&&lean.z<=0.) return v; float sh=step(5.,lean.y), pt=lean.y-10.*sh, ft=1.-.5*sh;
+  if(lean.z>0.&&m>.5){ float t=m>1.5&&m<2.5?clamp(1.+v.x*sign(lean.w)/.5,0.,1.):m>5.5?1.:clamp((v.x*sign(lean.w)-.5)/.5,0.,1.), k=m>5.5?1.:m>2.5?1.-.5*abs(v.z):clamp((ft-v.z)*.5/ft,0.,1.); v.y+=lean.z*t*t*k; }
+  if(lean.x>0.){ float o=lean.x-1., u=m>4.5&&m<5.5?min(v.x,v.z):m>3.5&&m<4.5?max(v.x,v.z):v.z, s=leanTo(u-o), h=v.y-(lean.x-u)*pt;
+    v.y+=s*(clamp(h,0.,.35)*.20-.36*.12*pt); if(m>3.5&&m<4.5){ v.x+=.36*leanTo(v.x); v.z+=.36*leanTo(v.z); } else if(m>4.5&&m<5.5){ if(v.x>v.z) v.z+=.36*s; else v.x+=.36*s; } else v.z+=.36*s; }
   return v; }
 vec3 cutPost(vec3 v,float post){
   if(post>.5&&reach.x>-.5){ float d=v.z<0.?(v.x<0.?reach.x:reach.y):(v.x<0.?reach.w:reach.z);

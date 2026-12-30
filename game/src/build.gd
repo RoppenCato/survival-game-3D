@@ -786,7 +786,7 @@ static func load_saved(a: Array) -> void:
 	Timbers.settle(beams)
 	for p in parts: p.ends = Joinery.meets(p, near(p.x, p.z, 1.6))
 	for p in parts: if not p.rid.is_valid(): _draw(p)
-	for p in parts: if p.k == "floorP" or p.K.fam == "R": _round_there(p)
+	for p in parts: if p.k == "floorP" or p.K.fam in ["R", "r"]: _round_there(p)
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
 	for p in parts: p.h = 100.0 if p.rests else 0.0
 	for p in parts:
@@ -1163,9 +1163,9 @@ static func _round_there(p: Piece) -> void:
 			_unsolid(q)
 			_solid(q)
 			_shown_so(q)
-	elif p.K.fam == "R" or p.K.fam == "I":
+	elif p.K.fam in ["R", "r", "I"]:
 		for q in near(p.x, p.z, 3.2):
-			if q.K.fam == "R": _close(q)
+			if q.K.fam in ["R", "r"]: _close(q)
 	if p.K.thing == "" and not p.k in Joinery.OPEN:      # its post serves the wall beside it, or that one needs its own again; and how high and how deep a round one goes
 		for q in near(p.x, p.z, 2.4):
 			if q == p or q.K.fam != "W" and q.K.fam != "E" or not q.rid.is_valid(): continue
@@ -1196,7 +1196,7 @@ static func _close(p: Piece) -> void:
 		if q.K.fam == "I" and absf(q.y - top.y) < 0.6 and Vector2(q.x - top.x, q.z - top.z).length() < 0.6:
 			on = false
 			break
-		if q.id > p.id and q.K.fam == "R" and q.K.corner == 0 and K.corner == 0 and cos(q.a - p.a) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02: on = true
+		if q.id > p.id and q.K.fam in ["R", "r"] and q.K.corner == 0 and K.corner == 0 and cos(q.a - p.a) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02: on = true
 	if on == p.crest.is_valid(): return
 	if on:
 		p.crest = _instance(Fit.crest_shape(K, p.id))
