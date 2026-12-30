@@ -8,7 +8,7 @@
   {"s": "seahigh", "at": 4.4, "bars": 1, "game": 0.7},
   {"s": "shadow", "at": 3.0, "bars": 1, "game": 0.7},
   {"s": "city", "at": 0.6, "bars": 1, "game": 0.6},
-  {"s": "crack", "at": 3.3, "bars": 2, "game": 0.9, "vf": "eq=contrast=1.05:gamma=0.86"},
+  {"s": "crack", "at": 1.62, "bars": 2, "game": 0.9, "vf": "eq=contrast=1.05:gamma=0.86"},
   {"s": "bridge", "at": 2.6, "bars": 2, "game": 0.9},
   {"s": "thurs", "at": 0.7, "bars": 2, "game": 0.9, "vf": "eq=contrast=1.12:gamma=1.06"},
   {"s": "rite", "at": 1.898, "bars": 2, "game": 1.0},

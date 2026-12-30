@@ -228,8 +228,8 @@ func _cave(x: float, z: float, lx: float, lz: float) -> void:
 	await tp(Cave.AT.x + x, Cave.AT.z + z, Cave.AT.x + lx, Cave.AT.z + lz)
 	await ready_(2.0)
 func shot_crack() -> void:
-	await _cave(-14.0, 86.0, -18.5, 80.0)
-	eye([[0.0, him(0.15, 0.95, 2.6), him(0.0, 1.0, 0.0), 58.0], [6.0, him(-0.1, 0.9, 2.2), him(0.0, 1.0, 0.0), 58.0]])
+	await _cave(-18.9, 78.2, -20.0, 73.0)
+	eye([[0.0, him(0.1, 0.62, 2.3), him(0.0, 0.92, 0.0), 58.0], [6.0, him(-0.1, 0.55, 1.9), him(0.0, 0.9, 0.0), 58.0]])
 	begin()
 	var A: Vector3 = Cave.AT
 	await run(7.0, goes([Vector2(A.x - 18.5, A.z + 80.0), Vector2(A.x - 20.0, A.z + 73.0), Vector2(A.x - 23.0, A.z + 69.0)], "walk"))

@@ -112,8 +112,8 @@ def main():
     if small:
         a.append('%sscale=1280:-2,fps=30[vs]' % last)
         last = '[vs]'
-    ff('-f', 'concat', '-safe', 0, '-i', lst, '-i', wav, *ins, '-filter_complex', ';'.join(a), '-map', last, '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', 25 if small else 19,
-       '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k' if small else '256k', '-movflags', '+faststart', '-map_metadata', -1, '-t', '%.3f' % total, out)
+    ff('-f', 'concat', '-safe', 0, '-i', lst, '-i', wav, *ins, '-filter_complex', ';'.join(a), '-map', last, '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', 25 if small else 20,
+       '-maxrate', '2700k' if small else '10M', '-bufsize', '5400k' if small else '20M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k' if small else '256k', '-movflags', '+faststart', '-map_metadata', -1, '-t', '%.3f' % total, out)
     print('%s: %.1f s, %.1f MB' % (out, total, os.path.getsize(out) / 1e6))
 
 main()
