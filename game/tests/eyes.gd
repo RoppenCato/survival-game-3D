@@ -1,6 +1,7 @@
 extends Bot
 ## Pictures of a place at an hour, with its people about:   sh tools/run.sh bot=eyes out=C:/folder at="name:hour:x,z:look x,look z[:wait]; ..."
 ## or at="name:hour:@Dagny[/weave][:turn[:wait]]": before that person, whatever he is at (or at that work), the eye that far round him.
+## or at="name:hour:up,x,z,high:x,z,high": the eye and what it looks at so many metres over the ground (tools/looks.sh has the lists of views of the villages and towns).
 ## or at="name:hour:beside,cliff_1,19[,4]": one thing seen from below it, that many metres off; it says the "air,x,y,z:x,y,z" the same picture is had by after a change.
 
 func play() -> void:
@@ -24,6 +25,12 @@ func play() -> void:
 		if q[2].begins_with("his,"):
 			await _his(q)
 			continue
+		if q[2].begins_with("up,"):      # "name:hour:up,x,z,high:x,z,high": both so high over the ground there
+			var e := q[2].substr(3).split_floats(",")
+			var l := q[3].split_floats(",")
+			await tp(e[0], e[1])
+			q[2] = "air,%f,%f,%f" % [e[0], maxf(0.0, Land.height(e[0], e[1])) + e[2], e[1]]
+			q[3] = "%f,%f,%f" % [l[0], maxf(0.0, Land.height(l[0], l[1])) + l[2], l[1]]
 		if q[2].begins_with("air,"):
 			var from := q[2].substr(4).split_floats(",")
 			var to := q[3].split_floats(",")
