@@ -653,10 +653,10 @@ func _beast_step() -> void:
 		_knock(from, stop)
 	if _met:
 		_w *= 0.972
-		_v *= 0.994
+		_v *= Vector3(0.975, 0.994, 0.975)      # grass and earth hold it: it lies where it was felled, and does not roll off like a barrel
 		B = Basis(_q)
 		var flank := 1.0 - smoothstep(0.25, 0.75, absf(B.y.dot(_n)))      # soft and flat as it is, it takes the roll out of the body that lands on it
-		_w -= B.z * (_w.dot(B.z) * 0.16 * flank)
+		_w -= B.z * (_w.dot(B.z) * maxf(0.16 * flank, 0.08 if B.y.dot(_n) < 0.0 else 0.0))      # and past its flank its legs are in the way of rolling on
 	# on its end it topples: borne on the one oval alone it could stand there in balance (a bear came to rest upright on its rump)
 	B = Basis(_q)
 	var ended := not on and absf(B.z.y) > 0.6
