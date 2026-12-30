@@ -213,10 +213,10 @@ func shipwright(stage := 3) -> bool:
 		(UI.it.panels.ship as UiShip)._go.pressed.emit()
 	var r: Variant = Fleet.at_yard(y)
 	if r == null:
-		say("!! the keel is not laid: %s, %s" % [Shipyard.rest(Keels.cost("karve", 0), y), Shipyard.no_room(y, "karve")])
+		say("!! the keel is not laid: %s, %s" % [Shipyard.rest(Keels.cost("faering", 0), y), Shipyard.no_room(y, "faering")])
 		UI.shut()
 		return false
-	while Fleet.stage_of(int(r.laid)) < stage:
+	while int(r.laid) < Keels.DONE if stage == 3 else Fleet.stage_of(int(r.laid)) < stage:
 		var n := int(r.laid)
 		if Shipyard.it._job.is_empty():
 			var T := Shipyard.pose(y, r.kind)
@@ -226,6 +226,7 @@ func shipwright(stage := 3) -> bool:
 			if Shipyard.by_pier(y):
 				h().p.y = y.y + 0.1
 				await step(4)
+			await until(func(): return Play.what() != null, 1.0)
 			var l := label()
 			if l == "Pick up":      # what lies there first
 				await use(l)

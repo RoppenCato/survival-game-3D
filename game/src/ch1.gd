@@ -155,7 +155,7 @@ static func _aslak() -> Array:
 			_said("aslak", "brother")
 			Play.did("gave:adze:aslak")
 			_lessons()]
-	# his store is open from now on, and talking to him opens it; before it only what he says once
+	# his store is open from now on, and talking to him opens it; before it only what he says once. The sail is no lesson to be paid for: he shows it to a man who has a home (Robin's gate; that it costs nothing is mine)
 	var o := []
 	if Play.S.held.has("l_ship") and not Play.S.held.has("l_sail"):
 		match sail_why():
@@ -165,9 +165,9 @@ static func _aslak() -> Array:
 				_said("aslak", "sail-land")
 				_lessons())
 			"house": o = _first("sh", Text.lines("line.aslak.sail-house"), _lessons)
-			_: o = _first("so", Text.lines("line.aslak.sail-open"), func():
-				_said("aslak", "sail-open")
-				_lessons())
+			_: o = [Text.lines("line.aslak.sail-open"), func():
+				_shows_the_sail()
+				_lessons()]
 	elif Play.S.held.has("l_sail"):
 		if Play.S.season == "winter" and Ship.stage() > 2: o = _first("ice", Text.lines("line.aslak.winter"), _lessons)      # she lies frozen in, and the way out waits for spring
 		if o.is_empty(): o = _first("pv", Text.lines("line.aslak.provisions"), _lessons)
@@ -326,8 +326,6 @@ static func _swap(s: Dictionary) -> String:
 	Play.save()
 	return Text.lines("line.jorunn.loom")[1] if loom else _one("line.jorunn.swap")[0]
 
-const HELD_BACK := {"blot": "Not before the village's blót", "land": "Not before a stone of yours stands", "house": "Not before you have a roof, a bed and a fire on your ground"}
-
 ## His store, with a word of his in it.
 static func _lessons(said := "") -> void: AslaksStore.open(said)
 
@@ -337,13 +335,24 @@ static func _learn(q: Dictionary) -> String:
 	Play.S.held.stoneTold = 1
 	UI.fresh()
 	Snd.say("chop", 0.5)
-	Play.did("learnt:" + q.id.substr(2))
-	if q.id == "l_sail" and sail_why() == "" and not c().get("so"):     # both crafts at one visit: what he says of the sail is on the board
-		c().so = 1
-		_said("aslak", "sail-open")
+	if q.id != "l_ship":      # a thing for his ships, bought
+		Play.did("bought:" + q.id)
+		Play.save()
+		return Text.lines("line.aslak.extra")[Keels.EXTRA.find(q) % Text.lines("line.aslak.extra").size()]
+	Play.did("learnt:ship")
+	var both := sail_why() == ""
+	if both: _shows_the_sail()
 	Play.save()
-	if Ship.LESSONS.has(q): return Text.lines("line.aslak.craft")[2]
-	return Text.lines("line.aslak.craft")[1] if q.id == "l_ship" else Text.lines("line.aslak.provisions")[0]
+	return Text.lines("line.aslak.sail-open")[1] if both else Text.lines("line.aslak.craft")[1]
+
+## How a sail is set: from now on the mast can be stepped (Shipyard.why_not).
+static func _shows_the_sail() -> void:
+	if Play.S.held.has("l_sail"): return
+	Play.S.held.l_sail = 1
+	c().so = 1
+	_said("aslak", "sail-open")
+	Play.did("learnt:sail")
+	Play.save()
 
 ## The pot over a village's fire: a dish learnt at each stir, as long as there are any.
 ## Which: Meals.POTS, by the village it stands in.

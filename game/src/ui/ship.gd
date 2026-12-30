@@ -98,7 +98,9 @@ func enter(id: Variant) -> void:
 	_held = false
 	_down = 0.0
 	_t = 0.0
-	if plan.is_empty() or not Shipyard.known(plan.kind): plan = {"kind": "karve", "name": Fleet.roll("karve"), "look": Fleet.first_look("karve"), "fit": "none", "fits": []}
+	if plan.is_empty() or not Shipyard.known(plan.kind):
+		var k := "karve" if Shipyard.known("karve") and Fleet.list().any(func(r: Dictionary) -> bool: return int(r.laid) > 0) else "faering"
+		plan = {"kind": k, "name": Fleet.roll(k), "look": Fleet.first_look(k), "fit": "none", "fits": []}
 	var at_ = Fleet.at_yard(yard) if yard != null else null
 	_bake()
 	_take(at_ if at_ else plan if yard != null and (b == null or Fleet.list().is_empty() or not _by(b)) else b.rec)
@@ -187,7 +189,7 @@ func _kinds() -> Dictionary:
 func _idle() -> bool: return yard != null and _afloat() and Fleet.at_yard(yard) == null
 
 func _fits() -> Dictionary:
-	return {"id": "fit", "n": "Fitted out", "on": true, "of": Keels.FIT.keys().map(func(k: String) -> Dictionary:
+	return {"id": "fit", "n": "Fitted out", "on": not Keels.SHORT.has(she.kind) or she.get("fit", "none") != "none", "of": Keels.FIT.keys().map(func(k: String) -> Dictionary:
 		var c := _fit_cost(k)
 		var ok: bool = not _afloat() or yard != null and Shipyard.can(c, yard) or c.is_empty()
 		return {"id": k, "n": Keels.FIT[k].n, "c": "", "now": she.get("fit", "none") == k, "ok": ok, "why": "" if ok else _said(c)})}
@@ -258,7 +260,7 @@ func _lay() -> void:
 		y += tall
 	_costs = Vector2(PAD, y + 4.0)
 	var next := _next()
-	if not next.is_empty(): y += 62.0
+	if not next.is_empty(): y += STEP * Keels.steps(she.kind).size() + 14.0 if Keels.SHORT.has(she.kind) else 62.0
 	var c := _craft()
 	_go.visible = not next.is_empty()
 	_go.text = str(next.get("n", ""))
@@ -281,8 +283,8 @@ func _lay() -> void:
 ## What is to be done to her next: {n: the button's words, c: what the whole of the rest takes, now: what the next step takes}.
 func _next() -> Dictionary:
 	if yard == null or _afloat(): return {}
-	var step := int(she.get("laid", 0))
-	return {"n": Keels.STEPS[step][0], "c": Shipyard.whole(she, step), "now": Shipyard.cost(she, step)}
+	var laid := int(she.get("laid", 0))
+	return {"n": Keels.step(she.kind, laid)[1], "c": Shipyard.whole(she, laid), "now": Shipyard.due(she)}
 
 func _keep(row: String, k: String) -> void:
 	var q := _choice(row, k)
@@ -296,7 +298,6 @@ func _keep(row: String, k: String) -> void:
 		"kind":
 			var own: bool = _name.text == str(she.name) and str(she.name) in Fleet.pool(she.kind)
 			she.kind = k
-			she.look.rail = Fleet.first_look(k).rail
 			if own: _called(Fleet.roll(k), true)
 			_look_out()
 		"fit":
@@ -309,9 +310,16 @@ func _keep(row: String, k: String) -> void:
 		_:
 			var l := Ship.look(she)
 			l[row] = k
+			if row == "pattern" and k != "plain" and l.sail_a == l.sail_b:      # two colours are seen, or it is no pattern
+				l.sail_b = _other(l.sail_a)
 			she.look = l
 			if _craft(): Ship.dress({}, true, _craft())
 	refresh()
+
+## Another colour of cloth than that one, of those he has.
+static func _other(k: String) -> String:
+	for o: String in Keels.CLOTH: if o != k and Keels.may("sail_b", o): return o
+	return k
 
 func _fit(k: String) -> void:
 	if _seen: _seen.fit(k)
@@ -360,7 +368,9 @@ func _call_her() -> void:
 func _show() -> void:
 	_why = ""
 	_tried = Ship.look(she)
-	if _over and Keels.LOOK.has(_over[0]): _tried[_over[0]] = _over[1]
+	if _over and Keels.LOOK.has(_over[0]):
+		_tried[_over[0]] = _over[1]
+		if _tried.pattern != "plain" and _tried.sail_a == _tried.sail_b and _over[0] == "pattern": _tried.sail_b = _other(_tried.sail_a)
 	var c := _craft()
 	if _seen: _seen.wear(_tried)
 	elif c: Ship.dress(_tried, false, c)
@@ -509,6 +519,9 @@ func _paint_costs(c: Control) -> void:
 	if Grounds.gratis():
 		UiLook.write(c, "Everything is free here", _costs + Vector2(1, 34), 17, UiLook.DIM, UiLook.italic)
 		return
+	if Keels.SHORT.has(she.kind):
+		_paint_steps(c)
+		return
 	var n: int = q.c.size()
 	var wide := (W - PAD * 2.0) / maxi(n, 5)
 	var i := 0
@@ -520,6 +533,34 @@ func _paint_costs(c: Control) -> void:
 		UiLook.draw_icon(c, k, at, 38.0, Color(1, 1, 1, 1.0 if now else 0.6))
 		UiLook.write(c, "%d/%d" % [mini(has, 999), int(q.c[k])], at + Vector2(0, 36), 15, UiLook.SHORT if short else UiLook.BRIGHT if has >= int(q.c[k]) else UiLook.DIM, UiLook.medium, 0.5)
 		i += 1
+
+const STEP := 34.0
+
+## The first ship's four steps, each with what it takes: those that stand are ticked, the next is bright and shows what he has of it.
+func _paint_steps(c: Control) -> void:
+	var laid := int(she.get("laid", 0))
+	var from := 0
+	var y := _costs.y
+	for q: Array in Keels.steps(she.kind):
+		var over := int(q[0]) <= laid
+		var now := not over and from <= laid
+		if now: c.draw_rect(Rect2(PAD - 8.0, y + 1.0, W - PAD * 2.0 + 16.0, STEP - 2.0), Color(UiLook.OCHRE, 0.13))
+		UiLook.write(c, q[1], Vector2(PAD + 2.0, y + 23.0), 17, UiLook.BRIGHT if now else Color(UiLook.DIM, 0.6) if over else UiLook.DIM, UiLook.medium)
+		if over: UiStore.done(c, Vector2(W - PAD - 14.0, y + 17.0), 0.75)
+		else:
+			var cost := Shipyard.whole(she, maxi(from, laid), int(q[0]))
+			var x := W - PAD - 6.0
+			var L := cost.keys()
+			L.reverse()
+			for k: String in L:
+				var has := Shipyard.count(k, yard)
+				var w := "%d/%d" % [mini(has, int(cost[k])), int(cost[k])] if now else str(int(cost[k]))
+				UiLook.write(c, w, Vector2(x, y + 23.0), 16, UiLook.DIM if not now else UiLook.SHORT if has < int(cost[k]) else UiLook.BRIGHT, UiLook.medium, 1.0)
+				x -= UiLook.wide(w, 16, UiLook.medium) + 17.0
+				UiLook.draw_icon(c, k, Vector2(x, y + 17.0), 28.0, Color(1, 1, 1, 1.0 if now else 0.7))
+				x -= 28.0
+		from = int(q[0])
+		y += STEP
 
 func _paint_dice() -> void:
 	var r := Rect2(Vector2(8, 7), Vector2(28, 28))
@@ -541,12 +582,51 @@ func _paint_tile(b: Button, row: String, k: String) -> void:
 	match row:
 		"kind": _ship(b, k, r.grow(-5.0), ink.a)
 		"sail_a", "sail_b": _swatch(b, r.grow(-6.0), Color(q.c as String), ink.a)
-		"tar": _board_of(b, r.grow(-6.0), Color(q.c as String), ink.a)
-		"trim": _board_of(b, r.grow(-6.0), Color((q.c if q.c else Keels.TAR[_tried.tar].c) as String), ink.a)
-		"paint_a", "paint_b": _shield(b, r.get_center(), 12.5, Color(q.c as String), ink.a)
+		"tar": boards_of(b, r.grow(-6.0), Color(q.c as String), ink.a)
+		"trim": boards_of(b, r.grow(-6.0), Color((q.c if q.c else Keels.TAR[_tried.tar].c) as String), ink.a)
+		"paint_a", "paint_b": shield(b, r.get_center(), 12.5, Color(q.c as String), ink.a)
 		"pattern": _of_sheet(b, Vector2(Keels.PATTERN.keys().find(k), 0), r.get_center(), 68.0, ink)
 		"head": _of_sheet(b, Vector2(Keels.HEAD.keys().find(k), 1), r.get_center(), 70.0, ink)
 	if q.now: b.draw_rect(r.grow(-1.5), UiLook.GOLD, false, 2.4)
+
+static var _extras: Array = []
+## What Old Aslak sells for her, as a picture (Keels.EXTRA): the sail or the stem itself, or her boards.
+static func picture(c: CanvasItem, x: Dictionary, at: Vector2, w: float, tint := Color.WHITE) -> void:
+	if x.has("boards"):
+		if x.boards == "shields":
+			for i in 3: shield(c, at + Vector2((i - 1) * w * 0.27, 0.0), w * 0.17, Color(Keels.PAINT["red" if i % 2 else "bone"].c as String) * Color(tint, 1.0), tint.a)
+			return
+		var col: String = Keels.TAR.black.c if x.boards == "tar" else Keels.PAINT[x.boards].c
+		var r := Rect2(at - Vector2(w, w * 0.72) * 0.46, Vector2(w, w * 0.72) * 0.92)
+		if x.boards == "tar": boards_of(c, r, Color(col) * Color(tint, 1.0), tint.a)
+		else:
+			boards_of(c, r, Color(Keels.TAR.pine.c as String) * Color(tint, 1.0), tint.a)
+			boards_of(c, Rect2(r.position, Vector2(r.size.x, r.size.y / 3.0)), Color(col) * Color(tint, 1.0), tint.a, 1)
+		return
+	if not _extras or not is_instance_valid(_extras[0]): _bake_extras()
+	var i := Keels.EXTRA.find(x)
+	var cell: float = _extras[1].size.x / 6.0
+	c.draw_texture_rect_region(_extras[1].get_texture(), Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w)), Rect2(Vector2(i % 6, i / 6) * cell, Vector2(cell, cell)), tint)
+
+static func _bake_extras() -> void:
+	_extras = UiPieces.sheet(6, 3, UiPieces.cell(96.0))
+	for i in Keels.EXTRA.size():
+		var x: Dictionary = Keels.EXTRA[i]
+		var at := Vector2(i % 6, i / 6)
+		if x.has("stem"):
+			var turn := Basis(Vector3.RIGHT, 0.10) * Basis(Vector3.UP, 1.05)
+			var m: Mesh = Data.mesh(Keels.HEAD[x.stem].m)
+			var box := UiPieces._seen(m.get_aabb(), turn)
+			UiPieces.stand(_extras[0], m, turn, box, 0.94 / box.size.y, at)
+		elif x.has("cloth"):
+			var pattern: String = x.cloth if PICTURE.has(x.cloth) else "plain"
+			var turn := Basis(Vector3.RIGHT, 0.05) * Basis(Vector3.UP, 0.30)
+			var two := [Data.mesh("sail%sA" % PICTURE[pattern]), Data.mesh("sail%sB" % PICTURE[pattern])]
+			var box := UiPieces._seen(two[0].get_aabb().merge(two[1].get_aabb()), turn)
+			for j in 2:
+				var c := Color(Keels.CLOTH[x.cloth if pattern == "plain" else "brown" if j == 0 else "bone"].c as String).srgb_to_linear()
+				UiPieces.stand(_extras[0], two[j], turn, box, 0.92 / box.size.x, at).set_instance_shader_parameter("tint", Vector4(c.r, c.g, c.b, 1.0))
+	for v: SubViewport in _extras: v.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _of_sheet(c: CanvasItem, place: Vector2, at: Vector2, w: float, tint: Color) -> void:
 	var cell: float = _sheet[1].size.x / float(ACROSS)
@@ -593,10 +673,10 @@ func _ship(c: CanvasItem, kind: String, r: Rect2, a: float) -> void:
 			c.draw_circle(at.call(z, y - 0.12), maxf(1.3, 0.42 * s), Color(Color(Keels.PAINT[_tried["paint_a" if i % 2 == 0 else "paint_b"]].c as String), a), true, -1.0, true)
 
 ## Two strakes of a hull in their colour, lapped.
-func _board_of(c: CanvasItem, r: Rect2, colour: Color, a: float) -> void:
+static func boards_of(c: CanvasItem, r: Rect2, colour: Color, a: float, n := 3) -> void:
 	c.draw_rect(r, Color(colour, a))
-	for i in range(1, 3):
-		var y := r.position.y + r.size.y * i / 3.0
+	for i in range(1, n):
+		var y := r.position.y + r.size.y * i / n
 		c.draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Color(UiLook.EDGE, 0.7 * a), 1.5)
 		c.draw_line(Vector2(r.position.x, y + 1.6), Vector2(r.end.x, y + 1.6), Color(1.0, 0.95, 0.82, 0.14 * a), 1.2)
 		for x in 3: c.draw_circle(Vector2(r.position.x + r.size.x * (0.2 + 0.3 * x), y - 3.0), 1.2, Color(UiLook.EDGE, 0.6 * a), true, -1.0, true)
@@ -613,7 +693,7 @@ func _swatch(c: CanvasItem, r: Rect2, colour: Color, a: float) -> void:
 	c.draw_rect(r, Color(UiLook.EDGE, 0.85 * a), false, 1.6)
 
 ## A round shield in its colour, its rim and its boss.
-func _shield(c: CanvasItem, at: Vector2, w: float, colour: Color, a: float) -> void:
+static func shield(c: CanvasItem, at: Vector2, w: float, colour: Color, a: float) -> void:
 	c.draw_circle(at, w + 1.2, Color(UiLook.EDGE, a), true, -1.0, true)
 	c.draw_circle(at, w - 0.6, Color(colour, a), true, -1.0, true)
 	for i in range(-1, 2):

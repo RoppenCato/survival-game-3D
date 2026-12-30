@@ -83,6 +83,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		_cut(hint, p.K.cut, p.k)
 		hint.set_instance_shader_parameter("reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]) if p.k == "floorP" else Vector4(-1, -1, -1, -1))
 		hint_mat.set_shader_parameter("tone", hue(0.0 if g.block != null else 100.0 if p.K.thing != "" else p.h).srgb_to_linear())
+	Shipyard.show_where(g if g != null and g.k == "slip" else null, how, mat)
 	if g == null:
 		to = null
 		key = ""
@@ -99,7 +100,13 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		at = g.at()
 		a = g.a
 	key = name_
-	ghost.mesh = Joinery.shape(g.k, g.v, g.cut, ends.x, ends.y) if Joinery.knows(g.k) else Build.shape_of(g.k, g.v)
+	if g.k == "slip":      # made for the ground it lies on, posts and all
+		var on := "%.2f %.2f %.2f %.3f" % [g.x, g.y, g.z, g.a]
+		if on != _slip: ghost.mesh = Shipyard.shape(g)
+		_slip = on
+	else:
+		ghost.mesh = Joinery.shape(g.k, g.v, g.cut, ends.x, ends.y) if Joinery.knows(g.k) else Build.shape_of(g.k, g.v)
+		_slip = ""
 	to = g
 	ghost.visible = true
 	var c := hue(0.0 if how == "bad" else g.h)
@@ -162,6 +169,7 @@ func _hang(g: Snap.Ghost) -> void:
 		lines[i].visible = on
 
 var stretch := Transform3D.IDENTITY
+var _slip := ""                        ## the place of the slip its shape was last made for
 
 ## The corner he holds it by is lighter than the rest of it (points.gd); null: none.
 func light(w: Variant) -> void:

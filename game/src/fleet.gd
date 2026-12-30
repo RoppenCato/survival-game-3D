@@ -4,11 +4,19 @@ extends RefCounted
 ## never lost). Only what is saved: how they float and sail is src/ship.gd's, how they are built src/shipyard.gd's.
 ##
 ## S.fleet: {list, at: the one he had to do with last, n: the last number given}. One ship: {id, kind (Keels.KIND), name, look, fit, hold: [shapes], x, z, yaw, laid: how many of Keels.STEPS stand,
-## slip: [x, z] of the yard she is built at, water: which water she lies in}.
+## slip: [x, z] of the yard she is built at, water: which water she lies in}. S.fleet.v: 2 since the faering is the first ship and what she wears is bought a thing at a time (2026-12-30).
 
 static func _s() -> Dictionary:
-	if not Play.S.has("fleet") or not Play.S.fleet.has("list"): Play.S.fleet = {"list": [], "at": 0, "n": 0}
+	if not Play.S.has("fleet") or not Play.S.fleet.has("list"): Play.S.fleet = {"list": [], "at": 0, "n": 0, "v": 2}
+	if int(Play.S.fleet.get("v", 1)) < 2:
+		Play.S.fleet.v = 2
+		_older()
 	return Play.S.fleet
+
+## A save from when the karve of home water was the first ship and was launched in red stripes with shields along her rail: whoever has begun one keeps her, what he could give her then, and what he has learnt.
+static func _older() -> void:
+	if Play.S.fleet.list.all(func(r: Dictionary) -> bool: return int(r.laid) < 1 and not r.has("x")): return
+	for k in ["x_red", "x_stripes", "x_shields", "x_strake", "x_blacktar"]: Play.S.held[k] = 1
 
 static func list() -> Array: return _s().list
 
@@ -40,11 +48,8 @@ static func add(kind: String, look := {}, name := "", fit := "none") -> Dictiona
 static func forget(r: Dictionary) -> void:
 	for i in range(list().size() - 1, -1, -1): if int(list()[i].id) == int(r.id): list().remove_at(i)
 
-## As she is launched: small ones and cargo ships carry no shields.
-static func first_look(kind: String) -> Dictionary:
-	var l: Dictionary = Keels.LOOK.duplicate()
-	if kind in ["faering", "knarr"]: l.rail = "bare"
-	return l
+## As his are launched, all alike: undyed cloth, a bare rail, a plain stem.
+static func first_look(_kind: String) -> Dictionary: return Keels.PLAIN.duplicate()
 
 ## She that is being built at a yard, or null.
 static func at_yard(p: Variant) -> Variant:
@@ -60,15 +65,21 @@ static func adopt() -> void:
 	if not s is Dictionary or s.has("id") or int(s.get("n", 0)) < 1: return
 	var n := int(s.n)
 	for i in range(list().size() - 1, -1, -1): if list()[i].get("first"): list().remove_at(i)
-	var r := add("karve", s.get("look", {}))
+	var wore: Dictionary = Keels.LOOK.duplicate()
+	wore.merge(s.get("look", {}), true)
+	var r := add("karve", wore)
 	r.first = true
 	r.laid = [0, 1, 5, Keels.DONE][mini(n, 3)]
+	_older()
 	if s.has("x"): r.merge({"x": s.x, "z": s.z, "yaw": s.yaw}, true)
 	if n < 3:
 		var p = Ship._slip()
 		if p: r.slip = [p.x, p.z]
 	_s().at = r.id
 	c.ship = {"n": n, "id": r.id}
+
+## Whether one of his is more than the first ship: so those ask who want to see a longer keel. The karve of an old save, built in home water, does not count (Wayne, QA).
+static func greater() -> bool: return list().any(func(r: Dictionary) -> bool: return r.kind != "faering" and not r.get("first") and int(r.laid) >= Keels.DONE)
 
 ## How far his first ship has come, as the quests ask it: 1 her keel, 2 her sides and deck, 3 one floats.
 static func stage() -> int:

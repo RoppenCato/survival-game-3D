@@ -65,6 +65,7 @@ static func learn(p: Build.Piece) -> void:
 		var h: Vector3 = K.box_half[0]
 		var c: Vector3 = K.box_inv[0].affine_inverse().origin
 		L.append(_ledge(p, c + Vector3(-h.x, h.y, 0), c + Vector3(h.x, h.y, 0), h.z))
+	elif p.k == "slip": L.append(Shipyard.ledge(p))
 	if L.is_empty(): return
 	_of[p] = L
 	for l in L: for k in _reach(l): _cells[k] = _cells.get(k, []) + [l]
