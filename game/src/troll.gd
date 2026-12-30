@@ -429,6 +429,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if not alive or st == "stone": return ""
 	Wild.startle()
 	by_him = o.has("him")
+	var deep: bool = o.has("deep") or calm() and o.has("sly")
 	if calm() and o.has("sly"): dmg *= 1.5
 	var known := part and now - _found < 0.03
 	var what := part if known else "body"
@@ -436,6 +437,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	part = ""
 	if st == "down" and what == "head": dmg *= 1.25
 	hp -= dmg
+	UiNumbers.dealt(self, dmg, o, deep or st == "down" and what == "head")
 	grudge = 25.0
 	flash = 0.11
 	var u := Vector3(p.x - where.x, 0, p.z - where.z).normalized()
@@ -514,6 +516,7 @@ func _burning(dt: float) -> void:
 	fire -= dt
 	if rng.randf() < dt * 7.0: Bits.burst("spark", p + Vector3(0, K.tall * 0.5, 0), 3, 0.6, 0.6, Vector3(0, 1.2, 0))
 	hp -= 5.0 * dt
+	_smoulders(5.0 * dt)
 	if hp <= 0.0: _dies()
 
 func _dies() -> void:

@@ -13,7 +13,7 @@ const PALE := Color("f3e6c4")
 const FAR := 45.0
 
 static var it: UiSides
-static var shown: Array = []      ## what stands now, for the tests: {b, side, r: its place on the glass, name}
+static var shown: Array = []      ## what stands now, for the tests: {b, side, r: its place on the glass, mark, text: where his name stands, if it does}
 
 var _at := {}                     ## a body's instance id: {a: how much it stands, up: how far it was lifted over another, name: how much of its name, seen}
 var _clock := 0.0
@@ -103,7 +103,10 @@ func _draw() -> void:
 		var near: float = s.distance_to(size / 2.0 + Vector2(0, -20))
 		var says: bool = names < 2 and (q[2] or q[1] == "ours" and not hid and (near < 90.0 and q[4] < 26.0))
 		w.name = move_toward(w.name, 1.0 if says else 0.0, _clock * 6.0)
-		if says: names += 1
+		if says:
+			names += 1
+			var wide := UiLook.wide(_name(b), 20, UiLook.bold)
+			shown[-1].text = Rect2(s.x - wide / 2.0, r.position.y - 26.0, wide, 26.0)
 		match q[1]:
 			"ours": _ours(b, s, k, w)
 			"holds": _holds(b, s, k, w, q[2])

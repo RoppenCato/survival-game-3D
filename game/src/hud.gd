@@ -10,6 +10,7 @@ var ms := 0.0
 
 var mini: UiMini
 var bars: UiSlate
+var numbers: UiNumbers       ## what his blows take, beside those they meet
 var vitals: UiVitals         ## his health and breath low on the glass, where they do not stand in the corner
 var belt: UiSlate
 var stones: UiSlate          ## the runes of his moves (src/ui/charge.gd)
@@ -75,6 +76,9 @@ func _ready() -> void:
 	slips = UiSlate.on(self, UiSlips.paint)
 	tracker = UiSlate.on(self, UiTracker.paint)
 	bars = UiSlate.on(self, _draw_bars)
+	numbers = UiNumbers.new()
+	numbers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(numbers)
 	vitals = UiVitals.new()
 	add_child(vitals)
 	belt = UiSlate.on(self, _draw_belt)
@@ -116,6 +120,7 @@ func tick(dt: float) -> void:
 	news.visible = panel in ["", "bag", "shop"]
 	_health(dt)
 	vitals.tick(dt, self)
+	numbers.tick(dt, playing and back > 0.0 or panel == "bag")
 	_ask(dt)
 	mini.tick(dt)
 	for c: Control in [bars, vitals, belt, stones, mini, tracker, slips]: c.modulate.a = back
@@ -398,7 +403,9 @@ func _behind_a_wall(b: Foe) -> bool:
 	var e := cam.global_position
 	return Houses.between(h.x, h.z, b.x, b.z, b.y) and Houses.between(e.x, e.z, b.x, b.z, b.y)
 
+var foe_bars: Array[Rect2] = []      ## where they stand now
 func _foes(c: Control) -> void:
+	foe_bars = []
 	var l := []
 	for b in Beasts.list:
 		var K: Dictionary = Beasts.KIND.get(b.k, {})
@@ -413,8 +420,12 @@ func _foes(c: Control) -> void:
 		if q == null: continue
 		var r := Rect2(q.x - f.w / 2.0, q.y - 6.0, f.w, 12.0)
 		UiLook.nine(c, "thin", r)
+		foe_bars.append(r)
 		c.draw_texture_rect(_fills.foe, Rect2(r.position + Vector2(3, 3), Vector2((f.w - 6.0) * clampf(f.u, 0.0, 1.0), 6.0)), false)
-		if f.n: UiLook.write(c, f.n, q + Vector2(0, -14), 21, UiLook.BRIGHT, UiLook.bold, 0.5, 2.4)
+		if f.n:
+			UiLook.write(c, f.n, q + Vector2(0, -14), 21, UiLook.BRIGHT, UiLook.bold, 0.5, 2.4)
+			var wide := UiLook.wide(f.n, 21, UiLook.bold)
+			foe_bars.append(Rect2(q.x - wide / 2.0, q.y - 32.0, wide, 24.0))
 
 # Where the prompt stands: at the thing itself, but never on him or on anybody else. It goes to the free place nearest the thing, over or beside who is in the way;
 # with none near enough, and for what he does with what he carries, it stands low under the middle of the picture.

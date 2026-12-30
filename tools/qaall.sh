@@ -107,6 +107,9 @@ raid_town purse 100 ground=raid place=skarvik hour=0.5
 raid_crew . 260 ground=raid place=skarvik hour=17 crew=5
 raid_rope . 170 chapter=2
 sides_test . 170
+numbers_test light,heavy,open,sweep,shield,arrow,fire,others,choice,fight 150
+numbers_test trolls 120
+numbers_raid . 150 ground=raid place=skarvik hour=17 crew=5
 raid_glide . 60 ground=raid place=vesterborg hour=13 crew=0
 raid_over . 300 ground=raid place=vesterborg hour=0.5
 raid_water . 200 ground=raid place=vesterborg hour=0.5

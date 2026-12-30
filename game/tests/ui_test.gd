@@ -586,6 +586,9 @@ func see_menu() -> void:
 	await snap("menu1")
 	await press_on("Picture")
 	await snap("menu2")
+	for q: Array in [["And what you take", "both"], ["What you deal", "dealt"]]:
+		await press_on(q[0])
+		want(UI.choices.numbers == q[1], "damage numbers: %s by one press" % q[0])
 	await press_on("Mouse and keys")
 	await snap("menu_keys")
 	await press_on("Looks down")

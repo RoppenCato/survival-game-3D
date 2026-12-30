@@ -608,8 +608,10 @@ static func _bite(q: Foe, at: Vector3, part := 1.0) -> void:
 		return
 	if finish: dmg = maxf(dmg, q.hp + 1.0 if q.hp <= 40.0 and not q.K.has("boss") else q.hp * (0.15 if q.K.has("boss") else 0.33))
 	var was := q.hp
-	if A.has("back") and (q.calm() or absf(angle_difference(q.yaw, atan2(-u.x, -u.z))) > 1.9): dmg *= A.back      # from behind, or before he has noticed
-	var o := {"sly": true, "him": true}
+	var behind: bool = A.has("back") and (q.calm() or absf(angle_difference(q.yaw, atan2(-u.x, -u.z))) > 1.9)      # from behind, or before he has noticed
+	if behind: dmg *= A.back
+	var o := {"sly": true, "him": true, "tell": "big" if big else "blow"}
+	if opened or behind: o.deep = true
 	for m: String in ["hook", "crush"]: if A.has(m): o[m] = A[m]
 	if _cut.kind != "spear" and _cut.kind != "fist": o.along = _along
 	RuneCombat.breaks(q, _cut, u)
@@ -638,7 +640,7 @@ static func _bite(q: Foe, at: Vector3, part := 1.0) -> void:
 static func _graze(q: Foe, at: Vector3, u: Vector3, dmg: float, part: float) -> void:
 	var was := q.hp
 	var A: Dictionary = _cut.arm
-	var r := q.hurt(dmg, Main.it.hero.p, A.k * 0.85 * lerpf(0.5, 1.0, part), {"sly": true, "him": true, "along": _along})
+	var r := q.hurt(dmg, Main.it.hero.p, A.k * 0.85 * lerpf(0.5, 1.0, part), {"sly": true, "him": true, "along": _along, "tell": "part"})
 	stat.dealt += maxf(0.0, was - maxf(0.0, q.hp))
 	if r == "held":
 		_cut.stopped = true
@@ -798,6 +800,7 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	back = minf(back + d * 0.5, 40.0)
 	_back_t = FEEL.back_t
 	heal_to(hp() - d)
+	UiNumbers.taken(d, up)
 	Fight.ask(UI, "dirty")
 	if hp() <= 0.0:
 		heal_to(0.0)
@@ -1323,7 +1326,8 @@ static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	stat.hits += 1
 	var was := b.hp
 	var opened := b.open > 0.0
-	var how := b.hurt(a.d * Kin.placed(b, a.p, u) * (1.5 if opened else 1.0) * randf_range(0.94, 1.06), a.p - u * 3.0, a.hard, {"sly": true, "him": true, "pierce": 0.4})
+	var place := Kin.placed(b, a.p, u)
+	var how := b.hurt(a.d * place * (1.5 if opened else 1.0) * randf_range(0.94, 1.06), a.p - u * 3.0, a.hard, {"sly": true, "him": true, "pierce": 0.4}.merged({"deep": true} if opened or place > 1.3 else {}))
 	stat.dealt += maxf(0.0, was - maxf(0.0, b.hp))
 	a.v = -u * 1.7 + Vector3(0, 2.3, 0)
 	Flight.let_fall(a)
@@ -1373,10 +1377,11 @@ static func _at_men(a: Dictionary, was: Vector3) -> bool:
 
 static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var h: Hero = Main.it.hero
-	var d: float = 99.0 if b.calm() and a.full and b.k == "deer" else a.d * Kin.placed(b, a.p, u)
+	var place := Kin.placed(b, a.p, u)
+	var d: float = 99.0 if b.calm() and a.full and b.k == "deer" else a.d * place
 	stat.hits += 1
 	var was := b.hp
-	if b.hurt(d, a.p - u * 3.0, a.get("hard", 0.7), {"sly": true, "him": true, "pierce": a.get("pierce", 0.0)}) == "held":      # it stays in the board, and he has it no more
+	if b.hurt(d, a.p - u * 3.0, a.get("hard", 0.7), {"sly": true, "him": true, "pierce": a.get("pierce", 0.0)}.merged({"deep": true} if place > 1.3 else {})) == "held":      # it stays in the board, and he has it no more
 		Snd.at(_either("stick_shield", "arrow"), a.p, 0.9)
 		Edge.strike(a.p, 0.0)
 		_told_of_shields()

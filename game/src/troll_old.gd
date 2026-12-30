@@ -349,6 +349,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	dmg *= part_k if part else 1.0
 	part = ""
 	hp = maxf(0.0, hp - dmg)
+	UiNumbers.dealt(self, dmg, o)
 	flash = 0.11
 	var at := _struck_at if now - _found < 0.03 else p + Vector3(0, 1.0, 0)
 	var u := Vector3(at.x - where.x, 0, at.z - where.z).normalized()

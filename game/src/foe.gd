@@ -215,10 +215,19 @@ func burn(secs: float) -> void:
 	t = minf(2.6, secs)
 	a = {}
 
+## What the fire takes is told in lumps, not every frame.
+var _burnt := 0.0
+func _smoulders(d: float) -> void:
+	_burnt += d
+	if _burnt < 4.0 and hp > 0.0 and fire > 0.0: return
+	UiNumbers.dealt(self, _burnt, {"tell": "fire"})
+	_burnt = 0.0
+
 func _burning(dt: float) -> void:
 	fire -= dt
 	if rng.randf() < dt * 7.0: Bits.burst("spark", p + Vector3(0, K.tall * 0.8, 0), 3, 0.5, 0.5, Vector3(0, 1.2, 0))
 	hp -= 4.0 * dt
+	_smoulders(4.0 * dt)
 	if hp <= 0.0: _die(Vector3(sin(yaw), 0, cos(yaw)), 0.5)
 
 ## Where on a beast's back the flames stand (along it, of its length; aside, m) and how high each burns: uneven, or they stand there like candles.
@@ -313,6 +322,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if brain: dmg = brain.hit(dmg, from, o, unaware)
 	elif o.has("sly") and unaware: dmg *= 1.7
 	hp -= dmg * _mail(o)
+	UiNumbers.dealt(self, dmg * _mail(o), o, o.has("deep") or unaware and o.has("sly"))
 	grudge = 12.0
 	flash = 0.11
 	sq = 1.0

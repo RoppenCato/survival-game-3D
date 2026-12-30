@@ -52,6 +52,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T69 | **Where health and breath stand** (your three thoughts of 2026-12-30, all in the settings, "Health and breath"): beside him, two slim bows at his left that go with him and are seen only while they have something to say; over the toolbar, two slim bars always there; in the corner as before. | Beside you, which is what it starts with. |
 | T70 | **The six pieces before the blót**: workbench, fire, straw bed, a shelter of spruce boughs (a bed wants a roof), chest, standing torch. | Keep. If it should feel more like borrowing from the villages, take away the bed and the shelter: then he sleeps only where people live. |
 | T71 | **How building is introduced after the blót.** Now: what was left in Hallveig's bowl is given for his stone, "Ground of my own" is asked for in four steps (stone, floor, walls and a door, roof with bed and fire), and the first B opens the whole board. More could be done: a carpenter in the village whose own house he helps to raise first, a piece at a time, before he builds his own. | Play it as it is first. The carpenter is what I would build next if it feels thin. |
+| T72 | **The numbers beside those you strike.** Now: your own blows only, gold where one bites deeper, nothing for trees and stones, and what you take yourself is off until you choose it in the settings. | Play a fight or two; keep it so, or say which you want as well |
 
 **To decide**
 
