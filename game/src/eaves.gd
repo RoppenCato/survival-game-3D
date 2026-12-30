@@ -1,0 +1,220 @@
+class_name Eaves
+## Where a roof he builds ends it leans out by itself (Robin, 2026-12-30: "Its so easy to make a building into a square box. It would be nice if the roofs automatically helped lean out a bit and to give it more depth and volume"):
+## past the gable by OUT, with wind-boards, the purlins' ends under them and a little rise toward the tip; past the wall by FOOT, bent outward, on a pole borne by the beams' ends. No piece of its own and free: it is part of the roof
+## that is there, houses in old saves have it too, and it is anew whenever something beside it is laid or taken (refresh). What goes on (another roof, a wall that stands higher) gets none.
+## A gable's strip is the outermost OUT of the same piece once more, cut by the card (cutBox), so that thatch and sod go on in their own pattern; the bending is the card's too (lean, shaders/cut.gdshaderinc).
+
+const OUT := 0.50          ## how far past the gable,
+const FOOT := 0.36         ## and past the eaves there were,
+const LIFT := 0.12         ## and how much higher the tip is, at the top
+const FAMS := ["R", "r", "H", "V", "I"]
+enum {LEFT = 1, RIGHT = 2, LOW = 4, LOW2 = 8, ARM = 16, ARM_R = 32, ARM2 = 64, ARM2_R = 128, TOP = 256, LAST = 512, LAST2 = 1024}
+## LOW2: the foot of a piece's other slope (over the top, or round the corner); LAST: no roof goes on below, though it cannot bend out there
+
+static func knows(k: Build.Kind) -> bool: return k.fam in FAMS
+
+## How a piece ends, seen among those round it.
+static func ends(p: Build.Piece, R: Array[Build.Piece]) -> int:
+	if p.slot >= 0: return 0      # Arnor's house has its own
+	var K := p.K
+	var o := 0
+	var x0 := K.ox - K.dx
+	var x1 := K.ox + K.dx
+	if K.fam == "I":
+		for s: int in 2: if _ridge_ends(p, x1 if s else x0, 1.0 if s else -1.0, R): o |= RIGHT if s else LEFT
+		return o
+	if K.corner == 1 or K.corner == 2:
+		var both := true
+		for i in 2: if not _low(p, _foot_of(p, i), -1.0, 1.0, 1.0, R): both = false
+		if not both: return 0
+		o |= LOW | LOW2
+		if K.corner == 1:
+			var F := _foot_of(p, 0)
+			if _borne(p.X * F, -1.0, 1.0, R): o |= ARM
+			if not _goes_on(p, p.X * F * Vector3(-1.3, 0.05, 0.9), R): o |= LEFT
+		return o
+	var foot := K.s[0].z
+	var top := K.s[2].z
+	var low := K.cut == null or K.cut.z1 > 8.0
+	for s: int in 2:
+		var e := x1 if s else x0
+		var w := 1.0 if s else -1.0
+		var free := true
+		for i in 3:
+			var z := lerpf(foot, top, 0.15 + 0.35 * i)
+			var y := _high(K, z)
+			if _goes_on(p, p.X * Vector3(e + w * 0.3, y, z), R) or _full(p, p.X * Vector3(e + w * 0.3, y + 0.05, z), R) or _full(p, p.X * Vector3(e, y + 0.5, z), R): free = false
+		if free: o |= RIGHT if s else LEFT
+	for i in (2 if K.corner == 3 else 1):
+		var F := Transform3D.IDENTITY if i == 0 else Fit.other_half(K)
+		var on := low and (K.corner != 3 or K.rz > 0.7)
+		if low and not _goes_on(p, p.X * F * Vector3(K.ox, -0.3, foot + 0.3), R): o |= LAST2 if i else LAST
+		if on and _low(p, F, x0, x1, foot, R): o |= LOW2 if i else LOW
+		if o & (LOW2 if i else LOW) and foot == 1.0:
+			var l := x0
+			var r := x1
+			if _borne(p.X * F, l, foot, R) and not _bend(p, p.X * F, l, -1.0, R): o |= ARM2 if i else ARM
+			if _borne(p.X * F, r, foot, R) and not _goes_on(p, p.X * F * Vector3(r + 0.3, 0.1, foot - 0.1), R): o |= ARM2_R if i else ARM_R
+	if K.corner == 3 or _meets(p, R): o |= TOP
+	return o
+
+## The frame in which a corner's foot lies toward +z: 0 its own, 1 the one round the corner.
+static func _foot_of(_p: Build.Piece, i: int) -> Transform3D: return Transform3D.IDENTITY if i == 0 else Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO)
+
+static func _high(K: Build.Kind, z: float) -> float:
+	return K.roof_at(K.ox, z) if K.corner == 3 else (K.s[0].z - z) * Fit._pitch(K.k)
+
+## Another roof goes on there in the same sheet.
+static func _goes_on(p: Build.Piece, w: Vector3, R: Array[Build.Piece]) -> bool:
+	for q in R:
+		if q == p or not q.K.fam in ["R", "r", "H", "V"]: continue
+		var h := Build._top(q, w, 0.02, 0.0)
+		if h > -1e8 and absf(h - w.y) < 0.55: return true
+	return false
+
+## Something stands there.
+static func _full(p: Build.Piece, w: Vector3, R: Array[Build.Piece]) -> bool:
+	for q in R:
+		if q == p or not q.K.fam in ["W", "G", "F", "f", "S", "H", "V", "R", "r"]: continue
+		if q.K.corner and Build._top(q, w, 0.0, 0.0) < w.y: continue
+		if Build._by(q, w, 0.06): return true
+	return false
+
+## Its eaves can go out: no roof goes on below, nothing stands before them nor goes up from there.
+static func _low(p: Build.Piece, F: Transform3D, x0: float, x1: float, foot: float, R: Array[Build.Piece]) -> bool:
+	for i in 3:
+		var x := lerpf(x0, x1, 0.15 + 0.35 * i)
+		if p.K.corner == 2: x = 0.95      # an inner corner has but a point of it
+		if _goes_on(p, p.X * F * Vector3(x, -0.3, foot + 0.3), R) or _full(p, p.X * F * Vector3(x, -0.22, foot + 0.45), R) or _full(p, p.X * F * Vector3(x, 0.55, foot), R): return false
+	return true
+
+## A wall stands under its foot there, high enough to bear a beam's end.
+static func _borne(X: Transform3D, x: float, foot: float, R: Array[Build.Piece]) -> bool:
+	for q in R: if q.K.fam == "W" and Build._by(q, X * Vector3(x * 0.96, -0.55, foot), 0.12) and Build._by(q, X * Vector3(x * 0.96, -1.1, foot), 0.12): return true
+	return false
+
+## An inner corner is beside it: there the eaves of both sides cross, and no beam comes out.
+static func _bend(p: Build.Piece, X: Transform3D, x: float, w: float, R: Array[Build.Piece]) -> bool:
+	for q in R: if q != p and q.K.corner == 2 and q.at.distance_squared_to(X * Vector3(x + w, 0, 0)) < 0.1: return true
+	return false
+
+static func _meets(p: Build.Piece, R: Array[Build.Piece]) -> bool:
+	var top := p.X * Fit.crest(p.K).origin
+	for q in R:
+		if q == p or absf(q.y - p.y) > 0.4 and q.K.fam != "I": continue
+		if q.K.fam == "I" and absf(q.y - top.y) < 0.6 and Vector2(q.x - top.x, q.z - top.z).length() < 0.6: return true
+		if q.K.fam == "R" and q.K.corner == 0 and cos(q.a - p.a) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02: return true
+	return false
+
+static func _ridge_ends(p: Build.Piece, e: float, w: float, R: Array[Build.Piece]) -> bool:
+	var at := p.X * Vector3(e + w * 0.3, 0, 0)
+	for q in R:
+		if q != p and q.K.fam == "I" and absf(q.y - p.y) < 0.2 and absf((q.inv * at).z) < 0.3 and absf((q.inv * at).x) < q.K.dx + 0.05: return false
+	return not _goes_on(p, at + Vector3(0, -0.1, 0), R) and not _full(p, at + Vector3(0, 0.3, 0), R) and not _full(p, p.X * Vector3(e, 0.7, 0), R)
+
+# ---------------------------------------------------------------- what is drawn
+
+## What the card is told of a piece: how its own shape bends (own, and its other slope's), and what is drawn besides: [mesh, where in its measure, lean, cutBox].
+class Look:
+	var own := Vector4.ZERO
+	var half := Vector4.ZERO
+	var more: Array = []
+
+const NO_CUT := Vector4(-99, 99, -99, 99)
+
+static func look(p: Build.Piece, e: int, crest: bool) -> Look:
+	var L := Look.new()
+	var K := p.K
+	if e == 0 and not crest: return L
+	var pitch := Fit._pitch(K.k)
+	if K.fam == "I":
+		for s: float in [-1.0, 1.0]:
+			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Build.shape_of(p.k, p.v), Fit.stretch(K), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))
+		return L
+	if K.corner == 1 or K.corner == 2:
+		L.own = Vector4(1.0, pitch, 0, 4.0 if K.corner == 1 else 5.0) if e & LOW else Vector4.ZERO
+		if K.corner == 1:
+			if e & ARM: _arm(L, Transform3D.IDENTITY, -1.0, pitch)
+			_pole(L, Transform3D.IDENTITY, -1.0, 1.0 + 0.37, pitch)
+			_pole(L, _foot_of(p, 1), -1.0 - 0.37, 1.0, pitch)
+		return L
+	var foot := K.s[0].z
+	var x0 := K.ox - K.dx
+	var x1 := K.ox + K.dx
+	var low := K.k == "roofL"
+	var tag := "S" if K.fam == "r" else "L" if low else ""
+	var box := K.cut.box() if K.cut != null else NO_CUT
+	for i in (2 if K.corner == 3 else 1):
+		var F := Transform3D.IDENTITY if i == 0 else Fit.other_half(K)
+		var out := foot if e & (LOW2 if i else LOW) else 0.0
+		var lean := Vector4(out, pitch, 0, 0)
+		if i: L.half = lean if out > 0.0 else Vector4.ZERO
+		else: L.own = lean if out > 0.0 else Vector4.ZERO
+		var high := LIFT if e & TOP else 0.0
+		for s: float in [-1.0, 1.0]:      # as this slope sees it: over the top left is right
+			var side := s if i == 0 else -s
+			if not e & (RIGHT if side > 0.0 else LEFT): continue
+			var edge := x1 if s > 0.0 else x0
+			_strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, pitch, high, s), Vector2(box.z, box.w))
+			var tip := F * Transform3D(Basis.IDENTITY, Vector3(edge + s * OUT, 0, 0))
+			var board := ("windFoot" if e & (LAST2 if i else LAST) else "windUp") + tag
+			L.more.append([_facing(board, s), tip, Vector4(out, pitch, high, s * 2.0), Vector4(-99, 99, box.z, box.w)])
+			if e & TOP and tag != "S":
+				var peak := Vector3(0, K.up - K.s[2].y if K.corner == 3 else 0.0, 0)
+				if K.corner == 3: peak = Vector3(0, K.up - Build.KIND[K.k].s[2].y, K.oz - Build.KIND[K.k].s[2].z)
+				var over := 0.052 if i or _second(p) else 0.0
+				L.more.append([_facing("windTop" + tag, s), tip * Transform3D(Basis.IDENTITY, peak + Vector3(s * over, 0, 0)), Vector4(0, pitch, high, s * 6.0), NO_CUT])
+		if out > 0.0 and foot == 1.0:
+			var a := x0 - (OUT + 0.05 if e & ((RIGHT if i else LEFT)) else 0.0)
+			var b := x1 + (OUT + 0.05 if e & ((LEFT if i else RIGHT)) else 0.0)
+			_pole(L, F, a, b, pitch)
+			if e & (ARM2 if i else ARM): _arm(L, F, x0, pitch)
+			if e & (ARM2_R if i else ARM_R): _arm(L, F, x1, pitch)
+	if crest:
+		for s: float in [-1.0, 1.0]:
+			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Fit.crest_shape(K, p.id), Transform3D(Basis.IDENTITY, Vector3(0, Fit.crest(K).origin.y, Fit.crest(K).origin.z)), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))
+	return L
+
+## The outermost end of a shape once more, its own end at the tip.
+static func _strip(L: Look, m: Mesh, F: Transform3D, edge: float, s: float, lean: Vector4, z: Vector2) -> void:
+	L.more.append([m, Transform3D(Basis.IDENTITY, Vector3(edge + s * (OUT - 1.0), 0, 0)) * F if lean.w * lean.w > 8.0 else F * Transform3D(Basis.IDENTITY, Vector3(edge + s * (OUT - 1.0), 0, 0)), lean,
+		Vector4(1.0 - OUT, 99, z.x, z.y) if s > 0.0 else Vector4(-99, OUT - 1.0, z.x, z.y)])
+
+static func _pole(L: Look, F: Transform3D, a: float, b: float, pitch: float) -> void:
+	L.more.append([Data.mesh("eavePole"), F * Transform3D(Basis.from_scale(Vector3((b - a) / 2.0, 1, 1)), Vector3((a + b) / 2.0, -0.305 if pitch > 0.8 else -0.205, 1.33)), Vector4.ZERO, NO_CUT])
+
+static func _arm(L: Look, F: Transform3D, x: float, pitch: float) -> void:
+	L.more.append([Data.mesh("eaveArm"), F * Transform3D(Basis.IDENTITY, Vector3(x, 0.09 if pitch > 0.8 else 0.19, 1.0)), Vector4.ZERO, NO_CUT])
+
+## Of two slopes that meet, the one whose boards cross before the other's.
+static func _second(p: Build.Piece) -> bool:
+	var a := wrapf(p.a, 0.0, TAU)
+	return a > 1.5 and a < 1.5 + PI
+
+## A board that looks the other way: the same in a mirror.
+static var _mirror := {}
+static func _facing(n: String, s: float) -> ArrayMesh:
+	if s > 0.0: return Data.mesh(n)
+	if _mirror.has(n): return _mirror[n]
+	var a := Data.mesh(n).surface_get_arrays(0)
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for i in V.size():
+		V[i].x = -V[i].x
+		N[i].x = -N[i].x
+	for i in range(0, I.size(), 3):
+		var t := I[i]
+		I[i] = I[i + 1]
+		I[i + 1] = t
+	a[Mesh.ARRAY_VERTEX] = V
+	a[Mesh.ARRAY_NORMAL] = N
+	a[Mesh.ARRAY_INDEX] = I
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	_mirror[n] = m
+	return m
+
+## How far past its own edges he can stand on it: left, right, below, below on the other side.
+static func reach(e: int) -> Vector4:
+	return Vector4(OUT if e & LEFT else 0.0, OUT if e & RIGHT else 0.0, FOOT + 0.1 if e & LOW else 0.0, FOOT + 0.1 if e & LOW2 else 0.0)

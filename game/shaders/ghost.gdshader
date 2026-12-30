@@ -10,7 +10,7 @@ uniform vec4 lit = vec4(0.);      /* the point he holds it by, in the world; w: 
 varying vec3 vC; varying vec3 vN; varying vec3 vP;
 void vertex(){
 #ifdef CUT
-  VERTEX=cutPost(VERTEX,CUSTOM0.a); vO=VERTEX;
+  VERTEX=cutPost(VERTEX,CUSTOM0.a); vO=VERTEX; VERTEX=leanOut(VERTEX);
 #endif
   vC=lin(CUSTOM0.rgb); vN=normalize(MODEL_NORMAL_MATRIX*NORMAL); vP=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 void fragment(){

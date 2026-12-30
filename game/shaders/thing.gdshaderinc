@@ -67,7 +67,7 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #endif
 #ifdef CUT
   VERTEX=cutPost(VERTEX,CUSTOM0.a);
-  vO=VERTEX;
+  vO=VERTEX; VERTEX=leanOut(VERTEX);
 #endif
 #ifdef NEEDLE
   vNd=CUSTOM1.xy;

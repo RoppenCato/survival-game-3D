@@ -125,6 +125,11 @@ class Piece:
 	var walls: Array = []            ## what stops a man at it, as Things.walls has them
 	var more: Array[RID] = []        ## its other half (corner 3), the courses under a footing
 	var crest := RID()               ## the thatch over the top where two slopes meet, borne by one of them
+	var eaves := 0                   ## where a roof ends and leans out (eaves.gd),
+	var past := Vector4.ZERO         ## how far he can stand past its edges there,
+	var lean := Eaves.Look.new()     ## and what the card draws of it
+	var lean_crest := false
+	var trim: Array[RID] = []
 	var deep := PackedFloat32Array() ## how far down each of its posts goes; 0: another floor's post stands there
 	var d := {}                      ## how the others know it: {id, k, x, y, z, a, open, h}
 
@@ -248,7 +253,7 @@ static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timb
 
 ## A piece of our own that is a thing by itself (the anvil) has that thing's shape.
 static func shape_name(k: String, v := 0) -> String:
-	return OF_YARD[k] if OF_YARD.has(k) else KIND[k].thing if OURS.has(k) and OURS[k].has("thing") else "piece.%s.%d" % [k, v]
+	return OF_YARD[k] if OF_YARD.has(k) else "gableA%d" % v if k == "gable" else "gableLA0" if k == "gableL" else KIND[k].thing if OURS.has(k) and OURS[k].has("thing") else "piece.%s.%d" % [k, v]
 
 # ---------------------------------------------------------------- where things are
 
@@ -781,7 +786,8 @@ static func load_saved(a: Array) -> void:
 	Timbers.settle(beams)
 	for p in parts: p.ends = Joinery.meets(p, near(p.x, p.z, 1.6))
 	for p in parts: if not p.rid.is_valid(): _draw(p)
-	for p in parts: if p.k == "floorP" or p.K.fam == "R": _round(p)
+	for p in parts: if p.k == "floorP" or p.K.fam == "R": _round_there(p)
+	for p in parts: if Eaves.knows(p.K): _eaves(p)
 	for p in parts: p.h = 100.0 if p.rests else 0.0
 	for p in parts:
 		if p.rests and p.K.thing == "": _spread(p)
@@ -833,16 +839,16 @@ static func deck(x: float, z: float, y: float) -> float: return maxf(built(x, z,
 static func built(x: float, z: float, y: float) -> float:
 	var m := -1e9
 	if _decks.is_empty(): return m
-	var a := _cell(x - 1.6, z - 1.6)
-	var b := _cell(x + 1.6, z + 1.6)
+	var a := _cell(x - 2.3, z - 2.3)
+	var b := _cell(x + 2.3, z + 2.3)
 	var at := Vector3(x, 0, z)
 	for i in range(a.x, b.x + 1):
 		for j in range(a.y, b.y + 1):
 			var c = _decks.get(Vector2i(i, j))
 			if c == null: continue
 			for p: Piece in c:
-				if absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6 or p.y > y + 0.5: continue
-				var h := _top(p, at, 0.04, 0.03)
+				if absf(p.x - x) > 2.3 or absf(p.z - z) > 2.3 or p.y > y + 0.5: continue
+				var h := _top(p, at, 0.04, 0.03) if p.eaves <= 0 else _over_the_edge(p, at)
 				if h > m and h <= y + 0.5: m = h
 	return m
 
@@ -855,6 +861,21 @@ static func _top(p: Piece, at: Vector3, aside: float, along: float) -> float:
 	if t < -along or t > 1.0 + along: return -1e9
 	if K.corner: return p.y + 0.05 + K.roof_at(l.x, l.z)
 	return p.y + K.dy0 + (K.dy1 - K.dy0) * clampf(t, 0.0, 1.0)
+
+## The same for a roof that leans out past its edges (eaves.gd).
+static func _over_the_edge(p: Piece, at: Vector3) -> float:
+	var K := p.K
+	var l := p.inv * at
+	if l.x < K.ox - K.dx - 0.04 - p.past.x or l.x > K.ox + K.dx + 0.04 + p.past.y: return -1e9
+	var out := l.z - K.dz0
+	var most := p.past.z
+	if K.corner == 3 and K.dz1 - l.z > 0.0:
+		out = K.dz1 - l.z
+		most = p.past.w
+	elif K.corner == 1 and l.x > l.z:
+		out = l.x - 1.0
+	if out <= 0.03 or out > most + 0.03: return _top(p, Vector3(at.x - (p.X.basis.x * (l.x - clampf(l.x, K.ox - K.dx, K.ox + K.dx))).x, at.y, at.z - (p.X.basis.x * (l.x - clampf(l.x, K.ox - K.dx, K.ox + K.dx))).z), 0.04, 0.03)
+	return p.y + (K.dy0 if K.corner == 0 else 0.05) - out * Fit._pitch(p.k) * 0.6
 
 ## The same for him, who keeps his balance on what is narrow as well: walls, posts, beams, a table (perch.gd). Nothing is laid there and nobody else walks there.
 static func footing(x: float, z: float, y: float) -> float: return maxf(deck(x, z, y), Perch.top(x, z, y))
@@ -1018,6 +1039,7 @@ static func _draw(p: Piece) -> void:
 	if p.k == "lampP": RenderingServer.instance_geometry_set_material_override(p.rid, Things.it.mats.lit.get_rid())      # its horn shines of an evening
 	if p.K.leaf: p.leaf_rid = _instance(shape_of("leaf"))
 	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
+	p.eaves = -1
 	if p.k == "found": for i in _courses(p): p.more.append(_instance(shape_of(p.k, (p.v + i + 1) % p.K.vars)))
 	_shown_so(p)
 	_pose(p)
@@ -1028,8 +1050,9 @@ static func _draw(p: Piece) -> void:
 		_burning.append(p)
 
 static func _undraw(p: Piece) -> void:
-	for r: RID in [p.rid, p.leaf_rid, p.crest] + p.more:
+	for r: RID in [p.rid, p.leaf_rid, p.crest] + p.more + p.trim:
 		if r.is_valid(): RenderingServer.free_rid(r)
+	p.trim = []
 	p.rid = RID()
 	p.leaf_rid = RID()
 	p.crest = RID()
@@ -1101,8 +1124,36 @@ static func _lean(p: Piece) -> void:
 		_solid(q)
 		_draw(q)
 
+## How a roof ends, whenever something beside it is laid or taken: where it leans out, what hangs and stands there (eaves.gd).
+static func _eaves(p: Piece) -> void:
+	if it == null or not p.rid.is_valid(): return
+	var e := Eaves.ends(p, near(p.x, p.z, 3.6))
+	var crest := p.crest.is_valid()
+	if e == p.eaves and crest == p.lean_crest: return
+	p.eaves = e
+	p.lean_crest = crest
+	p.past = Eaves.reach(e)
+	p.lean = Eaves.look(p, e, crest)
+	for r in p.trim: RenderingServer.free_rid(r)
+	p.trim = []
+	for i in 1 + int(p.K.corner == 3):
+		var r := p.rid if i == 0 else p.more[0]
+		var v := p.lean.half if i else p.lean.own
+		RenderingServer.instance_geometry_set_material_override(r, (_mat_cut if v != Vector4.ZERO or to_cut(p.k, p.K.cut) else _mat).get_rid())
+		RenderingServer.instance_geometry_set_shader_parameter(r, "lean", v)
+	for q: Array in p.lean.more:
+		var r := _instance(q[0], q[2] != Vector4.ZERO or q[3] != Eaves.NO_CUT)
+		if q[2] != Vector4.ZERO: RenderingServer.instance_geometry_set_shader_parameter(r, "lean", q[2])
+		if q[3] != Eaves.NO_CUT: RenderingServer.instance_geometry_set_shader_parameter(r, "cutBox", q[3])
+		p.trim.append(r)
+	_pose(p)
+
 ## A piece laid or gone: whose posts stand at the shared corners, and where two slopes meet at the top now.
 static func _round(p: Piece) -> void:
+	_round_there(p)
+	for q in near(p.x, p.z, 3.6): if Eaves.knows(q.K): _eaves(q)
+
+static func _round_there(p: Piece) -> void:
 	if p.k == "floorP" or p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "B":
 		for q in near(p.x, p.z, 3.2):
 			if q.k != "floorP" or q == p: continue
@@ -1170,6 +1221,9 @@ static func _pose(p: Piece) -> void:
 	if p.crest.is_valid():
 		RenderingServer.instance_set_transform(p.crest, X * Fit.crest(p.K))
 		RenderingServer.instance_geometry_set_shader_parameter(p.crest, "tint", tint)
+	for i in p.trim.size():
+		RenderingServer.instance_set_transform(p.trim[i], X * (p.lean.more[i][1] as Transform3D))
+		RenderingServer.instance_geometry_set_shader_parameter(p.trim[i], "tint", tint)
 	if p.leaf_rid.is_valid():
 		RenderingServer.instance_set_transform(p.leaf_rid, Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52) * Basis.from_scale(Vector3(s, s, s)), p.X * Vector3(-0.51, 0, 0.03)))
 		RenderingServer.instance_geometry_set_shader_parameter(p.leaf_rid, "tint", tint)
