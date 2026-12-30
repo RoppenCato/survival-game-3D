@@ -8,6 +8,9 @@ Last updated: 2026-12-30.
 
 ## Now (Angus, GD)
 
+**Robin's fourth list of 2026-12-30 is built** (`docs/list-2026-12-30.md`, 22 to 39): rare things in a beast and the tusk dagger, armour as numbers, taking apart, the steps of butchering, the necklace before the cave, one dish from an island's pots, food and drink apart, the bow on the move, the bed's three choices,
+wolves back in the cave each morning, thick round timbers, the rivers laid anew, the yard on posts, a faering as the first ship, panels over a floor's legs. **On its way:** houses with depth and more shades (40 and 41, `docs/building-depth.md`).
+
 **Robin's three lists of 2026-12-30 are built** (`docs/list-2026-12-30.md`). The third, short: ! and ? drawn anew, a cogwheel in each bag's corner, what a beast gives and what leather gear costs. The second: Arnor's house whole but for one wall he asks wood for; food and drink as two small buffs, health slowly back by a fire; the hung bags as one second bag, the chest in the middle, a plain portrait; at most three quests at a time, in a tree;
 Old Aslak's yard by the shore with a store of his own; the far trees at the first village, dead and carried beasts' legs, the cave's roof closed but for the way out, breath for a leap at a run; and a trailer of a minute (`tools/film/`).
 The first: health and breath beside him or over the toolbar, building after the village's blót with a camp of six before it, his movements in Baldr, and the numbers beside those he strikes.
@@ -23,10 +26,10 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 ## Waiting on Robin
 
 - **N in the game** (`docs/state/reports.md`): "read my reports" in the chat, and I begin. Mended ones are cleared out of their folder.
-- **To play first**: a new game from the shore, for the new beginning with Arnor's wall, the food (is it hard enough without, are the small things felt?), three quests at a time and which leads to which, and Old Aslak's yard and store.
+- **To play first**: a house on the building ground with round corners, a stone foot under it; then a boar at the table (a green frame if it had something rare), the bow drawn at a walk, a bed at noon, the river by Torstensdal and the faering from Old Aslak's quest to past the swell. After that a new game from the shore, for the new beginning with Arnor's wall, the food (is it hard enough without, are the small things felt?), three quests at a time and which leads to which, and Old Aslak's yard and store.
 - **Then**, in whatever order: the numbers in a fight (too many, too large?), the bars beside him in a fight, and the same over the toolbar (settings); a new game from the shore to the first house of his own; the storm on Vesterborg from the start screen again (is it a fight now, is it smooth, who is who, the rope); the runes' flap (Tab) and three of them in the arena; the blót from chapter 1; a boar in rags, then three wolves; the pouches and what each takes; building, with 1 to 6 over the pieces, the
   wall's two faces, F's mark, standing on a wall; the book and its achievements.
-- The choices in `docs/decisions.md`, T2 to T76, when there is something to say about them. The new ones are T64 to T76.
+- The choices in `docs/decisions.md`, T2 to T88, when there is something to say about them. The new ones are T77 to T88.
 - **By ear:** the raid's music, three versions (T64); every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio
