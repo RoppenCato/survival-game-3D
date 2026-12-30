@@ -123,7 +123,7 @@ func _falls(k: String) -> void:
 	var rounds := int(main.args.get("n", "3"))
 	var tells: bool = main.args.has("say")
 	var all := 0
-	var c := {"bent wrong in the fall": 0, "bent wrong at rest": 0, "foot over its shoulder": 0, "foot behind its back": 0, "twisted back": 0, "whipping leg": 0, "leg into the ground": 0, "on its back": 0, "head up": 0}
+	var c := {"bent wrong in the fall": 0, "bent wrong at rest": 0, "foot over its shoulder": 0, "foot behind its back": 0, "twisted back": 0, "whipping leg": 0, "leg into the ground": 0, "on its back": 0, "on its end": 0, "head up": 0}
 	var twist := []
 	var worst := []
 	var fast := []
@@ -211,6 +211,10 @@ func _falls(k: String) -> void:
 				c["on its back"] += 1
 				said.append("on its back")
 			if up > 0.5: breast += 1
+			var end := absf((f.bone("chest").origin - f.bone("hips").origin).normalized().y)      # the slopes here are one in four at the most
+			if end > 0.5:
+				c["on its end"] += 1
+				said.append("on its end, %.2f, still after %.1f" % [end, t])
 			var e := ""
 			for l: String in LEGS:
 				if bad(f, l) != "": e = bad(f, l)

@@ -657,6 +657,13 @@ func _beast_step() -> void:
 		B = Basis(_q)
 		var flank := 1.0 - smoothstep(0.25, 0.75, absf(B.y.dot(_n)))      # soft and flat as it is, it takes the roll out of the body that lands on it
 		_w -= B.z * (_w.dot(B.z) * 0.16 * flank)
+	# on its end it topples: borne on the one oval alone it could stand there in balance (a bear came to rest upright on its rump)
+	B = Basis(_q)
+	var ended := not on and absf(B.z.y) > 0.6
+	if ended and t > 0.2:
+		var to := Vector3(B.z.x, 0, B.z.z)
+		if to.length() < 0.15: to = Vector3(B.y.x, 0, B.y.z) * -signf(B.z.y)      # straight up: over onto its belly
+		_w += B.z.cross(to.normalized()) * (9.0 * H)
 	if on: _v *= Vector3(0.7, 1.0, 0.7)      # what hangs over a table's edge does not draw it off
 	_w = _w.limit_length(6.5)
 	# the back gives, and comes straight again
@@ -668,7 +675,7 @@ func _beast_step() -> void:
 	_place()
 	if _near or _walls or _him: _shut_out()
 	# once the body lies quiet what hangs on it goes stiff, and that is the end of it
-	_stiff = clampf(_stiff + (H / 0.7 if _met and t > 0.9 and _v.length() < 0.12 and _w.length() < 0.35 else -H / 0.1), 0.0, 1.0)
+	_stiff = clampf(_stiff + (H / 0.7 if _met and not ended and t > 0.9 and _v.length() < 0.12 and _w.length() < 0.35 else -H / 0.1), 0.0, 1.0)
 	_hanging(was)
 	o = was
 
