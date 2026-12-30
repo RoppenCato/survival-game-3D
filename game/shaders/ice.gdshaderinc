@@ -24,7 +24,7 @@ void vertex(){
   NORMAL=vec3(0.,1.,0.); }
 void fragment(){ vec2 p=vW.xz; vec3 V=uEye-vW; float dist=length(V), px=length(fwidth(p)), th, r3=0., d=9.; V/=dist; vec3 n=vec3(0.,1.,0.);
 #ifdef FRESH
-  float run=length(UV); th=run>.01?.36+.12*(vn(p/6.,ivec2(3,90))-.5):1.-.54*smoothstep(.5,1.9,UV2.x)-.16*(vn(p/9.,ivec2(3,90))-.5); th*=uIce; d=UV2.x<.25?1.:9.;
+  float run=length(UV); th=mix(1.-.54*smoothstep(.5,1.9,UV2.x)-.16*(vn(p/9.,ivec2(3,90))-.5),.36+.12*(vn(p/6.,ivec2(3,90))-.5),smoothstep(.10,.35,run)); th*=uIce; d=UV2.x<.25?1.:9.;
 #else
   vec3 I=iceAt(p); th=I.x; r3=I.y; d=I.z;
 #endif

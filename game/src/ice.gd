@@ -150,7 +150,7 @@ static func at(x: float, z: float) -> float:
 	if fr != null:
 		var dp: float = fr - Land.height(x, z)
 		if dp <= 0.0: return 0.0
-		th = DEF.river + 0.12 * (_n(x / 6.0, z / 6.0, 3, 90) - 0.5) if Waves.stream(x, z) != Vector2.ZERO else 1.0 - (1.0 - DEF.lake_mid) * smoothstep(0.5, 1.9, dp) - DEF.patch_k * (_n(x / 9.0, z / 9.0, 3, 90) - 0.5)
+		th = lerpf(1.0 - (1.0 - DEF.lake_mid) * smoothstep(0.5, 1.9, dp) - DEF.patch_k * (_n(x / 9.0, z / 9.0, 3, 90) - 0.5), DEF.river + 0.12 * (_n(x / 6.0, z / 6.0, 3, 90) - 0.5), smoothstep(0.10, 0.35, Waves.stream(x, z).length()))
 		th *= lakes
 	elif grown <= 0.0: return 0.0
 	else:
