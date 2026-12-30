@@ -45,9 +45,14 @@ func play() -> void:
 	look(was.x, was.y)
 	var one: RaidMen = left[0]
 	var offered := false
+	var by := Vector2(0, 5.0)      # she is not always in the same spot, and he must have no wall between them
+	for k in 8:
+		by = Vector2(sin(k * TAU / 8.0), cos(k * TAU / 8.0)) * 5.0
+		if not Houses.between(was.x + 1.2 + by.x, was.y + by.y, was.x + 1.2, was.y, h().p.y): break
 	for i in 30:      # one with a spear stands by and looks on
-		one.b.p = Vector3(was.x + 1.2, 0, was.y + 5.0)
-		one.b.yaw = PI
+		one.b.p = Vector3(was.x + 1.2 + by.x, 0, was.y + by.y)
+		one.b.yaw = atan2(-by.x, -by.y)
+		if one.mood == "flees" or one.mood == "yields": one.mood = "roused"      # his fellows were taken away above, and one left alone may lose heart: then she may be cut loose, rightly
 		Play.S.hp = Play.max_hp()
 		await step(2)
 		offered = offered or label() == "Cut her loose"

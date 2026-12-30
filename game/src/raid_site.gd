@@ -81,7 +81,7 @@ static func where_she_lies() -> Variant:
 	return {"at": Vector3(dry.x, Land.height(dry.x, dry.y), dry.y) if dry != p else Vector3(s[0], Hull.ground(s), s[1]), "r": 5.5 + dry.distance_to(p)}
 
 static func tick(dt: float) -> void:
-	if Raid.here != "" and Wits.net != null and _felt < Wits.net.w * Wits.net.h: _felt = Wits.net.feel(_felt, 700)
+	if Raid.here != "" and Wits.net != null and _felt < Wits.net.w * Wits.net.h: _felt = Wits.net.feel(_felt, 700 if Raid.roused < 0.0 else 150)      # in a fight there is no time for it
 	if not Grounds.on():
 		watch(dt)
 		if Raid.roused >= 0.0 and _souls.is_empty() and Raid.here != "": _they_run()

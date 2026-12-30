@@ -563,7 +563,54 @@ func lay(from: Vector3) -> void:
 
 var _dt := 0.0
 
+## A man further off, with nobody at him, thinks and picks his steps some twenty to forty times a second and not every picture; between two of them he goes on as he went, so that nothing of him jerks.
+## Of fifty in a town half are such (Robin, 2026-12-29: "its slightly laggy"). Counted in time and not in pictures: when these are slow he misses none.
+var _late_t := 0.0
+var _at_v := Vector3.ZERO
+var _true_p := Vector3.INF
+var _slid_p := Vector3.INF
+var _slip := Vector3.ZERO      ## so far beside where he is he is still drawn: a step that went otherwise than he had glided is made good in a tenth of a second and not at once
+func _glides(dt: float) -> bool:
+	_late_t += dt
+	if not alive or held or d < 16.0 or not K.has("man") or not (st == "close" or st == "graze"): return false
+	var at_it: bool = him != null and him != Main.it.hero and td < 7.0      # he has one of the others before him: between their blows only, and shorter
+	if at_it and d < 20.0: return false
+	if push != Vector3.ZERO or open > 0.0 or flash > 0.0 or dazed > 0.0 or fire > 0.0 or hop > 0.0 or sq > 0.01 or not one.is_empty(): return false
+	if _late_t >= (0.024 if d < 26.0 or at_it else 0.036 if d < 45.0 else 0.050) * (0.85 + 0.03 * (get_instance_id() % 11)): return false      # not all of them in the same picture
+	if p != _slid_p: _true_p = p      # the first of these since his last step, or somebody has set him elsewhere
+	p += _at_v * dt
+	_slid_p = p
+	_slip *= exp(-14.0 * dt)
+	if visible: position = Vector3(p.x + _slip.x, position.y + _at_v.y * dt, p.z + _slip.z)
+	return true
+
 func tick(dt: float) -> void:
+	if brain:
+		if _glides(dt): return
+		var glid: bool = p == _slid_p      # and nobody has moved him meanwhile
+		var seen_ := p + _at_v * dt
+		var pic := dt
+		dt = _late_t
+		_late_t = 0.0
+		if glid: p = _true_p
+		_step(dt)
+		if glid:
+			_slip += Vector3(seen_.x - p.x, 0.0, seen_.z - p.z)
+			if _slip.length_squared() > 0.16: _slip = Vector3.ZERO
+		if _slip != Vector3.ZERO:
+			_slip = _slip * exp(-14.0 * pic) if _slip.length_squared() > 0.00001 else Vector3.ZERO
+			if alive and visible: position += _slip
+		return
+	_tick(dt)
+
+func _step(dt: float) -> void:
+	var from_ := p
+	_tick(dt)
+	if dt > 0.0:
+		_at_v = (p - from_) / dt
+		if _at_v.length_squared() > 64.0: _at_v = Vector3.ZERO      # set somewhere else, not gone there
+
+func _tick(dt: float) -> void:
 	_dt = dt
 	var hero: Hero = Main.it.hero
 	d = Vector2(hero.p.x - p.x, hero.p.z - p.z).length()
@@ -874,7 +921,8 @@ func _thinks(dt: float) -> Array:
 ## A man's body is src/man.gd's: it reads what he is about here.
 ## How often he moves his limbs goes by the clock, not by the frame: a card that draws two hundred pictures a second does not need two hundred poses of a man at thirty metres.
 func _show_man(dt: float) -> void:
-	if brain and alive and d > (6.0 if Beasts.list.size() > 24 else 11.0) and not (td < 6.0 and him is Hero and st != "close"):
+	var idles: bool = Beasts.list.size() > 24 and absf(v) + absf(sv) < 0.3 and (st == "close" or st == "graze") and one.is_empty() and push == Vector3.ZERO and (td > 6.0 or him == null)      # his fellows about him, standing
+	if brain and alive and (idles or d > (6.0 if Beasts.list.size() > 24 else 11.0)) and not (td < 6.0 and him is Hero and st != "close"):
 		_unshown += dt
 		var every := (0.022 if st == "strike" or st == "wind" else 0.032) if d < 14.0 else 0.040 if d < 26.0 else 0.055 if d < 45.0 else 0.08
 		if not fig.seen() and d > 9.0: every = 0.16

@@ -101,6 +101,9 @@ raid_melee fight 250 ground=raid place=torgnes hour=13 crew=0
 raid_melee signs 120 ground=raid place=torgnes hour=13 crew=6
 raid_town purse 100 ground=raid place=skarvik hour=0.5
 raid_crew . 260 ground=raid place=skarvik hour=17 crew=5
+raid_rope . 170 chapter=2
+sides_test . 170
+raid_glide . 60 ground=raid place=vesterborg hour=13 crew=0
 raid_over . 300 ground=raid place=vesterborg hour=0.5
 raid_water . 200 ground=raid place=vesterborg hour=0.5
 raid_loose . 200 chapter=2 water=south
