@@ -258,6 +258,8 @@ var _bones_of := []                      ## for each leg its three bones
 var _unmade := []                        ## for each leg what turns its plane back to the bone as it is made: the upper one, the shank
 var _foot_way := []                      ## the way of its foot from the joint to the ground, as it is made
 var _was_so := []                        ## for each leg what its three bones were turned otherwise when it was struck
+var _was_trunk := [Quaternion.IDENTITY, Quaternion.IDENTITY, Quaternion.IDENTITY]      ## chest, haunches and head, the same
+var _since := 0.0                        ## and from when on that goes over
 var _others := []                        ## its middle bone and its neck: [bone, the same for it]
 var _neck0 := Vector2.ZERO               ## the neck as it is made: how long, how far up
 var _neck_way := Vector3.ZERO
@@ -437,6 +439,34 @@ func _read() -> void:
 	_nape = Vector2(wrapf(atan2(way.y, way.z) - _neck0.y, -PI, PI), asin(clampf(way.x, -1.0, 1.0)))
 	_skull_at = _vec(chest.inverse() * (_face() * _s0))
 	for i in 4: _angles(i, Bf if _limb[i][6] else Bh)
+
+## Let go, laid down or tipped off something: from here on it is a body again, from where its joints are and how they went. What its bones were turned otherwise than such a body
+## has them goes over in a third of a second.
+func loosened() -> void:
+	if kind == "man": return
+	var S := f.S
+	var had := {}
+	for i in S.own: had[i] = _so(i)
+	var middle := P[S.at.body]
+	_read()
+	_place()
+	var half := _quat(_spine * 0.5)
+	var Bf := Basis(_q * half)
+	var Bh := Basis(_q * half.inverse())
+	_head_at(Bf)
+	for i in 4:
+		var foot_: Quaternion = had[_bones_of[i][2]]
+		_leg_at(i, Bf if _limb[i][6] else Bh)
+		var x := (_drawn(i, 0.0)[1] as Quaternion).inverse() * foot_
+		_ft[i] = clampf(wrapf(-2.0 * atan2(x.x, x.w), -PI, PI), -2.2, 1.2)
+		var three := _drawn(i, _ft[i])
+		for m in 3: _was_so[i][m] = ((three[m] as Quaternion).inverse() * (had[_bones_of[i][m]] as Quaternion)).normalized()
+	_was_trunk = [(_so_chest().inverse() * (had[S.at.chest] as Quaternion)).normalized(), (_so_hips().inverse() * (had[S.at.hips] as Quaternion)).normalized(), ((_face() * _s0).inverse() * (had[S.at.head] as Quaternion)).normalized()]
+	for e: Array in _others: e[1] = (_middle(e[0]).inverse() * (had[e[0]] as Quaternion)).normalized()
+	_mid = _middle(S.at.body).inverse() * (middle - (p[_top] + p[_low]) * 0.5)
+	_since = t
+	_stiff = 0.0
+	if on: _leans = clampf(_leans, -4.0 * RAD, 8.0 * RAD)
 
 ## How leg i is turned, into _seen: up, knee, out.
 var _seen := Vector3.ZERO
@@ -1331,10 +1361,11 @@ func _pose() -> void:
 ## A beast's bones, turned as its joints are, into _to; gives back where its middle is. What it had of the movement it was struck in beside that goes over in a third of a second.
 func _its_bones() -> Vector3:
 	var S := f.S
-	var left := 1.0 - smoothstep(0.0, 0.33, t)
-	_to[S.at.chest] = _so_chest() * _way(S.at.chest)
-	_to[S.at.hips] = _so_hips() * _way(S.at.hips)
-	_to[S.at.head] = (_face() * _s0).normalized() * _way(S.at.head)
+	var left := 1.0 - smoothstep(0.0, 0.33, t - _since) if on_him == null else 0.0
+	var trunk := [_so_chest(), _so_hips(), (_face() * _s0).normalized()]
+	for m in 3:
+		var i: int = S.at[["chest", "hips", "head"][m]]
+		_to[i] = (((trunk[m] as Quaternion) * Quaternion.IDENTITY.slerp(_was_trunk[m], left)).normalized() if left > 0.0 else trunk[m] as Quaternion) * _way(i)
 	for e: Array in _others:
 		var turned := _middle(e[0])
 		_to[e[0]] = ((turned * Quaternion.IDENTITY.slerp(e[1], left) if left > 0.0 else turned) * _way(e[0])).normalized()

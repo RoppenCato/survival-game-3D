@@ -4,6 +4,11 @@ extends RefCounted
 ## step; the shanks are held in his fists, the forelegs' in one and the hind legs' in the other, or all in one when a torch burns in the other; neck, head, hooves and tail hang.
 ## He takes it by the shanks and swings it up before him and over his head onto his nape; laid on a table it goes the same way back. When he lets go of it, it falls from him.
 ##
+## All of it is reckoned from his shoulders (`_rim`), at even steps of its own, and drawn between two of them: so it hangs still when he stands still, however fast and unevenly the pictures
+## come. (Until 2026-12-30 it was reckoned in the world, once a picture: the back was drawn to its place so much a picture and the joints held it back so much a step, and where the two met
+## was another place in every picture. At an even 60 one saw nothing of it; at 190 uneven ones a hoof shook at a metre a second and more while he stood.)
+## What it feels of his going is how his speed changes, smoothed, and a part of that: it sways, it is not shaken.
+##
 ##   Borne.take(b)              he has it from the ground (from now: at once, for one who had it when the game was saved)
 ##   Borne.grab(b, hero)        where his hands are while he bends for it, for hero.gd: {R, L}, as hero.reach
 ##   fall.on_him.hands()        and from then on
@@ -27,9 +32,16 @@ const ACROSS := 0.60              ## and from there to a table
 const BEFORE := -0.45             ## the way round him, in radians: where it is before his breast (0 is straight before him, half a turn straight behind),
 const NAPED := PI - 0.45          ## where it lies on his nape,
 const CLEAR := 0.60               ## and how far from his nape its spine goes over his head
-const FIRM := 0.88                ## how much of his going the back takes with it at once, and how much the rest: what is left it lags and swings by
-const LOOSE := 0.66
-const STIFF := 0.94               ## a dead neck gives slowly and does not swing like a clapper: what it keeps of its speed each step
+const FIRM := 0.10                ## how much the back feels of a change in his going, and how much what hangs on it
+const LOOSE := 0.30
+const SOON := 0.07                ## seconds over which it feels it
+const STIFF := 0.94               ## a dead neck gives slowly and does not swing like a clapper: what it keeps of its speed each step,
+const SLOW := 0.965               ## and a leg
+## How much of the turning and leaning of his shoulders it takes with it: a man who stands shifts his weight, nine degrees to and fro, and with a beast as long as he is high across his nape
+## that swept its legs about; he turns under it. Walking and running it goes along more.
+const RESTS := 0.04
+const GOES := 0.5
+const FOLDS := 0.25               ## how near his fist comes to his own shoulder
 const BRAND := {"p": Vector3(0.46, 1.16, 0.38), "y": Vector3(0.22, 1, 0.28), "k": 14.0, "e": Vector3(0.8, -0.6, -0.3), "bob": 0.3}
 const LEGS := ["fL", "fR", "hL", "hR"]
 
@@ -46,9 +58,20 @@ var _own_f := Quaternion.IDENTITY
 var _own_h := Quaternion.IDENTITY
 var _from := []                   ## the chest's and the haunches' frames where it began: [Transform3D, Transform3D]
 var _goal := PackedVector3Array()
-var _was: Transform3D             ## his shoulders a frame ago
+var _was: Transform3D             ## his shoulders as it lies on them, in this picture
+var _lean := Quaternion.IDENTITY  ## how they are turned and lean against him, smoothed,
+var _share := RESTS               ## and how much of that it takes
 var _speed := Vector3.ZERO
-var _h := STEP
+var _rim := Transform3D.IDENTITY  ## where its joints are reckoned from: his shoulders, or the world on the way to a table
+var _p := PackedVector3Array()    ## the joints from there, now,
+var _o := PackedVector3Array()    ## a step ago as their speed has it,
+var _b := PackedVector3Array()    ## and as they were
+var _world := PackedVector3Array()      ## (as Fall has them; a packed array is the same one wherever it is assigned)
+var _late := 0.0                  ## what of the time is not reckoned yet
+var _felt := Vector3.ZERO         ## his speed as it has felt it so far, in the world, and his turning
+var _turn := Vector3.ZERO
+var _felt_turn := Vector3.ZERO
+var _head := Vector3.ZERO         ## where his head is, from there
 var _nods := []                   ## the head's joints
 var _legs := {}                   ## each leg: {up, lo, ft: joints, long: Vector2, at: how far down the shank the fist is, in: "R", "L" or "", pin: where that is from his shoulders, w: how firmly}
 var _fists := {}
@@ -84,7 +107,7 @@ func _begin(fall: Fall, hero: Hero) -> void:
 	_to_hips = at.hips - mid
 	_own_f = _turned(at.neck - at.chest, at.Bf - at.Kf).inverse()
 	_own_h = _turned(at.hips - (at.hL_up + at.hR_up) * 0.5, at.Bh - at.Kh).inverse()
-	_was = yoke()
+	_was = _calm(0.0)
 	if (F.p[F.J.chest] - F.p[F.J.hips]).dot(_was.basis.x) < 0.0: side = -1.0
 	_from = _frames()
 	_goal.resize(F.p.size())
@@ -94,10 +117,11 @@ func _begin(fall: Fall, hero: Hero) -> void:
 		var b: int = F.J[l + "_lo"]
 		var c: int = F.J[l + "_ft"]
 		_legs[l] = {"up": a, "lo": b, "ft": c, "long": Vector2(at[l + "_up"].distance_to(at[l + "_lo"]), at[l + "_lo"].distance_to(at[l + "_ft"])), "at": 0.6, "in": "", "pin": Vector3.ZERO, "w": 0.0}
-		F.limp[S.at[l + "_ft"]] = [0.62, Vector3.DOWN, 0.2]
+		F.limp[S.at[l + "_ft"]] = [0.86, Vector3.DOWN, 0.2]
 	for n: String in ["tail", "tail2"]:
 		if S.at.has(n): F.limp[S.at[n]] = [0.55, Vector3.DOWN, 0.2]
 	_grip()
+	_from_here(_was)
 
 static func _turned(z: Vector3, y: Vector3) -> Quaternion:
 	z = z.normalized()
@@ -115,13 +139,39 @@ static func lay(b: Foe, t: Dictionary) -> void:
 	if b.fig.fall and b.fig.fall.on_him: b.fig.fall.on_him.over(t)
 	else: on_table(b, t)
 
-## His shoulders: between them, turned as he is and as they are, but upright.
+## His shoulders: between them, turned and leaning as they are.
 func yoke() -> Transform3D:
-	var l := h.fig.bone("LeftArm").origin
-	var r := h.fig.bone("RightArm").origin
-	var x := (l - r).normalized()
-	var own := Basis(x, (Vector3.UP - x * x.y).normalized(), x.cross((Vector3.UP - x * x.y).normalized())).orthonormalized().get_rotation_quaternion()
-	return Transform3D(Basis(Quaternion(Vector3.UP, h.yaw).slerp(own, 0.7)), (l + r) * 0.5)
+	return Transform3D(Basis(_shoulders()), (h.fig.bone("LeftArm").origin + h.fig.bone("RightArm").origin) * 0.5)
+
+func _shoulders() -> Quaternion:
+	var x := (h.fig.bone("LeftArm").origin - h.fig.bone("RightArm").origin).normalized()
+	var up := (Vector3.UP - x * x.y).normalized()
+	return Basis(x, up, x.cross(up)).orthonormalized().get_rotation_quaternion()
+
+## The same as it lies on them.
+func _calm(dt: float) -> Transform3D:
+	var Y := yoke()
+	var upright := Quaternion(Vector3.UP, h.yaw)
+	var lean := (upright.inverse() * _shoulders()).normalized()
+	var goes := smoothstep(0.5, 3.0, Vector2(_speed.x, _speed.z).length())
+	if dt <= 0.0:
+		_lean = lean
+		_share = RESTS
+	else:
+		_lean = _lean.slerp(lean, 1.0 - exp(-dt * lerpf(2.5, 14.0, goes)))
+		_share = lerpf(_share, lerpf(RESTS, GOES, goes), 1.0 - exp(-dt * 3.0))
+	return Transform3D(Basis((upright * Quaternion.IDENTITY.slerp(_lean, _share)).normalized()), Y.origin)
+
+## Its joints reckoned from another place than before, or from the first one. What speed they had there is gone.
+func _from_here(rim: Transform3D) -> void:
+	_rim = rim
+	var back := rim.affine_inverse()
+	_world = F.p.duplicate()
+	_p = F.p.duplicate()
+	for i in F.p.size(): _p[i] = back * F.p[i]
+	_o = _p.duplicate()
+	_b = _p.duplicate()
+	_late = 0.0
 
 ## The chest's and the haunches' frames as they are now.
 func _frames() -> Array:
@@ -170,37 +220,54 @@ func _round() -> float:
 
 func tick(dt: float) -> void:
 	if dt <= 0.0: return
-	var Y := yoke()
+	var Y := _calm(0.0 if _fresh else dt)
 	if _fresh:
 		_fresh = false
 		_was = Y
 		if u >= 1.0: _there(Y)
+		_from_here(Y)
 	u = minf(1.0, u + dt / (ACROSS if table else RISE))
 	var k := smoothstep(0.0, 0.45, u)
-	var moved := Y * _was.affine_inverse()
 	var far := _was.origin.distance_to(Y.origin)
 	_speed = (Y.origin - _was.origin) / dt if far < 1.2 else Vector3.ZERO
-	# what he does it does with him, but for what it is late by
-	var with := 0.0 if table else smoothstep(0.35, 0.9, u)
-	for i in F.p.size():
-		var m := 1.0 if far > 1.2 else (FIRM if _core.has(i) else LOOSE) * with
-		F.p[i] = F.p[i].lerp(moved * F.p[i], m)
-		F.o[i] = F.o[i].lerp(moved * F.o[i], m)
+	_turn = (Fall._vec(Y.basis.get_rotation_quaternion() * _was.basis.get_rotation_quaternion().inverse()) / dt).limit_length(12.0) if far < 1.2 else Vector3.ZERO
+	if table:
+		if _rim != Transform3D.IDENTITY: _from_here(Transform3D.IDENTITY)
+	else:
+		# while he takes it up it goes more and more where he goes, and is his altogether when it is on him
+		var with := smoothstep(0.35, 0.9, u) if far < 1.2 else 1.0
+		if with < 1.0:
+			var still := Y.affine_inverse() * _rim
+			for i in _p.size():
+				_p[i] = (still * _p[i]).lerp(_p[i], with)
+				_o[i] = (still * _o[i]).lerp(_o[i], with)
+				_b[i] = (still * _b[i]).lerp(_b[i], with)
+		for l: Array in F.limp.values(): l[1] = Y.basis * (_rim.basis.inverse() * (l[1] as Vector3))
+		_rim = Y
 	_was = Y
 	var to: Array
 	if table: to = _between(_goals(Y, _round(), smoothstep(0.0, 0.22, u)), _there_on(), smoothstep(0.45, 0.95, u))
-	elif u >= 1.0: to = _goals(Y)
-	else: to = _between(_from, _goals(Y, _round(), 1.0 - smoothstep(0.74, 1.0, u)), k)
+	elif u >= 1.0: to = _goals(Transform3D.IDENTITY)
+	else:
+		to = _between(_from, _goals(Y, _round(), 1.0 - smoothstep(0.74, 1.0, u)), k)
+		for i in 2: to[i] = Y.affine_inverse() * (to[i] as Transform3D)
 	for i: int in _core: _goal[i] = (to[0 if _core[i][0] else 1] as Transform3D) * (_core[i][1] as Vector3)
 	F.bent = 1.0 if u >= 1.0 else maxf(F.bent, k)
 	F.slack = smoothstep(0.6, 1.0, u) if table else minf(F.slack, 1.0 - k)
 	_hold(dt, Y)
-	var n := clampi(ceili(dt / STEP - 0.01), 1, 6)
-	for i in n: _step(dt / n)
+	_head = _head.lerp(Y.affine_inverse() * (h.fig.bone("Head") * Vector3(0, 0.08, 0.02)), 1.0 - exp(-dt * 6.0) if _head != Vector3.ZERO else 1.0)
+	_late = minf(_late + dt, 8.0 * STEP)
+	while _late >= STEP:
+		_late -= STEP
+		_step()
 	_show(dt)
 	if table and u >= 1.0: _lie_there()
 
 func _show(dt: float) -> void:
+	var part := _late / STEP
+	for i in _p.size(): _world[i] = _rim * _b[i].lerp(_p[i], part)
+	F.p = _world
+	F.o = F.p.duplicate()
 	F.home.origin = F.p[F._low]
 	F.f.global_transform = F.home
 	for l: Array in F.limp.values(): l[2] = 1.0 - exp(-7.0 * dt)
@@ -208,25 +275,36 @@ func _show(dt: float) -> void:
 	for m: MeshInstance3D in F.f.parts.values(): m.layers = layer
 	F._pose()
 
-func _step(s: float) -> void:
-	var q := s / STEP
-	var p := F.p
-	var o := F.o
+func _step() -> void:
+	var p := _p
+	var o := _o
 	var n := p.size()
-	var late := s / _h
-	_h = s
-	var fall := Vector3(0, -11.5 * s * s, 0)
-	var slow := pow(0.90, q)
-	var slows := pow(0.984, q)
-	var stiff := pow(STIFF, q)
-	var pull := 1.0 - pow(1.0 - (0.30 if u < 1.0 else 0.10), q * q)
+	_b = p.duplicate()
+	var back := _rim.basis.inverse()
+	var fall := back * Vector3(0, -11.5 * STEP * STEP, 0)
+	var pull := 0.30 if u < 1.0 else 0.10
+	# how his speed and his turning changed, as it feels it
+	var soon := 1.0 - exp(-STEP / SOON)
+	var push := Vector3.ZERO
+	var spin := Vector3.ZERO
+	if not table:
+		var dv := ((_speed - _felt) * soon).limit_length(9.0 * STEP)
+		var dw := ((_turn - _felt_turn) * soon).limit_length(30.0 * STEP)
+		_felt += dv
+		_felt_turn += dw
+		push = back * dv * -STEP
+		spin = back * dw * -STEP
 	for i in n:
 		var a := p[i]
-		if _core.has(i): p[i] = (a + (a - o[i]) * late * slow).lerp(_goal[i], pull)
-		else: p[i] = a + (a - o[i]) * late * (stiff if i in _nods else slows) + fall
+		var by := push + spin.cross(a)
+		if _core.has(i): p[i] = (a + (a - o[i]) * 0.90 + by * FIRM).lerp(_goal[i], pull)
+		else: p[i] = a + (a - o[i]) * (STIFF if i in _nods else SLOW) + fall + by * LOOSE
 		o[i] = a
+	F.p = p
+	F.o = o
 	F.right_way_out()
 	if table and u > 0.4: F.legs_out()
+	F.p = _world
 	var ties := F.ta.size()
 	var fars := F.fa.size()
 	var loose := maxf(F.slack, 0.25)
@@ -257,7 +335,7 @@ func _step(s: float) -> void:
 		for l: Dictionary in _legs.values():
 			if l.w <= 0.01: continue
 			var a: float = l.at
-			var d: Vector3 = (l.world - p[l.lo].lerp(p[l.ft], a)) * float(l.w) / ((1.0 - a) * (1.0 - a) + a * a)
+			var d: Vector3 = (l.fist - p[l.lo].lerp(p[l.ft], a)) * float(l.w) / ((1.0 - a) * (1.0 - a) + a * a)
 			p[l.lo] += d * (1.0 - a)
 			p[l.ft] += d * a
 	var top: int = F.J.Top
@@ -272,15 +350,17 @@ func _step(s: float) -> void:
 				p[i].y = y
 				o[i].y = y
 			continue
-		if p[i].y > h.p.y + 0.8: continue
-		p[i].y = maxf(p[i].y, F._ground(p[i].x, p[i].z) + F.r[i] + (0.40 if i == top and F.kind in ["deer", "reindeer"] else 0.0))
+		var at := _rim * p[i]
+		if at.y > h.p.y + 0.8: continue
+		var least := F._ground(at.x, at.z) + F.r[i] + (0.40 if i == top and F.kind in ["deer", "reindeer"] else 0.0)
+		if at.y < least: p[i] = _rim.affine_inverse() * Vector3(at.x, least, at.z)
 	if not table and u > 0.6: _off_his_head(p)
-	F.p = p
-	F.o = o
+	_p = p
+	_o = o
 
 ## The nose hangs, and the crown is out from him: a head left to itself comes to rest upside down as often as not, the antlers between his legs.
 func _head_hangs(p: PackedVector3Array) -> void:
-	var out := _was.basis.x * side
+	var out := Vector3(side, 0, 0)
 	var head := p[F.J.head]
 	var nose := p[F.J.Nose] - head
 	var high := nose.y + 0.75 * nose.length()
@@ -295,7 +375,7 @@ func _head_hangs(p: PackedVector3Array) -> void:
 
 ## Neck, head and hooves hang beside him and not in him.
 func _beside_him(p: PackedVector3Array, i: int) -> void:
-	var q := _was.affine_inverse() * p[i]
+	var q := p[i]
 	if q.y > -0.02 or q.y < -1.4: return
 	var crown := 0.24 if i == F.J.Top else 0.0      # the antlers are wider than the joint between them
 	var wide := (0.24 if q.y > -0.55 else 0.20) + F.r[i] + crown
@@ -305,17 +385,16 @@ func _beside_him(p: PackedVector3Array, i: int) -> void:
 	if l >= 1.0 or l < 0.01: return
 	q.x /= l
 	q.z /= l
-	p[i] = _was * q
+	p[i] = q
 
 ## No leg goes through his head or his throat.
 func _off_his_head(p: PackedVector3Array) -> void:
-	var c := h.fig.bone("Head") * Vector3(0, 0.08, 0.02)
 	for l: Dictionary in _legs.values():
 		for q: Array in [[l.up, l.lo], [l.lo, l.ft]]:
 			var a := p[q[0]]
 			var b := p[q[1]]
-			var k := clampf((c - a).dot(b - a) / maxf(1e-6, (b - a).length_squared()), 0.0, 1.0)
-			var d := a.lerp(b, k) - c
+			var k := clampf((_head - a).dot(b - a) / maxf(1e-6, (b - a).length_squared()), 0.0, 1.0)
+			var d := a.lerp(b, k) - _head
 			var m := 0.17 - d.length()
 			if m <= 0.0: continue
 			d = d.normalized() * m
@@ -336,7 +415,8 @@ func _grip() -> void:
 	var reach := func(l: String, to: Vector3) -> float:      # how far down the shank a fist there has it; over 1: it does not come so far
 		var long: Vector2 = _legs[l].long
 		return ((root[l] as Vector3).distance_to(to) / 0.94 - long.x) / long.y
-	# the place for a fist nearest where it is best, where all its shanks come to it
+	# the place for a fist nearest where it is best, where all its shanks come to it, and the arm does not have to fold further than an arm folds: asked for that a fist jumped about
+	var wide := h.fig.bone("LeftArm").origin.distance_to(h.fig.bone("RightArm").origin) * 0.5
 	var best := func(from: Vector3, legs: Array) -> Vector3:
 		var found := from
 		var least := 1e9
@@ -345,7 +425,7 @@ func _grip() -> void:
 				for z in 5:
 					var to := from + Vector3((x - 3) * 0.05, (y - 2) * 0.05, (z - 3) * 0.04)
 					if to.z < 0.06: continue
-					var bad := to.distance_to(from)
+					var bad := to.distance_to(from) + 5.0 * maxf(0.0, FOLDS - to.distance_to(Vector3(wide * signf(from.x), 0, 0)))
 					for l: String in legs: bad += 6.0 * maxf(0.0, reach.call(l, to) - 0.92)
 					if bad < least:
 						least = bad
@@ -384,9 +464,14 @@ func _hold(dt: float, Y: Transform3D) -> void:
 			L.pin = to
 			L.at = L.want
 		else:
-			L.pin = (L.pin as Vector3).lerp(to, 1.0 - exp(-(60.0 if (L.pin as Vector3).distance_to(to) < 0.06 else 12.0) * dt))
+			var off := (L.pin as Vector3).distance_to(to)
+			# on his shoulders they lie where his fist is on the whole: it is a picture late, goes a little to and fro as he runs and as he breathes, and a leg that went with every bit of it jerked.
+			# Standing a shank has a finger's breadth of room in it
+			var firm_ := 60.0 if off < 0.06 else 12.0
+			if u >= 1.0: firm_ = lerpf(0.5 if Vector2(_speed.x, _speed.z).length() < 0.4 else 8.0, 8.0, smoothstep(0.015, 0.045, off))
+			L.pin = (L.pin as Vector3).lerp(to, 1.0 - exp(-firm_ * dt))
 			L.at = Hero.toward(L.at, L.want, 8.0, dt)
-		L.world = Y * (L.pin as Vector3)
+		L.fist = Y * (L.pin as Vector3) if table else L.pin
 
 ## His hands on the shanks of one that lies before him, the forelegs' and the hind legs', as far as he comes.
 static func grab(b: Foe, h_: Hero) -> Dictionary:
@@ -423,7 +508,7 @@ func hands() -> Dictionary:
 		var p: Vector3 = at * ((_fists[s] as Vector3) + Vector3(0.05 if s == "L" else -0.05, 0.42, -0.10) * over_ + Vector3(0, -0.04, 0.16) * before)
 		if not table and u < 0.45: p = _within(at * (_was.affine_inverse() * (mid / n)), at.origin + Vector3(0.18 if s == "L" else -0.18, 0, 0)).lerp(p, smoothstep(0.05, 0.45, u))
 		way = Basis(Vector3.UP, -h.yaw) * way.normalized()
-		o[s] = {"p": p, "y": way if way.y > 0.0 else -way, "k": 18.0, "e": Vector3(0.75 if s == "L" else -0.75, -0.8, -0.1)}
+		o[s] = {"p": p, "y": way if way.y > 0.0 else -way, "k": lerpf(18.0, 160.0, smoothstep(0.75, 1.0, u)) if not table else 18.0, "e": Vector3(0.75 if s == "L" else -0.75, -0.8, -0.1)}
 	if _torch: o.L = BRAND
 	return o
 
@@ -431,26 +516,30 @@ func hands() -> Dictionary:
 
 ## He had it already: it hangs as it comes to hang, from the first picture on.
 func _there(Y: Transform3D) -> void:
-	var to := _goals(Y)
+	var to := _goals(Transform3D.IDENTITY)
+	_from_here(Y)
+	_head = Y.affine_inverse() * (h.fig.bone("Head") * Vector3(0, 0.08, 0.02))
 	for i: int in _core:
 		_goal[i] = (to[0 if _core[i][0] else 1] as Transform3D) * (_core[i][1] as Vector3)
-		F.p[i] = _goal[i]
+		_p[i] = _goal[i]
 	for l: String in LEGS:
 		var L: Dictionary = _legs[l]
 		L.pin = _fists.get(L.in, Vector3.ZERO)
 		L.at = L.want
 		L.w = 1.0 if L.in != "" else 0.0
-		L.world = Y * (L.pin as Vector3)
-		var a := F.p[L.up]
-		var b: Vector3 = L.world if L.in != "" else a + Y.basis * Vector3(0, -0.4, 0.3)      # from the shoulder of the beast straight there
-		F.p[L.lo] = a + (b - a).normalized() * float(L.long.x)
-		F.p[L.ft] = F.p[L.lo] + (b - a).normalized() * float(L.long.y)
+		L.fist = L.pin
+		var a := _p[L.up]
+		var b: Vector3 = L.pin if L.in != "" else a + Vector3(0, -0.4, 0.3)      # from the shoulder of the beast straight there
+		_p[L.lo] = a + (b - a).normalized() * float(L.long.x)
+		_p[L.ft] = _p[L.lo] + (b - a).normalized() * float(L.long.y)
 	for n: Array in [["head", "neck", Vector3(0.10, -0.25, -0.03)], ["Nose", "head", Vector3(0.03, -0.24, 0)], ["Top", "head", Vector3(0.20, 0.05, 0)]]:      # hanging, the crown away from him
-		F.p[F.J[n[0]]] = F.p[F.J[n[1]]] + Y.basis * ((n[2] as Vector3) * Vector3(side, 1, 1))
-	F.o = F.p.duplicate()
+		_p[F.J[n[0]]] = _p[F.J[n[1]]] + (n[2] as Vector3) * Vector3(side, 1, 1)
+	_o = _p.duplicate()
 	F.slack = 0.0
 	F.bent = 1.0
-	for i in 150: _step(STEP)
+	for i in 240: _step()
+	for i in _p.size(): _world[i] = _rim * _p[i]
+	F.p = _world
 	F.o = F.p.duplicate()
 
 ## What Fall must forget of how it fell the first time.
@@ -464,6 +553,7 @@ func _free() -> void:
 	F._prop = []
 	F._wet = false
 	F._near = []
+	F.loosened()
 	for m: MeshInstance3D in F.f.parts.values(): m.layers = 1
 
 ## It slides from his shoulders, back over them, and falls as it falls.
@@ -473,9 +563,8 @@ func let_go(at: Variant = null) -> void:
 	if at is Vector2:      # flung to a place: it is there when it comes down
 		var from := F.p[F._low]
 		go = Vector3(at.x - from.x, 0.6, at.y - from.z) / Vector3(0.52, 1, 0.52)
-	var late := STEP / _h
 	for i in F.p.size():
-		F.o[i] = F.p[i] - (F.p[i] - F.o[i]) * late * 0.5 - (go + (Vector3(0, 0.9, 0) if not _core.has(i) and not at is Vector2 and F.p[i].y > h.p.y + 1.0 else Vector3.ZERO)) * STEP
+		F.o[i] = F.p[i] - (go + (Vector3(0, 0.9, 0) if not _core.has(i) and not at is Vector2 and F.p[i].y > h.p.y + 1.0 else Vector3.ZERO)) * STEP
 	var y := F.p[F._front[0]].y - F.p[F._front[1]].y
 	F._over = 1.0 if y >= 0.0 else -1.0
 	_free()
@@ -508,6 +597,7 @@ static func off(b: Foe, x: float, z: float) -> void:
 	var F := b.fig.fall
 	if F.on_him: F.on_him._free()
 	F.on = {}
+	for i: int in F.limp: F.limp[i].resize(3)
 	F.asleep = false
 	F.t = 0.6
 	F._still = 0.0
@@ -516,6 +606,7 @@ static func off(b: Foe, x: float, z: float) -> void:
 	for i in F.p.size():
 		F.p[i] += go
 		F.o[i] = F.p[i]
+	F.loosened()
 	b.p = Vector3(x, Land.height(x, z), z)
 	if b.p.distance_to(Main.it.hero.p) > 25.0: F.settle()
 

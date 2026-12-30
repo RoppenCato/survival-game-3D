@@ -266,6 +266,7 @@ func play() -> void:
 		h.fixed = null
 		main.hud.visible = gear
 	if main.args.has("only") and on("carry"): await _carry(kinds)
+	if main.args.has("only") and on("worn"): await _worn(kinds)
 
 ## Twelve of a kind as they lie, straight from above and from the player's eye.
 func _look(k: String) -> void:
@@ -313,7 +314,61 @@ func _film(k: String) -> void:
 		sheet.save_png("%s/film_%s_%d.png" % [out, k, way])
 		n.queue_free()
 
+## Him with it on his shoulders: standing, from four sides (the last from behind, as the player sees him), and eight moments of a run.
+func _worn(kinds: Array) -> void:
+	var he: Hero = main.hero
+	main.hud.visible = false
+	he.fixed = null
+	he.one = {}
+	main.free_eye = false
+	Sky3.to(11.0)
+	ticks(5)
+	for k: String in kinds:
+		if not Borne.HOW.has(k): continue
+		seed(int(main.args.get("seed", "7")))
+		he.place(Vector3(60.0, Land.height(60.0, 4.0), 4.0), -1.4)
+		main.view.yaw = -1.4
+		var n := Beasts.make(k, 60.0 + sin(-1.4) * 1.1, 4.0 + cos(-1.4) * 1.1, {"once": true, "yaw": 0.4})
+		ticks(3)
+		n.hurt(999.0, he.p, 0.5)
+		ticks(300)
+		Fight.take_up(n)
+		ticks(240)
+		var sheet: Image
+		for i in 12:
+			if i == 4:
+				hold("w", 1.0)
+				ticks(90)
+			if i > 4: ticks(5)
+			mark = func(): return [Vector3(he.p.x, he.drawn, he.p.z), he.yaw]
+			eye = [[0.5, 1.57, -0.6, 3.14, 0.6, 0.6, 0.6, 0.6, 2.6, 2.6, 2.6, 2.6][i], 3.6, 1.7, 1.15]
+			lens = 36.0
+			main.free_eye = true
+			var m := await picture()
+			main.free_eye = false
+			var s := mini(m.get_height(), m.get_width())
+			m = m.get_region(Rect2i((m.get_width() - s) / 2, 0, s, s))
+			m.resize(800, 800, Image.INTERPOLATE_LANCZOS)
+			if sheet == null: sheet = Image.create_empty(3200, 2400, false, m.get_format())
+			sheet.blit_rect(m, Rect2i(0, 0, 800, 800), Vector2i(i % 4 * 800, i / 4 * 800))
+		sheet.save_png("%s/worn_%s.png" % [out, k])
+		hold("w", 0.0)
+		Fight.set_down()
+		ticks(20)
+		Beasts.gone(n)
+		ticks(5)
+
+## So many seconds at so many frames a second, and with uneven=1 no two alike, as on a real computer.
+func _uneven(secs: float, hz: float, each: Callable) -> void:
+	var t_ := 0.0
+	while t_ < secs:
+		var dt := 1.0 / hz * (0.6 + 0.8 * randf() if main.args.has("uneven") else 1.0)
+		t_ += dt
+		main.step(dt)
+		if each.is_valid(): each.call(dt)
+
 func _carry(kinds: Array) -> void:
+	var hz := float(main.args.get("hz", "60"))
 	var he: Hero = main.hero
 	main.hud.visible = false
 	he.fixed = null
@@ -341,35 +396,37 @@ func _carry(kinds: Array) -> void:
 			var L: Array = LEGS.map(func(l: String) -> Callable: return func() -> Vector3: return hoof(n.fig, l))
 			L.append(func() -> Vector3: return n.fig.bone("head") * Vector3(0, 0, 0.2))
 			L.append(func() -> Vector3: return n.fig.bone("tail") * Vector3(0, 0.2, 0))
-			var names := LEGS + ["nose", "tail"]
-			var parts := {}
-			for part: Array in [["first second", 60, 0.0], ["standing", 300, 0.0], ["going", 240, 1.0], ["stopping", 60, 0.0], ["after it", 240, 0.0]]:
+			for part: Array in [["first second", 1.0, 0.0], ["standing", 5.0, 0.0], ["going", 4.0, 1.0], ["stopping", 1.0, 0.0], ["after it", 4.0, 0.0]]:
 				hold("w", part[2])
-				if part[0] == "going": ticks(60)
-				var lo := []
-				var hi := []
-				var was := []
-				var v := []
-				var jerk := []
-				for i in L.size():
-					lo.append(Vector3.ONE * 1e9)
-					hi.append(Vector3.ONE * -1e9)
-					was.append(null)
-					v.append(null)
-					jerk.append(0.0)
-				for i in int(part[1]):
-					ticks(1)
-					var Yk: Transform3D = n.fig.fall.on_him.yoke().affine_inverse()
-					for j in L.size():
-						var q: Vector3 = Yk * (L[j] as Callable).call()
-						lo[j] = (lo[j] as Vector3).min(q)
-						hi[j] = (hi[j] as Vector3).max(q)
-						if was[j] != null:
-							var w: Vector3 = (q - was[j]) / S
-							if v[j] != null: jerk[j] = maxf(jerk[j], (w - (v[j] as Vector3)).length() / S)
-							v[j] = w
-						was[j] = q
-				print("CARRY %s %d %s: %s" % [k, r, part[0], ", ".join(range(L.size()).map(func(j: int) -> String: return "%s %.1f cm (%.0f)" % [names[j], ((hi[j] as Vector3) - (lo[j] as Vector3)).length() * 100.0, jerk[j]]))])
+				if part[0] == "going": _uneven(1.0, hz, Callable())
+				# against his own place and way, against his shoulders as they are and turn, and against the place between them alone: how far each goes in all, how fast, and the worst jump of its speed from one frame to the next
+				var far_ := [0.0]
+				var seen := {"him": [], "shoulders": [], "nape": []}
+				for w: String in seen: for j in L.size(): seen[w].append({"lo": Vector3.ONE * 1e9, "hi": Vector3.ONE * -1e9, "at": null, "v": null, "fast": 0.0, "jump": 0.0})
+				_uneven(part[1], hz, func(dt: float) -> void:
+					var l := he.fig.bone("LeftArm").origin
+					var r_ := he.fig.bone("RightArm").origin
+					var x_ := (l - r_).normalized()
+					var up := (Vector3.UP - x_ * x_.y).normalized()
+					var from := {"him": Transform3D(Basis(Vector3.UP, he.yaw), Vector3(he.p.x, he.drawn, he.p.z)).affine_inverse(), "shoulders": Transform3D(Basis(x_, up, x_.cross(up)), (l + r_) * 0.5).affine_inverse(),
+						"nape": Transform3D(Basis(Vector3.UP, he.yaw), (l + r_) * 0.5).affine_inverse()}
+					for Lg: Dictionary in n.fig.fall.on_him._legs.values():
+						if Lg.in != "": far_[0] = maxf(far_[0], (n.fig.fall.p[Lg.lo].lerp(n.fig.fall.p[Lg.ft], Lg.at)).distance_to(he.fig.place(Lg.in).global_position))
+					for w: String in seen: for j in L.size():
+						var o_: Dictionary = seen[w][j]
+						var q: Vector3 = (from[w] as Transform3D) * (L[j] as Callable).call()
+						o_.lo = (o_.lo as Vector3).min(q)
+						o_.hi = (o_.hi as Vector3).max(q)
+						if o_.at != null:
+							var v: Vector3 = (q - (o_.at as Vector3)) / dt
+							o_.fast = maxf(o_.fast, v.length())
+							if o_.v != null: o_.jump = maxf(o_.jump, (v - (o_.v as Vector3)).length())
+							o_.v = v
+						o_.at = q)
+				for w: String in seen:
+					var far: Array = seen[w].map(func(q: Dictionary) -> float: return ((q.hi as Vector3) - (q.lo as Vector3)).length() * 100.0)
+					print("CARRY %s %d %-12s against %-9s: hooves %.1f %.1f %.1f %.1f cm, nose %.1f, tail %.1f; fastest %.2f m/s, worst jump of speed %.2f; fist from shank %.1f" % [k, r, part[0], w, far[0], far[1], far[2], far[3], far[4], far[5],
+						seen[w].map(func(q: Dictionary) -> float: return q.fast).max(), seen[w].map(func(q: Dictionary) -> float: return q.jump).max(), far_[0] * 100.0])
 			hold("w", 0.0)
 			Fight.set_down()
 			ticks(20)
