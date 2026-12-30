@@ -516,8 +516,10 @@ func _arnor() -> void:
 	Ch1.morning()
 	await _hour(8.0)
 	want(Play.S.c1.has("arnor"), "Arnor is on his way over: %s" % [Play.S.c1.get("arnor_at")])
-	await secs(3.0)
 	var A = main.smith
+	for i in 40:      # he goes when nobody sees him, at a chance of one in a second (Play.step): three seconds were too few one time in twenty
+		await secs(0.5)
+		if A.at == "home": break
 	want(Vector2(A.x - s.x, A.z - s.y).length() < 12.0, "Arnor stands %.0f m from the stone" % Vector2(A.x - s.x, A.z - s.y).length())
 	await tp(A.x + sin(A.yaw) * 1.6, A.z + cos(A.yaw) * 1.6, A.x, A.z)
 	await pic("arnor", {"dist": 4.0, "pitch": 0.15})
