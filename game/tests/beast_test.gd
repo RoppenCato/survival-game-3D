@@ -8,6 +8,7 @@ const HANDS := [0.0, 0.5, 0.9]      ## how often he answers a blow he sees comin
 
 ## Who is met with what: [heading, who, [[what he has, arms, clothes, shield], ...], where they live ("" home water)]
 const MET := {
+	"start": ["A boar of the first island", {"boar": 1}, [["wooden sword, rags", ["woodSword"], "rags", false], ["wooden sword, leather, shield", ["woodSword"], "leather", true]], "start"],
 	"boar": ["A boar", {"boar": 1}, [["wooden sword, rags", ["woodSword"], "rags", false], ["wooden sword, leather, shield", ["woodSword"], "leather", true], ["flint spear, leather, shield", ["flintSpear"], "leather", true]], ""],
 	"wolf": ["A wolf alone", {"wolf": 1}, [["flint axe, leather, shield", ["flintAxe"], "leather", true], ["flint spear, wolf-skin, shield", ["flintSpear"], "wolf", true]], ""],
 	"pack": ["Three wolves", {"wolf": 3}, [["flint axe, leather, no shield", ["flintAxe"], "leather", false], ["flint axe, leather, shield", ["flintAxe"], "leather", true], ["flint spear, wolf-skin, shield", ["flintSpear"], "wolf", true]], ""],

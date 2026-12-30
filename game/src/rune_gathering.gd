@@ -14,4 +14,4 @@ static func picked(k: String) -> void:
 	Play.S.buffs.berries = b
 
 ## How much faster he goes.
-static func quick() -> float: return 1.0 + float(Play.S.buffs.get("berries", {}).get("run", 0.0))
+static func quick() -> float: return Meals.run()

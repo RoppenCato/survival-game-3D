@@ -6,16 +6,12 @@ class_name Cooking
 ## In the save: Play.S.cook[fire's id] = {"q": [{"it", "of": how many were laid on, "n": how many are done, "got": how many of those he has taken, "c": what one took}], "t": seconds the next has had}
 
 const EACH := 5.0          ## seconds one takes over the fire
-const RAW := ["boarMeat", "venison", "meat"]                         ## roasted as they are: no recipe to learn (fish has one of its own)
-const POT := ["boarStew", "angelicaBroth", "fishSoup", "healingDrink", "reindeerStew"]        ## what is cooked in a pot, not on a spit
+const POT := ["boarStew", "angelicaBroth", "fishSoup", "healingDrink", "reindeerStew", "berryDrink", "roseTea", "cider", "hotBerry"]        ## what is cooked in a pot, not on a spit. The dishes: Meals
 
 static var _over := {}      ## what hangs over each fire: id -> {"name", "g", "r": what turns}
 
 static func start() -> void:
 	_over = {}
-	for raw: String in RAW:
-		var it: String = Play.ITEM[raw].raw
-		if not Play.RECIPES.any(func(r: Dictionary) -> bool: return r.it == it): Play.RECIPES.push_front({"it": it, "c": {raw: 1}, "key": raw, "at": "fire"})
 
 ## All he knows how to cook.
 static func dishes() -> Array: return Play.known().filter(func(r: Dictionary) -> bool: return r.get("at") == "fire")
@@ -173,7 +169,7 @@ static func at_fire(f: Dictionary, d: float, p: Vector3, add: Callable) -> void:
 	var L := dishes()
 	if L.is_empty(): return
 	var can: bool = L.any(func(r: Dictionary) -> bool: return Play.can(r.c))
-	var learns: bool = f.get("big") and int(f.get("l", 0)) != 3 and Ch1.pot_has_more()
+	var learns: bool = f.get("big") and int(f.get("l", 0)) != 3 and Ch1.pot_has_more(f)
 	add.call("Cook at the fire", f.x, f.y + 1.25, f.z, d + (1.5 if learns else -1.4 if can else 0.4), open.bind(f.id))
 
 static func open(id: String) -> void:

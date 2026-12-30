@@ -328,8 +328,11 @@ func duel(who: Dictionary, arms: Array, wear: String, shield: bool, skill: float
 	he(arms, wear, shield)
 	Arena.O.hard = "game"
 	Arena.begin(who)
-	Play.S.hp = 100.0
-	Play.S.st = 100.0
+	if main.args.has("meal"):      # another meal, or none: what it is worth to him in a fight
+		Play.S.buffs = {}
+		if main.args.meal != "none": Meals.fed(main.args.meal, main.args.get("drink", "berryDrink"))
+	Play.S.hp = Play.max_hp()
+	Play.S.st = Play.max_st()
 	var q := Duel.new()
 	q.skill = skill
 	var I: Hands = main.hands

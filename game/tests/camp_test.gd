@@ -180,6 +180,7 @@ func ticks() -> Array: return UiTracker.lines("quest.home").map(func(l: Array) -
 func _house() -> void:
 	Play.S.q = "done"
 	Play.S.seen.builds = 1
+	Build.clear()      # the camp of the part before this: its bed under boughs and its fire would do for the last of the four
 	Play.S.c1.merge({"blot": 4}, true)
 	for id in ["quest.sail-east", "quest.village.blot"]: Play.S.quests[id] = {"s": "done", "shown": [], "day": 1}
 	Play.did("rite")

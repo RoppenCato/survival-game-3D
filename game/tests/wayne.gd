@@ -164,43 +164,22 @@ func leg_house() -> void:
 		await make("stonePick")
 		if Play.count("wood") < 4: await gather("wood", 4, ["branch", "wreck", "drift"])
 		await make("woodSword")
-	await wood(18)
+	await wood(HisWall.WOOD)
 	await eye("felled")
-	await gather("fiber", 24, ["grass", "bush"])
-	await _walls()
-
-func _walls() -> void:
-	for r in 8:
-		var l: Array = Houses.mends.filter(func(m): return not m.on)
-		if l.is_empty(): break
-		l.sort_custom(func(a, b): return dist(a.x, a.z) < dist(b.x, b.z))
-		var m: Dictionary = l[0]
-		await _stock(2, 0)
-		await go(m.x + m.out[0] * 2.0, m.z + m.out[1] * 2.0, 0.7, 45.0)
-		look(m.x, m.z)
-		await step(4)
-		await eye("gap")
-		if not await use("Mend the wall"): say("!! no prompt at gap %d but %s" % [m.i, label()])
-		await secs(0.6)
-		await eye("held")
-		await _see(m.x, m.y + 1.3, m.z)
-		click()
-		await secs(0.5)
-		if r == 0: await eye("mended")
-		if main.hands.build: tap(KEY_B)
-		await step(3)
 
 func leg_roof() -> void:
-	await _walls()
-	await _roof()
-	want(Play.mended_all(), "the house is whole")
+	var A = main.smith
+	await go(A.x, A.z, 2.4, 40.0)
+	await eye("gap")
+	await _arnor()
+	await secs(3.4)
+	await eye("mended")
+	want(Play.mended_all(), "his wall is closed")
 	await toward(0, 34, 1.5, 20.0)
 	look(0, 24)
 	await secs(1.0)
 	await go(0.75, 26.5, 0.8, 15.0)
 	await turn(TAU, 5.0)
-	await _arnor()
-	await secs(1.0)
 
 func leg_boar() -> void:
 	await panel(KEY_L, "book")

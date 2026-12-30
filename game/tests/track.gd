@@ -43,7 +43,7 @@ func try_areas() -> void:
 		Whither._kept.clear()
 	say("   with no ground of their own: %s" % ", ".join(none))
 
-const FIVE := [["boars3", "Gorm"], ["fish5", "Gamli"], ["wood0", "Arnor"], ["deer2", "Gorm"], ["mushrooms4", "Gorm"]]
+const FIVE := [["boars3", "Gorm"], ["fish5", "Gamli"], ["boars0", "Arnor"], ["deer2", "Gorm"], ["mushrooms4", "Gorm"]]
 
 func _five() -> void:
 	Play.S.track = []
@@ -68,15 +68,17 @@ func try_taken() -> void:
 	Quests.look()
 	Play.did("killed:boar")
 	want(Quests.tracked() == ["task.boars3"] and Quests.followed() == "task.boars3", "let go of, it stays so: %s" % [Quests.tracked()])
-	for q: Array in [["wood0", "Arnor"], ["deer2", "Gorm"], ["mushrooms4", "Gorm"], ["stew1", "Gorm"]]: Tasks._take(q[0], q[1])
-	want(Quests.tracked() == ["task.stew1", "task.mushrooms4", "task.deer2", "task.wood0", "task.boars3"], "five: %s" % [Quests.tracked()])
+	for q: Array in [["boars0", "Arnor"], ["deer2", "Gorm"], ["mushrooms4", "Gorm"], ["stew1", "Gorm"]]: Tasks._take(q[0], q[1])
+	want(Quests.tracked() == ["task.stew1", "task.mushrooms4", "task.deer2", "task.boars0", "task.boars3"], "five: %s" % [Quests.tracked()])
 	Play.S.quests.erase("quest.saltvik")
 	var opens: Variant = Quests._quest("quest.saltvik").opens
 	Quests._passed(opens)
 	for n: String in Quests._quest("quest.saltvik").needs: Play.S.quests[n] = {"s": "done", "shown": [], "day": 1}
+	Play.S.quests["quest.aslak.boat"] = {"s": "done", "shown": [], "day": 1}      # it comes first
+	for n: String in ["quest.sail-east", "task.fish5", "task.boars0", "task.mushrooms4", "task.stew1"]: Play.S.quests[n].s = "done"      # five at once only an old save has: there is room for one of the story's when two are left
 	Quests.look()
-	if Quests._state("quest.saltvik") == "open": want(Quests.tracked()[0] == "quest.saltvik" and Quests.tracked().size() == 5 and not Quests.tracked().has("task.boars3"), "one of the story's, and the oldest gives way: %s" % [Quests.tracked()])
-	else: want(false, "the story's quest did not open")
+	if Quests._state("quest.saltvik") == "open": want(Quests.tracked() == ["quest.saltvik", "task.deer2", "task.boars3"], "one of the story's, in front: %s" % [Quests.tracked()])
+	else: want(false, "the story's quest did not open: %d open, %s, needs %s %s" % [QuestTree.open_count(), Quests.open_list().map(func(q): return q.id), Quests._quest("quest.saltvik").needs, Quests.met(opens)])
 	await _drawn(0.5)
 	if main.args.has("pic"): await pic("track_taken")
 	# as the game is saved and opened: what he had let go of is not tracked again
@@ -210,7 +212,7 @@ func try_mini() -> void:
 	var mini: UiMini = (UI.it.hud if "hud" in UI.it else main.hud).mini
 	want(mini._grounds.is_empty(), "nothing tracked, nothing on the small map")
 	Quests.track("task.boars3")
-	Quests.track("task.wood0")
+	Quests.track("task.boars0")
 	Quests.track("quest.sail-east")
 	await _drawn()
 	say("   on it: %s" % [mini._grounds.map(func(q: Dictionary) -> String: return "%d %s" % [q.n, "in" if q.inside else "at the rim"])])

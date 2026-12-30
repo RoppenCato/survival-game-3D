@@ -292,10 +292,8 @@ func _lessons() -> void:
 	Play.S.q = "done"
 	Quests.skip_chapter(0)
 	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
-	for g in Houses.mends:
-		if not g.on: Play.raise(g)
-	for l in Build.lacks(): Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
-	Play.whole()
+	Play.S.mend = [HisWall.GAP]
+	HisWall.settle()
 	for q in [["claim3", -9.0, 17.0], ["hearth", -9.0, 12.0], ["bed", 0.5, 24.0]]: Build.place(q[0], q[1], Land.height(q[1], q[2]) + 0.1, q[2], 0.0)
 	want(Ch1.sail_why() == "", "he has a home: \"%s\"" % Ch1.sail_why())
 	Play.S.did["talk:aslak:brother"] = 2

@@ -215,7 +215,7 @@ func _gives() -> void:
 	want(Feats._kept() == 3 + 5 + 5 + 10 or Feats._kept() > 20, "and are counted: %d" % Feats._kept())
 	# the pin
 	for i in range(6, Play.S.slots.size()): Play.S.slots[i] = null
-	for id: String in ["wood0", "boars3", "deer2", "fish5", "salt4", "axe10"]: Play.S.did["task:" + id] = 1
+	for id: String in ["boars0", "boars3", "deer2", "fish5", "salt4", "axe10"]: Play.S.did["task:" + id] = 1
 	var asked := Feats._helped()
 	say("   helped: %d" % asked)
 	Play.S.did["task:x"] = 1

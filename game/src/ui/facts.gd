@@ -19,12 +19,15 @@ static func words(it: String) -> String: return Text.file("ui").get("item." + it
 
 static func _kind(it: String) -> String: return Play.ITEM[it].get("hand", "")
 
-## What he has now that does the same: what he wears there, the best tool of the kind, the weapon in his hand or the best he carries. "" when he has none, or it is this very thing.
+## What he has now that does the same: the meal or the drink in him, what he wears there, the best tool of the kind, the weapon in his hand or the best he carries. "" when he has none, or it is this very thing.
 static func like(it: String) -> String:
 	var I: Dictionary = Play.ITEM[it]
 	if I.has("gear"):
 		var on: Variant = Play.S.gear.get(I.gear)
 		return on if on and on != it and I.gear != "quiver" else ""
+	if Meals.of(it):      # what is in him now, and would make room for it
+		var in_him: String = Play.S.buffs.get(Meals.of(it), {}).get("it", "")
+		return in_him if in_him != it else ""
 	var k := _kind(it)
 	if k in ["", "rod", "torch"]: return ""
 	var same: Array = ARMS if k in ARMS else Arms.SHOOTS if k in Arms.SHOOTS else [k]
@@ -99,11 +102,8 @@ static func numbers(it: String) -> Dictionary:
 	if I.has("food"):
 		var F: Dictionary = I.food
 		if F.get("heal"): o["Heals"] = _n(F.heal)
-		if F.get("for"):
-			if F.get("hp"): o["Health"] = "+%s" % _n(F.hp)
-			if F.get("st"): o["Breath"] = "+%s" % _n(F.st)
-			if F.get("warm"): o["Warmth"] = "very good" if F.warm >= 1.2 else "good"
-			o["Lasts"] = long(RuneUtility.lasts(F["for"]))
+		for q: Array in Meals.rows(F): o[q[0]] = q[1]
+		if F.get("for"): o["Lasts"] = long(RuneUtility.lasts(F["for"]))
 		if Play.S.wait.get(it, 0.0) > 0.0: o["Again in"] = long(Play.S.wait[it])
 		elif F.get("wait"): o["Again after"] = long(F.wait)
 	return o
@@ -116,15 +116,11 @@ static func long(s: float) -> String:
 ## What is at work in him: a meal, or the berries of a rune.
 static func buff(k: String) -> Dictionary:
 	var b: Dictionary = Play.S.buffs[k]
-	var rows := []
-	if b.get("hp"): rows.append(["Added to your health", "+%s" % _n(b.hp), ""])
-	if b.get("st"): rows.append(["Added to your breath", "+%s" % _n(b.st), ""])
-	if b.get("warm"): rows.append(["The cold", "bites less", ""])
-	if b.get("run"): rows.append(["You run faster by", "%d in 100" % roundi(b.run * 100.0), ""])
-	rows.append(["Left", long(b.t), ""])
-	var name: String = Play.ITEM[k].n if Play.ITEM.has(k) else UiLook.first_up(k)
-	var sub := "Eaten, and still at work in you"
-	if b.get("run"):
+	var rows := Meals.rows(b).map(func(q: Array) -> Array: return [q[0], q[1], ""])
+	if b.t < 1e5: rows.append(["Left", long(b.t), ""])
+	var name: String = Play.ITEM[b.it].n if b.has("it") else UiLook.first_up(k)
+	var sub := "Your drink. The next takes its place" if k == "drink" else "Your meal. The next takes its place"
+	if k == "berries":
 		name = Runes.called("sugar")
 		sub = "From the berries you picked"
 	return {"name": b.get("name", name), "sub": b.get("sub", sub), "rows": rows, "now": ""}

@@ -8,11 +8,6 @@
     "(Arnor) Take it. It does nobody any good lying here."
   ],
   "tasks": [
-    { "id": "wood0", "kind": "bring", "what": "wood", "n": 20, "chapter": 0, "title": "Beams for Arnor", "by": ["arnor"], "goal": "Wood brought",
-      "ask": ["There are roofs here I could mend, if I had the wood.", "Bring me {n} lengths. Any tree will do."],
-      "wait": "The axe is sharp. It has nothing to bite.",
-      "done": "There's a roof in that. And here, a pouch. You drop things.",
-      "book": "Arnor means to mend the other houses too, though nobody lives in them. He asks for wood. He didn't ask for help." },
     { "id": "boars0", "kind": "hunt", "what": "boar", "n": 2, "chapter": 0, "title": "Boars by the graves", "by": ["arnor"], "goal": "Boars hunted",
       "ask": ["The boars root behind the hall, where the graves are.", "Kill {n} of them. The rest will learn."],
       "wait": "They were there again last night.",
@@ -57,7 +52,8 @@
       "ask": ["My sister's boy met his own axe. The leg won't close.", "Roseroot, {n} of them, from up on the mountain. Please."],
       "wait": "It's hot to the touch now. Please.",
       "done": "He swore when I put it on. That's a good sign.",
-      "book": "A boy at {place} has a wound that has gone bad. The root that smells of roses grows high up, and nobody there can leave him to climb." },
+      "book": "A boy at {place} has a wound that has gone bad. The root that smells of roses grows high up, and nobody there can leave him to climb.",
+      "gift": { "what": ["How to brew roseroot tea"] } },
     { "id": "angelica4", "kind": "bring", "what": "angelica", "n": 4, "chapter": 1, "title": "Broth for grandmother", "by": ["weaver", "fisher"], "goal": "Angelica brought",
       "ask": ["Grandmother eats nothing but angelica broth.", "Bring me {n} stalks. It grows where the ground is wet."],
       "wait": "She's asked again. She doesn't forget.",
