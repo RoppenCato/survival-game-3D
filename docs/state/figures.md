@@ -297,18 +297,20 @@ Counted by `bot=carcass only=falls n=3`, 36 falls of each kind (struck from all 
 
 | | wolf | deer | boar | bear | reindeer (now only) |
 | --- | --- | --- | --- | --- | --- |
-| falls in which a joint bent wrong; at rest | 36, 36; 0, 0 | 36, 36; 6 (by a degree), 0 | 36, 36; 0, 0 | 36, 36; 0, 0 | 7 (by a degree), 0 |
+| falls in which a joint bent wrong; at rest | 36, 36; 0, 0 | 36, 36; 7 (by a degree), 0 | 36, 36; 0, 0 | 36, 36; 0, 0 | 9 (by a degree), 0 |
 | a foot behind its back | 17; 0 | 13; 0 | 30; 0 | 34; 0 | 0 |
-| chest against haunches at the most, degrees | 42; 12 | 48; 12 | 17; 12 | 21; 11 | 11 |
-| the quickest hoof in the middle, m a second | 8.8; 5.3 | 14.9; 7.8 | 11.0; 4.4 | 12.3; 7.1 | 6.8 |
-| a pair of hooves apart, m | 0.49; 0.13 | 0.54; 0.14 | 0.20 (now) | 0.22 (now) | 0.13 |
-| still after, s | 2.2; 1.7 | 1.8 (now) | 4.9; 1.6 | 3.1; 1.9 | 1.8 |
+| chest against haunches at the most, degrees | 42; 11 | 48; 12 | 17; 12 | 21; 12 | 12 |
+| the quickest hoof in the middle, m a second | 8.8; 4.9 | 14.9; 8.1 | 11.0; 4.3 | 12.3; 6.7 | 7.0 |
+| a pair of hooves apart, m | 0.49; 0.12 | 0.54; 0.16 | 0.21 (now) | 0.24 (now) | 0.14 |
+| still after, s | 2.2; 1.7 | 1.7 (now) | 4.9; 1.4 | 3.1; 1.6 | 1.4 |
+
+The ground holds them: from a light blow a wolf lies 1.1 m off (1.5 before), a deer 1.0 (0.5), a boar 1.6 (1.9), none further than 2.7.
 
 For men nothing changed (42 falls with the same seeds are the same to a tenth of a millimetre). Of them:
 
 A chest and haunches are held in shape by distances alone, and a hard crash could turn one inside out, left for right, and then it lay twisted: `right_way_out()` stops it.
 - **Walls stop a body** (2026-12-30): what of its way goes into a wall of rock or of a house is taken from it and it slides down (`_walled`, `_off_walls`; a town's thick wall is left out, men die on top of one); a weapon that is dropped falls back from it.
-  In the cave the height at the foot of the rock goes up ten metres within a stride: that is no floor, and a leg over a sudden edge is lifted, not thrown (`_bedded`, `_beds`). Before, 78 of 269 struck down at the foot of the cave's walls went into the rock; now none of 641, the deepest 0.20 m. The hero was sent at 1,170 places along them, at a run and in leaps: none lets him through (`cave_leaks`).
+  In the cave the height at the foot of the rock goes up ten metres within a stride: that is no floor, and a leg over a sudden edge is lifted, not thrown (`_bedded`, `_beds`). Before, 78 of 269 struck down at the foot of the cave's walls went into the rock; now none or one of 641 in a run (it is chance: one run in five before the beasts' new fall, a man twice in six since; the beasts none since their middle is held in the open). The hero was sent at 1,170 places along them, at a run and in leaps: none lets him through (`cave_leaks`).
 - **No step goes over the middle of a wall higher than 1.2 m over his feet** (`Things.through`, asked by the hero and by every foe): a stone at its foot could shove him past the middle, and the wall itself pushed him on out into the black.
 
 ## The beast on his shoulders (`game/src/borne.gd`)
