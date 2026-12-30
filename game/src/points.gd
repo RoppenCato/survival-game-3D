@@ -34,7 +34,7 @@ static func _make(K: Build.Kind) -> PackedVector3Array:
 		"R", "r": o = _round([s[0], s[1], s[3], s[2]])
 		"H", "V": o = _round([s[0], s[1], s[2], s[3]])
 		"G": o = _round([s[0], s[1], s[2]])
-		"I", "B": o = PackedVector3Array([s[0], (s[0] + s[1]) / 2.0, s[1]])
+		"I", "B", "U": o = PackedVector3Array([s[0], (s[0] + s[1]) / 2.0, s[1]])
 		"K": o = PackedVector3Array([s[0], (s[0] + s[1]) / 2.0, s[1]])
 		"P": o = PackedVector3Array([Vector3.ZERO, s[1] / 2.0, s[1]])
 		"S": o = PackedVector3Array([s[0], s[4], s[1], s[3], s[5], s[2]])
@@ -79,7 +79,7 @@ static func word(K: Build.Kind, i: int, a: float, yaw: float) -> String:
 	if words.is_empty(): return "middle"
 	var corner := (1 if far else 0) + (1 if side else 0) + (1 if up == "top" or up == "foot" and half.x + half.z > 0.3 else 0) > 1
 	if words == ["foot"] or words == ["top"] or words == ["middle"]: return words[0]
-	if K.fam in ["B", "I", "K", "P"]: return " ".join(words) + " end"
+	if K.fam in ["B", "I", "K", "P", "U"]: return " ".join(words) + " end"
 	return " ".join(words) + (" corner" if corner else " end" if wide > 0.2 and deep < 0.2 and not tall else " edge")
 
 # ---------------------------------------------------------------- Q
@@ -163,6 +163,12 @@ static func edges(K: Build.Kind, i: int, eye: Vector3) -> Array:
 	var o := []
 	var n := Vector3.ZERO      # through its thickness, half of it
 	var c := Vector3.ZERO      # and how far aside the middle of its thickness lies
+	if K.fam == "U":      # along the edge it hangs from, and down its end
+		var at := p + Vector3(0, -Skirts.TOP, (Skirts.FACE if Skirts.stone(K.k) else 0.08) * (1.0 if eye.z >= 0.0 else -1.0))
+		if i > 0: o.append([at, Vector3.LEFT])
+		if i < 2: o.append([at, Vector3.RIGHT])
+		if i != 1: o.append([at, Vector3.DOWN])
+		return o
 	match K.fam:
 		"W", "E", "G": n = Vector3(0, 0, _thick(K))
 		"F", "f": n = Vector3(0, K.box_half[0].y, 0)

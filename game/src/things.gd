@@ -904,7 +904,7 @@ static func cover(pieces: Array) -> void:
 	for g: int in _under: it._flag(g, 2, false)
 	_under = []
 	for p in pieces:
-		if not _is(p.k, ["floor", "found", "stair"]): continue
+		if not _is(p.k, ["floor", "found", "stair", "skirt"]): continue
 		var c := cos(p.a)
 		var s := sin(p.a)
 		for i in [-1, 0, 1]:
@@ -920,6 +920,11 @@ static func cover(pieces: Array) -> void:
 					var h := 1.6 if n.contains("ush") or n.begins_with("juniper") else 1.15
 					if p.k == "floorS": h -= 0.5
 					var dy: float = p.y - raw[g * 16 + 10]
+					if p.k.begins_with("skirt"):      # no bush through what covers the legs under a floor
+						if dy < 5.6 and absf(dx * c - dz * s) < h and absf(dx * s + dz * c) < h * 0.4:
+							it._flag(g, 2, true)
+							_under.append(g)
+						continue
 					if absf(dx * c - dz * s) < h and absf(dx * s + dz * c) < h and dy < 1.7 and dy > -0.8:
 						it._flag(g, 2, true)
 						_under.append(g)

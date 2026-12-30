@@ -297,7 +297,7 @@ static func kind(k: String, c: Cut) -> Build.Kind:
 	match O.fam:
 		"W", "P": _cut_wall(O, K, c)
 		"E": _cut_fence(O, K, c)
-		"B":
+		"B", "U":
 			var x0 := maxf(-1.0, c.x0)
 			var x1 := minf(1.0, c.x1)
 			K.s = PackedVector3Array([Vector3(x0, 0, 0), Vector3(x1, 0, 0)])
@@ -454,7 +454,7 @@ static func on_posts(v: int) -> ArrayMesh:
 	if _posts.has(v): return _posts[v]
 	var L := [[Data.mesh("piece.floor.%d" % v), Transform3D.IDENTITY, false]]
 	for x: float in [-1.0, 1.0]:
-		L.append([Data.mesh("piece.beam.%d" % (v % 2)), Transform3D(Basis(Vector3.UP, PI / 2.0).scaled(Vector3(0.85, 0.85, 0.99)), Vector3(x * 0.90, -0.22, 0)), false])
+		L.append([Data.mesh("piece.beam.%d" % (v % 2)), Transform3D(Basis(Vector3.UP, PI / 2.0).scaled(Vector3(0.85, 0.85, 0.92)), Vector3(x * 0.90, -0.22, 0)), false])      # no farther than the floor: a panel hangs before their ends
 		for z: float in [-1.0, 1.0]:
 			L.append([Data.mesh("piece.post.%d" % (0 if x * z > 0.0 else 1)), Transform3D(Basis.from_scale(Vector3(1, 1.14 / 2.8, 1)), Vector3(x, -1.20, z)), true])
 			L.append([Data.mesh("piece.beam.0"), Transform3D(Basis(Vector3.RIGHT, -z * PI / 4.0) * Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(0.36, 0.5, 0.5)), Vector3(x * 0.95, -0.50, z * 0.72)), true])

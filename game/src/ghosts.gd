@@ -93,11 +93,16 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 	var ends := Vector2i.ZERO
 	var timber := Timbers.knows(g.k)
 	var q: Build.Piece
-	if Joinery.knows(g.k) or timber:
+	var panel := Skirts.knows(g.k)
+	if Joinery.knows(g.k) or timber or panel:
 		q = Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
 		q.v = g.v
 		q.id = 1 << 40      # whatever stands is older
-		if not timber: ends = Joinery.meets(q, Build.near(g.x, g.z, 1.6))
+		if panel:
+			if g.held: Skirts.settle(q)
+			else: q.deep = [1.25]
+			q.ends = Skirts.meets(q, Build.near(g.x, g.z, 2.4))
+		elif not timber: ends = Joinery.meets(q, Build.near(g.x, g.z, 1.6))
 		else:
 			q.lie = Timbers.lie(q)
 			q.lie[0] += 0.02      # seen even where a corner has a post of itself
@@ -111,7 +116,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		if on != _slip: ghost.mesh = Shipyard.shape(g)
 		_slip = on
 	else:
-		ghost.mesh = Joinery.shape(g.k, g.v, g.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Build.shape_of(g.k, g.v)
+		ghost.mesh = Joinery.shape(g.k, g.v, g.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Skirts.mesh_of(q) if panel else Build.shape_of(g.k, g.v)
 		_slip = ""
 	to = g
 	ghost.visible = true
@@ -187,7 +192,7 @@ func light(w: Variant) -> void:
 var _lit := Vector4.ZERO
 
 static func _cut(m: MeshInstance3D, c: Fit.Cut, k := "") -> void:
-	m.set_instance_shader_parameter("cutBox", c.box() if c != null and not Joinery.knows(k) else Vector4(-99, 99, -99, 99))
+	m.set_instance_shader_parameter("cutBox", c.box() if c != null and not Joinery.knows(k) and not Skirts.knows(k) else Vector4(-99, 99, -99, 99))
 	m.set_instance_shader_parameter("cutTop", c.top if c != null else Vector4(99, 0, 99, 0))
 
 func shake() -> void:

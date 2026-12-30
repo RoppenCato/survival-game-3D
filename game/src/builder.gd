@@ -7,7 +7,7 @@ extends Node3D
 ## Builder.price(k), Builder.is_open (the board is up), Builder.state ("good", "bad", "dear"), Builder.why (why it will not stand there, in words, "" when it will).
 ## They call: Builder.choose(k), Builder.put_in(i, k), Builder.close_board(); the board says in Builder.over which piece the pointer is on.
 
-const GROUPS := [["Floors and stairs", ["floor", "floorP", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
+const GROUPS := [["Floors and stairs", ["floor", "floorP", "skirt", "skirtS", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
 	["Out of doors", ["leanTo", "fence", "wattle", "stoneW", "prowP", "rail", "pier", "lampP", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
 	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
@@ -355,6 +355,7 @@ static func _wheel(s: float, ctrl := false, alt := false) -> void:
 		Paint.wider(-s)
 		return
 	if ghost == null: return
+	if Skirts.knows(k) and Points.pick < 0 and (ctrl or alt or not Looks.has(k)): return      # how it hangs is not his to turn
 	if ctrl or alt and not Looks.has(k):
 		_raise(-s)
 		return
@@ -466,6 +467,7 @@ static func _judge() -> void:
 		if ghost.taken or ghost.block is Build.Piece: why = "Something stands there already"
 		elif ghost.block != null: why = "Too deep in the rock" if ghost.block.skin != null else "Something stands in the way"
 		elif k in Build.HUNG: why = "It hangs on a wall"
+		elif Skirts.knows(k): why = Skirts.why(ghost)
 		elif Build.KIND[k].thing != "": why = "It needs a floor or the ground to stand on"
 		else: why = "Nothing would hold it there"
 	if why == "" and _drowned(): why = "Not through the ice" if Ice.at(ghost.x, ghost.z) > 0.0 else "Not under water"
