@@ -81,7 +81,7 @@ func _village() -> void:
 	_give({"wood": 30, "stone": 20, "rope": 4, "leather": 8, "wolfPelt": 4, "fiber": 30, "sinew": 2})
 	await _speak("Old Aslak")
 	await pic("shop")
-	want(UI.is_open() == "shop", "his board is open")
+	want(UI.is_open() == "store", "his board is open")
 	await press_on("Learn")
 	want(Play.S.held.has("l_ship"), "the shipwright's craft learnt")
 	UI.shut()
