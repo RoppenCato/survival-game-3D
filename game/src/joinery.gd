@@ -11,7 +11,13 @@ const STONES := ["stoneT", "stoneW"]
 enum {KEEP, POST, TONGUE, PEG, GONE, SPAN, OUTER, PLANK, BATTEN, STUD, BAY, BRACE, HOLE, PATCH, LINE, WHEEL, POINT, PLAIT, CLIP, STUB, LONG, CLAMP, LEG, BALUSTER, BOARD, NAIL, JOIST}
 const ROLES := ["keep", "post", "tongue", "peg", "gone", "span", "outer", "plank", "batten", "stud", "bay", "brace", "hole", "patch", "line", "wheel", "point", "plait", "clip", "stub", "long", "clamp", "leg", "baluster", "board", "nail", "joist"]
 ## How it ends on either side: OWN: with a post of its own, the ends of its logs free; BARE: against the post or the end of another; TURN: a stone wall goes on round the corner.
-enum {OWN, BARE, TURN}
+## ROUND: a wall between posts that meets another at a corner where he has laid none: the post they share is a thick round one (timbers.gd), and costs nothing.
+enum {OWN, BARE, TURN, ROUND}
+const DOWN := 8              ## added to a ROUND end: it goes down past the edge of the floor there,
+const EAVES := 16            ## it ends under a roof,
+const TIED := 32             ## in the beams that cross at its head,
+const STOUT := 64            ## and is thicker, beside logs
+const OPEN := ["rail", "wattle", "stair"]      ## what no wall's post minds
 const ON_STONES := 4         ## added to how it ends on the left: it stands on a stone footing, and its sill goes down between the stones
 const TWO_BAYS := 1.30       ## a wall narrower than this has no stud in its middle
 const POSTS := 0.085         ## half a post
@@ -35,7 +41,9 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN) -> A
 		z0 = snappedf(maxf(z0, c.z0), 0.01)
 		z1 = snappedf(minf(z1, c.z1), 0.01)
 	var low := k in FRAME and l & ON_STONES != 0
-	l &= 3
+	var posts := [l & ~ON_STONES if l & 3 == ROUND else 0, r if r & 3 == ROUND else 0]
+	l = BARE if posts[0] else l & 3
+	r = BARE if posts[1] else r & 3
 	if k in STONES or k in LOGS: pass
 	elif not k in FRAME:
 		l = OWN
@@ -43,12 +51,15 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN) -> A
 	if k == "daub" and v == 2 and x1 - x0 < TWO_BAYS: v = 1      # no room for the bare patch in the clay: the same without it
 	var name_ := "joined.%s.%d" % [k, v]
 	var key := "%s %d %d %d %d %d %d %s" % [name_, roundi(x0 * 100), roundi(x1 * 100), roundi(z0 * 100), roundi(z1 * 100), l, r, low]
+	if posts[0] or posts[1]: key += " %s %.2f %.2f" % [posts, c.high(x0) if c else 9.0, c.high(x1) if c else 9.0]
 	var m: ArrayMesh = _made.get(key)
 	if m != null: return m
 	var src := Data.mesh(name_)
 	if src == null: return Data.mesh("piece.%s.%d" % [k, v])
 	if _made.size() > KEPT: _made.erase(_made.keys()[0])
-	m = _put_together(src, name_, _lay_out(k, name_, src, Vector4(x0, x1, z0, z1), side, l, r, low))
+	var logs := []
+	for i in 2: if posts[i]: logs.append(_round_post(k, c, x0 if i == 0 else x1, posts[i]))
+	m = _put_together(src, name_, _lay_out(k, name_, src, Vector4(x0, x1, z0, z1), side, l, r, low), logs)
 	_made[key] = m
 	return m
 
@@ -59,7 +70,7 @@ static func parts(src: ArrayMesh, name_: String) -> PackedFloat32Array:
 	return _parts[name_]
 
 ## Every part has a stretch and a shift along each axis; those that go are drawn together into one point, so the triangles stay as they are.
-static func _put_together(src: ArrayMesh, name_: String, L: PackedVector3Array) -> ArrayMesh:
+static func _put_together(src: ArrayMesh, name_: String, L: PackedVector3Array, logs := []) -> ArrayMesh:
 	if not _arrays.has(name_): _arrays[name_] = src.surface_get_arrays(0)
 	var a: Array = _arrays[name_].duplicate()
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -80,9 +91,21 @@ static func _put_together(src: ArrayMesh, name_: String, L: PackedVector3Array) 
 		out.append_array(some)
 	if from < V.size(): out.append_array(V.slice(from))
 	a[Mesh.ARRAY_VERTEX] = out
+	if logs:
+		var o := [out, a[Mesh.ARRAY_NORMAL].duplicate(), a[Mesh.ARRAY_CUSTOM0].duplicate(), a[Mesh.ARRAY_INDEX].duplicate()]
+		for q: Array in logs: Timbers.log_into(o, q[0], q[1], q[2])
+		for i in 4: a[[Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_INDEX][i]] = o[i]
+		a[Mesh.ARRAY_TANGENT] = null      # a packed shape gives some, and nothing reads them
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
 	return m
+
+## The round post at a corner of the house, by what its end says of it: [where, how it lies, which log].
+static func _round_post(k: String, c: Fit.Cut, x: float, how: int) -> Array:
+	var high: float = Build.KIND[k].s[2].y
+	if c: high = minf(high, c.high(x))
+	high -= 0.30 if how & TIED else 0.10 if how & EAVES else 0.0
+	return [Transform3D(Timbers.UPRIGHT, Vector3(x, 0, 0)), PackedFloat32Array([Timbers.POST - 0.005 + (0.03 if how & STOUT else 0.0), -0.20 if how & DOWN else 0.0, high, Timbers.CUT, Timbers.CUT, 0.0, 0.0]), 1 if x < 0.0 else 4]
 
 # ---------------------------------------------------------------- where each part goes
 
@@ -299,13 +322,15 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 	for i in 2:
 		var at := E[i]
 		var mine := reach(p, -1.0 if i == 0 else 1.0)
+		var turns := false
+		var stout := 0
 		for q in R:
 			if q == p or absf(q.x - at.x) > 1.3 or absf(q.z - at.z) > 1.3: continue
 			if q.k == "found":
 				if frame and absf(q.y + q.K.dy0 - p.y) < 0.06: o.x |= ON_STONES
 				continue
 			if q.K.fam == "P":
-				if frame and Vector2(q.x - at.x, q.z - at.z).length_squared() < 0.004 and q.y < mine.x + 0.06 and q.y + float(q.K.w[0][3]) > mine.y - 0.06: o[i] = o[i] & ON_STONES | BARE
+				if (frame or logs) and Vector2(q.x - at.x, q.z - at.z).length_squared() < 0.004 and q.y < mine.x + 0.06 and q.y + float(q.K.w[0][3]) > mine.y - 0.06: o[i] = o[i] & ON_STONES | BARE
 				continue
 			if q.K.fam != p.K.fam: continue
 			var F := ends(q)
@@ -314,6 +339,8 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 			var its := reach(q, -1.0 if j == 0 else 1.0)
 			if its.x > mine.x + 0.06 or its.y < mine.y - 0.06: continue      # it does not cover all of this end
 			var line := absf(sin(q.a - p.a)) < 0.1
+			turns = turns or not line
+			if q.k in LOGS: stout = STOUT
 			if logs:
 				if line or q.k in FRAME: o[i] = BARE
 			elif stones:
@@ -321,4 +348,19 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 			elif q.k in FRAME:
 				var both := mine.x <= its.x + 0.06 and mine.y >= its.y - 0.06
 				if not both or q.id < p.id: o[i] = o[i] & ON_STONES | BARE      # one post for the two: the taller wall's, or that of the one laid first
+		if frame and turns and o[i] & 3 == OWN: o[i] += ROUND + stout + _head_and_foot(at, mine)
 	return o
+
+## What is at the foot and over the head of a corner's post.
+static func _head_and_foot(at: Vector3, tall: Vector2) -> int:
+	var o := 0
+	var down := false
+	var on := false
+	for q in Build.near(at.x, at.z, 1.7):
+		var l := q.inv * at
+		match q.K.fam:
+			"F", "f": if absf(q.y - at.y) < 0.1 and absf(l.x - q.K.ox) < q.K.dx + 0.1 and l.z > minf(q.K.dz0, q.K.dz1) - 0.1 and l.z < maxf(q.K.dz0, q.K.dz1) + 0.1: down = true
+			"W": if absf(q.y + q.K.s[2].y - at.y) < 0.1 and ends(q).any(func(e: Vector3) -> bool: return Timbers._flat(e, at) < Timbers.NEAR): on = true
+			"B": if absf(q.y - tall.y) < 0.06 and q.v == Timbers.UNDER and absf(l.z) < 0.07 and l.x > q.K.s[0].x - 0.07 and l.x < q.K.s[1].x + 0.07: o |= TIED
+			"R", "H", "V": if absf(l.x - q.K.ox) < q.K.dx + 0.12 and absf(l.z - q.K.oz) < (q.K.rz if q.K.corner == 3 else 1.0) + 0.12 and absf(Snap._rise(q, at) - tall.y) < 0.15: o |= EAVES
+	return o | DOWN if down and not on else o

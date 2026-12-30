@@ -12,7 +12,7 @@ const TOUCH := 0.16        ## two pieces hold on to each other within this
 const FAMILY := {"wall": "W", "daub": "W", "logs": "W", "stoneT": "W", "half": "W", "window": "W", "door": "W", "logBig": "W", "elmW": "W",
 	"stoneW": "E", "fence": "E", "wattle": "E", "rail": "E", "floorBig": "F", "floorE": "F", "pier": "F", "yardP": "F", "floor": "F", "floorP": "F", "found": "F", "floorS": "f",
 	"roof": "R", "roofT": "R", "roofL": "R", "roofS": "r", "roofO": "H", "roofTO": "H", "roofLO": "H", "roofI": "V", "roofTI": "V", "roofLI": "V",
-	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "stair": "S"}
+	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "rakeL": "K", "stair": "S"}
 const ALIKE := {"W": 2, "E": 2, "B": 2, "I": 2, "F": 4, "f": 4, "P": 8}
 const STONE := ["found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim3", "altarO"]
 const BEDS := ["bed", "bedC"]                              ## what he can sleep in
@@ -24,6 +24,7 @@ const OPEN_WORK := ["fence", "wattle", "rail", "stoneW"]   ## the eye goes over 
 ## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
 const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"},
 	"yardP": {"like": "pier", "n": "Yard on a pier", "c": {"timber": 2, "wood": 6, "rope": 1}, "vars": 1, "after": "slip"},      ## the head of a pier where ships are built (src/shipyard.gd)
+	"rakeL": {"like": "rake", "n": "Gable beam", "s": [[-1, 0, 0], [1, 1, 0], [0, 0.5, 0]], "vars": 3, "after": "rake"},      ## the same for a low roof: he has one of them in hand, the roof says which (timbers.gd)
 	# chapter 2: the smithy (src/smithy.gd)
 	# a roof over a bed before he builds houses (src/camp.gd): poles and spruce boughs, open to the front
 	"leanTo": {"like": "bench", "n": "Shelter", "thing": "leanTo", "c": {"wood": 8, "fiber": 6}, "vars": 1, "after": "chest", "b": [[0, 1.02, -0.14, 1.26, 0.10, 1.56, -0.70], [0, 2.0, 1.02, 1.3, 0.08, 0.08]],
@@ -105,6 +106,7 @@ class Piece:
 	var rests := false               ## it stands on the ground or on Arnor's rafters
 	var v := -1                      ## which of its kind's shapes; -1: not said yet
 	var ends := Vector2i.ZERO        ## how it ends on its left and its right: with a post of its own, or against what stands there (joinery.gd)
+	var lie := PackedFloat32Array()  ## a round timber: how thick, how long, how it ends (timbers.gd)
 	var mesh: Mesh                   ## what is drawn of it
 	var id := 0
 	var at := Vector3.ZERO
@@ -167,6 +169,7 @@ static func _read_kinds() -> void:
 		q.merge(OURS[k], true)
 		LIST.insert(LIST.find(OURS[k].after) + 1, k)
 		KIND[k] = _kind(k, q, int(q.vars))
+	Timbers.set_up(KIND)
 	KIND.found.legs = COURSES + 0.32
 	KIND.slip.w = [[4.2, 4.2, 0.0, 2.0, 0.09, -4.9, -1.7], [3.8, 3.8, 0.0, 0.9, 0.22, -4.6, -2.0], [2.9, 2.9, 0.0, 0.5, 0.45, -1.0, 0.9], [3.7, 3.7, 0.0, 0.5, 0.45, -1.0, 0.9]]      # the lean-to over her tools, the bench, the timber laid up
 
@@ -234,14 +237,14 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * K.vars)
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Joinery.shape(k, v) if Joinery.knows(k) else Fit.on_posts(v) if k == "floorP" else Data.mesh(shape_name(k, v))
+	return Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Fit.on_posts(v) if k == "floorP" else Data.mesh(shape_name(k, v))
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else shape_of(p.k, p.v)
+	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
-static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0)
+static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0)
 
 ## A piece of our own that is a thing by itself (the anvil) has that thing's shape.
 static func shape_name(k: String, v := 0) -> String:
@@ -586,7 +589,11 @@ static func _put(p: Piece) -> void:
 	version += 1
 	p.id = _uid
 	_uid += 1
+	if p.K.fam == "B" and p.v < 0 and _reading: p.v = Timbers.UNDER      # until all of them stand (Timbers.settle)
 	if p.v < 0 or p.v >= p.K.vars: p.v = which(p.K, p.x, p.y, p.z) if _reading else Looks.which(p.K, p.X, near(p.x, p.z, 3.2))
+	if p.K.fam == "B" and p.v != Timbers.UNDER:
+		p.K = Timbers.kind(p.K, p.v)
+		_fit_boxes(p)
 	p.slot = _slot(p)
 	p.rests = rests_on_ground(p)
 	if p.rests and p.slot < 0:
@@ -702,13 +709,15 @@ static func save() -> Array: return parts.map(row)
 static func row(p: Piece) -> Array:
 	var o := [p.k, snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001), snappedf(p.a, 0.0001), p.open]
 	o.append(p.K.cut.row() if p.K.cut != null else 0)
-	o.append(p.v)
+	o.append(p.v if p.K.fam != "B" else p.v + ROUND)
 	return o
+
+const ROUND := 10      ## added to how a beam lies, in a save: one from before they were round says nothing of it
 
 static func _read(r: Array) -> Piece:
 	var p := make(r[0], r[1], r[2], r[3], r[4], Fit.read(r[6]) if r.size() > 6 and r[6] is Array else null)
 	p.open = int(r[5]) if r.size() > 5 else 0
-	if r.size() > 7: p.v = int(r[7])
+	if r.size() > 7: p.v = int(r[7]) - (ROUND if p.K.fam == "B" else 0)
 	return p
 
 ## Whether a piece is on its way down.
@@ -756,15 +765,20 @@ static func load_saved(a: Array) -> void:
 	clear()
 	_reading = true
 	var old: Array[Piece] = []
+	var beams: Array[Piece] = []
 	for q: Array in a:
 		if q.size() < 5 or not KIND.has(q[0]): continue
 		var p := _read(q)
 		if p.k == "ridge" and frame and absf(p.x - frame[0].x) < 4.0 and absf(p.z - 24.0) < 5.0 and absf(p.y - frame[0].y - 4.0) < 0.6: continue      # Arnor's roof closes by itself now
-		if p.v < 0: old.append(p)
+		if p.K.fam == "B":
+			if p.v < 0: beams.append(p)
+			if p.v < 0 and p.K.cut == null: _part(p)
+		elif p.v < 0: old.append(p)
 		if p.v < 0 and p.K.fam in ["W", "E"] and p.K.cut == null: _part(p)
 		_put(p)
 	_reading = false
 	Looks.agree(old)
+	Timbers.settle(beams)
 	for p in parts: p.ends = Joinery.meets(p, near(p.x, p.z, 1.6))
 	for p in parts: if not p.rid.is_valid(): _draw(p)
 	for p in parts: if p.k == "floorP" or p.K.fam == "R": _round(p)
@@ -1090,7 +1104,7 @@ static func _lean(p: Piece) -> void:
 
 ## A piece laid or gone: whose posts stand at the shared corners, and where two slopes meet at the top now.
 static func _round(p: Piece) -> void:
-	if p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "E" or p.k == "found":      # its post serves the wall beside it, or that one needs its own again
+	if p.K.thing == "" and not p.k in Joinery.OPEN:      # its post serves the wall beside it, or that one needs its own again; and how high and how deep a round one goes
 		for q in near(p.x, p.z, 2.4):
 			if q == p or q.K.fam != "W" and q.K.fam != "E" or not q.rid.is_valid(): continue
 			var e := Joinery.meets(q, near(q.x, q.z, 1.6))
@@ -1110,6 +1124,17 @@ static func _round(p: Piece) -> void:
 	elif p.K.fam == "R" or p.K.fam == "I":
 		for q in near(p.x, p.z, 3.2):
 			if q.K.fam == "R": _close(q)
+	if p.K.thing == "":
+		for q in near(p.x, p.z, 3.4): if q != p and Timbers.knows(q.k): _lie_anew(q)
+
+## A round timber, when something beside it has been laid or taken: how it ends and how long it is now.
+static func _lie_anew(q: Piece) -> void:
+	if not q.rid.is_valid(): return
+	var l := Timbers.lie(q)
+	if l == q.lie: return
+	q.lie = l
+	q.mesh = mesh_of(q)
+	RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
 
 ## Where two slopes meet at the top the thatch closes over them by itself, unless he has laid a ridge there.
 static func _close(p: Piece) -> void:
@@ -1204,8 +1229,9 @@ static func start(main: Node3D = null) -> void:
 	_warm = []
 	_coming = ""
 	for k in LIST:
-		if not OURS.has(k): for v in KIND[k].vars: _warm.append("%s.%s.%d" % ["joined" if Joinery.knows(k) else "piece", k, v])
+		if not OURS.has(k) and not Timbers.knows(k): for v in KIND[k].vars: _warm.append("%s.%s.%d" % ["joined" if Joinery.knows(k) else "piece", k, v])
 	_warm.append("piece.leaf.0")
+	for i in 3: _warm.append_array(["roundA%d" % i, "roundB%d" % i])
 
 func _exit_tree() -> void:
 	TheirGround.start()

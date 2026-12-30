@@ -334,6 +334,7 @@ static func _turns(K: Build.Kind, c: Knot) -> PackedFloat32Array:
 ## itself the way that place asks, unless he has turned it with the wheel (a); in the open it lies where he looks, facing him. `was` is the last frame's:
 ## it keeps its place until another is clearly nearer, or it would flicker. row: the first piece of a row laid with the button held.
 static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
+	if k == "rake": k = Timbers.leaning(at)
 	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version, Points.pick, Looks.chosen.get(k)]
 	if _last == ask and _last_ghost != null: return _last_ghost
 	_last = ask
@@ -614,7 +615,28 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 				if absf(cos(q.a - p.a)) < 0.1 and off < 0.75 and off > 0.3 and l.length() < 1.6: side = true
 				elif absf(sin(q.a - p.a)) < 0.1 and _flat(q.at, f.X * Vector3(0, 0, -1)) < 0.9: p.good += 0.3
 			if side: p.good -= 0.2
+		"B":
+			# along the top or the foot of a wall, or a floor's edge, rather than out into the air or across the room
+			var mid := f.X * ((f.K.s[0] + f.K.s[1]) / 2.0)
+			var by := false
+			for q in R:
+				if q.K.fam == "W" and Timbers._along(q, mid, f.X.basis.x) and (absf(q.y - mid.y) < 0.06 or absf(q.y + q.K.s[2].y - mid.y) < 0.06): by = true
+				if q.K.fam == "B" and absf(q.y - mid.y) < 0.06 and absf(sin(q.a - p.a)) < 0.1 and absf((q.inv * mid).z) < 0.06: p.good -= 0.04
+			if by: p.good -= 0.25
+		"K":
+			# under the edge of a roof, over a gable, and never in the slope of the roof itself
+			var mid := f.X * K.s[2]
+			for q in R:
+				if q.K.fam == "G" and cos(q.a - p.a) < -0.98 and _flat(q.X * q.K.s[3], mid) < 0.1 and absf((q.X * q.K.s[3]).y - mid.y) < 0.1: p.good -= 0.35
+				if q.K.fam == "R" and absf((q.X.basis.z).dot(f.X.basis.x)) > 0.98:
+					var l := q.inv * mid
+					if absf(absf(l.x) - q.K.dx) < 0.1 and absf(_rise(q, mid) - mid.y) < 0.1: p.good -= 0.3
 		"P":
+			# where walls meet, first of all where they turn
+			var ways := []
+			for q in R:
+				if q.K.fam == "W" and absf(q.y - p.at.y) < 0.06: for e: Vector3 in Joinery.ends(q): if _flat(e, p.at) < 0.07: ways.append(q.a)
+			if ways.size(): p.good -= 0.25 if ways.any(func(a: float) -> bool: return absf(sin(a - ways[0])) > 0.1) else 0.10
 			# it stands on what is there, and does not go down through it
 			if Build.bed_at(p.at.x, p.at.z) - p.at.y > 0.4: p.good += 0.8
 			elif Build.deck(p.at.x, p.at.z, p.at.y + K.s[1].y * 0.7) > p.at.y + 0.3: p.good += 0.3
