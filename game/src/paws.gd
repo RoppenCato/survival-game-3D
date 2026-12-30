@@ -397,6 +397,12 @@ func _bristle(dt: float) -> void:
 	if _up == was: return
 	for n in f.parts: (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("bristle", _up)
 
+## Struck dead: its bristles lie down at once. (Left up they stayed so, and the shader spreads them by how far a hair is from the figure's middle: once the body had fallen a metre from
+## where it was struck they were strips as long as a boat.)
+func flat(dt: float) -> void:
+	hackles = 0.0
+	if _up > 0.0: _bristle(dt * 30.0)
+
 const SCRAPE := 0.36                ## seconds from one scrape to the next
 ## The right forefoot out before it and hard back along the ground, earth flying behind.
 func _paw_ground(L: Leg, dt: float) -> Vector3:
