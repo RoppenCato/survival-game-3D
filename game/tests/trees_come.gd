@@ -7,7 +7,7 @@ extends Bot
 const TREES := 120.0
 
 func play() -> void:
-	Play.chapter_one()
+	if Waters.at_home(): Play.chapter_one()
 	Sky3.hour = float(main.args.get("clock", "11"))
 	Sky3.pace = 0.0
 	var way: Array = []
