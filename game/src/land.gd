@@ -248,6 +248,10 @@ static func _river(l: Isle, q: Dictionary, P: PackedVector3Array, F: PackedVecto
 			var u := k / float(many)
 			rows.append([cubic_interpolate(a[0], b[0], o[0], e[0], u), cubic_interpolate(a[1], b[1], o[1], e[1], u), lerpf(a[2], b[2], u), lerpf(a[3], b[3], u), lerpf(a[4], b[4], u)])
 	rows.append(pts[-1].slice(0, 5))
+	var spring: bool = rows[0][3] < 1.5
+	if not spring:                 # it begins as a pond: that has a shore behind its first point too
+		var back: Vector2 = (Vector2(rows[0][0], rows[0][1]) - Vector2(rows[1][0], rows[1][1])).normalized() * (float(rows[0][3]) + 2.0)
+		rows.push_front([rows[0][0] + back.x, rows[0][1] + back.y, rows[0][2], rows[0][3], rows[0][4]])
 	var n := rows.size()
 	var box := Rect2(rows[0][0], rows[0][1], 0, 0)
 	var way := 0.0
@@ -266,7 +270,7 @@ static func _river(l: Isle, q: Dictionary, P: PackedVector3Array, F: PackedVecto
 			way += s / maxf(0.05, (c[4] + rows[i - 1][4]) * 0.5)
 		var fall := maxf(0.0, (a[2] - b[2]) / maxf(0.01, to.length()))
 		var half: float = c[3] + minf(0.25 + c[3] * 0.45, 0.9) + 1.5 * smoothstep(3.0, 7.0, c[3])
-		var left := smoothstep(0.0, 1.5, gone) * smoothstep(0.0, 9.0, long - gone)
+		var left := (smoothstep(0.0, 1.5, gone) if spring else 1.0) * smoothstep(0.0, 9.0, long - gone)
 		for k in ACROSS:
 			var o := (k / (ACROSS - 1.0) - 0.5) * 2.0 * half
 			var p := Vector3(c[0] - e.y * o, c[2], c[1] + e.x * o)

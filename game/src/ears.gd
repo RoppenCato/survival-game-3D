@@ -111,7 +111,7 @@ static func _more() -> void:
 	for v: Dictionary in Village.places:
 		var key: String = v.get("key", "")
 		var mid: Vector3 = up.call((v.box[0] + v.box[2]) / 2.0, (v.box[1] + v.box[3]) / 2.0)
-		if v.get("jetty") and _clear(["harbour", "jetty"], up.call(v.jetty.root[0], v.jetty.root[1]), 70.0): spot("jetty", up.call(v.jetty.root[0], v.jetty.root[1]), 16.0)
+		if v.get("jetty") and Land.coast(v.jetty.root[0], v.jetty.root[1]) < 40.0 and _clear(["harbour", "jetty"], up.call(v.jetty.root[0], v.jetty.root[1]), 70.0): spot("jetty", up.call(v.jetty.root[0], v.jetty.root[1]), 16.0)
 		if key in TOWNS or key == "skuggaby":
 			var stalls: Array = Data.home().v_things.filter(func(q: Dictionary) -> bool: return q.n == "stall" and _within(v, q.x, q.z))
 			if key == "skuggaby":
@@ -378,7 +378,7 @@ static func _fresh(e: Dictionary, p: Vector3) -> void:
 		for i in P.size() - 1:
 			if P[i][2] < 0.12: break      # from here on it is the sea
 			var c := Geometry2D.get_closest_point_to_segment(o, Vector2(P[i][0], P[i][1]), Vector2(P[i + 1][0], P[i + 1][1]))
-			var k: float = (1.0 - maxf(0.0, o.distance_to(c) - q.w) / BROOK) * minf(1.0, 0.45 + 0.28 * q.w)
+			var k: float = (1.0 - maxf(0.0, o.distance_to(c) - P[i][3]) / BROOK) * minf(1.0, 0.45 + 0.28 * P[i][3]) * smoothstep(0.02, 0.5, P[i][4])      # a pond it runs through is still
 			if k > e.brook:
 				e.brook = k
 				e.brook_at = Vector3(c.x, P[i][2], c.y)

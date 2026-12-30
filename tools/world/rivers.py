@@ -25,7 +25,18 @@ HOME = [dict(
         dict(isle=1, seed=4200, w=12., still=1, pts=[(723, -16, 11.6), (728, -14.6, 13), (732, -13.6, 12.6), (736, -13, 11.4)], gone=[([(728.7, -14)], 25.)], pin=[(728, -14, 6.15)], pond=((723, -16), (736, -13)), bank=3.4, as_=2),
         dict(isle=9, seed=4900, w=.95, pts=[(529.6, 881.4, 1.6), (531.4, 880.4, 3.), (533.2, 877.6, 2.2), (534.2, 874.4, 1.), (533.4, 870.4, .85), (535.6, 866.6, .9), (537.2, 862.6, 1.1), (536.6, 858.6, 1.6), (537.4, 853, 2.4)],
              gone=[([(531.5, 880.7)], 6.), ([(531.7, 879.5), (534.5, 874.7), (529.4, 868.3), (534.7, 864.1)], 3.4)], pin=[], pond=((529.6, 881.4), (533.6, 876.4)), bank=2.2, reach=16., under=.35, lush=.6)]
-SOUTH = []
+# the south (Akkerey): the brook through Humleby; the mill's pond, which was a dry hollow, and the river out of it that was a canal from nowhere to nowhere (its bridge is kept); the anchor's eye, a dry hollow with a path round it
+SOUTH = [
+    dict(isle=0, seed=5100, w=2.2, as_=0, reach=20., bank=2.4,
+         pts=[(-374, 301.5, 2.), (-371.6, 298, 3.2), (-368.4, 292.5, 2.2), (-363.4, 285, 1.6), (-363, 275, 1.9), (-357.6, 264, 2.1), (-353, 253, 2.2), (-352.6, 242, 2.3), (-353, 231, 2.2), (-349.6, 219, 2.3), (-354.4, 206, 2.5),
+              (-353.4, 194, 2.2), (-346.6, 182, 2.2), (-346.4, 169, 2.5), (-339.6, 157, 2.1), (-332, 146, 2.3), (-332, 134, 2.5), (-327, 124, 3.2), (-326, 115, 4.6), (-327, 105, 6.4)],
+         gone=[([(-376, 306), (-362, 276), (-352, 246), (-354, 214), (-342, 176), (-330, 140), (-327, 124)], 7.2)], pin=[(-352.6, 242, 4.95)], pond=((-374, 301.5), (-368.4, 292.5)), level=7.9, deep=1.5, stays=[(-362, -344, 236, 246.5)], path=[(-364, -342, 234, 248)]),
+    dict(isle=0, seed=5200, w=2.3, as_=1, drop=2, reach=24., bank=2.6,
+         pts=[(363, 90, 6.), (367.4, 94, 10.6), (373, 99, 12.), (379.4, 105.4, 8.4), (384.6, 112.4, 3.8), (388, 121, 2.3), (394.6, 131, 2.3), (403.4, 141, 2.6), (405.4, 153, 2.4), (412, 165.6, 2.2), (423.5, 180, 2.3), (432, 189.6, 2.3),
+              (441.6, 194.4, 2.6), (448, 204, 2.4), (457.6, 212, 2.3), (463, 222, 2.7), (473, 229.6, 3.1), (484, 233.6, 4.4), (495, 238.6, 6.4)],
+         gone=[([(382, 116), (404, 152), (424, 181), (446, 204), (472, 228)], 10.4), ([(361, 92.5), (346, 82), (342, 79)], 8.)], pin=[(373, 99, 4.5), (384.6, 112.4, 4.5)], top=[(388, 121, 4.1), (403.4, 141, 3.1), (423.5, 180, 2.35), (448, 204, 1.6), (473, 229.6, .35)],
+         pond=((363, 90), (384.6, 112.4)), stays=[(414, 433, 169, 191)], path=[(412, 435, 167, 193)]),
+    dict(isle=0, seed=5300, w=12., still=1, pts=[(-5, -363, 13.6), (-1, -362.4, 15.6), (3, -361.6, 15.8), (7, -360.6, 14.2)], pin=[(2, -362, 2.95)], pond=((-5, -363), (7, -360.6)), bank=3.4, reach=26., lush=.8)]
 
 
 class Laid(Land):
@@ -102,7 +113,7 @@ class Course:
         if 'pond' in c:
             i, j = s.nr(*c['pond'][0]), s.nr(*c['pond'][1])
             if c.get('still'): j = s.n
-            s.wide[i:j] = ss(3.4, 5.5, r[i:j]) if r.max() > 5 else ss(1.2, 1.8, r[i:j])
+            s.wide[i:j] = ss(3.4, 5.5, r[i:j]) if r[i:j].max() > 5 else ss(1.2, 1.8, r[i:j])
         s.r = r * (1 + (1 - s.wide) * (.13 * noise(t, t * 0, 9, n + 1) + .07 * noise(t, t * 0, 3.4, n + 2)))
         s.pond = (s.nr(*c['pond'][0]), s.nr(*c['pond'][1])) if 'pond' in c else (0, 0)
         s.sea = s.n - 1 if c.get('still') else np.argmax(l.at(G, s.x, s.z) < -.35) if (l.at(G, s.x, s.z) < -.35).any() else s.n - 1
@@ -135,11 +146,13 @@ class Course:
             e = [s.nr(*q[:2]) for q in c['top']]
             low = np.minimum(low, soft(np.interp(np.arange(s.n), e, [q[2] for q in c['top']], left=99), 1))
         low = np.maximum(low, -.06)
+        if 'pond' in c:
+            i, j = s.pond
+            level = c.get('level') or next((q[2] for q in c['pin']), float(low[i:j].min()))
+            low[i:j], low[:i] = level, np.maximum(low[:i], level)
         y = np.minimum.accumulate(low)
         y = np.minimum.accumulate(np.minimum(soft(y, 9 * k), low + .25))
         if 'pond' in c:
-            i, j = s.nr(*c['pond'][0]), s.nr(*c['pond'][1])
-            level = next((q[2] for q in c['pin']), float(low[i:j].min()))
             y[i:j] = level
             y[:i] = np.maximum(y[:i], level)
             e = np.arange(s.n)
@@ -167,7 +180,7 @@ class Course:
         q = q * (1 - e) - .06 * e                                           # it meets the sea at the sea's height
         s.y = np.minimum.accumulate(soft(np.minimum.accumulate(q), 1 * k))
         if 'pond' in c:
-            i, j = s.nr(*c['pond'][0]), s.nr(*c['pond'][1])
+            i, j = s.pond
             s.y[i:j] = level
             s.y[j:] = np.minimum(s.y[j:], level)
 
@@ -255,11 +268,17 @@ def lay(l, w, c, say=print):
     N = np.where(N > 900, G, N)
     y = s.y[K]
     # at its mouth it goes out into the sea: from there on the sea's own bed is left as it is, but for the channel
+    N = N + (np.minimum(N, G) - N) * ss(s.sea - 12 / s.STEP, s.sea, K)
     H = N + (G - N) * ss(s.sea, s.sea + 9 / s.STEP, K)
+    # nobody's house is dug under
+    for q in w.home['roofs']:
+        if x[0, 0] < q[0] < x[0, -1] and z[0, 0] < q[1] < z[-1, 0]:
+            d = np.hypot(np.maximum(0, np.abs(x - q[0]) - q[2] / 2), np.maximum(0, np.abs(z - q[1]) - q[3] / 2))
+            H = H0 + (H - H0) * ss(.8, 3.2, d)
     l.H[a] = H
     moved = np.abs(H - H0) > .02
     k = np.clip(blur(moved.astype(float), 2) * 2, 0, 1) * (spread(moved, 3) if moved.any() else 0)
-    W[a] = k
+    W[a] = np.maximum(k, blur(hole * 1., 1)) if hole.any() else k
     C = coast(l.H, l.step)
     near = np.zeros(old.shape); near[a] = ss(.02, .6, blur(moved.astype(float), 5))
     l.C = oldC + (C - oldC) * near
@@ -273,6 +292,7 @@ def lay(l, w, c, say=print):
     if c.get('still'): pass
     elif k is None: land['water'].append(q)
     else: land['water'][k] = q
+    if 'drop' in c: del land['water'][c['drop']]
     if 'pond' in c:
         i, j = s.nr(*c['pond'][0]), s.nr(*c['pond'][1])
         m = (out < 0) & (K >= i) & (K <= j)
@@ -341,7 +361,7 @@ def things(l, w, c, s, a, g):
         X, Z = float(x[j, i] + rng.uniform(-.4, .4) * cs), float(z[j, i] + rng.uniform(-.4, .4) * cs)
         S.take(X, Z, r)
         return X, Z
-    reedy = river & slow & (y - H > .05) & (y - H < .42) & (out > -1.1)
+    reedy = river & slow & (y - H > .05) & (y - H < .42) & (out > -1.1) & (out < .2)
     shelves = [q for q in w.home['solids'] if len(q) < 6 and here(np.array([q[0]]), np.array([q[1]]))[0] and not any(o[0] < q[0] < o[1] and o[2] < q[1] < o[3] for o in c.get('stays', ()))]      # what stops a man at a shelf of rock bears no name: it goes where its shelf goes
     for n, i in L:
         r = w.rows[n][i]
@@ -366,7 +386,7 @@ def things(l, w, c, s, a, g):
             else: hide(n, i)
             continue
         if n.startswith('lily'):
-            p = spot(wide & (y - H > .4) & (out > -6.5), 1.3)
+            p = spot(wide & (y - H > .4) & (out > -6.5) & (out < 0), 1.3)
             if p: w.move(n, i, p[0], f(y, *p) + .01, p[1], float(rng.uniform(0, 6))); tell('lilies on the pond')
             else: hide(n, i)
             continue
@@ -391,8 +411,21 @@ def things(l, w, c, s, a, g):
         w.move(n, i, X, Y + dh, Z)
         put.append((n, X, Z, 1.))
     if shelves: print('   left of the rock shelves: %d' % len(shelves), [(round(q[0]), round(q[1])) for q in shelves[:8]])
-    w.home['solids'] = [q for q in w.home['solids'] if not any(q is o for o in shelves)]
+    if l.i or not hasattr(w, 'water'): w.home['solids'] = [q for q in w.home['solids'] if not any(q is o for o in shelves)]
+    else:
+        for q in shelves: q[3] = round(q[3] + f(H, q[0], q[1]) - f(H0, q[0], q[1]), 3)
     # more of it
+    if hasattr(w, 'water'):                                                 # reeds grow and lilies lie in every water: where it has none yet, they are home's
+        have = World()
+        for n in ('reeds_1', 'reeds_2', 'reeds_3', 'lilyPads_1', 'lilyPads_2'):
+            if n not in w.rows: w.rows[n] = []
+            many = 5 if n[0] == 'r' else 3 if s.wide.any() else 0
+            for _ in range(many):
+                p = spot(reedy if n[0] == 'r' else wide & (y - H > .4) & (out > -6.5), .9)
+                if p is None: break
+                w.rows[n].append(have.rows[n][0].copy())
+                w.move(n, len(w.rows[n]) - 1, p[0], f(H, *p) if n[0] == 'r' else f(y, *p) + .01, p[1], float(rng.uniform(0, 6)), float(rng.uniform(.9, 1.1)))
+                tell(n)
     long = s.t[s.sea] / 100 + .7 * bool(c.get('still'))
     for word, many, (lo, hi) in c.get('more', MORE):
         K0 = [n for n in w.rows if n.startswith(word) and not n.endswith('_bare') and not n.startswith('rockF')]
@@ -448,9 +481,9 @@ def paint(l, w, c, s, W, put, g):
     mud = wet * still * (K <= s.sea)
     foot = ss(1.1, .2, out + noise(x, z, 2.3, n + 43) * .6) * ss(.0, .3, noise(x, z, 6, n + 44)) * .55 * (1 - gravel) * (1 - mud) * (K <= s.sea)      # bare earth here and there at the edge
     moss = 255 * np.clip(.34 + .5 * noise(x, z, 24, 304) + .3 * noise(x, z, 9, 305) + .25 * ss(6, 1, out), 0, 1)
-    was = S[..., 0] * path
+    was = S[..., 0] * path, S[..., 1] * path
     for ch, v in enumerate((np.maximum(240 * mud, 235 * foot), 240 * gravel, 0 * h, moss * (1 - np.maximum(gravel, mud)))): S[..., ch] = S[..., ch] * (1 - k) + v * k
-    S[..., 0] = np.maximum(S[..., 0], was * (1 - wet))
+    for ch in (0, 1): S[..., ch] = np.maximum(S[..., ch], was[ch] * (1 - wet))
     l.S[b] = np.clip(np.round(S), 0, 255).astype(np.uint8)
     if getattr(l, 'T', None) is not None:                                    # no cobbles or snow in the water
         T = l.T[b].astype(float)
@@ -546,8 +579,49 @@ def torstensdal(l, w, s):
     d = np.hypot(np.maximum(0, np.maximum(x0 - .3 - x, x - x1 - .3)), np.maximum(0, np.maximum(z0 - .1 - z, z - z1 - .1)))
     l.A[..., 1] = np.maximum(l.A[..., 1], np.round(255 * ss(.7, .2, d)).astype(np.uint8))
     trodden(l, w, (x0 - 2, z1 + .8), (546.6, 131.5), .3, 4131)
+    # it was laid as a jetty with a great boat at it, far from the sea: a rowing boat lies on the pond beside it, and who fishes stands on it and looks out over the pond
+    v = next(q for q in w.home['v_places'] if q['name'] == 'Torstensdal')
+    old = v['jetty']['boats'][0]
+    boat = dict(x=621.3, z=127.5, yaw=round(np.pi / 2 + .06, 3), big=False, l=1.)
+    v['jetty'].update(root=[627.6, 129.75], boats=[[boat['x'], boat['z'], boat['yaw'], 'small']])
+    v['pier'] = dict(x=624.6, z=129., dx=0., dz=-1.)
+    b = w.home['v_boats']
+    k = min(range(len(b)), key=lambda i: np.hypot(b[i]['x'] - old[0], b[i]['z'] - old[1]))
+    b[k] = boat
     print('   the footbridge at %.2f over water at %.2f; the ground at its ends %.2f and %.2f' % (deck, s.y[s.nr(620.8, 130)], float(l.at(l.H, x0 - .3, 129.75)), float(l.at(l.H, x1 + .3, 129.75))))
 
 
+def far(water, info, l, W):
+    """The coarse map of a water, where its land has changed."""
+    q = info['far']
+    with gzip.open(os.path.join(TO, water, 'far.bin.gz')) as f: F = np.frombuffer(f.read(), np.float32).reshape(q['h'], q['w'], 2).copy()
+    x, z = np.meshgrid(q['x0'] + np.arange(q['w']) * q['s'], q['z0'] + np.arange(q['h']) * q['s'])
+    i = (x > l.x0 + 6) & (x < l.x0 + (l.q['W'] - 1) * l.step - 6) & (z > l.z0 + 6) & (z < l.z0 + (l.q['H'] - 1) * l.step - 6)
+    i &= bil(W, (x - l.x0) / l.step, (z - l.z0) / l.step) > .02
+    F[i] = np.stack([l.at(blur(l.H, 1), x[i], z[i]), l.at(l.C, x[i], z[i])], -1)
+    write(f'{water}/far.bin', F.tobytes())
+
+
+def there(water, courses):
+    """The rivers of a water that is laid already: water.sh calls this when its own script has written it."""
+    with gzip.open(os.path.join(TO, water, 'info.json.gz')) as f: info = json.loads(f.read())
+    w = LaidWorld(water)
+    if w.home.get('rivers') == 2: raise SystemExit(f'the rivers of {water} are laid already: lay it anew first (water.sh)')
+    sq = json.load(open(os.path.join(TO, water, 'squares.json')))
+    for i in sorted({c['isle'] for c in courses}):
+        l = Laid(water, info, i)
+        W = np.zeros(l.H.shape)
+        for c in courses:
+            if c['isle'] == i: W = np.maximum(W, lay(l, w, c)[0])
+        l.save()
+        far(water, info, l, W)
+        k = next(k for k, q in enumerate(sq) if q[0] == i)
+        sq = sq[:k] + l.squares() + [q for q in sq[k:] if q[0] != i]
+    json.dump(sq, open(os.path.join(TO, water, 'squares.json'), 'w'), separators=(',', ':'))
+    w.home['rivers'] = 2
+    w.save()
+
+
 if __name__ == '__main__':
-    print('nothing yet')
+    todo = {'south': SOUTH}.get(sys.argv[1])
+    if todo: there(sys.argv[1], todo)
