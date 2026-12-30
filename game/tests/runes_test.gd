@@ -32,7 +32,8 @@ func with(ids: Variant, arms: Array, shield := true) -> void:
 	main.view.pitch = 0.15
 	Play.S.gear.quiver = "quiver"
 	Play.S.arrows = 40
-	Play.S.buffs = {}
+	Play.S.buffs = {}      # he has eaten when he comes to the arena; here he has not, and his health is what it is without
+	Play.S.hp = Play.max_hp()
 
 ## Another one, so far to his right and before him.
 func more(kind: String, side: float, far: float) -> Foe:
