@@ -6,6 +6,8 @@ Its state is `Play.S.c1`.
 - **The village:** Old Aslak and his brother in the cave (Hogni and the adze), Hallveig and the blót: a wolf carried onto the stones, "Wait for dusk", then the rite as
   a scene (`Rite`, `docs/state/rite.md`: since 2026-12-29, Robin: "update chapter 1 ritual as well"): the people come with torches, two stones rise, the lightning breaks one and writes Ár in the other. He lays his hand on it (E)
   and has the first rune; the stone stands there for good. The people go to their meal, and it is autumn in the morning. What is said and what it leads to stays in `ch1.gd` (`dusk`, `_says`, `_struck`).
+- **Old Aslak's store** (Robin, 2026-12-30): from when he has the adze, E with him opens it (`aslaks_store.gd`, `ui/store.gd`); what he has to say of the story comes first, once. What he teaches (the craft, the sail, dyes, patterns, paints, stem heads; each says what it waits for)
+  and what he trades by the day: three timber for a wolf's pelt, two rope for two leather, two tar for a sinew and four wood (goods and prices, mine). The quest before it says so as its reward. `bot=store_test pic=1`; the pictures `tools/ui/lessons.js`.
 - **The islands:** clues heard from people put a `?` on the map (`CLUES`); the lookout on the mountain shows the big island alone (`world.md`, "The high places"); Jorunn's swaps, Gamli's lesson and rod.
 - **Wolves of the night:** three or four hunt together after dark; none comes near a held torch.
 - **The Old Man:** on his own island, slow and heavy; his hide, and his rune **Bear strength** in the stone beside him.

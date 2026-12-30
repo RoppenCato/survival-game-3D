@@ -45,7 +45,7 @@ func refresh() -> void:
 	var e := _entry(_on)
 	_go.visible = not e.is_empty() and e.state in ["can", "poor"]
 	_go.disabled = e.get("state", "") != "can"
-	_go.text = "Learn it" if e.has("q") else "Trade"
+	_go.text = "Learn" if e.has("q") else "Trade"
 	_go.size = Vector2(196, 54)
 	_go.position = Vector2(_page.get_center().x - 98.0, _page.end.y - 74.0)
 	_show.queue_redraw()

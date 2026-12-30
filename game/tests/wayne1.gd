@@ -539,7 +539,7 @@ func leg_wolf() -> void:
 	await secs(0.6)
 	say("   his board: %s" % UI.is_open())
 	await eye("board")
-	if UI.is_open() == "shop": await press_on("Learn")
+	if UI.is_open() == "store": await press_on("Learn")
 	want(Play.S.held.has("l_ship"), "the shipwright's craft, paid with what he had: " + bag())
 	await secs(0.6)
 	UI.shut()
