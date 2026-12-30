@@ -97,7 +97,7 @@ static func _sure(d: Dictionary) -> void:
 	for p: Dictionary in Village.places: if p.get("key", "") == "sildevik": at = int(p.i)
 	if at < 0 or Play.S.did.has("task:sildevik"): return
 	var there: Array = Folk.of_place(at).map(func(w: Array) -> String: return w[0])
-	if d.keys().any(func(id: String) -> bool: return d[id] in there and state(id) != "done" and text(id).get("water", "") == "south"): return
+	if d.keys().any(func(id: String) -> bool: return d[id] in there and state(id) != "done" and text(id).get("water", "") == "south" and (not WHEN.has(id) or _is(WHEN[id]))): return      # one that need not wait for anything
 	for id: String in _here():
 		if state(id) != "" or WHEN.has(id): continue
 		var L: Array = _fit(id).filter(func(w: Array) -> bool: return w[1] == at)

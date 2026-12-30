@@ -75,10 +75,10 @@ func try_taken() -> void:
 	Quests._passed(opens)
 	for n: String in Quests._quest("quest.saltvik").needs: Play.S.quests[n] = {"s": "done", "shown": [], "day": 1}
 	Play.S.quests["quest.aslak.boat"] = {"s": "done", "shown": [], "day": 1}      # it comes first
-	for n: String in ["boars0", "mushrooms4", "stew1"]: Play.S.quests["task." + n].s = "done"      # five at once only an old save has: there is room for one of the story's when two are left
+	for n: String in ["quest.sail-east", "task.fish5", "task.boars0", "task.mushrooms4", "task.stew1"]: Play.S.quests[n].s = "done"      # five at once only an old save has: there is room for one of the story's when two are left
 	Quests.look()
 	if Quests._state("quest.saltvik") == "open": want(Quests.tracked() == ["quest.saltvik", "task.deer2", "task.boars3"], "one of the story's, in front: %s" % [Quests.tracked()])
-	else: want(false, "the story's quest did not open")
+	else: want(false, "the story's quest did not open: %d open, %s, needs %s %s" % [QuestTree.open_count(), Quests.open_list().map(func(q): return q.id), Quests._quest("quest.saltvik").needs, Quests.met(opens)])
 	await _drawn(0.5)
 	if main.args.has("pic"): await pic("track_taken")
 	# as the game is saved and opened: what he had let go of is not tracked again

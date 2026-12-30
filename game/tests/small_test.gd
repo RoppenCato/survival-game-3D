@@ -7,6 +7,8 @@ func play() -> void:
 	var at := -1
 	for p: Dictionary in Village.places: if p.get("key", "") == "sildevik": at = int(p.i)
 	want(at >= 0, "Sildevik is number %d" % at)
+	var its: Dictionary = Village.places.filter(func(p: Dictionary) -> bool: return int(p.i) == at)[0]
+	await tp(its.x, its.z)      # where he stands they call first
 	for n in 12:
 		Play.S.tasks = {}
 		Play.S.quests = {}
