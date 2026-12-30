@@ -175,7 +175,7 @@ func _parts(glass: CanvasLayer) -> void:
 	else:
 		smith.free()
 		smith = null
-	for part in [Village, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
+	for part in [Village, AslaksYard, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
 	Rite.start()
 	Ch1.start(self)
 	Runes.start()
@@ -519,6 +519,7 @@ func _frame(real: float) -> void:
 	HisWall.tick(real)
 	if smith: smith.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
+	AslaksYard.tick(real)
 	Folk.tick(dt, hero)
 	Pets.tick(dt, hero)
 	Beasts.tick(dt)

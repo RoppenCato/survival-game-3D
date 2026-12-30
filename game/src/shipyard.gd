@@ -58,8 +58,13 @@ static func out(y: Variant) -> Vector2: return Vector2(sin(y.a), cos(y.a))
 ## A slip in his hand turns its foot to the sea by itself and lies on the slope there. g: anything with x, y, z, a.
 static func settle(g: Variant) -> void:
 	var o := down(g.x, g.z)
-	const E := 4.0
 	g.a = atan2(o.x, o.y)
+	lie(g)
+
+## So high that it lies on the ground as it is turned.
+static func lie(g: Variant) -> void:
+	var o := out(g)
+	const E := 4.0
 	g.y = maxf(Land.height(g.x, g.z), (Land.height(g.x + o.x * E, g.z + o.y * E) + Land.height(g.x - o.x * E, g.z - o.y * E)) / 2.0) + 0.02
 
 const WAYS := 4.75              ## half the length of the slipway,
