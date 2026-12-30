@@ -222,11 +222,40 @@ static func legs(y: Variant) -> Array:
 		var w := S * Vector3(q.x, -0.4, q.y)
 		var g := Land.height(w.x, w.z)
 		if w.y > g - 0.05: o.append([Vector3(w.x, g - 0.3, w.z), w + Vector3(0, 0.1, 0), 0.075])
+	var K := skids(y)      # and from its end down to the water, where that lies lower
+	if K:
+		var side: Vector3 = K.o.cross(Vector3.UP)
+		for i: float in [-0.62, 0.62]: o.append([K.a + (K.o - Vector3(0, K.slope, 0)) * float(K.long) + side * i - Vector3(0, 0.10, 0), K.a - K.o * 0.25 + side * i, 0.10])
+		var n := int(K.long / 1.6)
+		for i in range(1, n + 1):
+			var c: Vector3 = K.a + (K.o - Vector3(0, K.slope, 0)) * (i * 1.6) + Vector3(0, 0.13, 0)
+			o.append([c - side * 1.1, c + side * 1.1, 0.07])
 	for q: Vector2 in PILE:
 		var w := S * Vector3(q.x, 0.0, q.y)
 		var g := Land.height(w.x, w.z)
 		if w.y > g + 0.08: o.append([Vector3(w.x, g - 0.3, w.z), w, 0.065])
 	return o
+
+## The two long poles she goes down on from a slipway that ends high over the shore: {a: where they begin, o: the way they go, slope: how much they fall to the metre, long}, or {} where none are needed.
+static func skids(y: Variant) -> Dictionary:
+	var W := ways(y)
+	var a := W * Vector3(0, 0.30, WAYS)
+	var o := Vector3(sin(y.a), 0, cos(y.a))
+	if a.y - maxf(Land.height(a.x, a.z), 0.0) < 0.9: return {}
+	for slope: float in [0.20, 0.26, 0.32, 0.38, 0.44]:
+		var x := 0.5
+		while x < 10.0:
+			x += 0.25
+			var g := maxf(Land.height(a.x + o.x * x, a.z + o.z * x), -0.45)
+			if a.y - slope * x <= g + 0.10: return {"a": a, "o": o, "slope": slope, "long": x} if x > 1.5 else {}
+	return {"a": a, "o": o, "slope": 0.44, "long": 10.0}
+
+## How high her keel goes over them there; -9 where there are none.
+static func _on_skids(K: Dictionary, q: Vector2) -> float:
+	if K.is_empty(): return -9.0
+	var d := Vector2(q.x - K.a.x, q.y - K.a.z)
+	var x := d.dot(Vector2(K.o.x, K.o.z))
+	return K.a.y - K.slope * x + 0.24 if x > -0.2 and x < K.long and absf(d.cross(Vector2(K.o.x, K.o.z))) < 1.2 else -9.0
 
 static var _pole: Array = []
 ## The whole of it as one shape, in the measure of the piece itself: the lean-to, the slipway as it slopes, the posts under it.
@@ -844,14 +873,15 @@ func _launch(r: Dictionary) -> void:
 	add_child(logs)
 	var o := Vector2(to.x - s.T.origin.x, to.z - s.T.origin.z)
 	if not by_pier(y):
+		var past: float = skids(y).get("long", 0.0)
 		for i in clampi(int(o.length() / 1.5), 4, 16):
-			var p: Vector2 = Vector2(y.x, y.z) + o.normalized() * (WAYS + 0.5 + i * 1.5)      # on beyond the slipway's own rollers
+			var p: Vector2 = Vector2(y.x, y.z) + o.normalized() * (WAYS + 0.5 + past + i * 1.5)      # on beyond the slipway's own rollers
 			var g := Land.height(p.x, p.y)
 			if g < -0.8: break
 			var m := Main.it.things.one("yardLog") as MeshInstance3D
 			m.transform = Transform3D(Basis(Vector3.UP, atan2(o.x, o.y) + randf_range(-0.05, 0.05)), Vector3(p.x, g + 0.10, p.y))
 			logs.add_child(m)
-	_going = {"body": s.body, "under": s.under, "logs": logs, "shores": s.shores, "blocks": s.blocks, "ways": Transform3D() if by_pier(y) else ways(y), "from": s.T, "to": to, "t": 0.0, "r": r, "wet": false, "ends": [[-99.0, 0.0], [-99.0, 0.0]], "pier": by_pier(y), "yaw0": s.T.basis.get_euler().y}
+	_going = {"body": s.body, "under": s.under, "logs": logs, "shores": s.shores, "blocks": s.blocks, "ways": Transform3D() if by_pier(y) else ways(y), "skids": {} if by_pier(y) else skids(y), "from": s.T, "to": to, "t": 0.0, "r": r, "wet": false, "ends": [[-99.0, 0.0], [-99.0, 0.0]], "pier": by_pier(y), "yaw0": s.T.basis.get_euler().y}
 	Vessel.say("ship.shove", 1.6, 0.8)
 	Vessel.say("ship.slide", 1.6, 0.8, s.T.origin)
 
@@ -884,8 +914,8 @@ func _run(dt: float) -> void:
 		var hd := lerp_angle(G.yaw0, G.to.yaw, smoothstep(0.1, 0.8, u))
 		var o := Vector2(sin(hd), cos(hd))
 		var e: float = M.L * 0.36
-		var y0 := _rides(at - o * e, M, -e)
-		var y1 := _rides(at + o * e, M, e)
+		var y0 := _rides(at - o * e, M, -e, G.skids)
+		var y1 := _rides(at + o * e, M, e, G.skids)
 		# never through the slipway: her bow stands out over its end, and as her middle passes it she tips and lifts her stern
 		var W: Transform3D = G.ways
 		var f := Vector2(W.basis.z.x, W.basis.z.z)
@@ -895,14 +925,14 @@ func _run(dt: float) -> void:
 			if absf(z) > M.L * 0.46: continue
 			var p := at + o * z
 			var on := (z + e) / (2.0 * e)
-			var d: float = _bed(W, p.x, p.y, 0.2) - Keels.side(M, z)[4] - lerpf(y0, y1, on)
+			var d: float = maxf(_bed(W, p.x, p.y, 0.2), _on_skids(G.skids, p)) - Keels.side(M, z)[4] - lerpf(y0, y1, on)
 			if d <= 0.0: continue
 			var w := smoothstep(0.12, 0.88, on)
 			y0 += d * (1.0 - w) / maxf(0.12, 1.0 - on)
 			y1 += d * w / maxf(0.12, on)
 		y0 = _falls(G, 0, y0, dt)
 		y1 = _falls(G, 1, y1, dt)
-		var pitch := clampf(atan2(y0 - y1, 2.0 * e), -0.08, 0.38)
+		var pitch := clampf(atan2(y0 - y1, 2.0 * e), -0.08, 0.46)
 		var ease := smoothstep(0.0, 0.18, u)
 		T = Transform3D(Basis.from_euler(Vector3(lerpf(A.basis.get_euler().x, pitch, ease), hd, 0.018 * sin(G.t * 5.0) * (1.0 - u))), Vector3(at.x, lerpf(A.origin.y, (y0 + y1) / 2.0, ease), at.y))
 		var stem := T * Vector3(0, 0, M.L * 0.44)
@@ -941,8 +971,8 @@ static func _falls(G: Dictionary, i: int, y: float, dt: float) -> float:
 	return was[0]
 
 ## How high her middle would be with that end of hers resting on the ground there, or borne by the water.
-static func _rides(q: Vector2, M: Dictionary, z: float) -> float:
-	return maxf(Waves.level(q.x, q.y) if Land.height(q.x, q.y) < 0.3 else -9.0, Land.height(q.x, q.y) + 0.16 - Keels.side(M, z)[4])
+static func _rides(q: Vector2, M: Dictionary, z: float, K := {}) -> float:
+	return maxf(_on_skids(K, q) - Keels.side(M, z)[4], maxf(Waves.level(q.x, q.y) if Land.height(q.x, q.y) < 0.3 else -9.0, Land.height(q.x, q.y) + 0.16 - Keels.side(M, z)[4]))
 
 ## Her stem goes into the sea: the wave she throws.
 func _strikes(T: Transform3D, M: Dictionary, k: float) -> void:

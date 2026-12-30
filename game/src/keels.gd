@@ -116,6 +116,7 @@ static func lay_over(all: Dictionary) -> void:
 	for k: String in ITEM:
 		if not all.ITEM.has(k): all.ITEM[k] = ITEM[k].duplicate(true)
 	all.RECIPES.append_array(RECIPES.duplicate(true))
+	all.LESSONS[0].t = "A slip on a shore of your own, a faering to build on it, rope and tar."
 
 ## What a part of hers costs.
 static func cost(kind: String, part: int) -> Dictionary: return KIND[kind].cost[part] if part < DONE else {}
@@ -129,7 +130,7 @@ static func whole(kind: String, from := 0) -> Dictionary:
 # ---------------------------------------------------------------- what she can wear
 
 const CLOTH := {
-	"bone": {"n": "Undyed wool", "c": "d8ccb0"}, "red": {"n": "Madder red", "c": "96392c"}, "blue": {"n": "Woad blue", "c": "35587f"}, "yellow": {"n": "Weld yellow", "c": "c9973a"},
+	"bone": {"n": "White", "c": "f1ecdf"}, "red": {"n": "Madder red", "c": "96392c"}, "blue": {"n": "Woad blue", "c": "35587f"}, "yellow": {"n": "Weld yellow", "c": "c9973a"},
 	"green": {"n": "Green", "c": "4a6f3e"}, "brown": {"n": "Walnut brown", "c": "5f4029"}, "black": {"n": "Black", "c": "2a272b"}, "purple": {"n": "Lichen purple", "c": "74406a"}}
 const PATTERN := {"plain": {"n": "Plain"}, "stripes": {"n": "Stripes"}, "checks": {"n": "Checks"}, "border": {"n": "Border"}, "lozenge": {"n": "Lozenges"}}      ## in the order the sail's shader numbers them
 const PAINT := {
@@ -168,7 +169,8 @@ const EXTRA := [
 	{"id": "x_border", "n": "A bordered sail", "t": "One colour, and another all round it.", "c": {"silver": 30, "leather": 16}, "gives": {"pattern": "border", "sail_b": "brown"}, "when": "great", "cloth": "border"},
 	{"id": "x_lozenge", "n": "A sail of lozenges", "t": "As the great men have them.", "c": {"silver": 45, "leather": 20}, "gives": {"pattern": "lozenge", "sail_b": "brown"}, "when": "great", "cloth": "lozenge"},
 	{"id": "x_bear", "n": "A bear's head", "t": "It took me a winter, that one.", "c": {"silver": 45, "timber": 4, "antler": 4}, "gives": {"head": "bear"}, "when": "great", "stem": "bear"},
-	{"id": "x_brightpaint", "n": "Yellow and green paint", "t": "For the strake, and for shields.", "c": {"silver": 30, "berries": 20}, "gives": {"trim": ["yellow", "green"], "paint_a": ["yellow", "green"], "paint_b": ["yellow", "green"]}, "when": "great", "boards": "yellow"}]
+	{"id": "x_yellowpaint", "n": "Yellow paint", "t": "For the strake, and for shields.", "c": {"silver": 24, "berries": 20}, "gives": {"trim": "yellow", "paint_a": "yellow", "paint_b": "yellow"}, "when": "great", "boards": "yellow"},
+	{"id": "x_greenpaint", "n": "Green paint", "t": "For the strake, and for shields.", "c": {"silver": 24, "mushroom": 8}, "gives": {"trim": "green", "paint_a": "green", "paint_b": "green"}, "when": "great", "boards": "green"}]
 
 ## The lessons of before 2026-12-30 opened a row whole: who has had one keeps all of it.
 const ONCE := {"l_dyes": ["sail_a", "sail_b"], "l_patterns": ["pattern"], "l_paints": ["trim", "paint_a", "paint_b"], "l_heads": ["head"]}

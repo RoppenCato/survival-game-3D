@@ -161,6 +161,46 @@ func _views(y: Build.Piece, name_: String) -> void:
 		await secs(1.0)
 		await pic("%s_%s" % [name_, q[0]])
 
+## The boards: Old Aslak's shelves before the craft is learnt, after it, after the sea and after a greater ship; the yard's board with nothing bought, and with all of it.
+func _boards() -> void:
+	Build.clear()
+	Ch1.c().aslak = 3
+	var see := func(name_: String, panel: String, y: Build.Piece = null) -> void:
+		if panel == "store": AslaksStore.open("Take it. Hogni would have asked for more.")
+		else: UI.open("ship", y.id)
+		await secs(0.8)
+		await pic(name_)
+		UI.shut(true)
+		await secs(0.3)
+	for k in ["l_ship", "l_sail"]: Play.S.held.erase(k)
+	await see.call("store0", "store")
+	Play.S.held.l_ship = 1
+	Play.S.held.l_sail = 1
+	for k in ["leather", "sinew", "wolfPelt", "sailcloth", "wood", "tar", "timber", "silver"]: Play.give(k, 20, true)
+	await see.call("store1", "store")
+	Play.S.did.sailed = 1
+	await see.call("store2", "store")
+	var L := shores()
+	var o := Shipyard.down(L[0].x, L[0].y, 6.0)
+	var g := {"k": "slip", "x": L[0].x - o.x * 7.0, "z": L[0].y - o.y * 7.0, "y": 0.0, "a": 0.0}
+	Shipyard.settle(g)
+	var y := Build.place("slip", g.x, g.y, g.z, g.a)
+	await tp(g.x - o.x * 7.0, g.z - o.y * 7.0, g.x, g.z)
+	await secs(0.5)
+	await see.call("yard0", "ship", y)
+	Shipyard.choose(y, "faering")
+	Fleet.at_yard(y).laid = 2
+	Shipyard.it.show_all()
+	await see.call("yard1", "ship", y)
+	for x: Dictionary in Keels.EXTRA: Play.S.held[x.id] = 1
+	Play.S.did["talk:rane:yard"] = 1
+	Play.S.held.rivet = 1
+	await see.call("yard2", "ship", y)
+	Play.S.did["launched:great"] = 1
+	for x: Dictionary in Keels.EXTRA: Play.S.held.erase(x.id)
+	for x: Dictionary in Keels.EXTRA.slice(0, 12): Play.S.held[x.id] = 1
+	await see.call("store3", "store")
+
 func _one(i: int, e: Vector2) -> void:
 	await tp(e.x - Shipyard.down(e.x, e.y, 6.0).x * 12.0, e.y - Shipyard.down(e.x, e.y, 6.0).y * 12.0, e.x, e.y)
 	await secs(0.5)

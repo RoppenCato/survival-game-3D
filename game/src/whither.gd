@@ -8,23 +8,26 @@ const AFTER := 0.4            ## asked by both maps, every frame: a person walks
 const LONG := 3.0             ## where boars live stays the same
 const WIDE := {"isle": 95.0, "way": 60.0}      ## how wide the ring is about what is no single spot, metres; else 14, and 40 where he has not been
 
-## The story's quests: [till when, where], the first whose time is not over holds. A where: a name in small letters (a person), isle:<n> of home water, at:<place of waters.json>, way:<water>, and cave, boat, ship, home, house, altar.
+## The story's quests: [till when, where], the first whose time is not over holds. A ring goes round where the thing itself is done, never round where
+## something for it is to be had: that the words say (Robin, 2026-12-30: "I got the quest to build a ship, but its showing at the location of 2 ... Its weird cause i built my base and shipyard on this island").
+## A where: a name in small letters (a person), isle:<n> of home water, village:<n> there, at:<place of waters.json>, way:<water>, beast:<kind>, "" nowhere, and cave, boat, ship, yard, beach, out, home, house, altar.
 const LEADS := {
 	"quest.shore": [[null, "arnor"]],
 	"quest.arnor.house": [[null, "arnor"]],
-	"quest.arnor.deer": [[null, "arnor"]],
-	"quest.sail-east": [["mended:boat", "boat"], ["talk:arnor:boat", "arnor"], [null, "isle:1"]],
+	"quest.bow": [["held:sinew", "beast:boar"]],
+	"quest.arnor.deer": [["held:venison", "beast:deer"], [null, "arnor"]],
+	"quest.sail-east": [["mended:boat", "boat"], ["talk:arnor:boat", "arnor"], [null, "village:0"]],
 	"quest.aslak.brother": [["held:adze", "cave"], [null, "aslak"]],
-	"quest.village.blot": [["talk:hallveig:wait", "hallveig"], ["rite", "altar"], [null, "hallveig"]],
+	"quest.village.blot": [["talk:hallveig:wait", "hallveig"], ["killed:wolf", "cave"], ["rite", "altar"], [null, "hallveig"]],
 	"quest.aslak.craft": [[null, "aslak"]],
-	"quest.aslak.boat": [["held:timber", "isle:5"], [null, "ship"]],
-	"quest.sail": [["swapped:loomParts", "jorunn"], ["held:flax", "isle:3"], ["learnt:sail", "aslak"], [null, "home"]],
-	"quest.sail-out": [[null, "ship"]],
+	"quest.home": [["claimed", ""], [null, "home"]],
+	"quest.aslak.boat": [["learnt:ship", "aslak"], ["yard", "beach"], [null, "yard"]],
+	"quest.sail": [["swapped:loomParts", "jorunn"], ["held:flax", "isle:3"], [null, "home"]],
+	"quest.sail-out": [[null, "out"]],
 	"quest.elm-bow": [["held:elmWood", "isle:4"]],
 	"quest.fish": [["talk:gamli:lesson", "gamli"]],
 	"quest.saltvik": [[null, "jorunn"]],
 	"quest.old-man": [[null, "isle:3"]],
-	"quest.pot": [[null, "aslak"]],
 	"quest.south": [[null, "at:steinborg"]],
 	"quest.jarl": [[null, "onund"]],
 	"quest.raid": [["raided:any", "at:skarvik"], [null, "onund"]],
@@ -39,7 +42,7 @@ const LEADS := {
 	"quest.alfric": [["seen:vrakey", "at:vrakey"], [null, "alfric"]],
 	"quest.bell": [[null, "grima"]],
 	"quest.noon": [[null, "way:south"]],
-	"quest.yard": [["launched:great", "ship"], [null, "rane"]],
+	"quest.yard": [["launched:great", "yard"], [null, "rane"]],
 	"quest.cairn": [[null, "at:vardey"]]}
 
 ## Where what a small quest asks for is to be had: a beast's ground, a plant's, or a place. Wood, stones, fish and what is made by hand are everywhere, or nowhere of their own.
@@ -81,7 +84,7 @@ static func ready_for(id: String) -> bool:
 	return not q.is_empty() and Quests._ready(q.done)
 
 static func _leads(id: String) -> Dictionary:
-	for q: Array in LEADS.get(id, []): if q[0] == null or not Quests.met(q[0]): return _spot(q[1])
+	for q: Array in LEADS.get(id, []): if q[0] == null or not Quests.met(q[0]): return _ground(_all_of(q[1]), {}, _kept.get(id, [0, []])[1]) if q[1].begins_with("beast:") else _spot(q[1])
 	return {}
 
 ## A small one that is not done yet: the place to be found, or the ground of each thing still lacking. was: what it had before, kept as long as there is anything left there.
@@ -161,6 +164,11 @@ static func _ring(x: float, z: float, r := 14.0) -> Dictionary:
 static func _spot(w: String) -> Dictionary:
 	var a := w.get_slice(":", 1)
 	match w.get_slice(":", 0):
+		"": return {}
+		"village":
+			if not Waters.at_home(): return _way("home")
+			for v: Dictionary in Village.places: if int(v.i) == int(a): return _ring(v.x, v.z, 30.0)
+			return {}
 		"isle":
 			if not Waters.at_home(): return _way("home")
 			var l: Dictionary = Ch1._land(int(a))
@@ -175,11 +183,45 @@ static func _spot(w: String) -> Dictionary:
 			var s = Ch1.altar()
 			return _ring(s.x, s.z, 9.0) if s else {}
 		"boat": return _ring(Boat.at().x, Boat.at().z, 9.0) if Boat.at() else {}
-		"ship": return _ring(Ship.all[0].x, Ship.all[0].z, 12.0) if Ship.all.size() else _spot("home")
+		"ship":
+			var c: Ship.Craft = Ship.b if Ship.b else Ship.all[0] if Ship.all.size() else null
+			return _ring(c.x, c.z, 12.0) if c else _spot("home")
+		"out":      # his ship, and once he is aboard the nearest way out to deeper waters
+			if not Ship.on_deck() and int(Play.S.get("aboard", 0)) != 3: return _spot("ship")
+			var L: Array = Waters.it.next.values().map(_way).filter(func(q: Dictionary) -> bool: return not q.is_empty())
+			L.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return Vector2(p.x, p.z).distance_to(UiChart.here()) < Vector2(q.x, q.z).distance_to(UiChart.here()))
+			return L[0] if L else {}
+		"yard":
+			var y: Build.Piece = Shipyard.first()
+			return _ring(y.x, y.z, 12.0) if y else _spot("beach") if Waters.at_home() else _way("home")
+		"beach": return _beach() if Waters.at_home() else _way("home")
 		"home":
 			var h = Ch1.land()
 			return _ring(h.x, h.z, 20.0) if h else {} if Waters.at_home() else _way("home")
 	return _who(w)
+
+static var _shore := {}        ## the beach found, and for which claim stone; at: how far the search has come
+
+## A beach near his claim stone where a yard would find room: sought a little at a time, his own ground meanwhile. Without a stone, near where he is.
+static func _beach() -> Dictionary:
+	var s = Ch1.land()
+	var from: Vector2 = Vector2(s.x, s.z) if s else Vector2(_shore.x, _shore.z) if _shore.has("n") and _shore.near == "" else UiChart.here()
+	var near := "%.0f %.0f" % [s.x, s.z] if s else ""
+	if _shore.get("near", "-") != near: _shore = {"near": near, "x": from.x, "z": from.y, "n": 0}
+	if _shore.has("found"): return _ring(_shore.found.x, _shore.found.y, 14.0)
+	var tries := 0
+	while _shore.n < 480 and tries < 2:
+		var a: float = _shore.n % 24 * TAU / 24.0
+		var q: Vector2 = from + Vector2(sin(a), cos(a)) * (4.0 + _shore.n / 24 * 9.0)
+		_shore.n += 1
+		if Land.height(q.x, q.y) < 0.1 or Land.height(q.x, q.y) > 4.0 or Land.coast(q.x, q.y) > 22.0: continue
+		tries += 1
+		var g := {"k": "slip", "x": q.x, "z": q.y, "y": 0.0, "a": 0.0}
+		Shipyard.settle(g)
+		if TheirGround.why(g.x, g.z) != "" or Shipyard.refuse(g) != "" or Shipyard.way_out(g, "karve") != "": continue
+		_shore.found = Vector2(g.x, g.z)
+		return _ring(g.x, g.z, 14.0)
+	return _ring(from.x, from.y, 20.0) if s else {}
 
 ## Somebody: where he stands now, else the place he lives in.
 static func _who(n: String) -> Dictionary:
@@ -189,6 +231,7 @@ static func _who(n: String) -> Dictionary:
 		return {} if Waters.at_home() else _way("home")
 	var p = Folk.by_name(name_)
 	if p: return _ring(p.x, p.z, 8.0)
+	if n == "aslak" and Waters.at_home(): return _ring(AslaksYard.at().x, AslaksYard.at().y)
 	var o := Ch2.who(name_)
 	if o.has("at"): return _at(o.at)
 	if not Waters.at_home(): return _way("home")

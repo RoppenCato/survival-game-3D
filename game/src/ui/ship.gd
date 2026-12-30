@@ -464,9 +464,10 @@ const PICTURE := {"plain": "Stripes", "stripes": "Stripes", "checks": "Checks", 
 
 func _dye() -> void:
 	if not _sheet: return
+	var second: String = _tried.sail_b if _tried.sail_b != _tried.sail_a else _other(_tried.sail_a)      # a pattern is shown as it would be
 	for k: String in _cloth:
 		for i in 2:
-			var c := Color(Keels.CLOTH[_tried.sail_a if i == 0 or k == "plain" else _tried.sail_b].c as String).srgb_to_linear()
+			var c := Color(Keels.CLOTH[_tried.sail_a if i == 0 or k == "plain" else second].c as String).srgb_to_linear()
 			_cloth[k][i].set_instance_shader_parameter("tint", Vector4(c.r, c.g, c.b, 1.0))
 	for v: SubViewport in _sheet: v.render_target_update_mode = SubViewport.UPDATE_ONCE
 
