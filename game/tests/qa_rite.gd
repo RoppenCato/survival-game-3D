@@ -35,7 +35,7 @@ func _afresh() -> void:
 	Play.S.q = "done"
 	Quests.skip_chapter(0)
 	Play.S.seen.woke = 1
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
 	Play.S.day = {"n": 20, "t": 15.0}
 	Runes.start()

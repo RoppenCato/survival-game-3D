@@ -296,7 +296,7 @@ func _fall() -> void:
 ## What can be laid from the ice, by the shore and further out, and where it would stand.
 func _pier() -> void:
 	await _season("winter")
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	for k in ["l_ship", "timber", "wolfBlood"]: Play.S.held[k] = 1
 	for k in ["wood", "stone", "straw", "timber", "berries"]: if Play.ITEM.has(k): Play.give(k, 60, true)
 	for far in [[-3.0, -2.0], [-7.0, -6.0], [-14.0, -12.0]]:

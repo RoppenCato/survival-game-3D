@@ -42,7 +42,7 @@ func _beside() -> void:
 	var p: Dictionary = Village.places[0]
 	var v: Folk.Place = Folk._places.filter(func(q: Folk.Place) -> bool: return q.i == int(p.i))[0]
 	for k in ["wood", "stone", "fiber"]: Play.give(k, 80)
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	var at := Vector2.INF
 	var near := 1e9
 	for j in range(4, v.net.h - 4, 2):

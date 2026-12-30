@@ -2,7 +2,7 @@ extends Bot
 ## The cooking board as he uses it:   sh tools/run.sh bot=play_cooking out=C:/folder   (the yard's fire: five roasts, a stew after them, taken half way, taken off, and the night)
 func play() -> void:
 	Play.S.q = "deer"
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	Play.S.day.t = 17.5
 	for i in Play.SLOTS: Play.S.slots[i] = null
 	for q in [["venison", 12], ["boarMeat", 3], ["mushroom", 5], ["berries", 12], ["salt", 3], ["roseroot", 4], ["fish", 3]]: Play.give(q[0], q[1], true)

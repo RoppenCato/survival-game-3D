@@ -42,7 +42,7 @@ func told() -> String:
 
 func _arnor() -> void:
 	Play.S.q = "house"
-	Play.S.seen.erase("bench")
+	Play.S.seen.erase("builds")
 	var wood := Play.count("wood")
 	await secs(0.5)
 	await idle()   # he gets to his feet first
@@ -83,7 +83,7 @@ func _arnor() -> void:
 	await pic("whole", {"dist": 7.0, "pitch": 0.0})
 	# his roof is his once he has thanked for it
 	Play.S.q = "meat"
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	main.building(true, "roof")
 	await tp(-8.5, 24, 0, 24)
 	await see(Vector3(-3, 8, 24))
@@ -94,19 +94,21 @@ func _arnor() -> void:
 
 func _house() -> void:
 	Play.S.q = "meat"
-	Play.S.seen.erase("bench")
+	Play.S.seen.erase("builds")
 	var X := -24.0
 	var Z := 38.0
 	await tp(X, Z + 6, X, Z)
 	tap(KEY_B)
 	await step(4)
 	want(main.hands.build and Builder.k == "bench", "B takes up the mallet, and the bench is what he can build: %s" % Builder.k)
-	want(not Builder.may("floor") and Builder.may("bed"), "before the bench only what makes a place to sit")
+	want(not Builder.may("floor") and Builder.may("bed"), "before the blót only what makes a camp")
 	await see(Vector3(X + 4, Land.height(X + 4, Z + 2), Z + 2))
 	await pic("bench")
 	click()
 	await step(8)
-	want(Play.S.seen.has("bench") and Build.parts.size() == 1, "the bench stands: " + told())
+	want(Build.parts.size() == 1 and not Builder.may("floor"), "the bench stands, and opens nothing: " + told())
+	Camp.open_up()
+	Play.S.seen.builds = 1
 	Builder.choose("floor")
 	await see(Vector3(X, Land.height(X, Z), Z))
 	click()
@@ -221,7 +223,7 @@ func _house() -> void:
 
 ## The button held: a row of walls and one of fences, laid as he turns his head.
 func _row() -> void:
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	Play.S.q = "meat"
 	var X := -24.0
 	var Z := 38.0
@@ -265,7 +267,7 @@ func _row() -> void:
 
 ## The brush: ways across the green, one of each kind, and grass over a part of them again.
 func _paint() -> void:
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	Play.S.q = "meat"
 	Land.paint_back([])
 	var X := -24.0
@@ -325,7 +327,7 @@ func _paint() -> void:
 
 ## In real time, frame by frame: the worst frame of each thing he does beside six hundred pieces.
 func _feel() -> void:
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	Play.S.q = "meat"
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for q: Array in House.great(-24, 36): Build.place(q[0], q[1], q[2], q[3], q[4])

@@ -40,7 +40,7 @@ static func _goals(q: Dictionary) -> Array:
 	return o
 
 static func _leaves(c: Variant) -> Array:
-	if c is String: return ["claimed", "home"] if c == "home" else [c]
+	if c is String: return [c]
 	if c is Dictionary:
 		if c.has("any"): return _leaves(c["any"][0])
 		var o := []

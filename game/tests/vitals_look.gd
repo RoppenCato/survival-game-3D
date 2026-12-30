@@ -34,7 +34,7 @@ func play() -> void:
 	UI.choices.bars = how
 	UI.dirty()
 	Play.S.q = "free"
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	Play.S.gear.quiver = "quiver"
 	for q in [["ironSword", 1], ["stoneAxe", 1], ["bow", 1], ["arrow", 14], ["wood", 60], ["stone", 30]]: Play.give(q[0], q[1])
 	Play.S.buffs.roastBoar = {"t": 500.0, "hp": 25.0}

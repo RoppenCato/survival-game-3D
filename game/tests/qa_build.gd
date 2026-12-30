@@ -25,7 +25,7 @@ func _afresh() -> void:
 	Play.S.q = "done"
 	Quests.skip_chapter(0)
 	Play.S.seen.woke = 1
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
 	for k in ["wolfBlood", "l_ship", "timber", "stoneTold", "elmWood", "wolfPelt"]: Play.S.held[k] = 1
 	for k in ["wood", "stone", "berries", "straw", "fiber", "timber"]:

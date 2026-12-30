@@ -137,7 +137,7 @@
       "done": { "all": ["offered:wolf", "rite"] },
       "main": true,
       "more": "The lightning wrote ár, plenty. The stone is mine now.",
-      "gift": { "what": ["The rune Ár", "An altar of your own can be built"], "by": "hallveig", "line": "The stone chose you. I only held the bowl." },
+      "gift": { "it": { "wolfBlood": 1 }, "what": ["The rune Ár", "Houses of your own: floors, walls and roofs", "An altar of your own"], "by": "hallveig", "line": "There's blood left in the bowl. A stone with your own name will want it." },
       "mark": "hallveig",
       "past": ["offered:wolf", "offered:wolf", null]
     },
@@ -145,21 +145,24 @@
       "id": "quest.home",
       "chapter": 1,
       "title": "Ground of my own",
-      "line": "A stone with my name on it, and a house beside it.",
+      "line": "A stone with my name on it, and a house beside it. I can build one now.",
       "hints": [
         "Any ground will do that nobody lives on.",
         "Stone, and a wolf's blood. Lay it, carve it, fill it, raise it.",
-        "By the stone a workbench, then a bed with a roof over it, and a fire."
+        "A floor first. On posts it lies level, whatever the ground does.",
+        "Walls round it, and a door in one of them.",
+        "Thatch leans on the walls, and closes at the top by itself.",
+        "Then a bed under it, and a fire."
       ],
       "from": null,
-      "needs": ["quest.sail-east"],
-      "opens": { "any": ["held:wolfBlood", "talk:hallveig:altar", "talk:aslak:sail-land"] },
-      "done": "home",
+      "needs": ["quest.village.blot"],
+      "opens": "rite",
+      "done": { "all": ["claimed", "house:floor", "house:walls", "home"] },
       "main": true,
       "more": "Smoke from my own roof.",
       "gift": { "what": ["Arnor comes to live by you"], "line": "There's room for one more. I know who'll ask." },
       "mark": null,
-      "past": ["claimed", "claimed", null]
+      "past": ["claimed", "claimed", "house:floor", "house:walls", "home", null]
     },
     {
       "id": "quest.aslak.boat",

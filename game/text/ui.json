@@ -46,6 +46,8 @@
 
   "card.claim": "Your land",
   "card.claim.line": "The stone stands. What you build round it is home.",
+  "card.builds": "A house of your own",
+  "card.builds.line": "Floors, walls and roofs are yours to raise now. The mallet is on B.",
   "card.home": "Smoke at home",
   "card.home.line": "Somebody has kept the fire, and nobody will say who. There's a song about you already. Most of it is wrong.",
   "card.karve": "The karve",
@@ -196,6 +198,8 @@
   "goal.offered:wolf": "Lay a dead wolf on the village's altar",
   "goal.rite": "Stay for the rite",
   "goal.claimed": "Raise a claim stone",
+  "goal.house:floor": "Lay a floor",
+  "goal.house:walls": "Walls round it, and a door",
   "goal.home": "A roof over a bed, and a fire by it",
   "goal.learnt:ship": "Learn shipbuilding from Old Aslak",
   "goal.stage:karve:3": "Build a ship at a slip of your own",

@@ -25,6 +25,9 @@ const OPEN_WORK := ["fence", "wattle", "rail", "stoneW"]   ## the eye goes over 
 const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"},
 	"yardP": {"like": "pier", "n": "Yard on a pier", "c": {"timber": 2, "wood": 6, "rope": 1}, "vars": 1, "after": "slip"},      ## the head of a pier where ships are built (src/shipyard.gd)
 	# chapter 2: the smithy (src/smithy.gd)
+	# a roof over a bed before he builds houses (src/camp.gd): poles and spruce boughs, open to the front
+	"leanTo": {"like": "bench", "n": "Shelter", "thing": "leanTo", "c": {"wood": 8, "fiber": 6}, "vars": 1, "after": "chest", "b": [[0, 1.02, -0.14, 1.26, 0.10, 1.56, -0.70], [0, 2.0, 1.02, 1.3, 0.08, 0.08]],
+		"w": [[-1.24, -1.24, 0, 2.1, 0.09, 1.04, 1.04], [1.24, 1.24, 0, 2.1, 0.09, 1.04, 1.04], [-1.24, 1.24, 0, 0.95, 0.10, -0.62, -0.62]], "d": [1.30, -1.26, 1.10, 0.28, 2.18], "r": 1.75},
 	"charClamp": {"like": "bench", "n": "Charcoal clamp", "thing": "charClamp", "c": {"wood": 8, "stone": 4}, "vars": 1, "after": "butch", "b": [[0, 0.42, 0, 0.85, 0.42, 0.85]], "w": [[0, 0, 0, 0.86, 0.90]], "r": 1.5},
 	"furnace": {"like": "bench", "n": "Furnace", "thing": "furnace", "c": {"stone": 18, "wood": 4}, "vars": 1, "after": "charClamp", "b": [[0, 0.58, 0, 0.42, 0.58, 0.42]], "w": [[0, 0, 0, 1.16, 0.46]], "r": 1.3},
 	"smithHearth": {"like": "bench", "n": "Smith's hearth", "thing": "smithHearth", "c": {"stone": 16, "wood": 6, "leather": 3}, "vars": 1, "after": "loom", "b": [[0, 0.40, 0, 0.56, 0.40, 0.45], [1.15, 0.45, 0, 0.45, 0.45, 0.26]], "w": [[-0.16, 0.16, 0, 0.80, 0.44], [0.95, 1.45, 0, 0.95, 0.26]], "r": 1.9},
@@ -481,12 +484,14 @@ static func _bring_down(down: Array[Piece]) -> void:
 static var MIDDLE := PackedVector3Array([Vector3.ZERO])
 const FLAT := ["rug", "bearRug"]
 const UNDER := ["seat", "elmBench"]      ## these are pushed in under a table
+const OVER := ["leanTo"]                 ## and other things stand under this
 
 ## The thing another thing would stand in, with more of it than an elbow; null: there is room.
 static func in_thing(p: Piece) -> Piece:
 	if p.k in FLAT or p.k == "slip": return null
 	for q in near(p.x, p.z, p.K.r + 2.0):
 		if q == p or q.K.thing == "" and q.K.fam != "W" or q.k in FLAT or absf(q.y - p.y) > 2.6: continue
+		if (p.k in OVER) != (q.k in OVER) and q.K.thing != "": continue
 		if (p.k in UNDER) != (q.k in UNDER) and q.K.thing != "" and (p.k.ends_with("able") or q.k.ends_with("able")): continue
 		if q.K.r + p.K.r < _flat_off(q, p): continue
 		if q.K.thing == "":

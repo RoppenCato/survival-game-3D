@@ -254,7 +254,7 @@ func _afresh() -> void:
 	Play.S.q = "done"
 	Quests.skip_chapter(0)
 	Play.S.seen.woke = 1
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	Play.S.season = main.args.get("season", "summer")
 	Runes.start()
 	Lying.start()

@@ -53,11 +53,12 @@ func refresh() -> void:
 	_heads.clear()
 	# the rows, without what he cannot build yet; short ones share a line
 	var groups := {}
-	for g in Builder.GROUPS:
+	var all := Camp.groups()
+	for g in all:
 		var of: Array = g[1].filter(func(k): return Builder.may(k))
 		if of: groups[g[0]] = of
 	var rows: Array = []
-	for r in ROWS + [Builder.GROUPS.map(func(g): return g[0]).filter(func(n): return not ROWS.any(func(q): return n in q))]:
+	for r in ROWS + [all.map(func(g): return g[0]).filter(func(n): return not ROWS.any(func(q): return n in q))]:
 		var line: Array = r.filter(func(n): return groups.has(n))
 		if line.is_empty(): continue
 		if rows and _across(rows[-1] + line, groups) <= MOST and groups.values().reduce(func(n, l): return n + l.size(), 0) < 34: rows[-1].append_array(line)

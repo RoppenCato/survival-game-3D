@@ -106,6 +106,7 @@ static var _home_at := -1
 
 ## What there is of a home where there is most of it: {tick: true}. Looked through again only when something has been built or taken down.
 static func home() -> Dictionary:
+	if not Camp.builds(): return {}      # a camp is not the beginning of a house
 	if _home_at == Build.version: return _home
 	_home_at = Build.version
 	_home = Play.S.feats.get("home", {})

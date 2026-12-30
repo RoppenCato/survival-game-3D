@@ -8,7 +8,7 @@ extends Node3D
 ## They call: Builder.choose(k), Builder.put_in(i, k), Builder.close_board(); the board says in Builder.over which piece the pointer is on.
 
 const GROUPS := [["Floors and stairs", ["floor", "floorP", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
-	["Out of doors", ["fence", "wattle", "stoneW", "prowP", "rail", "pier", "lampP", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
+	["Out of doors", ["leanTo", "fence", "wattle", "stoneW", "prowP", "rail", "pier", "lampP", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
 	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
 	["In the house", ["bench", "hearth", "bed", "bedC", "table", "seat", "chest", "barrel", "torch", "copperLamp", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "highS", "rug", "bearRug"]],
@@ -113,10 +113,10 @@ static func may(q: String) -> bool:
 	if Play.S.is_empty() or Grounds.gratis(): return true
 	return Play.may_build(q)
 
-## The six as they are shown and picked: where one of his own waits for the workbench, what he may build already stands in its place.
+## The six as they are shown and picked: where one of his own waits for the blót or for a thing, what he may build already stands in its place.
 static func six() -> Array:
 	var out := belt.duplicate()
-	var more: Array = GROUPS.reduce(func(a: Array, g: Array) -> Array: return a + g[1], ["bench", "hearth", "bed", "claim"]).filter(func(q: String) -> bool: return may(q) and q not in belt)
+	var more: Array = GROUPS.reduce(func(a: Array, g: Array) -> Array: return a + g[1], Camp.KIT + ["claim"]).filter(func(q: String) -> bool: return may(q) and q not in belt)
 	for i in 6:
 		if may(out[i]) or more.is_empty(): continue
 		out[i] = more[0]
@@ -178,6 +178,7 @@ static func open(yes: bool, kind := "") -> void:
 	if yes:
 		if not may(k): choose("bench")
 		Play.work("mallet")
+		if kind == "" and Camp.first_look(): open_board()      # all that is new to him, at once
 	else:
 		Play.work(null)
 		Looks.chosen = {}
@@ -530,9 +531,6 @@ static func lay() -> void:
 		ghost = null
 		_dirty()
 		return
-	if k == "bench" and not Play.S.seen.has("bench"):
-		Play.S.seen.bench = 1
-		UI.note("Now there is a bench to build from")
 	Play.did("built:" + k)
 	if Build.framed(p):
 		Play.whole()

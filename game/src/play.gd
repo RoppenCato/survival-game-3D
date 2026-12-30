@@ -5,7 +5,6 @@ extends RefCounted
 
 const SLOTS := 24                    ## what his own bag holds; S.slots is as long as that and all the bags he has hung on (src/satchels.gd)
 const CHAIN := ["shore", "house", "meat", "deer", "sleep", "boat", "east", "done"]
-const EARLY := ["bench", "hearth", "chest", "table", "bed", "claim"]     ## what may be built before he has a bench of his own; the claim stone is a rite, not joinery, and nothing told him a bench was wanted for it (mine)
 const OF_HIS := ["wall", "roof"]                                ## what goes into Arnor's house
 const FIRE_SEAT := {"x": -9.6, "z": 23.9, "yaw": -1.06}
 const SAVES := "user://saves/"
@@ -35,7 +34,7 @@ static func fresh() -> Dictionary:
 	var empty := []
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "bags": [null, null, null, null], "bag_for": [[], [], [], []], "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
-		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
+		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {"camp": 1}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
 		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}}, "belt": []}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
@@ -983,6 +982,7 @@ static func take_over(d: Dictionary) -> void:
 	Tasks.take_over(F)
 	Feats.take_over(F)
 	Runes.take_over(F, d)
+	Camp.take_over(F, d)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0
@@ -1098,9 +1098,8 @@ static func _landing(to: Vector2, from := 30, ways := 40, deep := -0.55) -> Dict
 			break
 	return best
 
-## Before he has a bench of his own only what makes a place to sit; boards and thatch are for Arnor's house.
-static func may_build(k: String) -> bool:
-	return (S.seen.has("bench") or k in EARLY or S.q == "house" and k in OF_HIS) and Ch1.may_build(k)
+## Until the village's blót only what makes a camp (camp.gd); boards and thatch are for Arnor's house.
+static func may_build(k: String) -> bool: return Camp.may(k) and Ch1.may_build(k)
 
 static func only(g: Variant) -> bool:
-	return g != null and not S.seen.has("bench") and g.k in OF_HIS and not g.get("gap") and not Build.framed(g)
+	return g != null and not Camp.builds() and g.k in OF_HIS and not g.get("gap") and not Build.framed(g)

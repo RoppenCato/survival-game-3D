@@ -116,6 +116,13 @@ static func home() -> Variant:
 		elif p.k in Build.BEDS and bed == null and _roofed(p): bed = p
 	return {"s": s, "bed": bed} if bed and fire else null
 
+## The first of his house, a step at a time (quest.home): two lengths of floor on his ground, then walls round it with a door in them.
+static func house(what_: String) -> bool:
+	var s = land()
+	if s == null: return false
+	var his: Array = Build.pieces.filter(func(p): return Build.FAMILY.get(p.k, "") == ("F" if what_ == "floor" else "W") and _dist(p, s) < GROUND)
+	return his.size() > 1 if what_ == "floor" else his.size() > 3 and his.any(func(p): return p.k == "door")
+
 static func _roofed(p: Dictionary) -> bool:
 	return Build.ceiling(p.x, p.z, p.y) < 1e8 or Houses.roof_over(p.x, p.z, p.y) < 1e8
 
@@ -450,6 +457,7 @@ static func _take_rune() -> void:
 		_stone = {}
 		Rite.give()
 		Play.later(2.4, func(): UI.card(Runes.called("ar"), Runes.does("ar")))
+		Camp.open_up()
 		Play.did("rite")
 		Play.save())
 

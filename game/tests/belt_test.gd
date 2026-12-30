@@ -24,7 +24,7 @@ func play() -> void:
 		return
 	Play.S.q = "free"
 	for k in ["wood", "stone", "fiber"]: Play.give(k, 60)
-	Play.S.seen.bench = 1
+	Play.S.seen.builds = 1
 	var c := Vector2(-24.0, 36.0)
 	await tp(c.x, c.y, c.x, c.y + 5.0)
 	Build.place("bench", c.x + 4.0, Land.height(c.x + 4.0, c.y), c.y)

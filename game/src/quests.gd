@@ -43,6 +43,7 @@ static func met(c: Variant) -> bool:
 		"has": return Play.count(p[1]) >= int(p[2])
 		"claimed": return Ch1.land() != null
 		"home": return Ch1.home() != null
+		"house": return Ch1.house(p[1])
 		"stage": return Ship.stage() >= int(p[2])
 		"hird": return Hird.all().size() >= int(p[1])
 		"launched": if p.size() > 1 and p[1] == "great": return Shipyard.great()
@@ -148,7 +149,7 @@ static func _passed(k: Variant) -> void:
 		for x in k.get("all", k.get("any", [])): _passed(x)
 	elif k == null: return
 	elif str(k).begins_with("held:"): Play.S.held[str(k).get_slice(":", 1)] = 1
-	elif not str(k).get_slice(":", 0) in ["start", "has", "claimed", "home", "stage", "hird"]: Play.S.did[k] = Play.S.did.get(k, 1)
+	elif not str(k).get_slice(":", 0) in ["start", "has", "claimed", "home", "house", "stage", "hird"]: Play.S.did[k] = Play.S.did.get(k, 1)
 
 # ---- for the book and the corner of the picture ----
 

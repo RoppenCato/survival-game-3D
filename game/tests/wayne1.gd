@@ -924,7 +924,6 @@ func lay(k: String, x: float, z: float, a := 0.0, y = null) -> bool:
 		say("!! %s does not stand there" % k)
 		return false
 	Play.pay(Builder.price(k))
-	if k == "bench": Play.S.seen.bench = 1      # as Builder does it: the rest of the board opens
 	Quests.look()
 	return true
 

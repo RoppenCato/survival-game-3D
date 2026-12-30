@@ -30,6 +30,7 @@ static func chapter_two() -> void:
 	for id: String in RUNES: Runes.learn(id)
 	for k: String in KNOWN + BAG.map(func(q): return q[0]) + GEAR.values() + Ch1.DISHES.map(func(d): return "d_" + d): S.held[k] = maxi(1, S.held.get(k, 0))
 	S.seen.steading = 1
+	S.seen.builds = 1
 	for k: String in ["sailed", "claimed", "talk:arnor:steading"]: S.did[k] = 1
 	Quests.behind(2)
 
