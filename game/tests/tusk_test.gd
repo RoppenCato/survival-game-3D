@@ -45,7 +45,7 @@ func _rules_() -> void:
 
 ## What each does at its own pace, a minute of pressing as fast as it goes: the harm a second, and how much breath that costs.
 func _pace_() -> void:
-	row(["Weapon", "a blow", "blows a second", "harm a second", "breath a second", "reach", "from behind"])
+	row(["Weapon", "a blow", "blows a second", "harm a second", "breath a second", "reach", "from behind", "an axeman, 70", "in a guard's coat", "a housecarl, 80", "a captain, 170"])
 	var got := {}
 	var every := int(main.args.get("every", "6"))
 	for w: String in String(main.args.get("arms", "woodSword,tuskDagger,stoneAxe,stoneSpear,flintAxe,flintSpear,shortSeax,seax,ironSword")).split(","):
@@ -77,23 +77,12 @@ func _pace_() -> void:
 		was = b.hp
 		await strike()
 		got[w] = harm / 60.0
-		row([w, "%.1f" % (Fight.arm(w).d * float(Play.ITEM[w].get("pw", 1.0))), "%.1f" % (blows / 60.0), "%.1f" % (harm / 60.0), "%.1f" % (breath / 60.0), "%.2f" % Fight.arm(w).reach, "%.0f" % (was - b.hp)])
+		var one := harm / maxi(blows, 1)
+		var falls := func(hp: float, mail: float) -> int: return ceili(hp / (one * (1.0 - mail)))
+		row([w, "%.1f" % one, "%.1f" % (blows / 60.0), "%.1f" % (harm / 60.0), "%.1f" % (breath / 60.0), "%.2f" % Fight.arm(w).reach, "%.0f" % (was - b.hp),
+			falls.call(70.0, 0.0), falls.call(70.0, Garb.look("guard", 0).mail), falls.call(80.0, Garb.look("housecarl", 0).mail), falls.call(170.0, Garb.look("captain", 0).mail)])
 	if got.has("tuskDagger") and got.has("woodSword"): ok("the dagger does more in a while than the wooden sword", got.tuskDagger > got.woodSword * 1.02, "%.1f to %.1f" % [got.tuskDagger, got.woodSword])
 	if got.has("tuskDagger") and got.has("flintSpear"): ok("and less than flint", got.tuskDagger < got.flintSpear, "%.1f to %.1f and %.1f" % [got.tuskDagger, got.get("flintAxe", 0.0), got.flintSpear])
-
-## How many blows it takes, the last of three the harder, till each of them lies: for the table in docs/state/arms.md.
-func _count_() -> void:
-	row(["Weapon", "an axeman", "in a guard's coat", "a housecarl", "a captain"])
-	for w: String in String(main.args.get("arms", "woodSword,tuskDagger,stoneAxe,flintAxe,flintSpear,shortSeax")).split(","):
-		var L := [w]
-		for q: Array in [["axeman", 70.0, 0.0], ["axeman", 70.0, 1.0], ["housecarl", 80.0, -1.0], ["captain", 170.0, -1.0]]:
-			he([w], "rags", false)
-			var b := post(q[0] if Foes.MEN.has(q[0]) else "axeman", 1.4)
-			var mail: float = b.K.get("mail", 0.0) if q[2] < 0.0 else q[2] * float(Garb.look("guard", 0).mail)
-			var A := Fight.arm(w)
-			var one: float = A.d * float(Play.ITEM[w].get("pw", 1.0)) * (1.125 if int(A.get("chain", 2)) == 3 else 1.0)
-			L.append(ceili(q[1] / (one * (1.0 - mail))))
-		row(L)
 
 func _near(n: String, c: Vector3, from: Vector3, lens := 26.0) -> void:
 	main.free_eye = true
