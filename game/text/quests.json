@@ -137,7 +137,7 @@
       "done": { "all": ["offered:wolf", "rite"] },
       "main": true,
       "more": "The lightning wrote ár, plenty. The stone is mine now.",
-      "gift": { "it": { "wolfBlood": 1 }, "what": ["The rune Ár", "Houses of your own: floors, walls and roofs", "An altar of your own"], "by": "hallveig", "line": "There's blood left in the bowl. A stone with your own name will want it." },
+      "gift": { "it": { "wolfBlood": 1 }, "what": ["The rune Ár", "Houses of your own: floors, walls and roofs", "An altar of your own"], "by": "hallveig", "line": "There's some left in the bowl. Cut your name, and fill it." },
       "mark": "hallveig",
       "past": ["offered:wolf", "offered:wolf", null]
     },
@@ -145,14 +145,14 @@
       "id": "quest.home",
       "chapter": 1,
       "title": "Ground of my own",
-      "line": "A stone with my name on it, and a house beside it. I can build one now.",
+      "line": "My name on a stone, and a house beside it. Time I built one.",
       "hints": [
         "Any ground will do that nobody lives on.",
         "Stone, and a wolf's blood. Lay it, carve it, fill it, raise it.",
-        "A floor first. On posts it lies level, whatever the ground does.",
-        "Walls round it, and a door in one of them.",
-        "Thatch leans on the walls, and closes at the top by itself.",
-        "Then a bed under it, and a fire."
+        "A floor first. Put it on posts, and the ground can do as it likes.",
+        "Walls next, and a door in one of them. Folk forget the door.",
+        "Lay the thatch against the walls. It closes at the top by itself.",
+        "A bed under it, and a fire. Then it's a house."
       ],
       "from": null,
       "needs": ["quest.village.blot"],
