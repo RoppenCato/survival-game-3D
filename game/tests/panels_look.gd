@@ -1,7 +1,7 @@
 extends "res://tests/beams_look.gd"
 ## What covers the legs under a floor on posts (Robin, 2026-12-30: "some building pieces that fit well as wall panel for when you build those floors with legs. I like to cover up those legs on some builds"), looked at on houses
 ## that stand on the slope of the hill and in the rough ground of the building ground.
-##   GODOT="--fixed-fps 60" W=3440 H=1440 T=170 sh tools/run.sh ground=build bot=panels_look out=C:/folder [only=plank,log,low,two] [place=slope,rough,flat,pond] [with=skirt0,skirt1,skirt2,skirt3,skirtS] [up=0.15] [view=around,close,stair] [bare=1]
+##   GODOT="--fixed-fps 60" W=3440 H=1440 T=170 sh tools/run.sh ground=build bot=panels_look out=C:/folder [only=plank,log,low,two,stone,open,pier] [place=slope,rough,flat,pond,shore] [with=skirt0,skirt1,skirt2,skirt3,skirtS] [up=0.15] [view=around,close,stair,hand,cost] [bare=1] [his=C:/a/copy/of/building_ground.json]
 
 const WHERE := {"flat": Vector2(0.0, 10.0), "slope": Vector2(-4.0, -40.0), "rough": Vector2(62.0, 6.0), "pond": Vector2(40.0, -39.0), "shore": Vector2(0.0, 96.0)}
 const DOOR := {"plank": Vector3(-1, 0, 3), "log": Vector3(1, 0, 5), "low": Vector3(-1, 0, 3), "two": Vector3(-2, 0, 3), "stone": Vector3(-1, 0, 3), "open": Vector3(-1, 0, 3), "pier": Vector3(0, 0, 3)}
@@ -9,6 +9,9 @@ const DOOR := {"plank": Vector3(-1, 0, 3), "log": Vector3(1, 0, 5), "low": Vecto
 func play() -> void:
 	bare = main.args.has("bare")
 	main.building(false)
+	if main.args.has("his"):
+		await _on_his(str(main.args.his))
+		return
 	for where: String in str(main.args.get("place", "slope")).split(","):
 		for part: String in str(main.args.get("only", "plank")).split(","):
 			Build.clear()
@@ -103,3 +106,40 @@ func _see_cost(name_: String, _d: Vector3) -> void:
 		await get_tree().process_frame
 		all += RenderingServer.viewport_get_measured_render_time_gpu(v)
 	say("%s: the card %.2f ms a frame" % [name_, all / 120.0])
+
+## his=C:/a/copy/of/building_ground.json: his own hall, the great logs he hid its legs behind taken away, and panels there instead.
+func _on_his(file: String) -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
+	for with: String in str(main.args.get("with", "none")).split(","):
+		Build.clear()
+		Build.load_saved(Yard.rows_here(d.built))
+		O = Vector3(Grounds.at.x, Grounds.spot(0, 0).y, Grounds.at.y)
+		if with != "none":
+			for p in Build.parts.duplicate(): if p.k == "logBig" and Build.of(p) and p.y < 3.2 and Build.near(p.x, p.z, 1.3).any(func(q: Build.Piece) -> bool: return q.k == "floorP"): Build.take(p)
+			say("%s: %d panels" % [with, cover(with.rstrip("0123"), int(with.right(1)) if with.right(1).is_valid_int() else -1)])
+		for p in Build.parts: p.pop = 1.0
+		await secs(2.5)
+		var mid := O + Vector3(-1.7, 0, 25.6)
+		for i in 4:
+			var a: float = [0.5, PI + 0.5, PI - 0.6, PI / 2.0][i]
+			await tp(mid.x + sin(a) * 15.0, mid.z + cos(a) * 15.0, mid.x, mid.z)
+			await secs(0.5)
+			await pic("his_%s_%d" % [with, i], {"pitch": 0.02, "dist": 5.9})
+		h().place(O, 0.0)
+		await from("his_%s_corner" % with, O + Vector3(7.5, 2.4, 15.0), O + Vector3(3.3, 2.2, 19.6))
+
+## One in his hand, on its way to an edge beside two that hang (view=hand).
+func _see_hand(name_: String, _d: Vector3) -> void:
+	await tp(O.x + 5.2, O.z + 1.6, O.x + 2.0, O.z + 0.4)
+	for k: String in ["skirt", "skirtS"]:
+		for p in Build.parts.duplicate(): if p.K.fam == "U": Build.take(p)
+		main.building(true, k)
+		main.view.pitch = 0.30
+		await secs(0.8)
+		if Builder.ghost and Builder.state == "good": click()
+		await secs(0.5)
+		main.view.yaw += 0.35
+		await secs(0.8)
+		say("%s: %s %s" % [k, Builder.state, Builder.ghost.at() - O if Builder.ghost else null])
+		await pic("%s_hand_%s" % [name_, k])
+	main.building(false)

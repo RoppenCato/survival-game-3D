@@ -1,9 +1,9 @@
 extends "res://tests/panels_look.gd"
 ## The panels under a floor (skirts.gd), laid by looking and pressing as he would who goes round the house: on flat ground, on a slope, in the rough, round an inner corner; how many come right at the first look, that
 ## nothing shows under their foot, that they stop him and let him up a stair, that they fall with their floor, and that a save keeps them.
-##   T=290 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=panels_test most=270 [part=lay,hand,row,half,fall,walls,wet,kept] [place=flat,slope,rough] [only=plank,two] [with=skirt,skirtS]
+##   T=290 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=panels_test most=270 [part=lay,hand,row,half,after,fall,walls,beasts,wet,swim,cost] [place=flat,slope,rough] [only=plank,two] [with=skirt,skirtS]          part=plants without ground=build
 
-const PARTS := ["lay", "hand", "row", "half", "fall", "walls", "wet"]
+const PARTS := ["lay", "hand", "row", "half", "after", "fall", "walls", "beasts", "wet", "swim"]
 
 func play() -> void:
 	for part: String in str(main.args.get("part", ",".join(PARTS))).split(","):
@@ -471,3 +471,79 @@ func _do_after() -> void:
 						if y > -0.3: other += 1
 			if with != "": want(other == 0, "%s with %s under the edge comes where it did%s" % [k, with, line])
 		main.building(false)
+
+## In a wood (without ground=build): a bush that stands where a panel comes is hidden, the ones before it are not, and it is back when the panel is gone.
+func _do_plants() -> void:
+	var it := Things.it
+	var some := 0
+	var hid := 0
+	var back := 0
+	for g in Things.kind_of.size():
+		if some >= 12: break
+		var n: String = Things._list[Things.kind_of[g]].name
+		if not (n.contains("ush") or n.begins_with("juniper") or n.begins_with("fern")) or Things.off[g]: continue
+		var at := Vector3(Things.raw[g * 16 + 9], Things.raw[g * 16 + 10], Things.raw[g * 16 + 11])
+		if absf(at.x) > 250.0 or absf(at.z) > 250.0 or at.y < 1.0 or absf(Land.height(at.x, at.z) - at.y) > 0.5: continue
+		some += 1
+		await tp(at.x + 6.0, at.z + 6.0)
+		Build.clear()
+		await step(4)
+		Build.place("floorP", at.x, at.y + 2.6, at.z - 1.0)
+		await step(4)
+		var before := Things.off[g] & 2
+		var p := Build.place("skirt", at.x, at.y + 2.6, at.z)
+		await step(4)
+		if before == 0 and p != null and Things.off[g] & 2: hid += 1
+		else: say("   %s at %s: %d before, %s, %d after" % [n, at, before, p, Things.off[g] & 2])
+		if p: Build.take(p)
+		await step(4)
+		if Things.off[g] & 2 == 0: back += 1
+	want(some > 5 and hid == some and back == some, "of %d bushes and ferns in the line of a panel %d are hidden, and %d back when it is gone" % [some, hid, back])
+	if it == null: return
+
+## Out of the water onto a pier: with panels under it as without.
+func _do_swim() -> void:
+	var z := 96.0
+	while z < 130.0 and Land.height(Grounds.spot(0, z).x, Grounds.spot(0, z).z) > -2.2: z += 1.0
+	O = Grounds.spot(0.0, z)
+	O.y = 0.8
+	for with: String in ["", "skirt", "skirtS"]:
+		Build.clear()
+		for i in 5: Build.place("pier", O.x, O.y, O.z - i * 2.0)
+		if with != "": cover(with)
+		h().place(Vector3(O.x + 0.2, 0.0, O.z + 4.0), PI)
+		main.view.y = NAN
+		await secs(1.0)
+		var swam: bool = h().swim
+		look(O.x, O.z)
+		key(KEY_W)
+		await secs(2.0)
+		for i in 3:
+			tap(KEY_SPACE)
+			await secs(0.8)
+		key(KEY_W, false)
+		await secs(0.3)
+		want(with == "" or swam and absf(h().p.y - O.y) < 0.05, "%.1f m of water, %d panels, %s: he swam %s, and stands %.2f from its height, %.2f in" % [-Land.height(O.x, O.z + 2.0), Build.parts.size() - 5, with if with else "none", swam, h().p.y - O.y, O.z + 1.0 - h().p.z])
+
+## A boar and a wolf outside, he under the floor: open they come in to him, covered all round they do not.
+func _do_beasts() -> void:
+	for with: String in ["", "skirt", "skirtS"]:
+		for kind: String in ["boar", "wolf"]:
+			Build.clear()
+			_stand("flat", 2.5)
+			floors("floorP", -2, 2, -3, 3)
+			if with != "": cover(with)
+			h().place(Vector3(O.x, Land.height(O.x, O.z), O.z), 0.0)
+			main.view.y = NAN
+			var b: Foe = Beasts.make(kind, O.x + 1.0, O.z + 7.0)
+			var near_ := 9.0
+			var most := -9.0
+			for i in 420:
+				Play.S.hp = 100.0
+				b.grudge = 9.0
+				await step()
+				near_ = minf(near_, dist(b.p.x, b.p.z))
+				most = maxf(most, minf(2.0 - absf(b.p.x - O.x), 3.0 - absf(b.p.z - O.z)))
+			want(most > 0.2 if with == "" else most < 0.05, "%s, %s: it comes %.2f m in under the floor, %.1f from him" % [kind, with if with else "open", most, near_])
+			Beasts.list.erase(b)
+			b.queue_free()

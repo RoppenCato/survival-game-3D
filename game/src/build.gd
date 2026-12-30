@@ -654,6 +654,7 @@ static func _drop(p: Piece) -> void:
 	if p.k in ON_GROUND:
 		_ground_new = true
 		_bare.append(p.at)
+	if p.K.fam == "U": _cover_next = true
 
 ## Takes a piece away; what hung on it alone comes down.
 static func take(q: Variant) -> void:
