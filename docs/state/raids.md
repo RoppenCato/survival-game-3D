@@ -135,7 +135,7 @@ Hardness "game". Home: how much of the place's worth came aboard; lost: fellows 
 At him, that is within four metres and after him, are 1.0 to 1.25 on the average and three at the most, once four; at Torgnes 1.3 to 2.0 and now and then five, for there he runs into a shield wall five men wide. They too take turns: no more strike than may hold him.
 **Among themselves** a blow does 0.55 of its harm to either side (`Wits.AMONG_THEM`, mine): three against three are at it for 32 seconds (19 before) and either may win (14 and 10 of 24, `sides_test`). Nobody is the stronger for being his.
 **Still short of the aim:** a raid is meant to take some twenty minutes and takes one to ten; the player of script knows where everything lies and looks at nothing. A man alone or without a shield still falls in two seconds: it is those with shields and the captain who are a fight.
-Fellows are lost only where there are too few of them; with enough nobody was, in 24 raids: it may be too kind.
+Fellows are lost only where there are too few of them; with as many as the place is meant for nobody was, in 36 raids: it may be too kind.
 
 ## How raids went before that (2026-12-29; `raid_plays`, 244 raids by the player of script; nobody has felt these numbers)
 
