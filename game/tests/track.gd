@@ -74,8 +74,10 @@ func try_taken() -> void:
 	var opens: Variant = Quests._quest("quest.saltvik").opens
 	Quests._passed(opens)
 	for n: String in Quests._quest("quest.saltvik").needs: Play.S.quests[n] = {"s": "done", "shown": [], "day": 1}
+	Play.S.quests["quest.aslak.boat"] = {"s": "done", "shown": [], "day": 1}      # it comes first
+	for n: String in ["boars0", "mushrooms4", "stew1"]: Play.S.quests["task." + n].s = "done"      # five at once only an old save has: there is room for one of the story's when two are left
 	Quests.look()
-	if Quests._state("quest.saltvik") == "open": want(Quests.tracked()[0] == "quest.saltvik" and Quests.tracked().size() == 5 and not Quests.tracked().has("task.boars3"), "one of the story's, and the oldest gives way: %s" % [Quests.tracked()])
+	if Quests._state("quest.saltvik") == "open": want(Quests.tracked() == ["quest.saltvik", "task.deer2", "task.boars3"], "one of the story's, in front: %s" % [Quests.tracked()])
 	else: want(false, "the story's quest did not open")
 	await _drawn(0.5)
 	if main.args.has("pic"): await pic("track_taken")

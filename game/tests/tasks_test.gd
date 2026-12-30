@@ -64,7 +64,7 @@ func _whole() -> void:
 	var o := Tasks.offers()
 	say("   calling now: " + str(o))
 	want(o.values().has("boars3"), "Gorm calls with his boars")
-	want(o.size() >= 3, "others call too: %d" % o.size())
+	want(o.size() >= 1 and o.size() + QuestTree.next().size() + QuestTree.open_count() <= QuestTree.MOST, "and with the story's no more than three: %d" % o.size())
 	var v := {}
 	for w in o: v[Tasks._home(w)] = v.get(Tasks._home(w), 0) + 1
 	for i in v: want(v[i] <= Tasks.CALLS, "%d call in village %d" % [v[i], i])
@@ -92,7 +92,10 @@ func _whole() -> void:
 	Play.S.tasks["flint5"] = "Bera"
 	Play.S.held.flint = 1
 	Tasks.look()
-	want(Tasks.offers().get("Bera") == "flint5" or Tasks._open_to("flint5"), "Bera may ask for flint")
+	want(not Tasks._open_to("flint5") and not Tasks.offers().has("Bera"), "flint lies over the water: Bera waits")
+	for id in ["quest.aslak.craft", "quest.home", "quest.aslak.brother", "quest.village.blot"]: Play.S.quests[id] = {"s": "done", "shown": [], "day": 1}
+	QuestTree.looked()
+	want(Tasks._open_to("flint5"), "and may ask when what there was to do at home is done")
 	Tasks._take("flint5", "Bera")
 	Play.give("flint", 4)
 	want(not Tasks.ready("flint5"), "four are not five")
@@ -153,6 +156,8 @@ func _arnor() -> void:
 	Play.spend("roastVenison", Play.count("roastVenison"))
 	for k in ["made:bow", "talk:arnor:deer"]: Play.S.did[k] = 1
 	Play.S.did.erase("gave:roastVenison:arnor")
+	for q: Dictionary in Quests.all(): Play.S.quests[q.id] = {"s": "done", "shown": [], "day": 1}      # the story's leave him room
+	QuestTree.looked()
 	want(Tasks.offers().get("Arnor") == "boars0", "Arnor asks for boars: " + str(Tasks.offers().get("Arnor")))
 	var w: Array = Play._words()
 	say("   " + str(w[0]))
