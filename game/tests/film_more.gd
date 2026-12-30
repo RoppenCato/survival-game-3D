@@ -34,7 +34,7 @@ func shot_boar() -> void:
 ## The largest shadow goes under the ship, seen from over her mast.
 func shot_shadow() -> void:
 	sky(11.0)
-	var c: Ship.Craft = await _ship("karve", 250.0, 330.0, float(main.args.get("way", "1.6")))
+	var c: Ship.Craft = await _ship("karve", float(main.args.get("way", "0.2")), LOOK)
 	print("sent ", Deep.send(main.args.get("kind", "serpent")), " ", Deep.KIND.keys(), " ", Deep.one)
 	await ready_(float(main.args.get("wait", "4")))
 	eye([[0.0, of(c, -16.0, 34.0, -30.0), of(c, 0.0, 0.0, 6.0), 50.0], [9.0, of(c, -6.0, 40.0, -22.0), of(c, 0.0, 0.0, 8.0), 50.0]])

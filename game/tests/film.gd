@@ -163,41 +163,53 @@ func shot_arnor() -> void:
 	over()
 
 ## Under sail with all hands: from close over the water beside her, then from above.
-func _ship(kind: String, x: float, z: float, yaw: float, look := {}) -> Ship.Craft:
+func _ship(kind: String, yaw: float, look_ := {}) -> Ship.Craft:
 	dressed()
 	Play.S.did["seen:brynjasmark"] = 1
 	Play.S.c1.sailed = 1
-	var r := Fleet.add(kind, look)
+	var o := _open(yaw)
+	var r := Fleet.add(kind, look_)
 	r.laid = Keels.DONE
-	r.merge({"x": x, "z": z, "yaw": yaw}, true)
-	var c := Ship.it._out(r)
+	r.merge({"x": o.x, "z": o.y, "yaw": yaw}, true)
+	var c: Ship.Craft = Ship.it._out(r)
 	Ship.hand(c)
-	await tp(x, z)
+	await tp(o.x, o.y)
 	Ship.crew(Crew.folk(Ship.seats().size(), main))
-	Ship.set_at(c, x, z, yaw)
-	Ship.board(c)
-	await ready_(2.0)
-	Ship.take_helm(c)
-	Ship.set_at(c, x, z, yaw)
-	await ready_(1.0)
-	for i in 3: tap(KEY_W)
-	await ready_(10.0)
+	Ship.set_at(c, o.x, o.y, yaw)
+	Ship.helm(2)
+	await ready_(5.0)
+	print("ship at %.0f, %.0f going %.1f sail %d men %d, land %.0f m off" % [c.x, c.z, c.v, c.sail, c.men(), -Land.coast(c.x, c.z)])
 	return c
+## Water with 200 m of way in it and land in sight beyond: where such a ship can go straight on for the length of a scene.
+func _open(yaw: float) -> Vector2:
+	var u := Vector2(sin(yaw), cos(yaw))
+	var best := Vector2.ZERO
+	var least := 1e9
+	for i in range(-500, 1100, 25):
+		for k in range(-600, 900, 25):
+			var p := Vector2(i, k)
+			var near := 1e9
+			for q in range(-20, 200, 20): near = minf(near, -Land.coast(p.x + u.x * q, p.y + u.y * q))
+			var off := absf(near - float(main.args.get("off", "70")))
+			if off < least:
+				least = off
+				best = p
+	return best
+const LOOK := {"sail_a": "red", "pattern": "stripes", "sail_b": "bone", "head": "dragon", "tar": "dark", "trim": "yellow", "paint_a": "red", "paint_b": "yellow"}
 func of(c: Ship.Craft, right: float, up: float, ahead: float) -> Callable:
 	return func() -> Vector3:
 		var f := Vector3(sin(c.yaw), 0, cos(c.yaw))
 		return Vector3(c.x, 0, c.z) + f * ahead + Vector3(-f.z, 0, f.x) * right + Vector3(0, up, 0)
 func shot_sea() -> void:
 	sky(19.6)
-	var c: Ship.Craft = await _ship(main.args.get("ship", "snekke"), 250.0, 330.0, float(main.args.get("way", "1.6")))
-	print("ship at %.0f, %.0f going %.1f sail %d men %d" % [c.x, c.z, c.v, c.sail, c.men()])
-	eye([[0.0, of(c, 13.0, 1.3, 14.0), of(c, 0.0, 3.0, 2.0), 46.0], [7.0, of(c, 9.0, 2.4, -9.0), of(c, 0.0, 3.0, 3.0), 50.0]])
+	var c: Ship.Craft = await _ship(main.args.get("ship", "snekke"), float(main.args.get("way", "0.2")), LOOK)
+	eye([[0.0, of(c, -15.0, 1.5, 17.0), of(c, 0.0, 3.6, 3.0), 50.0], [7.0, of(c, -12.0, 2.2, 3.0), of(c, 0.0, 4.2, 3.0), 54.0]])
 	begin()
 	await run(7.0)
 	over()
 func shot_seahigh() -> void:
 	sky(19.0)
-	var c: Ship.Craft = await _ship(main.args.get("ship", "snekke"), 250.0, 330.0, float(main.args.get("way", "1.6")))
+	var c: Ship.Craft = await _ship(main.args.get("ship", "snekke"), float(main.args.get("way", "0.2")), LOOK)
 	eye([[0.0, of(c, -26.0, 13.0, -34.0), of(c, 0.0, 2.0, 12.0), 46.0], [7.0, of(c, -12.0, 8.0, -26.0), of(c, 0.0, 3.0, 20.0), 46.0]])
 	begin()
 	await run(7.0)

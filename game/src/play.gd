@@ -1010,7 +1010,7 @@ static func chapter_one() -> void:
 	s.q = "east"
 	s.day = {"n": 3, "t": 8.5}
 	var b := _landing(Vector2(378, 107.25))
-	s.p = [b.x, Land.height(b.x, b.z), b.z, b.a + PI]
+	s.p = [b.x, Land.height(b.x, b.z), b.z, atan2(AslaksYard.SHIP.x - b.x, AslaksYard.SHIP.z + 5.0 - b.z)]      # the first he sees is Old Aslak's yard with the ship on the slip
 	s.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}
 	var straw: Dictionary = Things.beds[0]
 	s.bed = {"x": straw.x, "y": straw.y, "z": straw.z}     # he has slept in Arnor's house
