@@ -1,0 +1,329 @@
+class_name Dress
+## What a wall he builds has round it without a piece more (Robin, 2026-12-30: "creating buildings with depth. They end up adding lot of extra pieces and snapping the weirdly offgrid"; "Its so easy to make a building into a square box"):
+## stones along its foot where it stands on the ground, a flat stone before a door, round posts against a long side at every second joint. And a wall can be pushed out or in, a foot or two (Shift and the wheel):
+## it stays on its line of the grid with its points and what it bears, only its body stands aside; cheeks, sill, the boards over it and the knees under it close by themselves.
+## The shapes are tools/sculpt/walls.py. Everything is anew whenever something beside it is laid or taken (Build._round), and is drawn as a roof's eaves are (Eaves.Look).
+
+const STEP := 0.30         ## a push of the wheel,
+const MOST := 2            ## and so many of them
+const CAN := ["wall", "daub", "window", "door", "elmW", "logs", "logBig"]      ## what can be pushed, and what a post stands against; not a wall of stones nor a low one
+const OUTSIDE := 0.085     ## half a wall's thickness
+const RUN := 4             ## a side of so many walls in a row has posts
+const DOOR := 2.32         ## a door needs so much height
+
+const NAMES := ["footRow0", "footRow1", "footRow2", "footStep", "wallPost", "bayCheek3", "bayCheek6", "bayRoof3", "bayRoof6", "bayRim3", "bayRim6", "bayLid3", "bayLid6", "baySill3", "baySill6", "bayKnee3", "bayKnee6", "bayHead"]
+
+static func can(k: String) -> bool: return k in CAN
+
+## How far its body stands out from its line, along its own z.
+static func out(p: Build.Piece) -> float: return p.out * STEP
+
+## The same as a way in the world: two walls side by side are pushed alike though one of them is turned round.
+static func way(p: Build.Piece) -> Vector3: return p.X.basis.z * float(p.out)
+
+static func alike(p: Build.Piece, q: Build.Piece) -> bool: return way(p).distance_squared_to(way(q)) < 0.01
+
+# ---------------------------------------------------------------- what is round it
+
+## The house is on that side of it: a floor at its foot or a roof over it.
+static func covered(p: Build.Piece, side: float, R: Array[Build.Piece]) -> bool:
+	var a := p.X * Vector3(p.K0.ox, 0.0, side * 0.7)
+	for q in R:
+		if q.K.fam in ["F", "f"]:
+			if absf(Build._top(q, a, 0.0, 0.0) - p.y) < 0.3: return true
+		elif q.K.fam in ["R", "r", "H", "V"]:
+			var h := Build._top(q, a, 0.0, 0.0)
+			if h > p.y + 1.5 and h < p.y + 6.5: return true
+	return false
+
+## The roof whose eaves lie over that side of it: how steep; nought: none.
+static func under_eaves(p: Build.Piece, side: float, R: Array[Build.Piece]) -> float:
+	var top := p.X * Vector3(p.K0.ox, p.K0.s[2].y, 0)
+	for q in R:
+		if not q.K.fam in ["R", "r", "H", "V"]: continue
+		for i in (2 if q.K.corner else 1):
+			var F := q.X if i == 0 else q.X * (Fit.other_half(q.K) if q.K.corner == 3 else Eaves._foot_of(q, 1))
+			var l := F.affine_inverse() * top
+			var foot: float = q.K.s[0].z if q.K.corner == 0 or q.K.corner == 3 else 1.0
+			if absf(l.z - foot) < 0.12 and absf(l.y) < 0.2 and absf(l.x - q.K.ox) < q.K.dx + 0.05 and (F.basis.z).dot(p.X.basis.z * side) > 0.9: return Fit._pitch(q.k)
+	return 0.0
+
+## The wall that goes on from its end (side -1: its left), in the same line and at the same height, or null.
+static func beside(p: Build.Piece, side: float, R: Array[Build.Piece]) -> Build.Piece:
+	var e := p.X * Vector3(p.K0.s[0].x if side < 0.0 else p.K0.s[1].x, 0, 0)
+	for q in R:
+		if q == p or q.K.fam != "W" or absf(q.y - p.y) > 0.05 or absf(sin(q.a - p.a)) > 0.05: continue
+		for j in 2:
+			var f := q.X * Vector3(q.K0.s[j].x, 0, 0)
+			if f.distance_squared_to(e) < 0.004 and (q.at - p.at).dot(p.X.basis.x * side) > 0.0: return q
+	return null
+
+## The wall over it (way 1) or under it (-1) that is pushed as it is.
+static func _stands(p: Build.Piece, up: float, R: Array[Build.Piece]) -> bool:
+	for q in R:
+		if q == p or q.K.fam != "W" or absf(sin(q.a - p.a)) > 0.05 or not alike(p, q): continue
+		if absf(q.y - (p.y + p.K0.s[2].y) if up > 0.0 else q.y + q.K0.s[2].y - p.y) < 0.12 and Vector2(q.x - p.x, q.z - p.z).length() < 0.2: return true
+	return false
+
+# ---------------------------------------------------------------- a wall that is pushed
+
+## How it is closed: how high its body is, how high the boards over it are at the line, what stands beside, over and under it.
+class Bay:
+	var deep := 0.0            ## how far, with its way
+	var high := 2.9            ## the body's top
+	var steep := 0.0           ## the slope of what lies over it: 0 flat, for one pushed into the house
+	var roof := false          ## boards of its own over it: no eaves are there
+	var lid := true
+	var sill := false
+	var knees := false
+	var left := true           ## its cheeks,
+	var right := true
+	var on_left := 0.0         ## and where the wall round the corner is pushed out too, how far it goes on to meet that one's
+	var on_right := 0.0
+	var post_left := false     ## whether the post there is this one's
+	var post_right := false
+	func key() -> String: return "%.1f %.2f %.1f %d%d%d%d%d%d %.1f %.1f %d%d" % [deep, high, steep, int(roof), int(lid), int(sill), int(knees), int(left), int(right), on_left, on_right, int(post_left), int(post_right)]
+
+## The pushed wall round the corner at its end, or null. to: they go away from each other there, and the corner between them is to be closed; else toward each other.
+static func _corner(p: Build.Piece, side: float, R: Array[Build.Piece], to := true) -> Build.Piece:
+	var e := p.X * Vector3(p.K0.s[0].x if side < 0.0 else p.K0.s[1].x, 0, 0)
+	for q in R:
+		if q == p or q.K.fam != "W" or q.out == 0 or absf(q.y - p.y) > 0.05 or absf(cos(q.a - p.a)) > 0.05: continue
+		for j in 2:
+			if (q.X * Vector3(q.K0.s[j].x, 0, 0)).distance_squared_to(e) > 0.004: continue
+			var a := (q.at - e).dot(way(p))
+			var b := (p.at - e).dot(way(q))
+			if a < 0.0 and b < 0.0 if to else a > 0.0 and b > 0.0: return q
+	return null
+
+static func bay(p: Build.Piece, R: Array[Build.Piece]) -> Bay:
+	var b := Bay.new()
+	var side := signf(p.out)
+	b.deep = out(p)
+	b.high = p.K0.s[2].y
+	for s: float in [-1.0, 1.0]:
+		var q := beside(p, s, R)
+		if q != null and alike(p, q):
+			if s < 0.0: b.left = false
+			else: b.right = false
+			continue
+		q = _corner(p, s, R)
+		if q == null: continue
+		if s < 0.0:
+			b.on_left = absf(out(q))
+			b.post_left = p.id < q.id
+			b.left = false
+		else:
+			b.on_right = absf(out(q))
+			b.post_right = p.id < q.id
+			b.right = false
+	b.lid = not _stands(p, 1.0, R)
+	if covered(p, side, R): return b
+	var foot := p.X * Vector3(p.K0.ox, 0, b.deep)
+	var low := Build.ground_at(foot.x, foot.z)
+	b.knees = low < p.y - 0.62
+	b.sill = not _stands(p, -1.0, R) and (b.knees or covered(p, -side, R.filter(func(q: Build.Piece) -> bool: return q.K.fam in ["F", "f"])))
+	b.knees = b.knees and b.sill
+	if b.lid:
+		b.steep = under_eaves(p, side, R)
+		b.roof = b.steep == 0.0
+		if b.roof: b.steep = 0.8
+		b.high = snappedf(b.high - absf(b.deep) * b.steep - 0.10, 0.01)
+	return b
+
+static var _kinds := {}
+
+## The kind of piece it then is: its corners stay on the line, what stops a man and what a thing must not stand in is where its body is.
+static func kind(K0: Build.Kind, b: Bay) -> Build.Kind:
+	var key := [K0, b.key()]
+	if _kinds.has(key): return _kinds[key]
+	var K := Build.Kind.new()
+	for q in K0.get_property_list(): if q.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: K.set(q.name, K0.get(q.name))
+	var x0 := K0.s[0].x
+	var x1 := K0.s[1].x
+	var mid := (x0 + x1) / 2.0
+	var half := (x1 - x0) / 2.0
+	var tall := K0.s[2].y
+	var thick := K0.box_half[0].z
+	if b.high < tall - 0.01:
+		var c := Fit.Cut.new()
+		if K0.cut != null: for f in ["x0", "x1", "z0", "z1"]: c.set(f, K0.cut.get(f))
+		c.top = Vector4(b.high - 0.06, 0, 99, 0)
+		K.cut = c
+	K.box_inv = []
+	K.box_half = PackedVector3Array()
+	Fit._box(K, Vector3(mid, b.high / 2.0, b.deep), Vector3(half, b.high / 2.0, thick))
+	Fit._box(K, Vector3(mid, tall - 0.10, 0), Vector3(half, 0.10, thick))
+	Fit._box(K, Vector3(mid, 0.03, 0), Vector3(half, 0.03, thick))
+	for x: float in [x0 + 0.06, x1 - 0.06]: Fit._box(K, Vector3(x, tall / 2.0, 0), Vector3(0.06, tall / 2.0, thick))
+	K.w = []
+	for w: Array in K0.w: K.w.append([w[0], w[1], w[2], minf(w[3], b.high), w[4], w[5] + b.deep, w[6] + b.deep])
+	for i in 2:
+		if not (b.right if i else b.left): continue
+		var x := x1 - 0.045 if i else x0 + 0.045
+		Fit._box(K, Vector3(x, b.high / 2.0, b.deep / 2.0), Vector3(0.045, b.high / 2.0, absf(b.deep) / 2.0))
+		K.w.append([x, x, 0.0, b.high, 0.05, 0.0, b.deep])
+	for i in 2:
+		var on := b.on_right if i else b.on_left
+		if on == 0.0: continue
+		var a := x1 if i else x0 - on
+		Fit._box(K, Vector3(a + on / 2.0, b.high / 2.0, b.deep), Vector3(on / 2.0, b.high / 2.0, thick))
+		K.w.append([a, a + on, 0.0, b.high, 0.09, b.deep, b.deep])
+	K.r = K0.r + absf(b.deep)
+	if b.sill:      # he can go into it
+		K.deck = true
+		K.ox = mid + (b.on_right - b.on_left) / 2.0
+		K.dx = half + (b.on_right + b.on_left) / 2.0
+		K.dz0 = minf(0.0, b.deep)
+		K.dz1 = maxf(0.0, b.deep)
+		K.dy0 = 0.0
+		K.dy1 = 0.0
+	_kinds[key] = K
+	return K
+
+## Why it cannot be pushed so, or nothing.
+static func why(p: Build.Piece, R: Array[Build.Piece]) -> String:
+	if p.out == 0: return ""
+	if p.K0.cut != null and (p.K0.cut.top.x < 98.0 or p.K0.cut.top.z < 98.0): return "It goes up under a slope"
+	var b := bay(p, R)
+	if p.K0.leaf and b.high < DOOR: return "The door would be too low there"
+	for s: float in [-1.0, 1.0]: if _corner(p, s, R, false) != null: return "It would meet the wall beside it"
+	var K := kind(p.K0, b)
+	for q in R:      # what stands where its body is to be
+		if q == p or q.K.fam in ["F", "f", "U", "R", "r", "H", "V", "I", "B", "K"] or q.K.fam == "W" and alike(p, q): continue
+		for x: float in [-0.7, 0.0, 0.7]:
+			for y: float in [0.4, 1.4]:
+				if y < b.high and Build._by(q, p.X * Vector3((K.s[0].x + K.s[1].x) / 2.0 + x * (K.s[1].x - K.s[0].x) / 2.0, y, b.deep), 0.05): return "Something stands in the way"
+	return ""
+
+# ---------------------------------------------------------------- what is drawn
+
+## All that is drawn with a wall beside its own shape. in_hand: a ghost has only what closes it.
+static func look(p: Build.Piece, b: Bay, R: Array[Build.Piece], in_hand := false) -> Eaves.Look:
+	var L := Eaves.Look.new()
+	if b != null: _close(L, p, b)
+	if not in_hand:
+		_foot(L, p, b, R)
+		_posts(L, p, R)
+	return L
+
+static func _add(L: Eaves.Look, m: Mesh, F: Transform3D) -> void: L.more.append([m, F, Vector4.ZERO, Eaves.NO_CUT])
+
+static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
+	var K := p.K0
+	var x0 := K.s[0].x
+	var x1 := K.s[1].x
+	var tall := K.s[2].y
+	var l := x0 - b.on_left
+	var r := x1 + b.on_right
+	var F := Transform3D(Basis.from_scale(Vector3((r - l) / 2.0, 1, 1)), Vector3((l + r) / 2.0, 0, 0))
+	var T := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if b.deep < 0.0 else Transform3D.IDENTITY      # the shapes look toward +z
+	var n := "3" if absf(b.deep) < 0.45 else "6"
+	var over := tall - (0.06 if b.steep > 0.0 else 0.02)
+	if b.left: _add(L, _cheek(n, over, b), Transform3D(Basis.IDENTITY, Vector3(x0 + 0.045, 0, 0)) * T)
+	if b.right: _add(L, _cheek(n, over, b), Transform3D(Basis.IDENTITY, Vector3(x1 - 0.045, 0, 0)) * T)
+	for i in 2:      # round a corner of the house: its front goes on to the other's, and a round post stands where they meet
+		var on := b.on_right if i else b.on_left
+		if on == 0.0: continue
+		var s := 1.0 if i else -1.0
+		_add(L, _cheek("3" if on < 0.45 else "6", b.high, b, false), Transform3D(Basis(Vector3.UP, s * PI / 2.0), Vector3(x1 if i else x0, 0, b.deep)))
+		if b.post_right if i else b.post_left:
+			_add(L, Shades.mesh("wallPost"), Transform3D(Basis.from_scale(Vector3(1, (b.high + 0.02) / 2.74, 1)), Vector3((x1 if i else x0) + s * on, 0, b.deep)))
+	if b.lid:
+		var slope := Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, -b.steep, 1)), Vector3(0, over, 0))
+		_add(L, Shades.mesh("bayLid" + n), F * T * slope)
+		if b.roof:
+			var up := T * slope.translated(Vector3(0, 0.03, 0))
+			_add(L, Shades.mesh("bayRoof" + n), F * up)
+			for i in 2:
+				if b.right if i else b.left: _add(L, Shades.mesh("bayRim" + n), Transform3D(Basis.IDENTITY, Vector3(x1 + 0.012 if i else x0 - 0.012, 0, 0)) * up)
+		if b.steep > 0.0: _add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, b.high - 0.07, b.deep)))
+	if b.sill: _add(L, Shades.mesh("baySill" + n), F * T)
+	if b.knees: for x: float in [-0.72, 0.72]: _add(L, Shades.mesh("bayKnee" + n), Transform3D(Basis.IDENTITY, F * Vector3(x, 0, 0)) * T)
+
+static var _cheeks := {}
+
+## The boards of a cheek end under what lies over them.
+static func _cheek(n: String, over: float, b: Bay, slanted := true) -> ArrayMesh:
+	var steep := b.steep if slanted else 0.0
+	var low := 0.32 if b.sill and not b.knees else 0.0      # into the ground, between the stones
+	var key := "%s %.2f %.2f %.2f" % [n, over, steep, low]
+	if _cheeks.has(key): return _cheeks[key]
+	var a := Shades.mesh("bayCheek" + n).surface_get_arrays(0)
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in V.size(): V[i].y = minf(V[i].y, over - 0.02 - maxf(0.0, V[i].z) * steep) - (low if V[i].y < 0.13 else 0.0)
+	a[Mesh.ARRAY_VERTEX] = V
+	a[Mesh.ARRAY_TANGENT] = null
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	_cheeks[key] = m
+	return m
+
+## Which side of it is out of doors: 1 or -1; nought when it is not plain.
+static func outside(p: Build.Piece, R: Array[Build.Piece]) -> float:
+	var a := covered(p, 1.0, R)
+	var b := covered(p, -1.0, R)
+	return 0.0 if a == b else -1.0 if a else 1.0
+
+## The stones along its foot, the flat one before a door.
+static func _foot(L: Eaves.Look, p: Build.Piece, b: Bay, R: Array[Build.Piece]) -> void:
+	if not p.rests or p.K0.k in Joinery.STONES or p.rock: return
+	var side := outside(p, R)
+	if side == 0.0: return
+	for q in R: if q.k == "found" and absf(q.y - p.y) < 0.6 and absf((q.inv * p.at).x) < 1.1 and absf((q.inv * p.at).z) < 1.1: return
+	var x0 := p.K0.s[0].x
+	var x1 := p.K0.s[1].x
+	var z := side * (OUTSIDE + 0.055) + (b.deep if b != null else 0.0)
+	var A := p.X * Vector3(x0, 0, z)
+	var B := p.X * Vector3(x1, 0, z)
+	var ya := Build.ground_at(A.x, A.z) - p.y
+	var yb := Build.ground_at(B.x, B.z) - p.y
+	if minf(ya, yb) < -0.42 or maxf(ya, yb) > 0.7: return
+	if side < 0.0:      # turned to look out: its own left is the wall's right
+		var t := ya
+		ya = yb
+		yb = t
+	var T := Transform3D(Basis(Vector3.UP, PI if side < 0.0 else 0.0), Vector3((x0 + x1) / 2.0, 0, z))
+	if p.K0.leaf:
+		_add(L, Shades.mesh("footStep"), T * Transform3D(Basis.IDENTITY, Vector3(0, maxf(minf((ya + yb) / 2.0, -0.02), -0.3), 0.16)))
+		return
+	var w := (x1 - x0) / 2.0
+	_add(L, Shades.mesh("footRow%d" % (p.id % 3)), T * Transform3D(Basis(Vector3(w, (yb - ya) / 2.0, 0), Vector3.UP, Vector3.BACK), Vector3(0, (ya + yb) / 2.0, 0)))
+
+## The walls in its row from its end on, as many as there are.
+static func row(p: Build.Piece, side: float) -> Array[Build.Piece]:
+	var o: Array[Build.Piece] = []
+	var at := p
+	var s := side
+	while o.size() < 24:
+		var q := beside(at, s, Build.near(at.x, at.z, 2.4))
+		if q == null or q in o or q == p: break
+		o.append(q)
+		if cos(q.a - at.a) < 0.0: s = -s
+		at = q
+	return o
+
+## Round posts against a long side, at every second joint counted from both its ends; the older of two walls has the one between them.
+static func _posts(L: Eaves.Look, p: Build.Piece, R: Array[Build.Piece]) -> void:
+	if not _bears(p): return
+	var side := outside(p, R)
+	if side == 0.0: return
+	var l := _of_row(row(p, -1.0))
+	var r := _of_row(row(p, 1.0))
+	var n := l.size() + r.size() + 1
+	if n < RUN: return
+	for i in 2:
+		var N := r if i else l
+		if N.is_empty() or N[0].id < p.id: continue
+		var j := N.size()      # so many walls lie past this joint
+		if mini(j, n - j) % 2 == 1: continue
+		_add(L, Shades.mesh("wallPost"), Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(p.K0.s[1].x if i else p.K0.s[0].x, 0, side * (OUTSIDE + 0.045))))
+
+static func _bears(p: Build.Piece) -> bool: return p.k in CAN and p.out == 0 and p.K0.cut == null
+
+static func _of_row(R: Array[Build.Piece]) -> Array[Build.Piece]:
+	var o: Array[Build.Piece] = []
+	for q in R:
+		if not _bears(q): break
+		o.append(q)
+	return o

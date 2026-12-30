@@ -13,9 +13,17 @@ enum {LEFT = 1, RIGHT = 2, LOW = 4, LOW2 = 8, ARM = 16, ARM_R = 32, ARM2 = 64, A
 
 static func knows(k: Build.Kind) -> bool: return k.fam in FAMS
 
+## Whether that one can matter to how this roof ends: it is asked for no farther than 1.9 m from its middle, from a metre under it to its top.
+static func sees(p: Build.Piece, q: Build.Piece) -> bool:
+	var r := 1.9 + q.K.r
+	if (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z) > r * r or q.y > p.y + 3.4: return false
+	return q.y + (0.6 if q.K.fam in ["F", "f"] else 3.4) > p.y - 1.2
+
 ## How a piece ends, seen among those round it.
-static func ends(p: Build.Piece, R: Array[Build.Piece]) -> int:
+static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 	if p.slot >= 0: return 0      # Arnor's house has its own
+	var R: Array[Build.Piece] = []
+	for q in all: if q != p and sees(p, q): R.append(q)
 	var K := p.K
 	var o := 0
 	var x0 := K.ox - K.dx
@@ -93,7 +101,7 @@ static func _low(p: Build.Piece, F: Transform3D, x0: float, x1: float, foot: flo
 
 ## A wall stands under its foot there, high enough to bear a beam's end.
 static func _borne(X: Transform3D, x: float, foot: float, R: Array[Build.Piece]) -> bool:
-	for q in R: if q.K.fam == "W" and Build._by(q, X * Vector3(x * 0.96, -0.55, foot), 0.12) and Build._by(q, X * Vector3(x * 0.96, -1.1, foot), 0.12): return true
+	for q in R: if q.K.fam == "W" and q.out == 0 and Build._by(q, X * Vector3(x * 0.96, -0.55, foot), 0.12) and Build._by(q, X * Vector3(x * 0.96, -1.1, foot), 0.12): return true
 	return false
 
 ## An inner corner is beside it: there the eaves of both sides cross, and no beam comes out.

@@ -318,6 +318,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 	var logs := p.k in LOGS
 	var stones := p.k in STONES
 	if not frame and not logs and not stones: return o
+	if p.out and logs: return Vector2i(BARE, BARE)      # its cheeks have posts
 	var E := ends(p)
 	for i in 2:
 		var at := E[i]
@@ -330,12 +331,19 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 				if frame and absf(q.y + q.K.dy0 - p.y) < 0.06: o.x |= ON_STONES
 				continue
 			if q.K.fam == "P":
-				if (frame or logs) and Vector2(q.x - at.x, q.z - at.z).length_squared() < 0.004 and q.y < mine.x + 0.06 and q.y + float(q.K.w[0][3]) > mine.y - 0.06: o[i] = o[i] & ON_STONES | BARE
+				if p.out == 0 and (frame or logs) and Vector2(q.x - at.x, q.z - at.z).length_squared() < 0.004 and q.y < mine.x + 0.06 and q.y + float(q.K.w[0][3]) > mine.y - 0.06: o[i] = o[i] & ON_STONES | BARE
 				continue
 			if q.K.fam != p.K.fam: continue
 			var F := ends(q)
 			var j := 0 if Vector2(F[0].x - at.x, F[0].z - at.z).length_squared() < Vector2(F[1].x - at.x, F[1].z - at.z).length_squared() else 1
 			if Vector2(F[j].x - at.x, F[j].z - at.z).length_squared() > 0.0036: continue
+			if (p.out or q.out) and not Dress.alike(p, q):
+				if q.y > mine.y - 0.3 or q.y + q.K0.s[2].y < mine.x + 0.3: continue      # over it or under it
+				# one of them stands aside: each has its own post, and a corner of the house its round one
+				var across := absf(sin(q.a - p.a)) > 0.1
+				turns = turns or p.out == 0 and across
+				if logs and not across: o[i] = BARE
+				continue
 			if q.k == "logBig": stout = STOUT
 			var its := reach(q, -1.0 if j == 0 else 1.0)
 			if its.x > mine.x + 0.06 or its.y < mine.y - 0.06: continue      # it does not cover all of this end
