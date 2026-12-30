@@ -2,15 +2,15 @@
   "line.arnor.meet": [
     "Hello there. Out of the sea, washed upon my beach.",
     "I am Arnor. I was the smith, before our village was attacked.",
-    "The house stands, but for this wall. I'm out of wood. Bring me eight lengths."
+    "Bring me eight lengths of wood for this wall, and there's a place to sleep."
   ],
   "line.arnor.wait.no-walls": [
     "Eight lengths of wood. The trees won't miss them.",
     "A stone and a stick make an axe. I'd lend you mine, but it burnt.",
-    "Two winters I've listened to the wind through that hole."
+    "With that wall closed, we'll have somewhere to stay the night."
   ],
   "line.arnor.wall": [
-    "That will do it. … Good straight wood, too.",
+    "Good straight wood. This will be of great help come winter.",
     "There's straw inside. Sleep on it tonight, now the wind stays out.",
     "Then find us something to eat. A boar. Save the sinew for a bow."
   ],
@@ -118,9 +118,9 @@
     "He'd have argued over every board you brought. I won't. Much."
   ],
   "line.aslak.trade": [
-    "Take it. It's done nothing but gather dust since Hogni went.",
-    "Good pelt. Good wood. We're both cleverer than we look.",
-    "Mind how you stow it. Wood remembers."
+    "Take it. Hogni would have asked for more.",
+    "A fair trade. We're both cleverer than we look.",
+    "Stow it low, and stow it dry. That's all the wisdom there is."
   ],
   "line.aslak.drawn": [
     "No mast on that ship? Then it was drawn before there were sails.",

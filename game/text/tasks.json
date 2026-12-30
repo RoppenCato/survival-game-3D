@@ -51,7 +51,7 @@
     { "id": "roseroot3", "kind": "bring", "what": "roseroot", "n": 3, "chapter": 1, "title": "A wound that won't close", "by": ["weaver", "farmer"], "goal": "Roseroot brought",
       "ask": ["My sister's boy met his own axe. The leg won't close.", "Roseroot, {n} of them, from up on the mountain. Please."],
       "wait": "It's hot to the touch now. Please.",
-      "done": "He swore when I put it on. That's a good sign.",
+      "done": "He swore when I put it on. Good sign. The rest makes tea. Watch.",
       "book": "A boy at {place} has a wound that has gone bad. The root that smells of roses grows high up, and nobody there can leave him to climb.",
       "gift": { "what": ["How to brew roseroot tea"] } },
     { "id": "angelica4", "kind": "bring", "what": "angelica", "n": 4, "chapter": 1, "title": "Broth for grandmother", "by": ["weaver", "fisher"], "goal": "Angelica brought",
