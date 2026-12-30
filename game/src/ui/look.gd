@@ -130,12 +130,15 @@ static func picture(c: CanvasItem, t: Texture2D, at: Vector2, w: float, tint := 
 static func nine(c: CanvasItem, name: String, r: Rect2, tint := Color.WHITE) -> void:
 	nine_on(c.get_canvas_item(), name, r, tint)
 
-static func nine_on(item: RID, name: String, r: Rect2, tint := Color.WHITE) -> void:
+static func nine_on(item: RID, name: String, r: Rect2, tint := Color.WHITE, how := RenderingServer.NINE_PATCH_STRETCH) -> void:
 	var s: Dictionary = _spec[name]
 	var m = s.slice
 	var a: Array = m if m is Array else [m, m, m, m]
-	RenderingServer.canvas_item_add_nine_patch(item, r, Rect2(0, 0, s.w, s.h), pic(name).get_rid(), Vector2(a[0], a[1]), Vector2(a[2], a[3]),
-		RenderingServer.NINE_PATCH_STRETCH, RenderingServer.NINE_PATCH_STRETCH, true, tint)
+	RenderingServer.canvas_item_add_nine_patch(item, r, Rect2(0, 0, s.w, s.h), pic(name).get_rid(), Vector2(a[0], a[1]), Vector2(a[2], a[3]), how, how, true, tint)
+
+## The same with its sides laid again and again instead of drawn out: what has a measure of its own, stitches and plaits.
+static func sewn(c: CanvasItem, name: String, r: Rect2, tint := Color.WHITE) -> void:
+	nine_on(c.get_canvas_item(), name, r, tint, RenderingServer.NINE_PATCH_TILE_FIT)
 
 static func tile_on(item: RID, name: String, r: Rect2, tint := Color.WHITE) -> void:
 	RenderingServer.canvas_item_add_texture_rect(item, r, pic(name).get_rid(), true, tint)

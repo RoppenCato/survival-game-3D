@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bx1di2lo0a7bn"
-path="res://.godot/imported/bag20.png-690b16a71565d2c533696b23834fc80d.ctex"
+uid="uid://bcvhy7446i8dy"
+path="res://.godot/imported/bags_plait.png-cb46a808e7e3581a5b062274f0e84343.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/art/bag20.png"
-dest_files=["res://.godot/imported/bag20.png-690b16a71565d2c533696b23834fc80d.ctex"]
+source_file="res://ui/art/bags_plait.png"
+dest_files=["res://.godot/imported/bags_plait.png-cb46a808e7e3581a5b062274f0e84343.ctex"]
 
 [params]
 
