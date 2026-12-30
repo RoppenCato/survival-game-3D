@@ -108,7 +108,7 @@ func village() -> void:
 	var V: Node3D = Village.it
 	if Village.places.is_empty(): return
 	if Waters.at_home(): want(Village.places.size() == 6 and Village.place_at(380, 110).name == "Brynjasmark" and Village.place_at(0, 0) == null, "six places, and which one he is in")
-	if Waters.at_home(): want(Village.places[0].has("altar") and Village.fires.size() == 31 and Village.beds.size() == 38, "an altar at Brynjasmark, thirty fires and the camp of those out fishing, beds")
+	if Waters.at_home(): want(Village.places[0].has("altar") and Village.fires.size() == 33 and Village.beds.size() == 39, "an altar at Brynjasmark, %d fires with the camp of those out fishing and the one under Old Aslak's tar, %d beds" % [Village.fires.size(), Village.beds.size()])
 	var p: Dictionary = Village.places[0]
 	var s = Village.free_spot(p.focus[0], p.focus[1], 1.4, 3, 30)
 	want(s != null and Things.near(s.x, s.z).all(func(q): return Vector2(q[0] - s.x, q[1] - s.z).length() > q[2] + 1.39), "a free spot by the fire: %s" % s)
@@ -201,7 +201,7 @@ func folk() -> void:
 		var words := []
 		for k in doing: words.append("%s %d%%" % [k, roundi(100.0 * doing[k] / all)])
 		say("their day: %s; %.2f ms a frame" % [", ".join(words), cost / 1000.0 / n])
-		var up: Array = v.who.filter(func(q): return not (_wakes(q) or q.spot and q.spot.bed != null)).map(func(q): return q.n + " " + q.st)
+		var up: Array = v.who.filter(func(q): return not (_wakes(q) or q.spot and q.spot.bed != null)).map(func(q): return "%s %s at %.0f, %.0f%s" % [q.n, q.st, q.x, q.z, " to %.0f, %.0f" % [q.spot.x, q.spot.z] if q.spot else ""])
 		want(up.size() <= ceili(v.who.size() / 3.0) if not Waters.at_home() else up.is_empty(), "and all are in bed at night, but for a few in a town who have far to go %s" % [up])
 
 var _what := ""       ## the last thing somebody stood in

@@ -452,7 +452,7 @@ static func _spots(v: Place) -> void:
 		if q.bed == null: q.bed = _hide_down(v, q)
 		if q.bed == null and q.home != null:      # his house cannot be walked into (its doors look at a bank, in a town on a hill): he moves to another
 			for o: Dictionary in _lots(p):
-				if o.get("only") or v.who.any(func(w): return w != q and is_same(w.home, o)): continue
+				if o.get("only") or v.who.any(func(w): return w != q and _same(w.home, o)): continue
 				for b: Dictionary in Village.beds:
 					if _in(o, b): q.bed = _lie_in(v, b)
 					if q.bed: break
@@ -476,7 +476,7 @@ static func _lie_in(v: Place, b: Dictionary) -> Spot:
 ## Where there are more people than beds, one sleeps on a hide by the hearth.
 static func _hide_down(v: Place, q: Soul) -> Spot:
 	for s in v.home:
-		if q.home != null and not is_same(s.home, q.home) or _anothers(q, s.home): continue
+		if q.home != null and not _same(s.home, q.home) or _anothers(q, s.home): continue
 		for i in 48:
 			var a := i / 16.0 * TAU
 			var x := s.x - sin(s.yaw) * (0.8 + 0.5 * floorf(i / 16.0))
@@ -565,11 +565,14 @@ static func _any(q: Soul, L: Array) -> Spot:
 	return wide.pick_random() if wide else F.pick_random() if F else null
 
 static func _hearth(q: Soul) -> Spot:
-	var s := _any(q, q.v.home.filter(func(o): return o.home != null and q.home != null and is_same(o.home, q.home)))
+	var s := _any(q, q.v.home.filter(func(o): return _same(o.home, q.home)))
 	return s if s else _any(q, q.v.home.filter(func(o): return not _anothers(q, o.home)))
 
+## Whether two are one house. By where they stand: a house of several rooms is written down once for each, and these are not the same thing to the machine (Old Aslak sat by another's hearth for it, a hundred metres off).
+static func _same(a: Variant, b: Variant) -> bool: return a != null and b != null and a.x == b.x and a.z == b.z
+
 ## A house kept for one man alone: nobody else sits down in it.
-static func _anothers(q: Soul, l: Variant) -> bool: return l != null and l.get("only") and not is_same(l, q.home)
+static func _anothers(q: Soul, l: Variant) -> bool: return l != null and l.get("only") and not _same(l, q.home)
 
 ## The next thing for him to do: his own craft most of the time, else a turn about the place.
 static func _pick(q: Soul) -> Spot:
