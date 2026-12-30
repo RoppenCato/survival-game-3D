@@ -539,7 +539,7 @@ static func worker(q: Variant, dt: float, _h: Hero, o: Dictionary) -> void:
 	var work: String = o.get("work") if o.get("work") else ""
 	var talk: String = o.get("talk") if o.get("talk") else ""
 	m._take(o.get("load") if (v > 0.1 or o.get("held")) and o.get("load") else "")
-	if m._staff: m._staff.visible = not sits
+	if m._staff: m._staff.visible = not sits and (work == "" or q.get("role") != "elder")      # he leans it by while he works
 	if m._hay and work != "fork": m._hay.visible = false
 	# now and then he looks at something else
 	m._glance_t -= dt
