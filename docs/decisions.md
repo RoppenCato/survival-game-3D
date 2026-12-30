@@ -57,6 +57,11 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T74 | **The tree of quests**: at most three open, the island's own first, the way off it when they are done; which leads to which is mine (`docs/state/quests.md`, "The tree"). | Play it. If three feels thin in a village, a small hunt could stand beside them without being counted. |
 | T75 | **What Old Aslak sells besides what he teaches:** timber for a wolf pelt, rope for leather, tar for sinew and wood, so many a day; the ship's craft, her sail, patterns, dyes, paints and stem heads are learnt there. | Keep. |
 | T76 | **The shield on the portrait.** Now he always stands plain, with his clothes on and the shield on his arm, whatever he does outside. | Keep; on his back is the other choice. |
+| T77 | **The steps of butchering.** Your 250 ("same amount of material butchering at the spot") says nearly what your 50 says; I made it the table's double, in the field as well. The knife also gets quicker with 25, 50 and 100. | Keep. If the double at 75 makes too much leather, 1.5 times is the next step down. |
+| T78 | **Which beasts have something rare, and how often.** The tusk is yours; a wolf's fang (three make a necklace, +10 breath) and the bone out of a stag's heart (sold in the south, later for elixirs) are mine. One beast in five at a table, one in ten where it fell, never more than nine without. | Keep until you have hunted an evening with it. |
+| T79 | **Which dish is learnt where**, now that an island's pots teach one and a quest there one (`docs/state/meals.md`). An older save keeps what it knows. | Keep. |
+| T80 | **The bed.** Sleep is allowed at any hour; "Wait till night" goes to half past ten; resting gives 4 health a second. | Keep. |
+| T81 | **What bought things give when taken apart** (a mail shirt, a sword: two bars or so), and that gifts for the neck cannot be. | Keep. |
 
 **To decide**
 
