@@ -2,7 +2,7 @@ class_name CaveDeep
 extends RefCounted
 ## The deep of the old cave: the rope bridge over the abyss, the black water at the bottom of it, and what draws back before his light.
 ## The bridge is old and holds, always: it gives and sways under him, and its ropes keep him on it unless he leaps over them. He who goes over the edge is not killed for it (mine; Robin: reward, don't
-## punish): he falls into black water, the torch goes out, and the day that falls in through the roof stands on the shore from which a way winds up to where he came from.
+## punish): he falls into black water, the torch goes out, and the water plays faintly on the pale rock over the shore from which a way winds up to where he came from.
 ## Something is in there with him (mine, for Robin to judge): two eyes higher than a man's, far off, that give the light of his torch back. They draw away when he comes, and never do him harm.
 
 const TONE := {"board": ["#6b5a45", "#5c4c3a", "#77674f", "#54463a"], "rope": "#7d6b4c", "post": "#4f4032"}
@@ -171,6 +171,8 @@ func _water(room: Node3D) -> void:
 	q.size = Vector2(30, W.z1 - W.z0 + 6.0)
 	water = ShaderMaterial.new()
 	water.shader = load("res://shaders/cave_black.gdshader")
+	water.set_shader_parameter("open", Cave.open(2))
+	if Waters.at_home(): water.set_shader_parameter("ashore", Cave.ashore())
 	water.set_shader_parameter("at", Vector2(Cave.AT.x + plain.fall.x, Cave.AT.z + plain.fall.z + 1.6))
 	var mi := MeshInstance3D.new()
 	mi.mesh = q

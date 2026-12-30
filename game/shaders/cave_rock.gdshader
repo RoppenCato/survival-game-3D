@@ -13,6 +13,8 @@ uniform sampler2D lies : filter_linear, repeat_disable;    /* how high the floor
 uniform vec4 plan;             /* where those begin, and how far they reach */
 uniform vec4 ice;              /* the north's hall of ice: where in the world, how wide; none in home water's */
 uniform vec4 ore;              /* and the one with copper in its walls */
+uniform float open = 1.;       /* nought where no day comes to it: the mountain is whole over it */
+uniform vec4 ashore;           /* where he comes out of the black water, and how far its gleam goes on the rock there; none: nought */
 uniform float under;           /* what the cave's own nought is in the world */
 varying vec3 vW; varying vec3 vN; varying vec4 vK;
 void vertex(){ vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vN=NORMAL; vK=CUSTOM0; }
@@ -59,7 +61,9 @@ void fragment(){ float line, wet, even; vec2 px=max(vec2(length(dFdx(vW)),length
   /* and gives back the torch in small hard lights */ { vec3 L=torch.xyz-vW; float d=length(L), sp=pow(max(dot(n,normalize(V+L/d)),0.),70.); l+=vec3(1.,.72,.42)*smoothstep(.35,.9,sp)*torch.w*smoothstep(.30,.85,wet)*(vK.w<.5?.40:1.)*.32/(1.+d*d*.05); }
   /* ice lets the light in and gives it back from within */ if(iced>0.){ l+=iced*c*(vec3(.75,1.25,1.7)*torch.w*smoothstep(.0,5.,distance(torch.xyz,vW))*exp(-distance(torch.xyz,vW)*.13)*.62+vec3(.35,.80,1.35)*uCvK.x*uCvK.y*.16)*ao; }
   /* the pool throws its ripples up on the walls and the roof over it */ { vec3 pd=vW-pool.xyz; float pr=length(pd.xz), up=pd.y; if(pr<pool.w*3.4&&up>-.05){ float t=uTime, r1=1.-abs(2.*t3(vW+vec3(t*.055,t*.09,-t*.04),w,.215)-1.), r2=1.-abs(2.*t3(vW.zyx+vec3(-t*.05,t*.07,t*.045)+9.,w.zyx,.29)-1.), cs=smoothstep(.86,1.,r1*.5+r2*.5+.02); cs=cs*cs*(.35+.65*smoothstep(.40,.58,t3(vW-t*.03,w,.07)));
-    float face=.25+.75*max(0.,dot(n,normalize(vec3(0.,.2,0.)-pd))), fa=exp(-max(0.,pr-pool.w)*.20-up*.075)*smoothstep(-.05,.35,up)*(n.y>.6?.25:1.); l+=c*cs*face*fa*(vec3(.62,.98,.94)*2.1*uCvK.x+vec3(1.,.55,.24)*1.1*torch.w*exp(-distance(torch.xyz,pool.xyz)*.16))*uCvK.y/PI; } }
+    float face=.25+.75*max(0.,dot(n,normalize(vec3(0.,.2,0.)-pd))), fa=exp(-max(0.,pr-pool.w)*.20-up*.075)*smoothstep(-.05,.35,up)*(n.y>.6?.25:1.); l+=c*cs*face*fa*(vec3(.62,.98,.94)*2.1*uCvK.x*open+vec3(1.,.55,.24)*1.1*torch.w*exp(-distance(torch.xyz,pool.xyz)*.16))*uCvK.y/PI; } }
+  /* and the black water what little it has on the shore: whoever has fallen sees whereto */ if(ashore.w>0.){ vec3 sd=(vW-ashore.xyz)*vec3(1.,.8,1.); float fa=exp(-dot(sd,sd)/(ashore.w*ashore.w)); if(fa>.02){ float t=uTime, r1=1.-abs(2.*t3(vW+vec3(t*.045,t*.07,-t*.03),w,.16)-1.), r2=1.-abs(2.*t3(vW.zyx+vec3(-t*.04,t*.055,t*.035)+9.,w.zyx,.22)-1.), cs=smoothstep(.84,1.,r1*.5+r2*.5+.02);
+    l+=c*vec3(.50,.68,.76)*(.50+1.5*cs*cs)*fa*(.4+.6*ao)*mix(1.,1.7,smoothstep(.45,.75,rN.y))*uCvK.y/PI; } }
   NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz); ALBEDO=c; EMISSION=l; ROUGHNESS=.9; FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
 /* grey rock stays grey in the light of a torch: some of its orange is taken out */
 void light(){ if(!LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT+=lampAt(mix(LIGHT_COLOR,vec3(dot(LIGHT_COLOR,vec3(.33,.50,.17))),.30),ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,vec3(0.));

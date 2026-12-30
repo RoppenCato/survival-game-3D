@@ -12,7 +12,9 @@ const out = (x, y, z, e = 0.35) => unit([val(x - e, y, z) - val(x + e, y, z), va
 const down = (x, y, z) => { let t = y; if (val(x, t, z) > 0) { while (t < y + 2.5 && val(x, t, z) > 0) t += 0.05; if (t >= y + 2.5) return null; } while (t > y - 6 && val(x, t, z) <= 0) t -= 0.05; return t <= y - 6 ? null : t + 0.05 * (val(x, t, z) > 0.02 ? 0.5 : 1); };
 /* a model n: where, which way is up and which way it looks, its size three ways; then how light, how much wetter, how brown it is, and a number of its own */
 function put(n, at, up, look, size, tone = 1, wet = 0, brown = 0) { const y = unit(up), x = unit(cross(y, look)), z = cross(x, y), s = Array.isArray(size) ? size : [size, size, size]; (LAY[n] ??= []).push(x[0] * s[0], y[0] * s[1], z[0] * s[2], at[0], x[1] * s[0], y[1] * s[1], z[1] * s[2], at[1], x[2] * s[0], y[2] * s[1], z[2] * s[2], at[2], tone, wet, brown, R()); }
-const yawed = a => [Math.sin(a), 0, Math.cos(a)], UP = [0, 1, 0], solid = (x, z, r, top, foot) => SOLID.push([x, z, r, top, foot]);
+const yawed = a => [Math.sin(a), 0, Math.cos(a)], UP = [0, 1, 0];
+/* what stops him. Where the rock leans so near over a thing that nobody has room to stand on it, one cannot: off a great slab by the wall he leapt into the mountain */
+const solid = (x, z, r, top, foot) => { let up = 0; for (let i = 0; i < 8 && !up; i++) { const a = i / 4 * Math.PI, X = x + Math.cos(a) * (r + 0.25), Z = z + Math.sin(a) * (r + 0.25); if (val(X, top + 0.4, Z) > 0 || val(X, top + 1.5, Z) > 0) up = 1.9; } SOLID.push([x, z, r, top + up, foot]); };
 /* what may not be covered: where a wolf waits, where he meets something */
 const FREE = [...WAIT.map(q => [...q, 2.0]), ...J.prints.map(q => [q[0], q[1], 1.1]), ...J.femur.map(q => [q[0], q[1], 1.5]), ...J.mushrooms.map(q => [...q, 0.9]), ...J.set.map(q => [q[1], q[2], q[5] ?? 0.8]), ...J.puddles.map(q => [q[0], q[1], q[2] * 0.9]), [HOLES[3].x - 1.1, HOLES[3].z + 0.9, 1.6]];
 const free = (x, z, r = 0) => FREE.every(q => Math.hypot(x - q[0], z - q[1]) > q[2] + r);
