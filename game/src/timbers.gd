@@ -61,8 +61,8 @@ static func kind(K: Build.Kind, v: int) -> Build.Kind:
 
 ## Which of the two that lean he means: the low one where he looks at a low roof, its gable or another such.
 static func leaning(at: Snap.Sight) -> String:
-	var low := 1.6
-	var high := 1.7
+	var low := 1.7
+	var high := 1.6      # the steep one, where there is neither
 	for p in Build.near(at.x, at.z, 3.0):
 		if not p.K.fam in ["R", "H", "V", "G", "K", "I"]: continue
 		var d := maxf(0.0, Build.dist(p, Vector3(at.x, at.y, at.z)))
