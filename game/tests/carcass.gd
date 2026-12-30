@@ -211,7 +211,7 @@ func _falls(k: String) -> void:
 				c["on its back"] += 1
 				said.append("on its back")
 			if up > 0.5: breast += 1
-			var end := absf((f.bone("chest").origin - f.bone("hips").origin).normalized().y)      # the slopes here are one in four at the most
+			var end := absf((f.bone("chest").origin - f.bone("hips").origin).normalized().y)      # the slopes here are one in three at the most
 			if end > 0.5:
 				c["on its end"] += 1
 				said.append("on its end, %.2f, still after %.1f" % [end, t])

@@ -27,6 +27,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | The small quests: the deal, a hunt asked, counted, told and paid, the wolf's altar, Arnor's three | `sh tools/run.sh bot=tasks_test only=deal,whole,altar,arnor` |
 | The small quests of the south and the north, each asked, given and ended by talk; the city's peace; the shops | `sh tools/run.sh water=south bot=small_test clock=11` ; `water=north` |
 | How much game there is and how far to the nearest; the butcher's tables; a boar cut up in Torstensdal | `sh tools/run.sh bot=game_count` |
+| How the beasts die and lie, and how still one hangs on his shoulders, counted | `GODOT="--fixed-fps 60" sh tools/run.sh bot=carcass only=falls n=3` ; `only=carry kinds=wolf,deer,boar` (`hz=190 uneven=1` as on Robin's screen); pictures `only=look,film,worn W=3440 H=1440 out=C:/folder` |
 | Running with a beast on his shoulders, its pace and its price | `sh tools/run.sh bot=carry_run` |
 | Whether the eye leaps as he turns it, standing and running, by houses | `sh tools/run.sh bot=spin at=0,30;-3,24` (`save=` a copy of a save) |
 | What jumps into another shape as he runs (pop-ins), along three ways | `sh tools/pops.sh C:/folder` |
