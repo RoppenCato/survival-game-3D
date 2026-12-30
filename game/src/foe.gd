@@ -1006,6 +1006,7 @@ func _floor() -> Callable:
 func _pose() -> void:
 	if fig.fall:
 		fig.fall.tick(_dt)
+		if fig.paws: fig.paws.flat(_dt)
 		return
 	if not fig.seen():
 		if fig.paws: fig.paws.loose()

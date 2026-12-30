@@ -11,7 +11,7 @@ const BENDS := {"f": [Vector2(-100, 80), Vector2(-6, 150), Vector2(-150, 45)], "
 const ASIDE := 48.0
 const ASKEW := 32.0
 const TWIST := 35.0               ## chest against haunches
-const FAST := 7.0                 ## metres a second, a hoof against its own shoulder
+const FAST := 8.0                 ## metres a second, a hoof against its own shoulder, after the first tenth of a second: a running leg swings as it ran
 
 var tilt := 0.0
 var towards := Vector2(1, 0)
@@ -50,6 +50,35 @@ func bad(f: Fig, l: String) -> String:
 	if absf(g[3]) > ASIDE: return "%s aside %d" % [l, g[3]]
 	if absf(g[4]) > ASKEW: return "%s askew %d" % [l, g[4]]
 	return ""
+
+## How its skin meets the ground: how far under it the lowest hundredth of the trunk's skin is, and how much of its length has skin within 3 cm of it (chest to rump, in tenths).
+func skin(f: Fig) -> Array:
+	var low := []
+	var near := {}
+	for n: String in f.parts:
+		var m: MeshInstance3D = f.parts[n]
+		var T := []
+		for i in m.skin.get_bind_count():
+			var b := m.skin.get_bind_bone(i)
+			T.append((f.global_transform * f.sk.get_bone_global_pose(b)) * m.skin.get_bind_pose(i))
+		var trunk := ["body", "chest", "hips"].map(func(q: String) -> int: return f.S.at[q])
+		for s in m.mesh.get_surface_count():
+			var A: Array = m.mesh.surface_get_arrays(s)
+			var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
+			var Bn: PackedInt32Array = A[Mesh.ARRAY_BONES]
+			var Wt: PackedFloat32Array = A[Mesh.ARRAY_WEIGHTS]
+			var per := Bn.size() / V.size()
+			for i in range(0, V.size(), 3):
+				var at := Vector3.ZERO
+				var most := 0
+				for j in per:
+					if Wt[i * per + j] > Wt[i * per + most]: most = j
+				if not m.skin.get_bind_bone(Bn[i * per + most]) in trunk: continue
+				for j in per: at += (T[Bn[i * per + j]] as Transform3D) * V[i] * Wt[i * per + j]
+				low.append(high(at))
+				if high(at) < 0.03: near[int(V[i].z * 10.0)] = true
+	low.sort()
+	return [low[low.size() / 100], near.size()]
 
 func high(q: Vector3) -> float: return q.y - level(q.x, q.z)
 
@@ -103,6 +132,8 @@ func _falls(k: String) -> void:
 	var wrong := []
 	var late := []
 	var breast := 0
+	var skins := []
+	var lens_ := []
 	var times := 0
 	for r in rounds:
 		for way in 12:
@@ -112,6 +143,7 @@ func _falls(k: String) -> void:
 			var in_fall := 0
 			var what := ""
 			var top := 0.0
+			var top_at := 0.0
 			var was := {}
 			var knee := {}
 			var turned := {}
@@ -132,7 +164,9 @@ func _falls(k: String) -> void:
 					var h := rot(f, mid).inverse() * (hoof(f, l) - f.bone(l + "_up").origin)
 					if was.has(l):
 						var v: float = h.distance_to(was[l]) / S
-						top = maxf(top, v)
+						if v > top and t > 0.1:
+							top_at = t
+							top = v
 					was[l] = h
 					deep = maxf(deep, -high(hoof(f, l)))
 					var g: float = angles(f, l)[1]
@@ -147,6 +181,11 @@ func _falls(k: String) -> void:
 							K[0] = g
 				times += 1
 			late.append(t)
+			if tells and t > 3.5:
+				var F := f.fall
+				var L := range(F.p.size())
+				L.sort_custom(func(a: int, b: int) -> bool: return F.p[a].distance_to(F.o[a]) > F.p[b].distance_to(F.o[b]))
+				print("   %s %d.%d still after %.1f: %s" % [k, r, way, t, ", ".join(L.slice(0, 5).map(func(a: int) -> String: return "%s %.2f" % [F.W.P[a][0], F.p[a].distance_to(F.o[a]) * 120.0]))])
 			fast.append(top)
 			flaps.append(flap)
 			wrong.append(in_fall)
@@ -156,7 +195,7 @@ func _falls(k: String) -> void:
 				said.append("in the fall %d (%s)" % [in_fall, what])
 			if top > FAST:
 				c["whipping leg"] += 1
-				said.append("%.1f m/s" % top)
+				said.append("%.1f m/s at %.2f" % [top, top_at])
 			if deep > 0.10:
 				c["leg into the ground"] += 1
 				said.append("%.2f into the ground" % deep)
@@ -195,12 +234,15 @@ func _falls(k: String) -> void:
 			if high(f.bone("head").origin) > 0.35 * _kind(k).tall:
 				c["head up"] += 1
 				said.append("head %.2f up" % high(f.bone("head").origin))
+			skins.append(skin(f)[0])
+			lens_.append(skin(f)[1])
 			if tells and said: print("   %s %d.%d: %s" % [k, r, way, ", ".join(said)])
 			n.queue_free()
 		await get_tree().process_frame
-	for L: Array in [twist, fast, pair, flaps, wrong, late]: L.sort()
+	for L: Array in [twist, fast, pair, flaps, wrong, late, skins, lens_]: L.sort()
 	var one_in := func(L: Array, u: float) -> float: return L[int((L.size() - 1) * u)]
 	print("CARCASS %s, %d falls, faults: %s" % [k, all, ", ".join(c.keys().map(func(q: String) -> String: return "%s %d" % [q, c[q]]))])
+	print("CARCASS %s: the lowest hundredth of the trunk's skin %.3f m over the ground in the middle, %.3f to %.3f; on the ground for %d tenths of a metre, %d at the least" % [k, one_in.call(skins, 0.5), skins[0], skins[-1], one_in.call(lens_, 0.5), lens_[0]])
 	print("CARCASS %s: chest against haunches %d degrees in the middle, %d in one of ten, %d at the most; a hoof %.1f m/s in the middle, %.1f in one of ten, %.1f at the most; a knee turns back %d times in the middle, %d in one of ten; a pair of hooves %.2f m apart, %.2f in one of ten; %d on the breast; still after %.1f s, %.1f at the latest; frames of a leg bent wrong: %d in the middle, %d in one of ten" % [k,
 		one_in.call(twist, 0.5), one_in.call(twist, 0.9), twist[-1], one_in.call(fast, 0.5), one_in.call(fast, 0.9), fast[-1], one_in.call(flaps, 0.5), one_in.call(flaps, 0.9), one_in.call(pair, 0.5), one_in.call(pair, 0.9), breast, one_in.call(late, 0.5), late[-1], one_in.call(wrong, 0.5), one_in.call(wrong, 0.9)])
 

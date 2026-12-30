@@ -16,13 +16,15 @@ const FAR := 60.0
 
 ## What the joints of a beast do, in degrees against the chest or the haunches; forward is over 0. A leg goes in a plane of its own, as theirs do: up: the upper bone, fore and aft;
 ## knee: the elbow of a foreleg, which folds forward, the stifle of a hind leg, which folds back; out: the whole leg away from the body, or in under it.
-const LIMBS := {"f": {"up": Vector2(-88, 62), "knee": Vector2(8, 136), "out": Vector2(-30, 30)}, "h": {"up": Vector2(-44, 98), "knee": Vector2(-138, -16), "out": Vector2(-26, 30)}}
+## foot: wrist and hock, from how they are as it stands: the wrist folds back.
+const LIMBS := {"f": {"up": Vector2(-88, 62), "knee": Vector2(8, 136), "out": Vector2(-30, 30), "foot": Vector2(-120, 12)},
+	"h": {"up": Vector2(-44, 98), "knee": Vector2(-138, -16), "out": Vector2(-26, 30), "foot": Vector2(-37, 44)}}
 const BACK := [Vector2(-7, 18), Vector2(-9, 9), Vector2(-8, 8)]      ## chest against haunches: bent toward the belly, to its side, twisted
 const NECK := [Vector2(-66, 30), Vector2(-36, 36)]                   ## the neck from where it is as it stands: down and up, to its side
 const HEAD := [Vector2(-34, 56), Vector2(-24, 24), Vector2(-26, 26)] ## the head against the chest: nodding, turned, rolled
 const DRAG := 0.09                ## a dead joint is slow: so much of its turning it loses each step,
 const EASE := 0.020               ## so much of the way it goes to where the sinews have it at rest,
-const QUICK := 4.6                ## and no joint turns faster than this, in degrees a step
+const QUICK := 3.2                ## and no joint turns faster than this, in degrees a step
 const GRIP := 0.55                ## how a hide drags over the ground
 ## How they come to lie, against how they stand: [forelegs' upper bone, elbow, wrist, hind legs' upper bone, stifle, hock]. Each that falls is somewhere between two of these.
 const LIES := [[6, 4, -6, -4, 4, -4], [24, -10, 4, -24, 30, -16], [-20, 22, -22, 20, -14, 6], [4, 42, -38, 16, -26, 12], [18, 10, -12, 6, -8, 0]]
@@ -30,7 +32,7 @@ const RAD := PI / 180.0
 
 ## joints: [name, how thick there, weight, the bone when it has another name, a point off it (in the body's own directions)]
 static var HOW := {"man": _man(), "wolf": _beast(0.10, 0.20, 1.2, [0.21, 0.26, 0.13, 0.34], 0.14), "deer": _beast(0.075, 0.2, 1.05, [0.23, 0.33, 0.15, 0.24], 0.52), "reindeer": _beast(0.088, 0.2, 1.05, [0.235, 0.38, 0.17, 0.34], 0.42),
-	"boar": _beast(0.07, 0.3, 0.9, [0.25, 0.28, 0.20, 0.27], 0.14), "bear": _beast(0.10, 0.38, 1.5, [0.36, 0.32, 0.25, 0.28], 0.18)}
+	"boar": _beast(0.048, 0.3, 0.9, [0.25, 0.28, 0.20, 0.27], 0.14), "bear": _beast(0.055, 0.38, 1.5, [0.36, 0.32, 0.25, 0.28], 0.18)}
 
 static func _man() -> Dictionary:
 	return {"trunk": ["Spine2", "LeftArm", "RightArm", "Neck"], "hind": ["Hips", "LeftUpLeg", "RightUpLeg"],
@@ -235,6 +237,7 @@ var _pivot := Vector3.ZERO               ## the middle of the back, from where t
 var _ovals := []                         ## chest and haunches, across: [where the middle is from that of the back, half its width, half its depth, whether the chest]
 var _oval_bed := [1e9, 1e9, 1e9]
 var _leans := 0.0                        ## how far its flank is from flat: some come to lie more on the breast
+var _stiff := 0.0                        ## 1: it has lain quiet for a while
 var _met := []                           ## where the ground bore it in this step: [from its weight, how much]
 var _n := Vector3.UP                     ## the way the ground faces there
 # its legs, four of each: how each is turned now, in radians
@@ -261,6 +264,7 @@ var _neck_way := Vector3.ZERO
 var _nose0 := Vector3.ZERO
 var _top0 := Vector3.ZERO
 var _mid0 := Vector3.ZERO                ## where its middle bone is from between chest and hips, as it is made
+var _tails := PackedInt32Array()         ## the joints of its tail, when it has more than one
 var _toes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 
 ## How a bone is turned from the way it is made, in the world.
@@ -337,6 +341,8 @@ func _joints() -> void:
 	for e: Array in W.P:
 		if e[0] == "Nose": _nose0 = (e[4] as Vector3) * size
 		elif e[0] == "Top": _top0 = (e[4] as Vector3) * size
+	for n: String in ["tail", "tail2", "tail3", "tail4", "tail5"]: if S.at.has(n): _tails.append(S.at[n])
+	if _tails.size() < 2: _tails.clear()
 	# what of its bones is otherwise than such joints have them
 	_mid0 = spot.call("body") - back
 	_mid = _so(S.at.chest).slerp(_so(S.at.hips), 0.5).inverse() * _mid
@@ -424,7 +430,7 @@ func _read() -> void:
 		var d := (p[e[0]] - _c) * B
 		turning += d.cross(((p[e[0]] - o[e[0]]) / STEP - _v) * B)
 		J_ += Vector3(d.y * d.y + d.z * d.z, d.x * d.x + d.z * d.z, d.x * d.x + d.y * d.y)
-	_w = (B * (turning / J_)).limit_length(9.0)
+	_w = (B * (turning / J_)).limit_length(6.5)
 	_oval_bed = [1e9, 1e9, 1e9]
 	# neck, head and legs as they are
 	var way := ((p[_skull[0]] - p[J.neck]) * Bf).normalized()
@@ -565,7 +571,7 @@ func _beast_step() -> void:
 			_v *= 0.965
 			_w *= 0.955
 	# it goes over onto its side
-	if t > 0.10: _w += B.z * (_over * clampf(B.y.y + 0.05, -1.0, 1.0) * float(ROLL[kind]) * minf(1.0, (t - 0.10) / 0.25) * clampf((2.6 - t) / 0.6, 0.0, 1.0) * H)
+	if t > 0.10: _w += B.z * (_over * clampf(B.y.y + 0.05 - sin(_leans), -1.0, 1.0) * float(ROLL[kind]) * minf(1.0, (t - 0.10) / 0.25) * clampf((2.6 - t) / 0.6, 0.0, 1.0) * H)
 	_c += _v * H
 	_q = (_quat(_w * H) * _q).normalized()
 	# what bears it
@@ -589,7 +595,7 @@ func _beast_step() -> void:
 				var a: float = e[1]
 				var b: float = e[2]
 				var way := _n * B      # the way up, across its body
-				var lean := -_leans * signf(way.x)
+				var lean := _leans * signf(way.x)
 				var down := Vector2(-way.x, -way.y).rotated(-lean)
 				var far := maxf(1e-4, sqrt(a * a * down.x * down.x + b * b * down.y * down.y))
 				var low := Vector2(a * a * down.x, b * b * down.y).rotated(lean) / far
@@ -617,8 +623,11 @@ func _beast_step() -> void:
 	if _met:
 		_w *= 0.972
 		_v *= 0.994
+		B = Basis(_q)
+		var flank := 1.0 - smoothstep(0.25, 0.75, absf(B.y.dot(_n)))      # soft and flat as it is, it takes the roll out of the body that lands on it
+		_w -= B.z * (_w.dot(B.z) * 0.16 * flank)
 	if on: _v *= Vector3(0.7, 1.0, 0.7)      # what hangs over a table's edge does not draw it off
-	_w = _w.limit_length(9.0)
+	_w = _w.limit_length(6.5)
 	# the back gives, and comes straight again
 	_spine_v += (((_lie_back if t > 0.15 else _spine) - _spine) * 150.0 - _spine_v * 17.0) * H
 	var bent_ := _spine + _spine_v * H
@@ -627,6 +636,8 @@ func _beast_step() -> void:
 	var was := p.duplicate()
 	_place()
 	if _near or _walls or _him: _shut_out()
+	# once the body lies quiet what hangs on it goes stiff, and that is the end of it
+	_stiff = clampf(_stiff + (H / 0.7 if _met and t > 0.9 and _v.length() < 0.12 and _w.length() < 0.35 else -H / 0.1), 0.0, 1.0)
 	_hanging(was)
 	o = was
 
@@ -731,10 +742,14 @@ func _hanging(was: PackedVector3Array) -> void:
 		var Bl := Bf if L[6] else Bh
 		var lies: Array = _lie[i]
 		_look(i, Bl, p[L[0]], p[L[1]], p[L[2]])
-		_up[i] = _turn_to(_seen.x, _up[i], M.up, lies[0], EASE, quick)
-		_kn[i] = _turn_to(_seen.y, _kn[i], M.knee, lies[1], EASE, quick * 1.3)
-		_side_[i] = _turn_to(_seen.z, _side_[i], M.out, _side_[i], 0.0, quick)
-		_ft[i] += clampf(float(lies[2]) - _ft[i], -0.5, 0.5) * 0.05
+		var before := Vector4(_up[i], _kn[i], _side_[i], _ft[i])
+		var slow := 1.0 - 0.8 * _stiff
+		_up[i] = _turn_to(lerpf(_up[i], _seen.x, slow), _up[i], M.up, lies[0], EASE * slow, quick)
+		_kn[i] = _turn_to(lerpf(_kn[i], _seen.y, slow), _kn[i], M.knee, lies[1], EASE * slow, quick * 1.3)
+		_side_[i] = _turn_to(lerpf(_side_[i], _seen.z, slow), _side_[i], M.out, _side_[i], 0.0, quick)
+		_ft[i] = _within(_ft[i] + clampf(float(lies[2]) - _ft[i], -0.5, 0.5) * 0.05, _ft[i], M.foot, quick)
+		var most := quick * 1.6
+		var lies_on := false
 		for again in 2:
 			var two := _leg_at(i, Bl)
 			# which of knee, foot and toe is deepest in the ground: the leg is turned out of it, at each joint as far as that helps
@@ -745,17 +760,28 @@ func _hanging(was: PackedVector3Array) -> void:
 			var d2 := g[L[2]] - foot_.y
 			var d3 := g[L[2]] - r[L[2]] + 0.02 - (_n.x * (toe.x - foot_.x) + _n.z * (toe.z - foot_.z)) / _n.y - toe.y
 			var deep := maxf(d1, maxf(d2, d3))
+			if deep > -0.004: lies_on = true
 			if deep <= 0.002: break
 			var at := knee if deep == d1 else foot_ if deep == d2 else toe
 			var arm := at - p[L[0]]
 			var Ja := -(Bl.x.cross(arm)).y
 			var Jo: float = (two[1] as Vector3).y * arm.dot((knee - p[L[0]]) / float(L[3]))
 			var Jk := -((two[0] as Vector3).cross(at - knee)).y if deep != d1 else 0.0
-			var k := minf(deep, 0.06) / maxf(0.01, Ja * Ja + Jo * Jo + Jk * Jk)
-			_up[i] = _within(_up[i] + Ja * k, _up[i], M.up, quick)
-			_side_[i] = _within(_side_[i] + Jo * k, _side_[i], M.out, quick)
-			_kn[i] = _within(_kn[i] + Jk * k, _kn[i], M.knee, quick)
-			if again == 1: _leg_at(i, Bl)
+			var Jf := -((two[0] as Vector3).cross(at - foot_)).y if deep != d1 and deep != d2 else 0.0
+			var k := minf(deep, 0.06) / maxf(0.01, Ja * Ja + Jo * Jo + Jk * Jk + Jf * Jf)
+			_up[i] = _within(_up[i] + clampf(Ja * k, -most, most), _up[i], M.up, quick)
+			_side_[i] = _within(_side_[i] + clampf(Jo * k, -most, most), _side_[i], M.out, quick)
+			_kn[i] = _within(_kn[i] + clampf(Jk * k, -most, most), _kn[i], M.knee, quick)
+			if Jf != 0.0: _ft[i] = _within(_ft[i] + clampf(Jf * k, -most, most), _ft[i], M.foot, quick)
+			if again == 0: continue
+		var least := quick * lerpf(1.15, 0.12, _stiff)
+		_up[i] = clampf(_up[i], before.x - least, before.x + least)
+		_kn[i] = clampf(_kn[i], before.y - least * 1.3, before.y + least * 1.3)
+		_side_[i] = clampf(_side_[i], before.z - least, before.z + least)
+		_ft[i] = clampf(_ft[i], before.w - least, before.w + least)
+		_leg_at(i, Bl)
+		if lies_on:      # the ground lifts a leg, it does not throw it up; and it drags
+			for j: int in [L[1], L[2]]: was[j] = Vector3(lerpf(was[j].x, p[j].x, 0.16), maxf(was[j].y, p[j].y), lerpf(was[j].z, p[j].z, 0.16))
 
 
 func _gap(a: String, b: String) -> float:
@@ -937,9 +963,11 @@ func tick(dt: float) -> void:
 		return
 	if on: _dangle(1.0 - exp(-7.0 * dt))
 	else:
-		for i: int in limp.keys():      # let go, hooves and tail are its own again
+		for i: int in limp.keys():      # let go, the hooves are its own again
+			if i in _tails: continue
 			limp[i][0] -= dt * 1.2
 			if limp[i][0] <= 0.0: limp.erase(i)
+		if _tails and not asleep: _tail_down(1.0 - exp(-6.0 * dt), smoothstep(0.1, 0.7, t))
 	_fly(dt)
 	if asleep:
 		if afloat: _bob(dt)
@@ -975,6 +1003,23 @@ func tick(dt: float) -> void:
 	_still = _still + dt if sqrt(most) / STEP < 0.12 and t > 0.8 else 0.0
 	if _still > 0.3 or t > 5.0: _sleep(_sea)
 	if f.seen() or asleep: _pose()
+
+## The tail lies along the ground from where it grows out, each joint of it no higher than it must.
+func _tail_down(rate: float, much: float) -> void:
+	var S := f.S
+	var at := p[J.hips] + _so_hips() * ((S.whole[_tails[0]].origin - S.whole[S.at.hips].origin) * size)
+	for n in _tails.size():
+		var i := _tails[n]
+		var long: float = (S.whole[_tails[mini(n + 1, _tails.size() - 1)]].origin - S.whole[_tails[mini(n, _tails.size() - 2)]].origin).length() * size
+		var way: Vector3 = limp[i][1] if limp.has(i) else G[i] * Vector3.UP
+		var flat := Vector3(way.x, 0, way.z)
+		if flat.length() < 0.2: flat += _so_hips() * Vector3(0, 0, -0.4) * Vector3(1, 0, 1)
+		var bed := _ground(at.x + way.x * long, at.z + way.z * long)
+		if _sea > DRY: bed = maxf(bed, _sea - 0.06)
+		var down := clampf((bed + (0.05 if n == 0 else 0.035) * size - at.y) / long, -0.8, 0.5)
+		var to := (flat.normalized() * sqrt(1.0 - down * down) + Vector3(0, down, 0)).normalized()
+		limp[i] = [much, way, rate, to]
+		at += way * long
 
 ## On a table the hooves hang as well, or lie out over the boards on his side: by the movement of dying one of them stood straight up in the air.
 func _dangle(rate: float) -> void:
@@ -1035,7 +1080,15 @@ func settle() -> void:
 	_hit = -1.0
 	o = p.duplicate()
 	_sleep(DRY)
+	_lay_down()
+
+## At once as it will lie in the end.
+func _lay_down() -> void:
 	_pose()
+	if not _tails or on or on_him: return
+	for i in 4:
+		_tail_down(1.0, 1.0)
+		_pose()
 
 func _rest(joints: PackedVector3Array) -> void:
 	_wet = true
@@ -1055,7 +1108,7 @@ func _rest(joints: PackedVector3Array) -> void:
 	for i in p.size(): g[i] = _ground(p[i].x, p[i].z) + r[i]
 	o = p.duplicate()
 	_sleep(p[_low].y + FLOATS if known and _sea > DRY else _sea)
-	_pose()
+	_lay_down()
 
 ## Whether a joint is over the boards of the table. The back is borne a little past the edge: it is broader than its joints; and the knees, or they would tremble on it.
 func _over_board(b: Vector3, i: int) -> bool:
@@ -1232,20 +1285,6 @@ func _bones() -> void:
 		P[i] = P[j] + G[j] * off[i]
 		G[i] = G[j] * f.q[i]
 
-## A hoof that would point into the ground is turned until it lies on it.
-func _on_the_ground() -> void:
-	for h: Array in _hoofs:
-		var i: int = h[1]
-		var way := G[i] * Vector3.UP
-		var from := p[h[0]]
-		var least: float = (_ground(from.x + way.x * h[3], from.z + way.z * h[3]) + 0.02 - from.y) / h[3]
-		if way.y >= least or least > 0.9: continue
-		var flat := Vector2(way.x, way.z)
-		if flat.length() < 0.05: continue
-		flat = flat.normalized() * sqrt(maxf(0.0, 1.0 - least * least))
-		G[i] = (Quaternion(way, Vector3(flat.x, maxf(-1.0, least), flat.y).normalized()) * G[i]).normalized()
-		f.q[i] = (G[f.S.par[i]].inverse() * G[i]).normalized()
-
 func _pose() -> void:
 	var S := f.S
 	_to.clear()
@@ -1286,7 +1325,6 @@ func _pose() -> void:
 			G[i] = (Quaternion(way, l[1]) * G[i]).normalized()
 			turned = true
 		if turned: q[i] = (by.inverse() * G[i]).normalized()
-	if not on and not on_him: _on_the_ground()
 	f.over = false
 	f.write()
 
