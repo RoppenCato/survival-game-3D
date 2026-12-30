@@ -446,12 +446,14 @@ func _make() -> void:
 	small = CaveSmall.new()
 	small.make(room, _plain, _res, life)
 
-## Whether the sky is seen from in there. The north's hall of ice has a hole over it too and stands as it did: its sky is still black (stair.gd).
+## Where the ice shines on the rock beside it (x, z, how wide): only in the north (stair.gd).
+func ice() -> Vector4: return Vector4.ZERO
+
+## Whether the sky is seen from in there: over the oak at home, nowhere in the north (stair.gd).
 func _open_air() -> bool: return Waters.at_home()
 
 ## Whether day comes in at one of the four places where it may (cave.json): 1 the pool, 2 the black water. The mountain is whole over both; what the water throws up on the rock is his torch's.
-## In the north they are lit as ever, though there is a hole over the ice alone.
-static func open(i: int) -> float: return 0.0 if Waters.at_home() and _plain.holes[i].n == "none" else 1.0
+static func open(i: int) -> float: return 0.0 if _plain.holes[i].n == "none" else 1.0
 
 static func ashore() -> Vector4: return Vector4(AT.x + SHORE.x, AT.y + _plain.water.y + 1.0, AT.z + SHORE.y, SHORE_WIDE)
 

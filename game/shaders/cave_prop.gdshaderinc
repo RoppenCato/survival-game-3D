@@ -9,6 +9,7 @@
 #include "res://shaders/cave_lime.gdshaderinc"
 #endif
 uniform vec4 torch;
+uniform vec4 ice;              /* the north's hall of ice, as in cave_rock: what stands there has the light of the ice on it */
 varying vec3 vW; varying vec3 vC; varying vec3 vN; varying float vWet; varying float vUp;
 void vertex(){ float a=CUSTOM0.a; vec3 c=lin(CUSTOM0.rgb); c=mix(c,c*vec3(1.10,.86,.62),INSTANCE_CUSTOM.b*.7)*INSTANCE_CUSTOM.r; vC=c; vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vUp=VERTEX.y*length(MODEL_MATRIX[1].xyz);
 #ifdef SWAY
@@ -39,6 +40,7 @@ void fragment(){
 #endif
   float wet=vWet; c*=1.-.24*wet;
   vec3 V=normalize(CAMERA_POSITION_WORLD-vW), from; float day=dayUnder(vW,n,from); vec3 l=underLight(c,vW,n,day,.92);
+  if(ice.z>0.){ float k=1.-smoothstep(ice.z*.80,ice.z*1.04,length(vW.xz-ice.xy)); vec3 m=normalize(vec3(ice.x,vW.y+6.,ice.y)-vW); l+=c*k*vec3(.50,.78,1.05)*(.35+.65*smoothstep(-.6,.9,dot(n,m)))*uCvK.x*uCvK.y*.20; }
 #ifdef THROUGH
   /* a thin skin of stone lets the torch through */ { vec3 L=torch.xyz-vW; float d=length(L); l+=c*vec3(1.,.50,.20)*max(0.,-dot(n,L/d))*torch.w*THROUGH/(1.+d*d*.16)*uCvK.y; }
 #endif

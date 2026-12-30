@@ -37,8 +37,10 @@ func _kept() -> Dictionary: return mem().get_or_add("shr", {})
 
 # ---------------------------------------------------------------- made when he first goes in
 
+func ice() -> Vector4: return Vector4(AT.x + ICE.x, AT.z + ICE.y, ICE.z, 0)
+
 func _fill() -> void:
-	rock_mat.set_shader_parameter("ice", Vector4(AT.x + ICE.x, AT.z + ICE.y, ICE.z, 0))
+	rock_mat.set_shader_parameter("ice", ice())
 	rock_mat.set_shader_parameter("ore", Vector4(AT.x + ORE.x, AT.z + ORE.y, ORE.z, 0))
 	_mushrooms()
 	_in_the_ice()
