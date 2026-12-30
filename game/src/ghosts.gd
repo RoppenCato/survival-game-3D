@@ -97,6 +97,9 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		q.v = g.v
 		q.id = 1 << 40      # whatever stands is older
 		if not timber: ends = Joinery.meets(q, Build.near(g.x, g.z, 1.6))
+		else:
+			q.lie = Timbers.lie(q)
+			q.lie[0] += 0.02      # seen even where a corner has a post of itself
 	var name_ := Build.shape_name(g.k, g.v)
 	if to == null or key == "" or not key.begins_with(Build.shape_name(g.k).trim_suffix("0")) or at.distance_to(g.at()) > 5.0:
 		at = g.at()
