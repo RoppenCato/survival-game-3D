@@ -148,6 +148,46 @@ func _walk() -> void:
 		await until(func(): return label().begins_with("The yard"), 1.0)
 		want(label().begins_with("The yard"), "   and at the lean-to the board is his to open: " + label())
 
+## Ctrl and the wheel: the yard higher and lower than it would lie of itself, and she launched from it all the same.
+func _lift() -> void:
+	for n in str(main.args.get("at", "0,2")).split(","):
+		var e: Vector2 = shores()[int(n)]
+		Build.clear()
+		for r in Fleet.list().duplicate(): Fleet.forget(r)
+		Ship.it._afloat()
+		var o := Shipyard.down(e.x, e.y, 6.0)
+		var side := Vector2(-o.y, o.x)
+		await tp(e.x - o.x * 10.0 + side.x * 9.0, e.y - o.y * 10.0 + side.y * 9.0, e.x, e.y)
+		Camp.open_up()
+		Play.S.seen.builds = 1
+		for k in ["l_ship", "l_sail"]: Play.S.held[k] = 1
+		for k: String in Build.KIND.slip.c: Play.give(k, int(Build.KIND.slip.c[k]), true)
+		if not main.hands.build: tap(KEY_B)
+		await step(4)
+		Builder.choose("slip")
+		main.view.yaw = atan2(e.x - h().p.x, e.y - h().p.z)
+		main.view.pitch = 0.30
+		await secs(1.0)
+		if not want(Builder.ghost != null and Builder.why == "", "shore %s: it is in his hand: %s" % [n, Builder.why]): continue
+		var y0: float = Builder.ghost.y
+		Snap.lift = 0.8
+		await step(3)
+		want(absf(Builder.ghost.y - y0 - 0.8) < 0.02 and Builder.why == "", "   0.8 m higher: %.2f, '%s'" % [Builder.ghost.y - y0, Builder.why])
+		Snap.lift = -0.3
+		await step(3)
+		say("   0.3 m lower: %.2f, '%s'" % [Builder.ghost.y - y0, Builder.why])
+		Snap.lift = 0.8
+		await step(3)
+		click()
+		await step(10)
+		tap(KEY_B)
+		var y: Build.Piece = Shipyard.first()
+		if not want(y != null and absf(y.y - y0 - 0.8) < 0.05, "   and laid so, its longest post %.1f" % (Shipyard._deepest(y) if y else 0.0)): continue
+		Shipyard.choose(y, "faering")
+		var c := Shipyard.whole(Fleet.at_yard(y))
+		for k: String in c: Play.give(k, int(c[k]), true)
+		want(await shipwright(), "   she is built and floats")
+
 ## Seen from beside, from the land and from the water.
 func _views(y: Build.Piece, name_: String) -> void:
 	var o := Shipyard.out(y)

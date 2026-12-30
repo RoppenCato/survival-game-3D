@@ -146,23 +146,11 @@ func _to_keel() -> void:
 	want(Play.S.runes.has("strong"), "Bear strength")
 	# the slip on a beach of the big island
 	_give({"timber": 18, "sailcloth": 6, "rope": 12, "wood": 60, "salt": 10, "smokedFish": 12, "fish": 12, "nails": 1} if Play.ITEM.has("nails") else {"timber": 18, "sailcloth": 6, "rope": 12, "wood": 60, "salt": 10, "fish": 12})
-	var g := {"k": "slip", "x": 0.0, "y": 0.0, "z": 0.0, "a": 0.0}
-	var found := false
-	for i in 72:
-		for q in range(60, 330, 2):
-			g.x = 378.0 + sin(i * 0.0873) * q
-			g.z = 110.0 + cos(i * 0.0873) * q
-			if Land.coast(g.x, g.z) > 13.0 or Land.coast(g.x, g.z) < 3.6: continue
-			await tp(g.x, g.z)
-			Ship.settle(g)
-			if Ship.refuse(g) == "":
-				found = true
-				break
-			break
-		if found: break
-	if not want(found, "a beach for the slip at %.0f, %.0f" % [g.x, g.z]): return
+	var g := a_shore(Vector2(378, 110))
+	if not want(not g.is_empty(), "a beach for the slip"): return
+	await tp(g.x, g.z)
 	Build.place("slip", g.x, g.y, g.z, g.a)
-	Shipyard.choose(Shipyard.yards()[0], "karve")
+	Shipyard.choose(Shipyard.yards()[0], "faering")
 	await tp(g.x + cos(g.a) * 2.2, g.z - sin(g.a) * 2.2, g.x, g.z)
 	say("by the slip: " + label())
 	var was := bag()

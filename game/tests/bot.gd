@@ -241,6 +241,19 @@ func shipwright(stage := 3) -> bool:
 	if stage == 3: await until(func(): return Ship.craft(int(r.id)) != null, 8.0)
 	return Fleet.stage_of(int(r.laid)) >= stage
 
+## The first shore round a point where a slip finds its place, as he would hold it in his hand ({k, x, y, z, a}); {} where there is none. theirs: a village's own beach will do.
+static func a_shore(mid: Vector2, near := 60, far := 330, from := 0.0, kind := "faering", theirs := false) -> Dictionary:
+	for i in 120:
+		for r in range(near, far, 3):
+			var p := mid + Vector2(sin(from + i * TAU / 120.0), cos(from + i * TAU / 120.0)) * r
+			if absf(Land.coast(p.x, p.y) - 5.0) > 2.5 or Land.height(p.x, p.y) < 0.2: continue
+			var g := {"k": "slip", "x": p.x, "y": 0.0, "z": p.y, "a": 0.0}
+			Shipyard.settle(g)
+			var why := Shipyard.refuse(g)
+			if why == "" and not theirs: why = TheirGround.why(g.x, g.z)
+			if (why == "" or theirs and why.begins_with("That is their")) and Shipyard.no_room(g, kind) in ["", why]: return g
+	return {}
+
 ## His ship is one of that kind from now on, where the other lay: for what needs more hands than the faering seats.
 func sails(kind: String) -> void:
 	var was: Ship.Craft = Ship.at()

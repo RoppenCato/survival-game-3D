@@ -3,7 +3,8 @@ extends "res://tests/play1.gd"
 ## to place instead of walking; the beasts fall at a word. Each part ends in a save and the next begins from it, so it can be run part by part:
 ##   sh tools/run.sh bot=qa_whole only=arrive,first,cave,blot,flint,... out=C:/folder      (from=blot: gone on with from the save of the part before)
 
-const PARTS := ["arrive", "gather", "cave", "wolves", "blot", "flint", "stone", "house", "elm", "ruin", "flax", "pines", "loom", "fish", "ship", "sail", "out"]
+## The way to the open sea first, on the big island alone (Robin, 2026-12-30: the first ship is a faering, of what is to be had there), and then what the other islands have.
+const PARTS := ["arrive", "gather", "cave", "wolves", "blot", "stone", "house", "ship", "sail", "out", "flint", "elm", "ruin", "flax", "pines", "loom", "fish"]
 
 func play() -> void:
 	var parts: Array = Array(main.args.get("only", ",".join(PARTS)).split(","))
@@ -333,7 +334,7 @@ func _slipway(s: Vector2) -> Variant:
 			var z := s.y + cos(i * 0.262) * r
 			var g := {"k": "slip", "x": x, "y": Land.height(x, z), "z": z, "a": 0.0}
 			Shipyard.settle(g)      # as in his hand: its foot to the sea
-			if Shipyard.refuse(g) == "" and Shipyard.no_room(g, "karve") == "": return g
+			if Shipyard.refuse(g) == "" and Shipyard.no_room(g, "faering") == "": return g
 	return null
 
 func _house() -> void:
@@ -363,14 +364,7 @@ func _house() -> void:
 	await _speak("Old Aslak")
 	await secs(0.5)
 	say("   his board: %s; held back: '%s'" % [UI.is_open(), Ch1.sail_why()])
-	if Play.count("leather") < 3 or Play.count("antler") < 1 or Play.count("fiber") < 12:
-		UI.shut()
-		await tp(378, 122)
-		await _hunt("deer")
-		await _pick("fiber", 14, ["bush", "grass"], [1])
-		await _speak("Old Aslak")
-	want(await press_on("Learn"), "the sail can be paid for")
-	want(Play.S.held.has("l_sail"), "and is learnt")
+	want(Play.S.held.has("l_sail"), "the sail is shown him, for nothing: '%s'" % Ch1.sail_why())
 	UI.shut()
 
 func _elm() -> void:
@@ -485,38 +479,60 @@ func _fish() -> void:
 		await secs(1.5)
 	want(Play.count("fish") >= 10, "%d fish in %d casts, %.0f s" % [Play.count("fish"), casts, secs_played - t0])
 
+## Pressed on Old Aslak's shelf, so many times.
+func _buys(id: String, times: int) -> void:
+	var P: UiStore = UI.it.panels.store
+	for i in times:
+		P._on = id
+		P.refresh()
+		if not want(P._entry(id).get("state") == "can", "he can pay for %s: %s" % [id, P._entry(id).get("why")]): return
+		P._take()
+		await step(4)
+
 func _ship() -> void:
 	await _day()
-	await _speak("Old Aslak")
-	UI.shut()
 	if Play.count("fiber") < 30: await _pick("fiber", 34, ["bush", "grass"], [1])
-	await _make_n("rope", 6)
-	await wood(40, "wood", "", 0.0)
+	await _make_n("rope", 3)
+	while Play.count("leather") < 8:
+		await tp(378, 122)
+		if not await _hunt("deer"): break
+	say("   he goes to Old Aslak with %s" % bag())
+	await _speak("Old Aslak")
+	await secs(0.5)
+	if not want(UI.is_open() == "store", "his store stands open: '%s'" % UI.is_open()): return
+	var pelts := Play.count("wolfPelt")
+	await _buys("timber", 3)
+	await _buys("sailcloth", 2)
+	want(Play.count("timber") == 9 and pelts - Play.count("wolfPelt") == 3 and Play.count("sailcloth") == 2, "nine lengths of timber for three pelts, and cloth for a small sail: " + bag())
+	UI.shut()
 	var s: Dictionary = Ch1.land()
 	var g: Variant = _slipway(Vector2(s.x, s.z))
 	if g == null: return say("!! no slip can be laid by his stone")
+	await wood(44, "wood", "", 0.0)
 	await tp(g.x + 2.0, g.z, g.x, g.z)
 	say("   a slip costs %s" % [Builder.price("slip")])
-	if Play.count("wood") < 28: await wood(30, "wood", "", 0.0)
 	await _pick("stone", 4, ["loose"], [1])
 	if not await _lay("slip", g.x, g.z, g.a): return
 	for i in 2:
-		if Play.count("wood") < 14: await wood(20, "wood", "", 0.0)
+		if Play.count("wood") < 8: await wood(14, "wood", "", 0.0)
 		await idle()
 		want(await shipwright(i + 1), "stage %d" % (i + 1))
 
 func _sail() -> void:
 	await _day()
-	var K: Dictionary = Data.items().KARVE[2].c
-	for k in K: _fetch(k)
-	for k in K: if Play.count(k) < K[k]: say("   lacks %s: %d of %d" % [k, Play.count(k), K[k]])
-	while Play.count("leather") < 4:
-		await tp(378, 122)
-		if not await _hunt("deer"): break
+	if Play.count("wood") < 14: await wood(20, "wood", "", 0.0)
+	var s: Dictionary = Ch1.land()
+	await tp(s.x - 3.5, s.z + 0.6, s.x - 3.5, s.z - 1.0)
+	await _make_n("tar", 2)
+	var K := Shipyard.whole(Fleet.list()[0], int(Fleet.list()[0].laid))
+	for k: String in K:
+		_fetch(k)
+		want(Play.count(k) >= K[k], "%s: %d of %d" % [k, Play.count(k), K[k]])
 	await idle()
-	want(await shipwright(), "deck, mast, tar and paint")
+	want(await shipwright(), "mast, sail and tar")
 	await secs(3.0)
-	want(Ship.at() != null, "she floats")
+	want(Ship.at() != null and Ship.at().rec.kind == "faering", "she floats")
+	want(not Play.S.did.has("landed:tangholm") and not Play.S.held.has("salt"), "and he has been on no other island for her")
 
 func _out() -> void:
 	await _day()
@@ -555,3 +571,12 @@ func _out() -> void:
 	want(Play.S.did.has("sailed"), "past the last island: the chapter is at its end")
 	await secs(3.0)
 	say("   on the glass: %s; quests %s" % [UI.is_open(), Quests.open_list().map(func(q): return q.title)])
+	UI.shut(true)
+	var s: Dictionary = Ch1.land()      # home again, for what the other islands have
+	var to := Shipyard.berth(Shipyard.first(), "faering")
+	Ship.put(to.x, to.z, to.yaw)
+	await secs(1.0)
+	Ship.leave()
+	await secs(3.0)
+	await tp(s.x + 2.0, s.z + 2.0)
+	want(not Play.S.aboard, "and home again")

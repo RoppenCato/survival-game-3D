@@ -112,7 +112,7 @@ A `kind` is looked for in three places, in this order:
 
 ## The start from chapter 2
 
-`Starts.chapter_two` and, when the world stands, `Starts.home` (`src/starts.gd`): the spring after, day 26. His home stands on the big island's south bay (bed, fire, chest with goods, bench, loom, claim stone, his altar with two runes woken, a fence), Arnor by the bench, the karve in the bay; flint arms, the elm bow, wolf clothes.
+`Starts.chapter_two` and, when the world stands, `Starts.home` (`src/starts.gd`): the spring after, day 26. His home stands on the big island's south bay (bed, fire, chest with goods, bench, loom, claim stone, his altar with two runes woken, a fence), Arnor by the bench, his faering in the bay; flint arms, the elm bow, wolf clothes.
 What chapters 0 and 1 asked of him is done and the way south is followed. The numbers are mine.
 
 ## Not done
