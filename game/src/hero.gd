@@ -705,10 +705,12 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 			if rev: a = wrapf(a + PI, -PI, PI)
 			o = clampf(a, -PI / 4.0, PI / 4.0)
 			l = a - o
-	if ground or not jumped:
+	var bent: bool = I.aim and stance is Body.Pose and stance.by_q and not swim      # his bow is up
+	if bent and not ground and not moves: o = -SIDE_ON      # (in the air his hips are side on too)
+	if ground or not jumped or bent:
 		off = toward(off, o, 11.0, dt)
 		leg = toward(leg, l, 11.0, dt)
-	var archer: bool = I.aim and stance is Body.Pose and stance.by_q and ground and not swim
+	var archer := bent and ground
 	_sidles = toward(_sidles, 1.0 if archer and moves and sp > 0.0 else 0.0, 9.0, dt)
 	_tips = _tips.lerp(Vector3(-side, 0, fwd).normalized() * TIPS if archer and moves and sp > 0.0 else Vector3.ZERO, 1.0 - exp(-7.0 * dt))
 	drawn = toward(drawn, p.y, 9.0 if rung else 28.0, dt) if ground and not swim else p.y
@@ -964,7 +966,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		var d := Vector3(dash.x, 0, dash.z).rotated(Vector3.UP, -yaw)
 		P = _free_pose(Strokes.hop(dash.t / DASH_T, d.x, d.z), 60.0, 60.0)
 		key = "free"
-	elif aloft and not acts:
+	elif aloft and not acts and not (stance != null and stance.by_q):      # (with the bow drawn only his legs leap)
 		P = _free_pose(Strokes.leap(_aloft(dt), leapt, lead, clampf((-v.y - 10.0) / 4.0, 0.0, 1.0), air), 34.0, 26.0)
 		var free: bool = stance == null and hold.is_empty() and not heavy
 		P.chest = 1.0 if free else 0.0

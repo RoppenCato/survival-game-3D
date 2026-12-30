@@ -3,8 +3,8 @@ extends Sheet
 ## 2026-12-30: "he's now changing weird when moving and aiming, he should be pulling the same when moving"). Each piece is played twice, once with his feet still, and laid beside that frame by frame:
 ## chest, head and bow turned from where they were, both hands and elbows moved against his chest, and whether anything of him jumps from one sixtieth to the next.
 ## (Until 2026-12-30 only the plain man was measured, going evenly. With a shield on his back his hands sank a foot as soon as he took a step.)
-##   LIGHT=1 T=170 GODOT="--fixed-fps 60 --headless" sh tools/run.sh bot=draw_test most=160 [only=ways,things,bows,ground,shot,near] [set=plain] [of=w,strafes] [say=1: every piece, not only what is wrong] [every=1: every frame]
-##   pictures: W=1200 H=1200 GODOT="--fixed-fps 60" sh tools/run.sh bot=draw_test only=look out=C:/folder [set=shield] [of=w,strafes]; look2: with the game's own eye (W=3440 H=1440)
+##   LIGHT=1 T=170 GODOT="--fixed-fps 60 --headless" sh tools/run.sh bot=draw_test most=160 [only=ways,things,bows,ground,shot,leap,near] [set=plain] [of=w,strafes] [say=1: every piece, not only what is wrong] [every=1: every frame]
+##   pictures: W=1200 H=1200 GODOT="--fixed-fps 60" sh tools/run.sh bot=draw_test only=look out=C:/folder [set=shield] [of=w,strafes] [leap=1]; only=game: with the game's own eye (W=3440 H=1440)
 
 const YARD := Vector3(60.0, 4.0, -1.4)
 const UP := 100                     ## frames until the bow is full
@@ -13,6 +13,7 @@ const TURNED := 5.0                 ## so many degrees his chest, his head and t
 const MOVED := 0.045                ## and so many metres his hands and elbows, against his chest
 const HIGHER := 0.075              ## he goes with his knees a little bent; so much may the bow go up or down for that
 const LEAPS := 0.022                ## and so much further a hand may go in one sixtieth than it does as he stands
+const LOW_LEAPS := 0.026            ## sneaking he comes down from higher in his first step (it was 45 mm)
 
 ## What he does with his feet: frame -> keys held (small letters; ^ Shift, x walk, c sneak). `from`: the frame from which the draw is looked at (he comes up into it out of a run in 0.4 s).
 ## Each has a twin that stands: the same with no letters.
@@ -107,6 +108,7 @@ func played(way: Callable, o := {}) -> Array:
 	for i in LONG:
 		keys(way.call(i))
 		if o.has("turns") and i >= UP: main.view.yaw += (1.0 if (i - UP) / 40 % 2 == 0 else -1.0) * 3.5 * S
+		if i == o.get("leap", -1): main.hands.jump = true
 		if i == o.get("shot", -1):
 			Fight.press(true)
 			Fight.press(false)
@@ -151,7 +153,7 @@ func beside(what: String, way: Callable, o := {}) -> void:
 				leap = d
 				leapt = i
 		if main.args.has("every"): say("  %3d chest %.1f head %.1f hands %.3f %.3f bow %.1f; the right hand %.3f %.3f %.3f from where he stands; %.0f mm in the world, %.0f from him" % [i, rad_to_deg((p[0] as Quaternion).angle_to(q[0])), rad_to_deg((p[1] as Quaternion).angle_to(q[1])), (p[2] as Vector3).distance_to(q[2]), (p[3] as Vector3).distance_to(q[3]), rad_to_deg((p[6] as Quaternion).angle_to(q[6])), q[7].x, q[7].y, q[7].z, (q[9] as Vector3).distance_to(goes[i - 1][9]) * 1000, (q[7] as Vector3).distance_to(goes[i - 1][7]) * 1000])
-	var bad: bool = most[0] > TURNED or most[1] > TURNED or most[6] > TURNED or maxf(maxf(most[2], most[3]), maxf(most[4], most[5])) > MOVED or leap > LEAPS or absf(high) > float(o.get("higher", HIGHER))
+	var bad: bool = most[0] > TURNED or most[1] > TURNED or most[6] > TURNED or maxf(maxf(most[2], most[3]), maxf(most[4], most[5])) > MOVED or leap > float(o.get("leaps", LOW_LEAPS if what.ends_with("sneaking") else LEAPS)) or absf(high) > float(o.get("higher", HIGHER))
 	var t := "%s: chest %.1f, head %.1f, bow %.1f degrees; hands %.0f and %.0f mm, elbows %.0f and %.0f; the bow %+.0f mm in height; a hand's biggest leap %.0f mm (frames %s, %d)" % [what, most[0], most[1], most[6], most[2] * 1000, most[3] * 1000, most[4] * 1000, most[5] * 1000, high * 1000, leap * 1000, when, leapt]
 	if bad: say("!! not the same draw, " + t)
 	elif main.args.has("say"): say("   ok: " + t)
@@ -164,7 +166,7 @@ func play() -> void:
 	main.hero.one = {}
 	main.hero.fixed = null
 	main.hud.visible = false
-	var of: Array = String(main.args.get("only", "ways,things,bows,ground,shot,near")).split(",")
+	var of: Array = String(main.args.get("only", "ways,things,bows,ground,shot,leap,near")).split(",")
 	for n: String in of: await call("_" + n)
 	for k: String in worst: say("%s, %d pieces: off by %.1f degrees and %.0f mm at the most, no leap over %.0f mm" % [k, worst[k][3], worst[k][0], worst[k][1] * 1000, worst[k][2] * 1000])
 
@@ -234,6 +236,12 @@ func _shot() -> void:
 		armed("bow")
 		for n: String in ["w", "d", "drawn as he goes", "sneaking"]: await beside("loosed: %s, %s" % [t, n], WAYS[n], {"shot": UP + 12})
 
+## He leaps with the bow drawn: the arrow stays on its mark in the air too.
+func _leap() -> void:
+	dressed("shield")
+	armed("bow")
+	for n: String in ["w", "d", "drawn as he goes"]: await beside("in a leap: " + n, WAYS[n], {"leap": UP + 20, "higher": 0.12, "leaps": 0.06})      # (his knees give as he lands)
+
 ## By Arnor, and with a wolf before him: he looks along his arrow and at nobody.
 func _near() -> void:
 	dressed("shield")
@@ -263,7 +271,10 @@ func _look() -> void:
 			eye = e.slice(1)
 			var sheet: Array = [Image.create_empty(cell * 9, cell, false, Image.FORMAT_RGB8)]
 			var at := [0]
-			await played(WAYS[n], {"turns": true, "each": _frame.bind(sheet, at)} if n == "turning the eye" else {"each": _frame.bind(sheet, at)})
+			var o := {"each": _frame.bind(sheet, at)}
+			if n == "turning the eye": o.turns = true
+			if main.args.has("leap"): o.leap = UP
+			await played(WAYS[n], o)
 			sheet[0].save_png("%s/draw_%s_%s_%s.png" % [out, main.args.get("set", "shield"), n.replace(" ", "_"), e[0]])
 	eye = null
 	main.free_eye = false
