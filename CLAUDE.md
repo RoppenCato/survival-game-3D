@@ -368,6 +368,7 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
   **Pieces stand on rocks and the like, never inside them**, with some leeway (Ctrl and the wheel); **they have snapping points "like in valheim, shifting with Q"**; **an empty flat island for test building** is on the start screen (Robin, 2026-12-29). `docs/state/building.md`.
   **The night of 2026-12-29 (Robin):** six pieces of his own under 1 to 6, set by holding the pointer on one on the board; a click takes a piece; which face of a wall looks out is his choice, with the wheel; **pieces of a kind that meet blend as built work**, never cut through a pattern; the corner he holds a piece by is lit, no bullets;
   a cross shows what F would take; **he leaps up on a wall he has built and walks on it**.
+  **Few pieces, never bloat** (Robin, 2026-12-30: "Im annoyed with Enshrouded having way too much"), **and depth without leaving the grid**: roofs lean out by themselves, a wall can be pushed out or in, what hangs on a wall has its place there. `docs/building-depth.md` (to be built). **Thick round posts and beams** at a house's edges, and panels over the legs of a raised floor (the same day).
 - **Fences and walls in 3D** (Robin, 2026-12-27): ordinary fences can be jumped, big stone walls are too high.
 - **Insides must not look plain, square and empty** (Robin, 2026-12-27).
 - **Piers and the shipyard** (Robin, 2026-10-30): the yard is a small head at a pier's end; piers are built from the beach into the

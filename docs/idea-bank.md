@@ -792,16 +792,3 @@ After Robin's word that quests should not give "10 arrows" but something that ma
 | Venison for the inn, south (`venison6`) | A bed at the inn whenever he likes |
 
 I would begin with the deer call, the back frame and the bone hook: each changes something he does all the time (mine).
-
-## Buildings with depth (2026-12-30, asked by Robin; none decided)
-
-Robin: "something that many survival games with base building has troubles with is creating buildings with depth. They end up adding lot of extra pieces and snapping the weirdly offgrid etc. What if we had pieces that go well with the walls, floors etc that add depth to them? Like add some complexity and structure. I think its to create some texture in general. Think of some ideas."
-
-The rule behind all of them (mine): such a piece hangs on another (a wall, an edge, a roof), has one place there, takes its width, closes its own seams and falls with it. The grid is never left, for the depth is in the piece.
-
-- **A wall pushed out or in:** a key and the wheel move a wall that stands 30 or 60 cm out or in; its cheeks, sill and little roof close by themselves. A bay with a window, a door set back in a niche, a bed alcove.
-- **On the wall's face:** leaning props outside (the longhouses of Trelleborg and Fyrkat had them), braces and rails, a carved band, a carved frame round a door, a small roof over a door or window, shutters, a sill with a shelf; the firewood stack, shields, antlers, nets, drying fish.
-- **Half a square deep (1.4 m):** a porch, a gallery with posts and rail, a lean-to along the wall whose roof goes on from the main one. (The porch and the lean-to: Robin's yes of 2026-10-26, `building-review.md`; not built in 3D.)
-- **An upper floor that stands out** 40 cm over the lower, its beam ends showing, as on a storehouse.
-- **The roof:** eaves further out on brackets, a second skirt of roof lower down, a smoke louvre, crossed gable boards.
-- **By itself, free:** beam ends under the eaves, a post at every third wall of a long side, foot stones, as the corner posts come now.
