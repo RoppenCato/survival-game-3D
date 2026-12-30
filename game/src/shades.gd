@@ -3,21 +3,21 @@ class_name Shades
 ## the boards or the clay between them, the carving, the logs and the stones each have a shade of their own, so that a house reads as roof, frame, wall and foot from afar. Nothing to choose and no piece more: the wood is as it is made, its shade is what is laid over it.
 ## Every group is moved as a whole from its mean (WAS) to the shade it is to have, so that the grain, the light plank beside the dark one and the inked edges stay.
 
-const WAS := {"straw": "907648", "sod": "6f7a3c", "timber": "6a5239", "frame": "665039", "plank": "84684a", "clay": "9e8663", "log": "80683f", "end": "9d815d", "carve": "8c6d48", "case": "6e563c", "leaf": "84694a", "board": "8b704b", "stone": "5a5148", "floor": "927551"}
+const WAS := {"straw": "907648", "sod": "6f7a3c", "timber": "6a5239", "frame": "665039", "plank": "84684a", "clay": "9e8663", "log": "80683f", "end": "9d815d", "carve": "8c6d48", "foot": "7c6246", "case": "6e563c", "leaf": "84694a", "board": "8b704b", "stone": "5a5148", "floor": "927551"}
 
 ## timber: the round posts and beams; frame: the studs, rails and braces in a wall; case: what frames a door or a window; leaf: doors and shutters; carve: wheels and plaits; board: the wind-boards; end: where a log is sawn off.
 const SETS := {
 	"now": {},
 	# old grey thatch over golden walls, dark timbers, a rusty red on the wind-boards (Fyrkat, Hedeby)
-	"a": {"straw": "7f7663", "timber": "4a3827", "frame": "4e3c2a", "case": "4a3827", "plank": "9a7747", "clay": "b8935a", "log": "8f6f43", "end": "a9875a", "leaf": "80603a", "board": "713d2b", "carve": "b08a50", "stone": "68625a"},
+	"a": {"straw": "7f7663", "timber": "4a3827", "frame": "4e3c2a", "case": "4a3827", "plank": "9a7747", "clay": "b8935a", "log": "8f6f43", "end": "a9875a", "leaf": "80603a", "board": "713d2b", "carve": "b08a50", "foot": "5a4530", "stone": "68625a"},
 	# thatch of this year over brown walls, dark timbers, pale boards, shutters and window frames (Skansen)
-	"b": {"straw": "a68448", "timber": "47321f", "frame": "503826", "case": "a2885f", "plank": "77563a", "clay": "b39f7a", "log": "79583a", "end": "a07a4e", "leaf": "a48b62", "board": "a48c63", "carve": "b8955c", "stone": "757067"},
+	"b": {"straw": "a68448", "timber": "47321f", "frame": "503826", "case": "a2885f", "plank": "77563a", "clay": "b39f7a", "log": "79583a", "end": "a07a4e", "leaf": "967d57", "board": "a48c63", "carve": "b8955c", "foot": "5a4029", "stone": "757067"},
 	# golden thatch over dark walls, the frame paler than they (Heierstad)
-	"c": {"straw": "9f7f45", "timber": "8d6b44", "frame": "85633f", "case": "8d6b44", "plank": "5c412b", "clay": "8e7350", "log": "61442b", "end": "a07a4c", "leaf": "8b6842", "board": "a58c62", "carve": "b89058", "stone": "716b60"},
+	"c": {"straw": "9f7f45", "timber": "8d6b44", "frame": "85633f", "case": "8d6b44", "plank": "5c412b", "clay": "8e7350", "log": "61442b", "end": "a07a4c", "leaf": "8b6842", "board": "a58c62", "carve": "b89058", "foot": "553c28", "stone": "716b60"},
 	# half-aged thatch over silvery oak, brown timbers, blue-grey doors and shutters (Trelleborg, Ribe)
-	"d": {"straw": "927a4a", "timber": "54402e", "frame": "5a4634", "case": "54402e", "plank": "82776a", "clay": "bdb09a", "log": "83765f", "end": "94866c", "leaf": "5c6b6b", "board": "644a34", "carve": "9c8a68", "stone": "66615a"},
+	"d": {"straw": "927a4a", "timber": "54402e", "frame": "5a4634", "case": "54402e", "plank": "82776a", "clay": "bdb09a", "log": "83765f", "end": "94866c", "leaf": "5c6b6b", "board": "644a34", "carve": "9c8a68", "foot": "5f5141", "stone": "66615a"},
 	# honey thatch, warm mid-brown walls, dark tarred timbers, red-brown carved boards and doors (mine, out of the others)
-	"e": {"straw": "a28247", "timber": "4c3725", "frame": "573f2a", "case": "4c3725", "plank": "896742", "clay": "c2ab82", "log": "856341", "end": "a98556", "leaf": "784c34", "board": "693b2a", "carve": "bd9553", "stone": "6d675e"},
+	"e": {"straw": "a28247", "timber": "4c3725", "frame": "573f2a", "case": "4c3725", "plank": "896742", "clay": "c2ab82", "log": "856341", "end": "a98556", "leaf": "784c34", "board": "693b2a", "carve": "bd9553", "foot": "5c422b", "stone": "6d675e"},
 }
 static var now := ""
 static var _made := {}
@@ -76,6 +76,9 @@ static func mesh(n: String, lod: Variant = 0) -> ArrayMesh:
 	return m
 
 static func _over(n: String, src: ArrayMesh, c: PackedByteArray) -> PackedByteArray:
+	if n.contains("skirt"):      # what hides the legs of a floor
+		_some(c, 0, c.size() / 4, _to.get("stone" if n.contains("skirtS") else "foot", Vector3.ONE))
+		return c
 	if src.has_meta("parts"):
 		var P: PackedFloat32Array = src.get_meta("parts")
 		for i in P.size() / 10:

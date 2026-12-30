@@ -91,12 +91,12 @@ static func _bent(k: String) -> bool:
 	return k == "fence" or k == "wattle" or k == "stoneW"
 
 static func add(p: Build.Piece) -> void:
-	if p.K.thing != "" or p.k in Build.HUNG: return
+	if p.K.thing != "" or p.k in Build.HUNG or p.K.fam == "U": return
 	for q in p.K.s: _add(p, p.X * q, p.a, false, _bent(p.k), p.at)
 	for q in p.K.m: _add(p, p.X * q, p.a, true, false, p.at)
 
 static func remove(p: Build.Piece) -> void:
-	if p.K.thing != "" or p.k in Build.HUNG: return
+	if p.K.thing != "" or p.k in Build.HUNG or p.K.fam == "U": return
 	for q in p.K.s: _remove(p, p.X * q, _bent(p.k))
 	for q in p.K.m: _remove(p, p.X * q, false)
 
@@ -338,8 +338,11 @@ static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: V
 	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version, Points.pick, Looks.chosen.get(k)]
 	if _last == ask and _last_ghost != null: return _last_ghost
 	_last = ask
-	var g := _aim(k, at, o, d, him, a, free, was, row)
+	var g := _aim(k, at, o, d, him, a, free, was, row) if not Skirts.knows(k) else Skirts.aim(Build.KIND[k], at, o, d, him, a, was)
 	_last_ghost = g
+	if Skirts.knows(k):
+		g.v = Looks.which(Build.KIND[k], Transform3D(Basis(Vector3.UP, g.a), g.at()), Build.near(g.x, g.z, 3.2))
+		return g
 	if levels(Build.KIND[k]):
 		if level != null: _to_level(g)
 	elif absf(lift) > 0.005 and not k in Build.HUNG: _to_height(g, g.y + lift)
@@ -615,6 +618,7 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 				if absf(cos(q.a - p.a)) < 0.1 and off < 0.75 and off > 0.3 and l.length() < 1.6: side = true
 				elif absf(sin(q.a - p.a)) < 0.1 and _flat(q.at, f.X * Vector3(0, 0, -1)) < 0.9: p.good += 0.3
 			if side: p.good -= 0.2
+			if p.at.y < Build.bed_at(p.at.x, p.at.z) + 0.1: p.good += Skirts.for_a_stair(f, R)
 		"B":
 			# along the top or the foot of a wall, or a floor's edge, rather than out into the air or across the room
 			var mid := f.X * ((f.K.s[0] + f.K.s[1]) / 2.0)

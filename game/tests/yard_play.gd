@@ -129,7 +129,7 @@ func _high() -> void:
 	var c := at(10.0, 10.0)
 	await tp(c.x, c.z + 6.0, c.x, c.z)
 	for k: String in Build.LIST:
-		if k in ["slip"] or not Builder.may(k): continue
+		if k in ["slip"] or Skirts.knows(k) or not Builder.may(k): continue
 		Build.clear()
 		Builder.choose(k)
 		await see(c)
