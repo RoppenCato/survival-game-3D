@@ -927,7 +927,7 @@ static func take_over(d: Dictionary) -> void:
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0
 	F.away = false
-	if d.get("isle", 1) != ISLE and F.water == Waters.HOME: _moved(F)
+	if d.get("isle", 1) != ISLE and F.water == Waters.HOME: _moved(F, d.get("isle", 1))
 	F.isle = ISLE
 	S = F
 
@@ -938,20 +938,21 @@ static func _dry(x: float, z: float) -> Variant:
 		if Land.coast(q.x, q.y) > 1.5 and Things.near(q.x, q.y).all(func(s): return Vector2(s[0], s[1]).distance_to(q) > s[2] + 0.4): return q
 	return null
 
-const ISLE := 3          ## how the land lies: 2 since the starter island grew and the mountain rose, 3 since the starter island is flat (both 2026-12-28)
+const ISLE := 4          ## how the land lies: 2 since the starter island grew and the mountain rose, 3 since the starter island is flat (both 2026-12-28), 4 since the rivers run in valleys (2026-12-30)
 
 ## A save from when the land lay otherwise: he, his boat and what lies about stand where there is ground, or water, for them now.
-static func _moved(F: Dictionary) -> void:
-	var other := func(x: float, z: float) -> bool: return x > -250.0 and x < 150.0 and absf(z) < 190.0 or x > 425.0 and x < 705.0 and z > -325.0 and z < 100.0      # the starter island, the mountain
+static func _moved(F: Dictionary, was: int) -> void:
+	var other := func(x: float, z: float) -> bool: return Land.by_new_river(x, z) if was > 2 else Land.by_new_river(x, z) or x > -250.0 and x < 150.0 and absf(z) < 190.0 or x > 425.0 and x < 705.0 and z > -325.0 and z < 100.0      # the starter island, the mountain
 	if F.p is Array and other.call(F.p[0], F.p[2]):
 		var to: Variant = _dry(F.p[0], F.p[2])
 		if to == null and F.bed: to = _dry(F.bed.x + 1.2, F.bed.z)
-		F.p = null if to == null else [to.x, Land.height(to.x, to.y), to.y, F.p[3]]      # null: by the wreck
+		F.p = null if to == null else [to.x, maxf(Land.height(to.x, to.y), Things.slab_at(to.x, to.y, Land.height(to.x, to.y) + 2.5)), to.y, F.p[3]]      # null: by the wreck
 	if F.boat and Land.coast(F.boat.x, F.boat.z) > -1.5: F.boat = null
 	_let_down(F, other)
-	F.bodies = []
+	if was < 3: F.bodies = []
+	for q in F.bodies: if q is Dictionary and q.has("at") and other.call(q.at[0], q.at[1]): q.erase("lies")      # laid on the ground anew
 	for q in F.lying:
-		if not (q is Dictionary and q.has("y")): continue
+		if not (q is Dictionary and q.has("y")) or was > 2 and not other.call(q.x, q.z): continue
 		if q.x > Land.UNDER:      # the cave is another: what lay in it lies before its mouth
 			q.x = Data.home().mouth.x + randf_range(-2.0, 2.0)
 			q.z = Data.home().mouth.z + randf_range(2.0, 5.0)

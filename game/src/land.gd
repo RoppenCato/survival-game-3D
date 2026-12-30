@@ -154,6 +154,14 @@ static func fresh(x: float, z: float) -> Variant:
 
 const EDGE := 0.9            ## how far beyond its edge a river's own water still counts: its banks wind a little
 
+## Beside the running water and the high ponds of a water, where the ground was laid anew on 2026-12-30: what a save has there goes up or down with it (Play._moved).
+static func by_new_river(x: float, z: float) -> bool:
+	for q: Dictionary in _water:
+		if x < q.x0 - 20.0 or x > q.x1 + 20.0 or z < q.z0 - 20.0 or z > q.z1 + 20.0: continue
+		if q.k == "lake" and Vector2(q.x - x, q.z - z).length() < q.r + 14.0 and q.y > 0.3: return true
+		if q.k == "river" and (q.pts as Array).any(func(p: Array) -> bool: return Vector2(p[0] - x, p[1] - z).length() < p[3] + 16.0): return true
+	return false
+
 ## Which way and how fast a river runs there, metres a second; nought where there is none, and next to nought in the pond it goes through.
 static func stream(x: float, z: float) -> Vector2:
 	for q: Dictionary in _water:

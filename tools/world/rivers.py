@@ -16,7 +16,7 @@ DEEP, SHELF, SLOPE = 2.4, .4, .62        # as tidy.py's lakes: how deep in the m
 # pin: where the water stands at a height of its own (x, z, how high). top: no higher than this there and in between (it has cut its way through what rises before it). pond: the piece of it that is a pond, from (x, z) to (x, z), and its deepest. bank: how broad the slope beside it is, for each metre of its height.
 HOME = [dict(
     isle=1, seed=4100, w=2.4,
-    pts=[(599.5, 97, .5), (601.2, 101, .6), (605.4, 103.4, .7), (607.6, 106.6, .75), (610, 109.4, 1.), (613, 113, 6), (615.6, 116.4, 9.2), (618.6, 121, 9.6), (620.4, 126, 6.6), (620.8, 131, 4.4), (620.2, 137, 2.9), (617.6, 146, 2.3), (618.8, 158, 2.1), (626, 169, 2.4),
+    pts=[(599.5, 97, .7), (601.2, 101, .85), (605.4, 103.4, .95), (607.6, 106.6, 1.05), (610, 109.4, 1.3), (613, 113, 6), (615.6, 116.4, 9.2), (618.6, 121, 9.6), (620.4, 126, 6.6), (620.8, 131, 4.4), (620.2, 137, 2.9), (617.6, 146, 2.3), (618.8, 158, 2.1), (626, 169, 2.4),
          (634, 181, 2.7), (637.4, 195, 2.4), (633, 208.5, 2.1), (626, 220, 2.5), (623.8, 234, 2.8), (628.6, 248, 2.4), (637, 260, 2.2), (641.6, 274, 2.7), (638.6, 289, 2.3), (631.4, 301, 1.9), (629.6, 314, 1.8), (634, 327, 1.7),
          (641.6, 338, 1.8), (646.4, 350, 2.4), (644.6, 363, 2.7), (642.6, 374, 2.5), (645.4, 385, 2.9), (653.4, 393.5, 3.6), (662, 400.5, 5.), (671, 407, 7.)],
     gone=[([(620.5, 125.7), (622.4, 145), (626, 170), (631.4, 192), (633, 214), (632, 240), (632.6, 262), (634.2, 290), (635.4, 312), (640, 330), (643.4, 343)], 21.), ([(620.2, 123)], 20.), ([(643.4, 343), (645, 360), (646.6, 380), (647.1, 393.6)], 9.)],
@@ -242,6 +242,8 @@ def lay(l, w, c, say=print):
         # its bed: a pond's falls away from a shallow edge, a river's lies deepest under the outer bank
         most = s.deep[K] * (1 - s.wide[K]) + c.get('deep', DEEP) * (1 + .1 * noise(x, z, 3.1, 733)) * s.wide[K]
         fall = (.5 + .5 * outside - .22 * inside) * (1 - s.wide[K]) + SLOPE * s.wide[K]
+        thin = 1 - ss(.8, 1.5, s.r[K])
+        fall, most = fall * (1 + 1.3 * thin), most + .14 * thin      # a narrow one is steep-sided, or the land's metre would leave it dry
         bed = y - np.minimum(np.maximum(0, -out - SHELF * s.wide[K]) * fall + .05, most)
         # its banks: a lip, then a slope the broader the higher it goes, steeper outside a bend, up to the meadow
         up = np.maximum(G - y, 0)
