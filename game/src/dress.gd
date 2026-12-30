@@ -184,6 +184,7 @@ static func kind(K0: Build.Kind, b: Bay) -> Build.Kind:
 ## Why it cannot be pushed so, or nothing.
 static func why(p: Build.Piece, R: Array[Build.Piece]) -> String:
 	if p.out == 0: return ""
+	if p.slot >= 0: return "That is Arnor's"
 	if p.K0.cut != null and (p.K0.cut.top.x < 98.0 or p.K0.cut.top.z < 98.0): return "It goes up under a slope"
 	var b := bay(p, R)
 	if p.K0.leaf and b.high < DOOR: return "The door would be too low there"
@@ -202,7 +203,7 @@ static func why(p: Build.Piece, R: Array[Build.Piece]) -> String:
 static func look(p: Build.Piece, b: Bay, R: Array[Build.Piece], in_hand := false) -> Eaves.Look:
 	var L := Eaves.Look.new()
 	if b != null: _close(L, p, b)
-	if not in_hand:
+	if not in_hand and p.slot < 0:      # Arnor's house has its own
 		_foot(L, p, b, R)
 		_posts(L, p, R)
 	return L

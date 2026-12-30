@@ -1,7 +1,7 @@
 extends Bot
 ## Four houses as he could have built them, looked at from outside at the ordinary eye and from near a corner: a small plank house, a larger log house, one with low roof and gables, one of two rooms round a corner.
 ## The round timbers (Robin, 2026-12-30: "We need thick round beams so you can actually see them on the edges of the house") are laid where he would lay them; bare=1: the same houses without a single one.
-##   GODOT="--fixed-fps 60" W=3440 H=1440 T=170 sh tools/run.sh ground=build bot=beams_look out=C:/folder [only=plank,log,low,two] [bare=1] [near=1]
+##   GODOT="--fixed-fps 60" W=3440 H=1440 T=170 sh tools/run.sh ground=build bot=beams_look out=C:/folder [only=plank,log,low,two] [bare=1] [near=1] [clock=20.5] [season=winter]
 ## his=C:/copy/of/building_ground.json: what he himself has built there, from all sides.
 
 const H := PI / 2
@@ -11,6 +11,10 @@ var bare := false
 
 func play() -> void:
 	bare = main.args.has("bare")
+	if main.args.has("season"):
+		Play.S.season = str(main.args.season)
+		Sky3.set_season(str(main.args.season), true)
+	if main.args.has("clock"): Yard.hour = float(main.args.clock)
 	main.building(false)
 	if main.args.has("his"):
 		await _his(str(main.args.his))

@@ -18,6 +18,7 @@ func play() -> void:
 	if "look" in only: await _look()
 	if "hands" in only: await _hands()
 	if "cost" in only: await _cost()
+	if "card" in only: await _card()
 	say("%d ok" % oks)
 
 func wall_at(x: float, y: float, z: float) -> Build.Piece:
@@ -288,3 +289,35 @@ func _cost() -> void:
 		T["near"] = T.get("near", 0) + R.size()
 		T["walls"] = T.get("walls", 0) + R.filter(func(q: Build.Piece) -> bool: return q.K.fam == "W").size()
 	for k in T: say("  %s %.2f" % [k, T[k] / T.n])
+
+## What the card pays for all that is drawn beside the pieces themselves, with it and without it in turns: his=C:/copy.json, no --fixed-fps.
+func _card() -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(str(main.args.his)))
+	Build.load_saved(Yard.rows_here(d.built))
+	for p in Build.parts: p.pop = 1.0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var id := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(id, true)
+	var at := Vector3(Grounds.at.x, Grounds.spot(0, 0).y, Grounds.at.y)
+	var mid := at + Vector3(-1.7, 0, 25.6)
+	await tp(mid.x + 7.0, mid.z - 12.0, mid.x, mid.z)
+	var S := [[0.0, 0, 0.0], [0.0, 0, 0.0]]
+	var t := 0
+	var last := Time.get_ticks_usec()
+	for turn in 12:
+		var on := turn % 2
+		for p in Build.parts: for r in p.trim: RenderingServer.instance_set_visible(r, on == 1)
+		for i in 60:
+			await get_tree().process_frame
+			main.step(1.0 / 90.0)
+			var now := Time.get_ticks_usec()
+			if i >= 12:
+				S[on][0] += RenderingServer.viewport_get_measured_render_time_gpu(id)
+				S[on][1] += 1
+				S[on][2] += (now - last) / 1000.0
+			last = now
+			t += 1
+	var n := 0
+	for p in Build.parts: n += p.trim.size()
+	for on in 2: say("%s: the card %.2f ms, a frame %.1f ms" % ["with %d shapes besides" % n if on else "without", S[on][0] / S[on][1], S[on][2] / S[on][1]])
