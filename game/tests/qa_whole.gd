@@ -309,6 +309,7 @@ func _blot() -> void:
 
 func _flint() -> void:
 	await _day()
+	await _stow(["stoneAxe", "stonePick", "roastVenison", "fiber", "wood", "leather", "sinew"])      # room in the bag for what he brings home
 	await _pick("flint", 30, ["flint"], [2, 3, 4, 5])
 	await _make_n("flintAxe", 1)
 	want(Play.count("flintAxe") == 1, "a flint axe")
@@ -403,6 +404,7 @@ func _elm() -> void:
 ## The ruin on Ulfar's island, the Old Man left alone or not: here he falls.
 func _ruin() -> void:
 	await _day()
+	await _stow(["flintAxe", "stonePick", "roastVenison"])
 	await tp(711, -565, 711, -579)
 	await secs(2.0)
 	want(Play.S.c1.has("ruin"), "the ruin seen")

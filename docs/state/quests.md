@@ -88,7 +88,7 @@ Small quests are in italics.
     - **Men of my own** → Vesterborg, The bell
       - **The north** → An apple for Mosa → The lodger → The hill; Noon; The cairn
 
-Who comes to Skuggaby by himself before he has men finds its quests there all the same (`there`).
+Who comes to Skuggaby by himself before he has men finds its quests there all the same (`there`). So with the ship: who has laid a yard has the quest of her, and who has sailed past the last island the one of the south, whatever else is still open (`there: yard`, `sailed`).
 
 **The way out needs nothing from another island** (Robin, 2026-12-30: "It should be about gathering material on the bigger island to make the parts needed (or buy from Aslok)"). The hints of "Build a ship" say where each thing is had; what they do not say is where it leads:
 

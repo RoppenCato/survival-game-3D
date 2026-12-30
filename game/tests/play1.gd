@@ -688,7 +688,7 @@ func _ship() -> void:
 		b.z = float(q[1])
 		b.yaw = float(q[2])
 	var goal: float = b.yaw
-	for t in 6000:
+	for t in 9000:      # straight into the wind the faering makes some 4 m a second
 		if Play.S.c1.get("sailed"): break
 		if t % 15 == 0:
 			goal = _open_way(b, goal)

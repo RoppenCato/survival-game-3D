@@ -148,6 +148,34 @@ func _walk() -> void:
 		await until(func(): return label().begins_with("The yard"), 1.0)
 		want(label().begins_with("The yard"), "   and at the lean-to the board is his to open: " + label())
 
+## The map with the quest of the ship, as Robin had it: his stone and his yard on the west coast of the big island. Before the yard stands, and after.
+func _map() -> void:
+	var e: Vector2 = shores()[0]
+	var o := Shipyard.down(e.x, e.y, 6.0)
+	Build.clear()
+	Play.S.season = "autumn"
+	for q: String in ["quest.aslak.brother", "quest.aslak.craft", "quest.village.blot", "quest.home"]: Play.S.quests[q] = {"s": "done", "shown": [], "day": 3}
+	Play.S.quests["quest.aslak.boat"] = {"s": "open", "shown": [], "day": 4}
+	for k: String in ["learnt:ship", "learnt:sail", "seen:brynjasmark", "claimed"]: Play.S.did[k] = 1
+	for k: String in ["l_ship", "l_sail"]: Play.S.held[k] = 1
+	Play.S.c1.aslak = 3
+	Play.S.track = ["quest.aslak.boat"]
+	UiChart.see_all()
+	Build.place("claim3", e.x - o.x * 18.0, Land.height(e.x - o.x * 18.0, e.y - o.y * 18.0), e.y - o.y * 18.0, 0.0)
+	await tp(e.x - o.x * 15.0, e.y - o.y * 15.0, e.x, e.y)
+	for part: String in ["before", "after"]:
+		if part == "after":
+			var g := {"k": "slip", "x": e.x - o.x * 7.0, "z": e.y - o.y * 7.0, "y": 0.0, "a": 0.0}
+			Shipyard.settle(g)
+			Build.place("slip", g.x, g.y, g.z, g.a)
+		await secs(3.0)
+		var at: Variant = Whither._spot("yard" if part == "after" else "beach")
+		say("%s: it leads to %s, he stands at %.0f, %.0f" % [part, at, h().p.x, h().p.z])
+		UI.open("map")
+		await secs(1.5)
+		await pic("map_" + part)
+		UI.shut(true)
+
 ## She on the stocks at each of her steps, and the run down to the sea, in pictures: from beside.
 func _launch() -> void:
 	for n in str(main.args.get("at", "0")).split(","):
