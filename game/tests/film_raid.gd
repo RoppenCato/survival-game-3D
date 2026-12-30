@@ -15,7 +15,9 @@ func play() -> void:
 	await call("shot_" + str(main.args.get("only", "village")))
 
 func men() -> Array: return Raid.fighters()
-func hale() -> void: Play.S.hp = Play.max_hp()
+func hale() -> void:
+	Play.S.hp = Play.max_hp()
+	Fight._red = 0.0
 
 ## They land and run up the shore with him at their head.
 func shot_landing() -> void:
@@ -47,21 +49,32 @@ func _fights(long: float, from: Callable) -> void:
 	over()
 
 func shot_village() -> void:
+	var o: Vector2 = Wits.net.place(Wits.net.near(g.x + float(main.args.get("x", "0")), g.y + float(main.args.get("z", "0")), 12.0))
 	var L: Array = men()
-	var m: RaidMen = L.filter(func(q: RaidMen) -> bool: return not q.tower)[0]
-	var at_ := m.here()
-	var s := (ship() - at_).normalized()
-	tp(at_.x + s.x * 9.0, at_.y + s.y * 9.0, at_.x, at_.y)
+	L.sort_custom(func(a: RaidMen, b: RaidMen) -> bool: return a.here().distance_to(o) < b.here().distance_to(o))
+	var e: Vector2 = (L[0].here() - o).normalized()
+	tp(o.x, o.y, o.x + e.x, o.y + e.y)
 	for i in Fellow.crew.size():
 		var f: Fellow = Fellow.crew[i]
-		var q := hp() + s * (1.5 + i % 3) + Vector2(-s.y, s.x) * (i - 3.5) * 1.3
+		var q: Vector2 = Wits.net.place(Wits.net.near(o.x - e.x * (1.5 + i % 3) - e.y * (i - 3.5) * 1.6, o.y - e.y * (1.5 + i % 3) + e.x * (i - 3.5) * 1.6, 6.0))
 		f.b.p = Vector3(q.x, Land.height(q.x, q.y), q.y)
-	for r: Dictionary in RaidFire.roofs.slice(0, 3): RaidFire.light(r, r.pieces[0])
-	for q: RaidMen in L: if q.here().distance_to(at_) < 60.0: q.rouse_him(true)
+	for r: Dictionary in RaidFire.roofs: if Vector2(r.at.x, r.at.z).distance_to(o) < 45.0 and randf() < 0.75:
+		for k: Dictionary in r.pieces: if randf() < 0.45: RaidFire.light(r, k)
+	for q: RaidMen in L: if not q.tower: q.rouse_him(true)
+	Fellow.tell("with")
+	for i in 24:
+		hale()
+		await secs(0.5)
+		if men().filter(func(m: RaidMen) -> bool: return m.b.alive and m.here().distance_to(hp()) < 5.5).size() >= 2 and i > 5: break
 	Fellow.tell("charge")
-	await ready_(float(main.args.get("wait", "3.0")))
-	eye([[0.0, him(4.5, 1.2, 3.0), him(0.0, 1.2, 1.5), 50.0], [7.0, him(-1.5, 1.8, -5.5), him(0.0, 1.1, 2.5), 52.0]])
-	await _fights(7.0, func(_s: float) -> void: pass)
+	print("near him ", men().map(func(m: RaidMen) -> int: return int(m.here().distance_to(hp()))))
+	var y: float = h().p.y
+	var c := func(right: float, up: float, ahead: float) -> Callable:
+		return func() -> Vector3: return Vector3(_soft.x, y + up, _soft.y) + Vector3(e.x, 0, e.y) * ahead + Vector3(-e.y, 0, e.x) * right
+	_soft = hp()
+	eye([[0.0, c.call(4.4, 1.2, -2.4), c.call(0.0, 1.35, 0.8), 52.0], [7.0, c.call(3.2, 1.7, -4.2), c.call(0.0, 1.35, 0.8), 52.0]])
+	await _fights(7.0, func(_s: float) -> void: _soft = _soft.lerp(hp(), 0.03))
+var _soft := Vector2.ZERO      ## where he is, but slower: the eye goes after him without jerking
 
 ## The castle on its height from over the sea, the longship on the sand below it.
 func shot_castle() -> void:
@@ -72,7 +85,8 @@ func shot_castle() -> void:
 	await ready_(1.0)
 	var a := s - up * 34.0 + side * 26.0
 	var b := s - up * 12.0 + side * 12.0
-	eye([[0.0, Vector3(a.x, 7.0, a.y), Vector3(g.x, Land.height(g.x, g.y) + 6.0, g.y), 44.0], [6.0, Vector3(b.x, 10.0, b.y), Vector3(g.x, Land.height(g.x, g.y) + 7.0, g.y), 42.0]])
+	var l := Vector3(g.x, Land.height(g.x, g.y) + 6.0, g.y) - Vector3(side.x, 0, side.y) * 16.0
+	eye([[0.0, Vector3(a.x, 6.0, a.y), l, 46.0], [6.0, Vector3(b.x, 10.0, b.y), l + Vector3(side.x, 0, side.y) * 8.0, 44.0]])
 	begin()
 	await run(6.0, goes([s + up * 30.0]))
 	over()
@@ -106,7 +120,7 @@ func shot_line() -> void:
 	var mid: Vector2 = (Raid.line[0].at + Raid.line[-1].at) / 2.0
 	var out_ := Vector2(sin(Raid.line_face), cos(Raid.line_face))
 	Fellow.tell("hold")
-	tp(mid.x + out_.x * 20.0, mid.y + out_.y * 20.0, mid.x, mid.y)
+	tp(mid.x + out_.x * 12.0, mid.y + out_.y * 12.0, mid.x, mid.y)
 	for i in Fellow.crew.size():
 		var f: Fellow = Fellow.crew[i]
 		var q := hp() + out_ * (1.6 + 1.3 * (i % 3)) + Vector2(-out_.y, out_.x) * ((i / 3) - 1.5) * 1.6
@@ -115,6 +129,10 @@ func shot_line() -> void:
 		hale()
 		await secs(1.0)
 		if Raid.line_state == "holds" and i > 12: break
+	for i in Fellow.crew.size():
+		var f: Fellow = Fellow.crew[i]
+		var q := hp() + out_ * (0.4 + 1.3 * (i % 3)) + Vector2(-out_.y, out_.x) * ((i / 3) - 1.5) * 1.6
+		if f.mood != "down": f.b.p = Vector3(q.x, Land.height(q.x, q.y), q.y)
 	print("line ", Raid.line_state)
 	Fellow.tell("charge")
 	eye([[0.0, him(2.4, 1.5, -5.0), him(0.0, 1.4, 6.0), 52.0], [7.0, him(-2.6, 1.3, -3.6), him(0.0, 1.2, 4.0), 54.0]])

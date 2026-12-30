@@ -157,7 +157,7 @@ func shot_arnor() -> void:
 	_farm(float(main.args.get("hour", "18.8")))
 	await tp(-14.0, 30.0, -8.0, 28.0)
 	await ready_(3.0)
-	eye([[0.0, at(-1.6, 27.6, 1.5), at(-4.4, 24.8, 1.35), 40.0], [5.0, at(-3.0, 28.0, 1.55), at(-4.4, 24.8, 1.35), 38.0]])
+	eye([[0.0, at(-8.6, 27.4, 1.45), at(-3.9, 24.7, 1.4), 40.0], [5.0, at(-7.2, 28.2, 1.5), at(-3.9, 24.7, 1.4), 40.0]])
 	begin()
 	await run(5.0)
 	over()
@@ -210,7 +210,7 @@ func shot_sea() -> void:
 func shot_seahigh() -> void:
 	sky(19.0)
 	var c: Ship.Craft = await _ship(main.args.get("ship", "snekke"), float(main.args.get("way", "0.2")), LOOK)
-	eye([[0.0, of(c, -26.0, 13.0, -34.0), of(c, 0.0, 2.0, 12.0), 46.0], [7.0, of(c, -12.0, 8.0, -26.0), of(c, 0.0, 3.0, 20.0), 46.0]])
+	eye([[0.0, of(c, 4.6, 4.6, -17.0), of(c, 0.0, 2.6, 4.0), 56.0], [7.0, of(c, 6.5, 3.2, -9.0), of(c, 0.0, 3.0, 8.0), 56.0]])
 	begin()
 	await run(7.0)
 	over()
