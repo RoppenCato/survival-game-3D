@@ -174,43 +174,34 @@ static func refuse(g: Variant) -> String: return Shipyard.refuse(g)
 
 # ---------------------------------------------------------------- her looks
 
-## Each row of choices: what of her look it sets, its name, its choices, how many of them are free from the start, the lesson that gives the rest, and when it has no say.
+## Each row of choices: what of her look it sets, its name, its choices, and when it has no say. What he can give her of them is Keels.may's.
 const ROWS := [
-	{"id": "sail_a", "n": "Sail", "of": Keels.CLOTH, "free": 2, "lesson": "l_dyes"},
-	{"id": "pattern", "n": "Pattern", "of": Keels.PATTERN, "free": 2, "lesson": "l_patterns"},
-	{"id": "sail_b", "n": "Second colour", "of": Keels.CLOTH, "free": 2, "lesson": "l_dyes", "not": ["pattern", "plain"]},
-	{"id": "tar", "n": "Hull", "of": Keels.TAR, "free": 4},
-	{"id": "trim", "n": "Painted strake", "of": Keels.TRIM, "free": 2, "lesson": "l_paints"},
-	{"id": "rail", "n": "Rail", "of": Keels.RAIL, "free": 2},
-	{"id": "paint_a", "n": "Shields", "of": Keels.PAINT, "free": 2, "lesson": "l_paints", "not": ["rail", "bare"]},
-	{"id": "paint_b", "n": "Every other", "of": Keels.PAINT, "free": 2, "lesson": "l_paints", "not": ["rail", "bare"]},
-	{"id": "head", "n": "Stem", "of": Keels.HEAD, "free": 1, "lesson": "l_heads"}]
-
-## Old Aslak's lessons for them, as Data.items().LESSONS has the others; the costs are the flat game's.
-const LESSONS := [
-	{"id": "l_dyes", "n": "Dyes for the sail", "t": "Every colour, from berries and the cave's mushrooms", "c": {"berries": 8, "mushroom": 2}, "after": "l_sail", "pic": "berries"},
-	{"id": "l_patterns", "n": "The sail's patterns", "t": "Checks, a border, and lozenges", "c": {"fiber": 6, "angelica": 2}, "after": "l_sail", "pic": "sailcloth"},
-	{"id": "l_paints", "n": "Shield paints", "t": "Every colour for the shields and the strake", "c": {"berries": 4, "wolfPelt": 1}, "after": "l_sail", "pic": "berries"},
-	{"id": "l_heads", "n": "Carved stem heads", "t": "A dragon, a snake or a bear", "c": {"wood": 6, "antler": 2}, "after": "l_sail", "pic": "antler"}]
+	{"id": "sail_a", "n": "Sail", "of": Keels.CLOTH},
+	{"id": "pattern", "n": "Pattern", "of": Keels.PATTERN},
+	{"id": "sail_b", "n": "Second colour", "of": Keels.CLOTH, "not": ["pattern", "plain"]},
+	{"id": "tar", "n": "Hull", "of": Keels.TAR},
+	{"id": "trim", "n": "Painted strake", "of": Keels.TRIM},
+	{"id": "rail", "n": "Rail", "of": Keels.RAIL},
+	{"id": "paint_a", "n": "Shields", "of": Keels.PAINT, "not": ["rail", "bare"]},
+	{"id": "paint_b", "n": "Every other", "of": Keels.PAINT, "not": ["rail", "bare"]},
+	{"id": "head", "n": "Stem", "of": Keels.HEAD}]
 
 ## What she wears, a word a row: the ship at hand, or the one asked for.
 static func look(r: Variant = null) -> Dictionary:
-	var l: Dictionary = Keels.LOOK.duplicate()
+	var l: Dictionary = Keels.PLAIN.duplicate()
 	var of: Dictionary = r if r is Dictionary else _st()
 	var kept: Dictionary = of.get("look", {})
 	for q: Dictionary in ROWS:
 		if (q.of as Dictionary).has(kept.get(q.id, "")): l[q.id] = kept[q.id]
 	return l
 
-## Everything she can wear, for the panel, row by row: [{id, n, on: whether the row has a say in this look, of: [{id, n, c: its colour or "", now, ok: he knows how, why}]}].
+## What he can give her, for the panel, row by row, and nothing he cannot (Robin, 2026-12-30: "There also shouldnt be as many options yet"): [{id, n, on: whether the row has a say in this look and there is
+## anything to choose in it, of: [{id, n, c: its colour or "", now, ok}]}]. What she wears already is always among them.
 static func looks(l := look()) -> Array:
 	return ROWS.map(func(r: Dictionary) -> Dictionary:
-		var knows: bool = not r.has("lesson") or Play.S.held.has(r.lesson) or Grounds.gratis()
-		var i := -1
-		return {"id": r.id, "n": r.n, "on": not r.has("not") or l[r.not[0]] != r.not[1], "of": r.of.keys().map(func(k: String) -> Dictionary:
-			i = r.of.keys().find(k)
-			var ok: bool = knows or i < r.free
-			return {"id": k, "n": r.of[k].n, "c": r.of[k].get("c", ""), "now": l[r.id] == k, "ok": ok, "why": "" if ok else "Old Aslak knows how"})})
+		var of: Array = r.of.keys().filter(func(k: String) -> bool: return l[r.id] == k or Keels.may(r.id, k))
+		return {"id": r.id, "n": r.n, "on": of.size() > 1 and (not r.has("not") or l[r.not[0]] != r.not[1]),
+			"of": of.map(func(k: String) -> Dictionary: return {"id": k, "n": r.of[k].n, "c": r.of[k].get("c", ""), "now": l[r.id] == k, "ok": true, "why": ""})})
 
 ## She puts on what l says (any of the rows' words, the rest stays) and is seen in it at once. keep false: only to be looked at, dress({}) gives back what she wore.
 static func dress(l: Dictionary, keep := true, c: Craft = null) -> void:

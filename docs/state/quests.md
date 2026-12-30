@@ -74,11 +74,11 @@ Small quests are in italics.
   - A wolf for Hallveig → **Ground of my own**
     - *Four wolves*
   - A pot worth stirring
-- **Chapter 1, over the water** (after The shipwright's craft and Ground of my own, both)
+  - **Build a ship** (after The shipwright's craft and Ground of my own, both; a faering, all of her from this island) → **Past the last island**
+- **Chapter 1, over the water** (after the same two)
   - *Flint* → *A flint axe* → *Ten with a thrown axe*
-  - Build a ship → **Past the last island**
   - Salt from Saltvik → *Salt*, *Timber*, *Angelica* (at Saltvik, teaches the broth)
-    - **Make a sail**
+    - **Weave your own sail**
     - Learn to fish → *Fish* → *The skerry*
       - The best bow → *Elm*, The Old Man
 - **Chapter 2** (after Past the last island)
@@ -88,10 +88,12 @@ Small quests are in italics.
     - **Men of my own** → Vesterborg, The bell
       - **The north** → An apple for Mosa → The lodger → The hill; Noon; The cairn
 
-Who comes to Skuggaby by himself before he has men finds its quests there all the same (`there`).
+Who comes to Skuggaby by himself before he has men finds its quests there all the same (`there`). So with the ship: who has laid a yard has the quest of her, and who has sailed past the last island the one of the south, whatever else is still open (`there: yard`, `sailed`).
 
-**What the way out needs that no main quest asks for by name:** flint (the axe for the old pines), salt (Jorunn) and fish (Gamli). The
-hints of "Build a ship" name all three, and 13 and 14 lead there.
+**The way out needs nothing from another island** (Robin, 2026-12-30: "It should be about gathering material on the bigger island to make the parts needed (or buy from Aslok)"). The hints of "Build a ship" say where each thing is had; what they do not say is where it leads:
+
+**Where a quest leads** (`whither.gd`, `LEADS`; Robin, 2026-12-30, of the ring for the ship: "its showing at the location of 2 in picture 3. Its weird cause i built my base and shipyard on this island"): to where he goes next, never to where some material grows. The ship's leads to Old Aslak until he has the craft, then to a beach near his claim stone where a slip can stand, and from then on to his own yard.
+Looked through for the same fault that day: the bow leads to the boars until he has a sinew, the meat for two to the deer, his own ground to where he is until his stone stands and then to it, the blót to the cave until a wolf has fallen, the sail to Jorunn, the flax and home in turn, the way out to the nearest open sea, the longer keel to his yard. The pot leads nowhere, there is one in every village.
 
 ## What the order keeps
 

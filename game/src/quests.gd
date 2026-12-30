@@ -45,6 +45,7 @@ static func met(c: Variant) -> bool:
 		"home": return Ch1.home() != null
 		"house": return Ch1.house(p[1])
 		"stage": return Ship.stage() >= int(p[2])
+		"yard": return Ship.stage() > 0 or Shipyard.first() != null
 		"hird": return Hird.all().size() >= int(p[1])
 		"launched": if p.size() > 1 and p[1] == "great": return Shipyard.great()
 	return Play.S.did.has(c)
@@ -67,7 +68,7 @@ static func _ready(c: Variant) -> bool:
 		"rite": return Play.S.c1.get("blot", 0) == 2
 		"learnt":
 			if p[1] == "ship": return Play.S.c1.get("aslak", 0) == 3 and Play.can(Data.items().LESSONS[0].c)
-			if p[1] == "sail": return Ch1.sail_why() == "" and Play.can(Data.items().LESSONS[1].c)
+			if p[1] == "sail": return Play.S.held.has("l_ship") and Ch1.sail_why() == ""
 			return true
 		"swapped": return Data.items().SWAPS.any(func(s): return s.it == p[1] and Play.can(s.c))
 	return true

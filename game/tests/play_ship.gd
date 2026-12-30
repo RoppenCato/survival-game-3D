@@ -27,7 +27,7 @@ func run(s: Node, what: String) -> void:
 		Ch1._lessons()
 		await s.wait(30)
 		await snap.call("slearn0")
-		for q: Dictionary in Ship.LESSONS: print("learnt %s: %s" % [q.id, Ch1._learn(q)])
+		for q: Dictionary in Keels.EXTRA: print("bought %s: %s" % [q.id, Ch1._learn(q)])
 		UI.shut()
 		tell.call("after")
 		Ship.dress({"sail_a": "purple", "pattern": "lozenge", "head": "bear", "rail": "nonsense"})

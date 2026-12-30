@@ -17,6 +17,7 @@ func play() -> void:
 func _home() -> void:
 	for id: String in ["sven", "eskil", "dunstan", "signe"]: Play.S.get_or_add("hird", {})[id] = {"n": 1, "day": 20}
 	Play.S.hird_home = 1
+	sails("karve")      # four of them, and the faering seats three
 	await secs(4.0)
 	want(HirdHome.on() and bodies().size() == 4, "four of them live at his home: %d" % bodies().size())
 	Play.S.day.t = 12.0

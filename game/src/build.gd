@@ -174,7 +174,7 @@ static func _read_kinds() -> void:
 		KIND[k] = _kind(k, q, int(q.vars))
 	Timbers.set_up(KIND)
 	KIND.found.legs = COURSES + 0.32
-	KIND.slip.w = [[4.2, 4.2, 0.0, 2.0, 0.09, -4.9, -1.7], [3.8, 3.8, 0.0, 0.9, 0.22, -4.6, -2.0], [2.9, 2.9, 0.0, 0.5, 0.45, -1.0, 0.9], [3.7, 3.7, 0.0, 0.5, 0.45, -1.0, 0.9]]      # the lean-to over her tools, the bench, the timber laid up
+	KIND.slip.legs = Shipyard.LEGS + 1.0      # it stands on posts of its own (Shipyard.legs)
 
 static func _kind(k: String, q: Dictionary, vars: int) -> Kind:
 	var K := Kind.new()
@@ -821,7 +821,7 @@ static func _solid(p: Piece) -> void:
 		var z := 0.0 if Skirts.stone(p.k) else 0.035
 		for w: Array in Skirts.walls(p): _wall(p, p.X * Vector3(w[0], 0, z), p.X * Vector3(w[1], 0, z), 0.25 if Skirts.stone(p.k) else 0.05, w[2], w[3])
 		return
-	for w: Array in p.K.w:
+	for w: Array in (Shipyard.stops(p) if p.k == "slip" else p.K.w):
 		_wall(p, p.X * Vector3(w[0], 0, w[5]), p.X * Vector3(w[1], 0, w[6]), w[4], w[2], w[3])
 	if p.K.leaf: _wall(p, p.X * Vector3(-0.5, 0, 0), p.X * _leaf_end(p), 0.05, 0.0, 2.2)
 	for i in p.deep.size():
@@ -1027,10 +1027,9 @@ static func _instance(m: Mesh, cut := false) -> RID:
 
 static func _draw(p: Piece) -> void:
 	if it == null: return
-	p.mesh = Data.mesh("yardShed") if p.k == "slip" else mesh_of(p)
+	p.mesh = Shipyard.shape(p) if p.k == "slip" else mesh_of(p)      # the slipway follows the slope of the shore, on posts where it falls away; the lean-to stands upright
 	p.rid = _instance(p.mesh, to_cut(p.k, p.K.cut) or p.k == "floorP")
 	if p.k == "lampP": RenderingServer.instance_geometry_set_material_override(p.rid, Things.it.mats.lit.get_rid())      # its horn shines of an evening
-	if p.k == "slip": p.more.append(_instance(Data.mesh("yardWays")))      # it follows the slope of the shore, the lean-to stands upright
 	if p.K.leaf: p.leaf_rid = _instance(shape_of("leaf"))
 	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
 	if p.k == "found": for i in _courses(p): p.more.append(_instance(shape_of(p.k, (p.v + i + 1) % p.K.vars)))
@@ -1200,7 +1199,7 @@ static func _pose(p: Piece) -> void:
 	RenderingServer.instance_set_transform(p.rid, X * Fit.stretch(p.K))
 	RenderingServer.instance_geometry_set_shader_parameter(p.rid, "tint", tint)
 	for i in p.more.size():
-		RenderingServer.instance_set_transform(p.more[i], X * Fit.other_half(p.K) if p.K.corner == 3 else Shipyard.ways(p) if p.k == "slip" else X.translated(Vector3(0, -1.0 - i, 0)))
+		RenderingServer.instance_set_transform(p.more[i], X * Fit.other_half(p.K) if p.K.corner == 3 else X.translated(Vector3(0, -1.0 - i, 0)))
 		RenderingServer.instance_geometry_set_shader_parameter(p.more[i], "tint", tint)
 	if p.crest.is_valid():
 		RenderingServer.instance_set_transform(p.crest, X * Fit.crest(p.K))

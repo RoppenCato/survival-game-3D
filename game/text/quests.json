@@ -207,25 +207,26 @@
       "title": "Build a ship",
       "line": "I know how, now. All I lack is most of a ship.",
       "hints": [
-        "Old pines stand far out east. Only flint bites them; it lies on the outer beaches.",
-        "Lay a slip on a beach, and build her on it from the keel up.",
-        "She'll want rope, a sail, salt and fish. Old Aslak trades for the rope."
+        "Old Aslak gives timber for wolf pelts. Three pelts, and I have all she takes.",
+        "Any beach does for a slip, if nobody lives on it. Near home, for choice.",
+        "Rope is fibre and patience, tar is wood and smoke. Old Aslak has the sailcloth."
       ],
       "from": "aslak",
       "needs": ["quest.aslak.craft", "quest.home"],
+      "there": "yard",
       "opens": "learnt:ship",
-      "done": "stage:karve:3",
+      "done": { "all": ["yard", "learnt:sail", "stage:ship:3"] },
       "main": true,
-      "more": "She floats.",
-      "gift": { "it": {"smokedFish": 3}, "what": ["The karve is yours"], "by": "aslak", "line": "Three fish. Don't eat them all before the headland." },
+      "more": "She floats. I looked twice.",
+      "gift": { "it": {"smokedFish": 3}, "what": ["The ship is yours"], "by": "aslak", "line": "Three fish. Don't eat them all before the headland." },
       "mark": null,
-      "past": ["held:timber", null, null]
+      "past": ["held:timber", "yard", null]
     },
     {
       "id": "quest.saltvik",
       "chapter": 1,
       "title": "Salt from Saltvik",
-      "line": "A ship needs salt aboard. Jorunn boils it, for flint or pelts.",
+      "line": "Salt keeps meat over a winter. Jorunn boils it, for flint or pelts.",
       "hints": [
         "Saltvik lies north-west, on an island of its own.",
         "Her own beach was picked clean of flint long ago. The beaches round weren't."
@@ -243,23 +244,22 @@
     {
       "id": "quest.sail",
       "chapter": 1,
-      "title": "Make a sail",
-      "line": "A sail is flax, a loom and a lot of patience.",
+      "title": "Weave your own sail",
+      "line": "Old Aslak's sailcloth is dear. Flax grows for nothing.",
       "hints": [
         "Jorunn at Saltvik has her mother's loom. She trades.",
         "Flax runs wild in Ulfar's old fields. So does an old bear.",
-        "Old Aslak teaches how a sail is cut and sewn, at his yard.",
-        "Raise the loom at home and weave till there's enough for a mast."
+        "Raise the loom at home, and weave. The rest is swearing."
       ],
       "from": "aslak",
       "needs": ["quest.saltvik"],
       "opens": "talk:jorunn:greet",
-      "done": { "any": [{ "all": ["learnt:sail", "has:sailcloth:6"] }, "stage:karve:3"] },
+      "done": { "all": ["swapped:loomParts", "made:sailcloth"] },
       "main": true,
       "more": "Heavy as a wet ewe. It'll hold the wind.",
       "gift": { "it": {"rope": 2}, "what": ["Sailcloth, woven at a loom"], "by": "aslak", "line": "A sail without rope is a blanket. Here." },
-      "mark": "aslak",
-      "past": ["swapped:loomParts", "held:flax", "learnt:sail", null]
+      "mark": null,
+      "past": ["swapped:loomParts", "held:flax", null]
     },
     {
       "id": "quest.fish",
@@ -325,14 +325,14 @@
       "id": "quest.sail-out",
       "chapter": 1,
       "title": "Past the last island",
-      "line": "A ship like this wasn't built for the fjord.",
+      "line": "She's a small ship. Smaller ones have gone further.",
       "hints": [
         "Any way you like, as long as it's out.",
         "All sail up, the wind behind you, and no land ahead."
       ],
       "from": null,
       "needs": ["quest.aslak.boat"],
-      "opens": "stage:karve:3",
+      "opens": "stage:ship:3",
       "done": "sailed",
       "main": true,
       "more": "The waves came long and slow under her. She rode them.",
@@ -351,6 +351,7 @@
       ],
       "from": null,
       "needs": ["quest.sail-out"],
+      "there": "sailed",
       "opens": "sailed",
       "done": "seen:steinborg",
       "main": true,
@@ -622,7 +623,7 @@
       "title": "A longer keel",
       "line": "Rane in Tarwick says mine is a nice little boat.",
       "hints": [
-        "A yard wants a beach, with deep water close by. Lay a slip there.",
+        "A karve is Rane's to draw. My own slip is long enough for her.",
         "Palne on the Long Quay has what a big ship needs, and he sells it.",
         "Lay the keel and build her up, plank by plank. Then let Rane see her."
       ],

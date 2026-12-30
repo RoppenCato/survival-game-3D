@@ -21,7 +21,7 @@ func enter(id: Variant) -> void:
 	_show.queue_redraw()
 
 func _paint(c: Control) -> void:
-	var words: String = Text.file("ui").get("card.karve.line", "She floats. The west wind is waiting.")
+	var words: String = Text.file("ui").get("card.ship.line", "She floats. The west wind is waiting.")
 	for q in Quests.all():      # what the book says when it is done, not what it said before the ship was begun
 		if q.id == "quest.sail-out": words = q.get("more", q.line)
 	if _of == "home": words = Text.file("ui").get("card.home.line", "")

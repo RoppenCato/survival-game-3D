@@ -80,6 +80,9 @@ Made anew by Murray, AD, 2026-12-29, after Robin: "work a lot on the sky to make
 - **The sky lies lightly on it near the eye** (0.46 at 8 m, all of it from 85 m), or the mirrored clouds are grey patches with edges. The mirrored shore too, a little more.
 - **All white is lace** (`lace`), on the shore and on the swell's crests, and no whiter than the hour. A white sheet became a pale plate lying on the sea: very likely the "hexagon" that was reported; not caught in the act.
 - Rings from a swimmer, oars and drops are low waves, light outside and dark behind.
+- **A river's current is drawn in the river's own measure** (Robin, 2026-12-30: "the river flows weird"; how, mine): every point of its surface knows how many seconds the water has been on its way there and how far it is from the middle (`CUSTOM0`, laid by `Land._river`), and the clock is taken off the first of them. So the streaks
+  follow every bend, are drawn out where it hurries, stand still in the pond, and look the same after an hour as after a minute. Moved over the ground by its speed, as it was, a pattern shears for ever. Threads of foam where it runs, broken water only where it falls (`fresh.gdshader`).
+- In winter the pond's ice is a lake's, the river's thinner, one into the other (`Ice.at` and `ice.gdshaderinc`, the same sum), and the banks' snow lies out over a river's ice.
 
 ## The seasons
 

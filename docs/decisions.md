@@ -64,6 +64,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T81 | **What bought things give when taken apart** (a mail shirt, a sword: two bars or so), and that gifts for the neck cannot be. | Keep. |
 | T82 | **Armour as a number.** The 2D game's way: at 100 a blow is halved, at 200 it is a third. Leather 33 in all, wolf-skin 78, mail 100, the jarl's 178. The sets keep off what they did; mixed clothes shift a little (a leather tunic alone a bit better, the best of everything a bit worse). The sheet says small under it what it comes to. | Keep. |
 | T83 | **The tusk dagger** does a hair more harm a second than the flint axe (31.6 against 30.8) and less than the flint spear, with a very short reach. | Keep; a tenth less in a blow if it should lie under all flint. |
+| T84 | **Round timber.** The posts and beams on the board are thick round logs now, those already laid too. Mine: a corner of boards, daub or elm gets a round post of itself, free, until you lay one there. | Keep. If you want to earn the look, the free ones go and only laid posts show. |
 
 **To decide**
 

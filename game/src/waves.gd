@@ -11,16 +11,7 @@ static var time := 0.0
 static func start() -> void: time = 0.0
 
 ## Which way and how fast the river runs there, metres a second.
-static func stream(x: float, z: float) -> Vector2:
-	for q: Dictionary in Land._water:
-		if q.k == "lake" or x < q.x0 or x > q.x1 or z < q.z0 or z > q.z1: continue
-		for i in q.pts.size() - 1:
-			var a := Vector2(q.pts[i][0], q.pts[i][1])
-			var d := Vector2(q.pts[i + 1][0], q.pts[i + 1][1]) - a
-			var u := (Vector2(x, z) - a).dot(d) / maxf(1e-6, d.length_squared())
-			if u >= 0.0 and u <= 1.0 and (Vector2(x, z) - a - d * u).length() < q.w * 1.6:
-				return d.normalized() * (0.5 + clampf((q.pts[i][2] - q.pts[i + 1][2]) / d.length() * 14.0, 0.0, 1.2))
-	return Vector2.ZERO
+static func stream(x: float, z: float) -> Vector2: return Land.stream(x, z)
 
 static func _surf_w(x: float, z: float, q: float, t: float) -> float: return (maxf(q, 0.0) * 0.8976 + t * 1.3659 + 1.3 * sin(0.061 * x + 0.047 * z) + 0.9 * sin(-0.083 * x + 0.071 * z + 1.7)) / 6.28318
 

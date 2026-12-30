@@ -107,16 +107,21 @@ static func _lay_heights() -> void:
 		var a := PackedVector4Array()
 		var w := PackedFloat32Array()
 		var y := PackedFloat32Array()
+		var run := 0
+		for q in l.info.water: run += q.pts.size() if q.k == "river" else 1
+		var step := ceili(run / 90.0)      # the shader takes 96 pieces
 		for q in l.info.water:
 			if q.k == "lake":
+				if q.has("in"): continue      # the river's own points go through it
 				a.append(Vector4(q.x, q.z, q.x, q.z))
 				w.append((q.rs as Array).max() if q.has("rs") else q.r * 1.14 + 1.0)
 				y.append(q.y)
 				continue
-			for i in q.pts.size() - 1:
+			for i in range(0, q.pts.size() - 1, step):
 				if a.size() >= 96: break
-				a.append(Vector4(q.pts[i][0], q.pts[i][1], q.pts[i + 1][0], q.pts[i + 1][1]))
-				w.append(q.w)
+				var on: Array = q.pts[mini(i + step, q.pts.size() - 1)]
+				a.append(Vector4(q.pts[i][0], q.pts[i][1], on[0], on[1]))
+				w.append((q.pts[i][3] + on[3]) * 0.5)
 				y.append(1e3)
 		m.set_shader_parameter("waters", a.size())
 		a.resize(96)
