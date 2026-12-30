@@ -6,6 +6,7 @@ func far() -> float:
 	return m
 
 func play() -> void:
+	if main.args.has("bars"): UI.choices.bars = main.args.bars
 	want(Fellow.crew.size() == 5 and Hird.along().size() == 0, "five came along: " + str(Fellow.crew.map(func(f: Fellow) -> String: return f.name_)))
 	await secs(1.0)
 	await pic("crew_ship", {"yaw": 0.5, "dist": 8.0})

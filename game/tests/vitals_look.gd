@@ -33,6 +33,9 @@ func play() -> void:
 	var how: String = main.args.get("how", "side")
 	UI.choices.bars = how
 	UI.dirty()
+	if main.args.get("only", "") == "places":
+		await _places()
+		return
 	Play.S.q = "free"
 	Play.S.seen.builds = 1
 	Play.S.gear.quiver = "quiver"
@@ -80,3 +83,37 @@ func play() -> void:
 	await secs(0.5)
 	want(UiVitals.in_corner() and main.hud.bars.visible, "with the bag open they stand by it, in the corner")
 	await pic("8_bag")
+
+## The same bars where the picture is another one: in a boat, on snow, in the dark of the cave.
+func _places() -> void:
+	Play.S.q = "east"
+	Play.S.seen.mine = 1
+	Play.S.seen.off = 1
+	for q in [["ironSword", 1], ["paintShield", 1]]: Play.give(q[0], q[1])
+	Play.S.season = "winter"
+	await tp(-24.0, 36.0, -24.0, 60.0)
+	await secs(6.0)
+	await moment("p_snow", 47.0, 50.0)
+	await tp(Cave.MOUTH.out.x, Cave.MOUTH.out.z)
+	await secs(1.0)
+	Cave.enter()
+	await secs(2.0)
+	await moment("p_dark", 47.0, 50.0)
+	Play.S.torch_on = true
+	Play.wear()
+	await secs(1.0)
+	await moment("p_torch", 47.0, 50.0)
+	Cave.leave()
+	Play.S.torch_on = false
+	Play.wear()
+	Play.S.season = "summer"
+	await secs(1.0)
+	Boat.start_over()
+	var b: Variant = Boat.at()
+	await tp(b.x + 1.0, b.z + 1.0)
+	Boat.board()
+	await secs(2.0)
+	key(KEY_W)
+	await secs(3.0)
+	await moment("p_boat", 62.0, 50.0)
+	key(KEY_W, false)

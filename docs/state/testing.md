@@ -60,6 +60,8 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | The map of a water and the sheet of all of them | `sh tools/run.sh water=south bot=charts out=C:/folder [all=1]` |
 | The ships and the yard | `T=560 sh tools/run.sh bot=ships most=1500 quick=1` ; pictures: `do yard ...` (`docs/state/boats.md`) |
 | The menus, and all that stands on the glass at once (`only=glass`) | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop [letters=1.3]` (how large he has set the letters and boards) |
+| Health and breath in each of their three places | `W=3440 H=1440 sh tools/run.sh bot=vitals_look how=side\|belt\|corner out=C:/folder` ; `only=places` : in a boat, on snow, in the cave |
+| The camp of before the blót, and building opened by it | `sh tools/run.sh bot=camp_test only=camp\|after\|house\|old out=C:/folder` |
 | Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |
 | Pictures of one moment | `game/src/shot.gd`, `play="..."` |

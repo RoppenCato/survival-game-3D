@@ -53,6 +53,9 @@ playb house 160
 playb row 160
 ui_test hud,bag,chest,shop,wrong 160
 ui_test map,mini,book,menu,title,build 160
+vitals_look . 110
+camp_test camp,after 160
+camp_test house,old 100
 ui_begin . 120
 saved all 120
 glow_test . 100

@@ -63,7 +63,7 @@ Conditions are explained in `studios/lore/conditions.md`. "After" is `needs`.
 | | **Chapter 1, main** | | | |
 | 6 | **Find my brother** `quest.aslak.brother` | Old Aslak's story, or the adze found | the adze handed to Aslak | 5 |
 | 7 | **A wolf for Hallveig** `quest.village.blot` | Hallveig's first talk | the wolf laid, the rite held, the rune taken up | 5 |
-| 8 | **Ground of my own** `quest.home` | a wolf's blood in the bag, or Hallveig's words after the rite, or Aslak's about land | a stone raised, and by it a bed under a roof and a fire | 5 |
+| 8 | **Ground of my own** `quest.home` | Hallveig's words after the rite, when building opens (Robin, 2026-12-30; it was a wolf's blood in the bag too) | a stone raised, a floor, walls with a door, a bed under a roof and a fire, each told of as it is next | 7 |
 | 9 | **Build a ship** `quest.aslak.boat` | the adze handed over | the craft learnt and the karve afloat | 6 |
 | 10 | **Make a sail** `quest.sail` | Aslak's "I'll show you the sail" (craft learnt, rite held, a home) | the sail learnt and six bolts woven (or the karve afloat, should the cloth be spent first) | 7, 8 |
 | 11 | **Past the last island** `quest.sail-out` | the karve afloat | sailed out; the chapter's end | 9 |
