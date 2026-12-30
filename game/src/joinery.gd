@@ -13,10 +13,10 @@ const ROLES := ["keep", "post", "tongue", "peg", "gone", "span", "outer", "plank
 ## How it ends on either side: OWN: with a post of its own, the ends of its logs free; BARE: against the post or the end of another; TURN: a stone wall goes on round the corner.
 ## ROUND: a wall between posts that meets another at a corner where he has laid none: the post they share is a thick round one (timbers.gd), and costs nothing.
 enum {OWN, BARE, TURN, ROUND}
-const DOWN := 8              ## added to a ROUND end: it goes down past the edge of the floor there,
-const EAVES := 16            ## it ends under a roof,
+const EAVES := 16            ## added to a ROUND end: it ends under a roof,
 const TIED := 32             ## in the beams that cross at its head,
-const STOUT := 64            ## and is thicker, beside big logs
+const STOUT := 64            ## is thicker, beside big logs,
+const DOWN := 128            ## and goes down past the edge of the floor there, with the floor's own post to what that stands on: so many times 0.05 m
 const OPEN := ["rail", "wattle", "stair"]      ## what no wall's post minds
 const ON_STONES := 4         ## added to how it ends on the left: it stands on a stone footing, and its sill goes down between the stones
 const TWO_BAYS := 1.30       ## a wall narrower than this has no stud in its middle
@@ -105,7 +105,7 @@ static func _round_post(k: String, c: Fit.Cut, x: float, how: int) -> Array:
 	var high: float = Build.KIND[k].s[2].y
 	if c: high = minf(high, c.high(x))
 	high -= 0.30 if how & TIED else 0.10 if how & EAVES else 0.0
-	return [Transform3D(Timbers.UPRIGHT, Vector3(x, 0, 0)), PackedFloat32Array([Timbers.POST - 0.005 + (0.04 if how & STOUT else 0.0), -0.20 if how & DOWN else 0.0, high, Timbers.CUT, Timbers.CUT, 0.0, 0.0]), 1 if x < 0.0 else 4]
+	return [Transform3D(Timbers.UPRIGHT, Vector3(x, 0, 0)), PackedFloat32Array([Timbers.POST - 0.005 + (0.04 if how & STOUT else 0.0), -0.05 * (how / DOWN), high, Timbers.CUT, Timbers.CUT, 0.0, 0.0]), 1 if x < 0.0 else 4]
 
 # ---------------------------------------------------------------- where each part goes
 
@@ -354,13 +354,15 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 ## What is at the foot and over the head of a corner's post.
 static func _head_and_foot(at: Vector3, tall: Vector2) -> int:
 	var o := 0
-	var down := false
+	var down := 0.0
 	var on := false
 	for q in Build.near(at.x, at.z, 1.7):
 		var l := q.inv * at
 		match q.K.fam:
-			"F", "f": if absf(q.y - at.y) < 0.1 and absf(l.x - q.K.ox) < q.K.dx + 0.1 and l.z > minf(q.K.dz0, q.K.dz1) - 0.1 and l.z < maxf(q.K.dz0, q.K.dz1) + 0.1: down = true
+			"F", "f": if absf(q.y - at.y) < 0.1 and absf(l.x - q.K.ox) < q.K.dx + 0.1 and l.z > minf(q.K.dz0, q.K.dz1) - 0.1 and l.z < maxf(q.K.dz0, q.K.dz1) + 0.1:
+				down = maxf(down, 0.20)
+				for i in q.deep.size(): if q.k == "floorP" and Timbers._flat(q.X * Build.POSTS[i], at) < Timbers.NEAR: down = maxf(down, q.deep[i])
 			"W": if absf(q.y + q.K.s[2].y - at.y) < 0.1 and ends(q).any(func(e: Vector3) -> bool: return Timbers._flat(e, at) < Timbers.NEAR): on = true
 			"B": if absf(q.y - tall.y) < 0.06 and q.v == Timbers.UNDER and absf(l.z) < 0.07 and l.x > q.K.s[0].x - 0.07 and l.x < q.K.s[1].x + 0.07: o |= TIED
 			"R", "H", "V": if absf(l.x - q.K.ox) < q.K.dx + 0.12 and absf(l.z - q.K.oz) < (q.K.rz if q.K.corner == 3 else 1.0) + 0.12 and absf(Snap._rise(q, at) - tall.y) < 0.15: o |= EAVES
-	return o | DOWN if down and not on else o
+	return o if on else o + DOWN * ceili(down / 0.05)

@@ -138,6 +138,7 @@ static func _post(p: Build.Piece, R: Array[Build.Piece], r: float) -> PackedFloa
 	var top := p.K.s[1].y
 	var o := PackedFloat32Array([r, 0.0, top, CUT, CUT, 0.0, 0.0])
 	var down := 0.0
+	var up := 0.0
 	var gap := p.y - Build.ground_at(p.x, p.z)
 	if gap < 0.7: down = maxf(0.0, gap) + 0.15
 	var roof := INF
@@ -150,6 +151,10 @@ static func _post(p: Build.Piece, R: Array[Build.Piece], r: float) -> PackedFloa
 					o[3] = GOES_ON if _goes_on(q, r) else CUT
 					down = -1.0
 				if absf(p.y + top - q.y) < 0.06: o[4] = GOES_ON if _goes_on(q, r) else CUT
+				var over := q.y + q.K.s[1].y - p.y
+				if over > 0.06 and q.y < p.y - 0.06 and over < top:      # they overlap: the upper one begins where the lower ends
+					up = over
+					o[3] = GOES_ON
 			"F", "f":
 				var l := q.inv * p.at
 				if absf(l.x - q.K.ox) > q.K.dx + 0.1 or l.z < minf(q.K.dz0, q.K.dz1) - 0.1 or l.z > maxf(q.K.dz0, q.K.dz1) + 0.1: continue
@@ -176,7 +181,7 @@ static func _post(p: Build.Piece, R: Array[Build.Piece], r: float) -> PackedFloa
 					o[5] = snappedf(lean.y, 0.01)      # UPRIGHT: its second axis lies along z
 					o[6] = snappedf(lean.x, 0.01)
 				roof = h
-	o[1] = -maxf(0.0, down)
+	o[1] = up if up > 0.0 else -maxf(0.0, down)
 	if roof == -INF and o[4] == CUT:      # the beams that cross at its head hide it
 		o[2] = top + DY[UNDER]
 		o[5] = 0.0

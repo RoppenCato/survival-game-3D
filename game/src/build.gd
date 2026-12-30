@@ -1104,14 +1104,6 @@ static func _lean(p: Piece) -> void:
 
 ## A piece laid or gone: whose posts stand at the shared corners, and where two slopes meet at the top now.
 static func _round(p: Piece) -> void:
-	if p.K.thing == "" and not p.k in Joinery.OPEN:      # its post serves the wall beside it, or that one needs its own again; and how high and how deep a round one goes
-		for q in near(p.x, p.z, 2.4):
-			if q == p or q.K.fam != "W" and q.K.fam != "E" or not q.rid.is_valid(): continue
-			var e := Joinery.meets(q, near(q.x, q.z, 1.6))
-			if e == q.ends: continue
-			q.ends = e
-			q.mesh = mesh_of(q)
-			RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
 	if p.k == "floorP" or p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "B":
 		for q in near(p.x, p.z, 3.2):
 			if q.k != "floorP" or q == p: continue
@@ -1124,6 +1116,14 @@ static func _round(p: Piece) -> void:
 	elif p.K.fam == "R" or p.K.fam == "I":
 		for q in near(p.x, p.z, 3.2):
 			if q.K.fam == "R": _close(q)
+	if p.K.thing == "" and not p.k in Joinery.OPEN:      # its post serves the wall beside it, or that one needs its own again; and how high and how deep a round one goes
+		for q in near(p.x, p.z, 2.4):
+			if q == p or q.K.fam != "W" and q.K.fam != "E" or not q.rid.is_valid(): continue
+			var e := Joinery.meets(q, near(q.x, q.z, 1.6))
+			if e == q.ends: continue
+			q.ends = e
+			q.mesh = mesh_of(q)
+			RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
 	if p.K.thing == "":
 		for q in near(p.x, p.z, 3.4): if q != p and Timbers.knows(q.k): _lie_anew(q)
 
