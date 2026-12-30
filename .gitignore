@@ -10,3 +10,4 @@ studios/*/work/
 __pycache__/
 /reports/
 game/override.cfg
+/trailer/

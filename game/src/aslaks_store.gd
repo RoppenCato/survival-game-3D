@@ -5,8 +5,8 @@ extends RefCounted
 ## He takes things for things, as all do in home water; what, how much and how often is mine (the worth of things as in trade.gd). His goods are counted by the day.
 
 const WARES := [
-	{"id": "timber", "it": "timber", "n": 3, "c": {"wolfPelt": 1}, "day": 6, "t": "Old pine, sawn and dried. A keel wants it."},
-	{"id": "rope", "it": "rope", "n": 2, "c": {"leather": 2}, "day": 6, "t": "Laid by hand on the long walk behind the shed."},
+	{"id": "timber", "it": "timber", "n": 3, "c": {"wolfPelt": 1}, "day": 6, "t": "Old pine, split and dried. It bends before it breaks."},
+	{"id": "rope", "it": "rope", "n": 2, "c": {"leather": 2}, "day": 6, "t": "Laid by hand, of an evening. It's longer than it looks."},
 	{"id": "tar", "it": "tar", "n": 2, "c": {"sinew": 1, "wood": 4}, "day": 4, "t": "Pine tar. It keeps the sea on the outside."}]
 
 static func is_open() -> bool: return Ch1.c().get("aslak", 0) >= 3

@@ -124,7 +124,7 @@ func _paint(c: Control) -> void:
 	UiLook.box_on(c.get_canvas_item(), strip, "vellum", "plate", false)
 	var face := UI.face("Old Aslak")
 	if face: UiLook.picture(c, face, strip.position + Vector2(50, 32), 92.0)
-	UiLook.write(c, said if said else "Things for things. I've no use for silver out here.", Vector2(strip.get_center().x + 30.0, strip.get_center().y + 7.5), 22, UiLook.INK, UiLook.italic, 0.5)
+	UiLook.write(c, said if said else "Things for things. Looking is free.", Vector2(strip.get_center().x + 30.0, strip.get_center().y + 7.5), 22, UiLook.INK, UiLook.italic, 0.5)
 
 func _ware(c: Control, r: Rect2, e: Dictionary) -> void:
 	var dim_ := 0.42 if e.state == "waits" else 1.0

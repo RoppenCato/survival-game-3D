@@ -4,7 +4,7 @@
 The plan: {"bars": seconds in a bar, "shots": [{"s": shot, "at": seconds after its FILM: from, "bars": how many, "speed": 1.0, "game": how loud the game's own sound}],
  "music": {"layer": [[bar, how loud], ...]}, "won": the bar the ending begins at, "words": [[bar, bars, "text", size, height 0 to 1]]}
 Every cut falls on a bar of the raid's music (132 beats a minute, one key, ten layers that always run together): what changes is how loud each layer is."""
-import json, os, re, subprocess, sys, tempfile
+import json, os, re, shutil, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -114,6 +114,7 @@ def main():
         last = '[vs]'
     ff('-f', 'concat', '-safe', 0, '-i', lst, '-i', wav, *ins, '-filter_complex', ';'.join(a), '-map', last, '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', 25 if small else 20,
        '-maxrate', '2700k' if small else '10M', '-bufsize', '5400k' if small else '20M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k' if small else '256k', '-movflags', '+faststart', '-map_metadata', -1, '-t', '%.3f' % total, out)
+    shutil.rmtree(tmp)
     print('%s: %.1f s, %.1f MB' % (out, total, os.path.getsize(out) / 1e6))
 
 main()
