@@ -15,7 +15,7 @@ void fragment(){ vec2 p=vW.xz, f=UV; float t=uTime, run=length(f), still=mix(.16
     dn+=(s*((s2-.5)*.26+(s3-.5)*.20)+e*((s1-.5)*.16+(s3-.5)*.30*(.4+rough)))*q*min(run,1.4);
     /* threads of foam on it, along the stream; and broken water where it falls over stones */
     float th=smoothstep(.88,.985,1.-abs(s1-.5)*3.4)*smoothstep(.46,.66,s2)*(.35+.65*smoothstep(.35,1.1,run)), lc=smoothstep(.60-.14*rough,.92-.14*rough,s4*.62+s3*.38)*rough;
-    if(lc>.01) lc=mix(lc*.8,lace(c*vec2(1.25,1.15),min(.95,lc*1.25),px),far); foam=clamp(max(th*.42*q,lc*.78),0.,1.)*mix(.6,1.,far); foam*=smoothstep(.0,.05,UV2.x); }
+    if(lc>.01) lc=mix(lc*.7,lace(c*vec2(2.1,1.7),min(.80,lc*1.05),px),far)*(.35+.65*nz(c*vec2(3.7,2.3)+.21)); foam=clamp(max(th*.42*q,lc*.74),0.,1.)*mix(.6,1.,far); foam*=smoothstep(.0,.05,UV2.x); }
   vec3 n=normalize(vec3(-rp.x+dn.x,1.,-rp.y+dn.y+rr*.10));
   mat4 ip=INV_PROJECTION_MATRIX; vec2 uv=SCREEN_UV, du=(VIEW_MATRIX*vec4(n.x,0.,n.z,0.)).xy*vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.)*.14*clamp(UV2.x,0.,1.)/max(1.,dist*.22); float rd=textureLod(uDep,uv+du,0.).r; if(far_z(rd,ip)<-VERTEX.z){ du=vec2(0.); rd=textureLod(uDep,uv,0.).r; } vec4 bv=ip*vec4((uv+du)*2.-1.,rd,1.); vec3 bed=(INV_VIEW_MATRIX*vec4(bv.xyz/bv.w,1.)).xyz; float dpt=rd<1e-6?6.:clamp(vW.y-bed.y,0.,20.), nv=max(dot(n,V),0.);
   float dpe=deepOf(p,V,vW.y,vW.y-bedH(p),dpt,bed,rd<1e-6); vec3 lum=mix(vec3(1.),vec3(.10,.125,.19),uNight)*mix(vec3(1.),uSunC,.35), col=mix(vec3(.175,.300,.190),vec3(.035,.125,.120),smoothstep(.15,1.6,dpe+(w1-.5)*.3))*lum*(1.-.5*uSeaK.x); float P=dpe*(1.+.7*(1.-nv)), k=exp(-P*.95);
