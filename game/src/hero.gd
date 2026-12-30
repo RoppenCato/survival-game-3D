@@ -535,7 +535,7 @@ func _go(dt: float, dry: bool) -> void:
 			nz = by.y
 			if not hit: break
 		for q in walls:
-			if p.y > q[5] - 0.3 or p.y + 1.7 < q[6] or q.size() > 8 or roof or not Things.through(p.x, p.z, nx, nz, q): continue
+			if q[5] - p.y < 1.2 or p.y + 1.7 < q[6] or q.size() > 8 or roof or not Things.through(p.x, p.z, nx, nz, q): continue      # over what is low he comes in a leap, and on its middle he is helped over
 			nx = p.x
 			nz = p.z
 			break
