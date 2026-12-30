@@ -90,16 +90,22 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		return
 	var K: Build.Kind = Build.KIND[g.k] if g.cut == null else Fit.kind(g.k, g.cut)
 	var ends := Vector2i.ZERO
-	if Joinery.knows(g.k):
-		var q := Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
+	var timber := Timbers.knows(g.k)
+	var q: Build.Piece
+	if Joinery.knows(g.k) or timber:
+		q = Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
+		q.v = g.v
 		q.id = 1 << 40      # whatever stands is older
-		ends = Joinery.meets(q, Build.near(g.x, g.z, 1.6))
+		if not timber: ends = Joinery.meets(q, Build.near(g.x, g.z, 1.6))
+		else:
+			q.lie = Timbers.lie(q)
+			q.lie[0] += 0.02      # seen even where a corner has a post of itself
 	var name_ := Build.shape_name(g.k, g.v)
 	if to == null or key == "" or not key.begins_with(Build.shape_name(g.k).trim_suffix("0")) or at.distance_to(g.at()) > 5.0:
 		at = g.at()
 		a = g.a
 	key = name_
-	ghost.mesh = Joinery.shape(g.k, g.v, g.cut, ends.x, ends.y) if Joinery.knows(g.k) else Build.shape_of(g.k, g.v)
+	ghost.mesh = Joinery.shape(g.k, g.v, g.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Build.shape_of(g.k, g.v)
 	to = g
 	ghost.visible = true
 	var c := hue(0.0 if how == "bad" else g.h)

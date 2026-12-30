@@ -63,6 +63,7 @@ static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own :
 		"W": some = _between(K, X, c, R, own) and (own or _under(K, X, c, R))
 		"E": some = _between(K, X, c, R, true)
 		"P": some = own or _under(K, X, c, R)
+		"B": some = _in_line(X, c, R)
 		"F", "f": some = _floor(K, X, c, R)
 		"R": some = own or _roof(K, X, a, c, R)
 	if not some: return NO
@@ -98,6 +99,26 @@ static func _between(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece
 			var after := _floored(X * Vector3(u + 0.3, 0, side), R)
 			if before and not after: hi = u
 			elif after and not before: lo = u
+	if hi - lo < LEAST: return false
+	if lo > -0.96: c.x0 = lo
+	if hi < 0.96: c.x1 = hi
+	return true
+
+## A beam ends where another begins in its line.
+static func _in_line(X: Transform3D, c: Cut, R: Array[Build.Piece]) -> bool:
+	var inv := X.affine_inverse()
+	var lo := -1.0
+	var hi := 1.0
+	for q in R:
+		if q.K.fam != "B" or absf(q.y - X.origin.y) > 0.1: continue
+		var A := inv * (q.X * q.K.s[0])
+		var B := inv * (q.X * q.K.s[1])
+		if absf(A.z) > 0.1 or absf(B.z) > 0.1: continue
+		var u0 := minf(A.x, B.x)
+		var u1 := maxf(A.x, B.x)
+		if u1 <= lo + 0.04 or u0 >= hi - 0.04: continue
+		if u0 - lo > hi - u1: hi = u0
+		else: lo = u1
 	if hi - lo < LEAST: return false
 	if lo > -0.96: c.x0 = lo
 	if hi < 0.96: c.x1 = hi
@@ -276,6 +297,14 @@ static func kind(k: String, c: Cut) -> Build.Kind:
 	match O.fam:
 		"W", "P": _cut_wall(O, K, c)
 		"E": _cut_fence(O, K, c)
+		"B":
+			var x0 := maxf(-1.0, c.x0)
+			var x1 := minf(1.0, c.x1)
+			K.s = PackedVector3Array([Vector3(x0, 0, 0), Vector3(x1, 0, 0)])
+			K.m = PackedVector3Array([Vector3((x0 + x1) / 2.0, 0, 0)])
+			_box(K, O.box_inv[0].affine_inverse().origin + K.m[0], Vector3((x1 - x0) / 2.0, O.box_half[0].y, O.box_half[0].z))
+			K.line_a.x = lerpf(x0, x1, 0.2)
+			K.line_b.x = lerpf(x0, x1, 0.8)
 		"F", "f": _cut_floor(O, K, c)
 		"R": _cut_roof(O, K, c)
 		"I":
@@ -296,7 +325,7 @@ static func _cut_wall(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 	if O.fam == "P":
 		var t: float = h.call(0.0)
 		K.s = PackedVector3Array([Vector3.ZERO, Vector3(0, t, 0), Vector3(0, t / 2.0, 0)])
-		_box(K, Vector3(0, t / 2.0, 0), Vector3(0.1, t / 2.0, 0.1))
+		_box(K, Vector3(0, t / 2.0, 0), Vector3(O.box_half[0].x, t / 2.0, O.box_half[0].z))
 		K.w = [[0.0, 0.0, 0.0, t, O.w[0][4], 0.0, 0.0]]
 		return
 	var x0 := maxf(-1.0, c.x0)

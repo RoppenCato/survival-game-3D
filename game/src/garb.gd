@@ -2,7 +2,7 @@ class_name Garb
 extends RefCounted
 ## What is worn since chapter 2 (Robin, 2026-12-29: "Make new armor and weapons"): which meshes of game/models/armoury.glb each thing is, what lies under it, what can be dyed and in what colours,
 ## and how whole men are dressed by a name (`look`): guards, raiders, a jarl, fellows. The things themselves and their numbers are in Goods; docs/state/arms.md has the tables.
-## The rule of it is the design's: what he wears gives something (softer blows, a blow in ten turned by a helm, warmth), and takes neither breath nor speed. Only mail is heard further when he sneaks.
+## The rule of it is the design's: what he wears gives something (armour, a blow in ten turned by a helm, warmth), and takes neither breath nor speed. Only mail is heard further when he sneaks.
 
 ## on: its meshes; off: what of the older clothes is under it and not drawn; dye: the mesh that takes a dye, and the colour it has until he chooses another; also: a mesh that takes the same dye, and is not drawn under a cloak; tuck: his hair is not seen in it; sleeve: how thick it is on his arm, in metres
 const PIECE := {
@@ -30,7 +30,7 @@ static func can_dye(it: Variant) -> bool: return it != null and PIECE.get(it, {}
 
 static func colour(d: String) -> Color: return Color(DYES.get(d, DYES.linen)[1])
 
-## All that he wears together: `what` as a thing in Goods has it (wear, warm).
+## All that he wears together: `what` as a thing in Goods has it (armour, warm).
 static func sum(what: String) -> float:
 	var n := 0.0
 	for g: String in UiBag.SIDES:
@@ -38,9 +38,16 @@ static func sum(what: String) -> float:
 		if it: n += Play.ITEM.get(it, {}).get(what, 0.0)
 	return n
 
-const MOST := 0.72           ## no armour takes more than this off a blow
+## Armour is points (Robin, 2026-12-30: "It should be armor numbers"), counted as in the 2D game and in Zite: of a blow he feels HARD / (HARD + points). So every point is worth one more health in a
+## hundred, the first as much as the last, and there is no most. The points were set so that each whole set keeps off what it did when a piece took a share of a blow (docs/state/arms.md, "Armour").
+const HARD := 100.0
 
-static func worn() -> float: return minf(MOST, sum("wear"))
+static func armour() -> int: return roundi(sum("armour"))
+
+## What so many points keep off a blow, 0 to 1.
+static func off(points: float) -> float: return points / (HARD + points)
+
+static func worn() -> float: return off(sum("armour"))
 
 ## How warm he is dressed: 0 in rags or leather, some 4 in the north's furs from head to foot. What the cold takes is less by it, to a third at the least; and on cold ground his breath comes back quicker.
 static func warmth() -> float: return sum("warm") + Play._buffs("warm")      # and what he has eaten
@@ -83,7 +90,9 @@ const MEN := {
 	"fellow2": [{"w": ["paddedCoat", "ironCap", "boundLegs", "highBoots"], "c": ["weld"]}, {"w": ["lamellarCoat", "ironCap", "boundLegs", "highBoots", "bracers"], "c": ["weld"]}],
 	"fellow3": [{"w": ["mailShirt", "nasalHelm", "boundLegs", "highBoots", "bracers"], "c": ["weld"]}, {"w": ["mailCoat", "ironCap", "boundLegs", "highBoots"], "c": ["weld"]}]}
 
-## A man of a name for Fig.person (and Beasts.make's "look"), `i` which of them; `head` when he has one of his own ("head_gorm"). What he bears is not in it. mail: how much of a blow his clothes take (Foe._mail).
+const THEIRS := 0.3
+
+## A man of a name for Fig.person (and Beasts.make's "look"), `i` which of them; `head` when he has one of his own ("head_gorm"). What he bears is not in it. mail: how much of a blow his clothes take (Foe._mail): three tenths of the points they would give the hero.
 static func look(name: String, i := 0, head := "") -> Dictionary:
 	i = absi(i)
 	var ways: Array = MEN.get(name, MEN.raider)
@@ -110,13 +119,13 @@ static func dressed(m: Dictionary, i: int, head: String) -> Dictionary:
 	var tint := {}
 	var hair := true
 	var helm := false
-	var kept := 0.0
+	var points := 0.0
 	var sleeve := 0.0
 	for p: String in m.w:
 		if PIECE.has(p) or p == "woolHoodUp":
 			var P: Dictionary = PIECE.get(p, UP)
 			wear.append_array(P.on)
-			kept += Goods.ITEM[p if PIECE.has(p) else "woolHood"].wear
+			points += float(Goods.ITEM[p if PIECE.has(p) else "woolHood"].armour)
 			sleeve += P.get("sleeve", 0.0)
 			if P.has("tuck"): hair = false
 			if P.has("helm"): helm = true
@@ -132,4 +141,4 @@ static func dressed(m: Dictionary, i: int, head: String) -> Dictionary:
 	if hair and Fig.src("people").meshes.has(head + "_hair"): wear.append(head + "_hair")
 	if not "arms" in wear: wear.append("arms")
 	if wear.any(func(n: String) -> bool: return n in ["cloak", "woolCloak", "jarlCloak"]): wear.erase("woolHood_cape")
-	return {"wear": wear, "tint": tint, "helm": helm, "sleeve": sleeve, "mail": kept * 0.5, "tall": 0.98 + (i % 4) * 0.015}
+	return {"wear": wear, "tint": tint, "helm": helm, "sleeve": sleeve, "mail": off(points * THEIRS), "tall": 0.98 + (i % 4) * 0.015}

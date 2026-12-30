@@ -1,8 +1,8 @@
 class_name Butchery
 extends RefCounted
-## The beast cut up. At a table with the knife that lies on it (Robin, 2026-12-29: "the knife should lie there on the table, and that is the one he uses"), and, once he has the
-## achievement for it (Feats: five boars, five deer, five wolves, four reindeer at a table), where it fell, with the weapon he has, for half of what a table gives; for all of it with the rune of the clean cut
-## (Robin, that night). Who carries what, and the table itself, are Fight's.
+## The beast cut up. At a table with the knife that lies on it (Robin, 2026-12-29: "the knife should lie there on the table, and that is the one he uses"), and, once he has come so far with its kind,
+## where it fell, with the weapon he has. What each gives (`gives`) grows with how many of the kind he has cut up: the steps below, Robin's of 2026-12-30, shown as achievements (Feats). The rune of the clean cut gives
+## as much where it fell as a table does. And now and then there is something rare in it (`rare`). Who carries what, and the table itself, are Fight's.
 
 const KNIFE := "butcherKnife"
 const LIES := Vector3(0.70, 0.915, 0.23)      ## where on a table, by its own middle (Borne.board), clear of the beast; and how it is turned there
@@ -71,15 +71,48 @@ const TWO_AT := 100            ## he carries two of them
 const ALL_AT := 250            ## and where it fell it gives twice as much as well
 
 static func count(k: String) -> int: return int(Play.S.did.get("butchered:" + k, 0)) + int(Play.S.did.get("field:" + k, 0))
+
+## All that one of a kind gives now: at a table, or where it fell. Half in the field at first, as much as a table from the fiftieth on; the table twice as much from the seventy-fifth, the field too in the end.
+static func gives(k: String, at_table: bool) -> Dictionary:
+	var n := count(k)
+	var o: Dictionary = Data.items().CUTS[k].duplicate()
+	if at_table or clean(): return _times(o, 2 if n >= TWICE_AT else 1)
+	if n >= WHOLE_AT: return _times(o, 2 if n >= ALL_AT else 1)
+	o = FIELD[k].duplicate()
+	if k == "wolf" and int(Play.S.did.get("field:wolf", 0)) % 2 == 1: o.leather = 1      # half of three
+	return o
+
+static func _times(o: Dictionary, n: int) -> Dictionary:
+	for q: String in o: o[q] = int(o[q]) * n
+	return o
+
+## Something rare in it (Robin, 2026-12-30: "Butchering should give a chance for rare material", "Boar should have a chance to give a tusk"): one in five at a table, one in ten where it fell, until the last step, so that a table is
+## long worth the walk; and never more than so many in a row without. What the others have, and all the numbers, are mine.
+const RARE := {"boar": "tusk", "wolf": "wolfFang", "deer": "heartBone", "reindeer": "heartBone"}
+const LUCK := {"table": 0.20, "field": 0.10}
+const DRY := 9
+
+static func rare(k: String, at_table: bool) -> String:
+	if not RARE.has(k) or not Play.ITEM.has(RARE[k]): return ""
+	var dry := int(Play.S.did.get("dry:" + k, 0)) + 1
+	var found := randf() < (LUCK.table if at_table or count(k) >= ALL_AT else LUCK.field) or dry >= DRY
+	Play.S.did["dry:" + k] = 0 if found else dry
+	return RARE[k] if found else ""
+
+## The knife goes quicker the more he has cut up (mine: "It should feel better, faster"): the time a cut takes of what it took at first.
+static func pace(k: String) -> float:
+	var n := count(k)
+	return 1.0 if n < LIGHT_AT else 0.85 if n < TWICE_AT else 0.70 if n < ALL_AT else 0.55
+
 static func light(k: String) -> bool: return count(k) >= LIGHT_AT
 static func two(k: String) -> bool: return count(k) >= TWO_AT
 
 static func knows(k: String) -> bool: return Play.S.did.has("learnt:field:" + k)
 
-## All of it, as at a table (the rune), or half.
+## As much as at a table (the rune).
 static func clean() -> bool: return Runes.on("cleanCut")
 
-static func told(_b: Foe) -> String: return "Held: butcher it here" if clean() else "Held: butcher it here, for half as much"
+static func told(b: Foe) -> String: return "Held: butcher it here" if clean() or count(kind(b)) >= WHOLE_AT else "Held: butcher it here, for half as much"
 
 ## What he does it with: what he has in his hand, else the first blade he carries.
 static func blade() -> Variant:
@@ -102,7 +135,7 @@ static func _cut(b: Foe, n: int) -> void:
 	var lies: Vector3 = b.fig.bone("chest").origin.lerp(b.fig.bone("hips").origin, 0.5) if b.fig else b.p
 	var way := Vector2(lies.x - h.p.x, lies.z - h.p.z)
 	h.turn_to = atan2(way.x, way.y)
-	var o := {"track": "skin", "dur": 0.62, "hit": 0.62, "root": true, "k": 14.0, "field": b, "on": func() -> void:
+	var o := {"track": "skin", "dur": 0.62 * pace(kind(b)), "hit": 0.62, "root": true, "k": 14.0, "field": b, "on": func() -> void:
 		if not is_instance_valid(b): return
 		Snd.say(Fight._either("skin_field", "cut"), 0.7, randf_range(0.94, 1.08))
 		Bits.burst("blood", lies + Vector3(randf_range(-0.15, 0.15), 0.22, randf_range(-0.15, 0.15)), 7, 0.1, 0.7)
@@ -116,17 +149,17 @@ static func _cut(b: Foe, n: int) -> void:
 
 static func _done(b: Foe) -> void:
 	var what_ := kind(b)
-	var gives: Dictionary = (Data.items().CUTS if clean() else FIELD)[what_].duplicate()
-	var times := int(Play.S.did.get("field:" + what_, 0))
-	if what_ == "wolf" and times % 2 == 1 and not clean(): gives.leather = 1      # half of three
+	var got := gives(what_, false)
+	var more := rare(what_, false)
+	if more: got[more] = 1
 	var at := b.fig.bone("chest").origin if b.fig else b.p
 	Fight.arrows_back(b)
 	_job = null
 	Beasts.spent(b)
 	Play.work(null)
 	var i := 0
-	for q: String in gives:
-		for j in int(gives[q]):
+	for q: String in got:
+		for j in int(got[q]):
 			var what := q
 			Bits.it.to_him(Bits.shape_of(q), at + Vector3(0, 0.3, 0), func() -> void: Play.give(what, 1), i * 0.1)
 			i += 1

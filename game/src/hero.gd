@@ -247,7 +247,7 @@ func dress(w: Dictionary) -> void:
 var hides := false                 ## his hair is out of sight in a hood that is up
 var _garb: Array[String] = []      ## the meshes of the newer clothes that he has had on
 
-const SHEATH := {"ironSword": "scabbard", "plainSword": "scabbard", "waveSword": "scabbardBronze", "jarlSword": "scabbardJarl", "seax": "sheathSeax", "shortSeax": "sheathSmall"}      ## what each blade is worn in; it lies as the blade does (tools/sculpt/scabbards.py)
+const SHEATH := {"ironSword": "scabbard", "plainSword": "scabbard", "waveSword": "scabbardBronze", "jarlSword": "scabbardJarl", "seax": "sheathSeax", "shortSeax": "sheathSmall", "tuskDagger": "sheathTusk"}      ## what each blade is worn in; it lies as the blade does (tools/sculpt/scabbards.py)
 const OUT := {"wolfTunic": 0.030, "paddedCoat": 0.026, "lamellarCoat": 0.035, "mailShirt": 0.031, "mailCoat": 0.040, "jarlCoat": 0.044, "reindeerCoat": 0.038, "trollCoat": 0.056}      ## how much further out a thick coat holds what hangs at his belt (measured on the coats)
 const SLUNG := ["arm", "shieldBack", "shieldLow", "back", "quiverHip"]
 const WORK := 0.5                ## seconds the shield stays on his back after the last blow of the hammer

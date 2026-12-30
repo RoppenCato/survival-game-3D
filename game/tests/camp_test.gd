@@ -114,9 +114,9 @@ func _camp() -> void:
 		var foot: Vector3 = X * Vector3(0, 0, 1.45)
 		await tp(foot.x, foot.z, bed[0].x, bed[0].z)
 		await secs(0.4)
-		if want(label() == "Sleep", "by the bed of an evening: " + label()):
+		if want(label() == "Sleep till morning", "by the bed of an evening: " + label()):
 			var day: int = Play.S.day.n
-			await use("Sleep")
+			await use("Sleep till morning")
 			await until(func(): return int(Play.S.day.n) > day, 20.0)
 			want(int(Play.S.day.n) == day + 1, "he sleeps there until morning")
 			await secs(2.0)

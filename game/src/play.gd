@@ -37,7 +37,7 @@ static func fresh() -> Dictionary:
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {"camp": 1, "meals": 1}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
-		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}}, "belt": []}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
+		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}, "steps": {}}, "belt": []}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
 		# which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
 static func start() -> void:
@@ -449,21 +449,7 @@ static func made(r: Dictionary, n := 1) -> void:
 static func apart(i: int) -> bool:
 	var s = S.slots[i]
 	if s == null: return false
-	for r in RECIPES:
-		if r.it != s.it or ITEM[s.it].has("food") or r.get("n", 1) > 1: continue
-		if by_bench() == null:
-			UI.note("At a workbench")
-			return false
-		s.n -= 1
-		if s.n <= 0: S.slots[i] = null
-		_hand_right()
-		for k in r.c:
-			if int(r.c[k] / 2): give(k, int(r.c[k] / 2))
-		Snd.say("break", 0.5, 1.2)
-		wear()
-		UI.dirty()
-		return true
-	return false
+	return Crafting.apart("bag", i, s.it)
 
 static func need(w: String) -> void:
 	if now - _told < 2.5: return
@@ -604,6 +590,7 @@ static func what() -> Variant:
 	var h = hero()
 	var p: Vector3 = h.p
 	if h.down or S.aboard == 2 or Keeps.sits(): return null
+	if Rest.lies(): return {"label": "Get up", "x": h.p.x, "y": h.p.y + 1.0, "z": h.p.z, "go": Rest.up, "soft": true, "who": h}
 	if not Hook.on.is_empty(): return Hook.asks()
 	if Rite.quiet() and talk == null: return Rite.asks_him(p)      # nothing else is offered while it goes on
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
@@ -685,11 +672,8 @@ static func _at_bed(b: Dictionary, d: float, p: Vector3, add: Callable) -> void:
 	if arnors and at("meat") < 0: return
 	if Raid.here != "": return      # nobody lies down in a house he is raiding
 	if guest and Houses.between(p.x, p.z, b.x, b.z, p.y): return      # he stands outside, against the wall it is by
-	var why := ""
-	if not arnors and not guest and Build.ceiling(b.x, b.z, b.y) > 1e8 and Houses.roof_over(b.x, b.z, b.y) > 1e8: why = "It wants a roof over it"
-	elif S.q != "sleep" and S.day.t < 18.6 and S.day.t > 4.4: why = "It is not dark yet" if S.day.t > 12.0 else "It is morning already"
-	elif Fight.hunted(): why = "Not with that about"
-	add.call(why if why else "Sleep", b.x, b.y + 0.9, b.z, d - 0.3 + (0.9 if why else 0.0), (func(): pass) if why else sleep.bind(b), {"dull": why != ""})
+	var more := Rest.hint(b, arnors or guest or Build.ceiling(b.x, b.z, b.y) < 1e8 or Houses.roof_over(b.x, b.z, b.y) < 1e8)
+	add.call(more.rows[Rest.pick].t, b.x, b.y + 0.9, b.z, d - 0.3 + (0.0 if Rest.dark() or S.q == "sleep" else 0.6), Rest.go.bind(more.rows), more)
 
 static func chest_id(b: Dictionary) -> String:
 	return "c%.1f,%.1f" % [b.x, b.z]

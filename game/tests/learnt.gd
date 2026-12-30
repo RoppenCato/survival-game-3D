@@ -1,6 +1,6 @@
 extends "res://tests/tasks_test.gd"
 ## What the small quests teach (Robin, 2026-12-29):   sh tools/run.sh bot=learnt [only=axe,dish,beads,old,look]
-## Ten felled with a thrown axe and it comes back; two things brought for a dish; the necklace on the black water's shore.
+## Ten felled with a thrown axe and it comes back; two things brought for a dish; the necklace by the pool.
 
 func play() -> void:
 	Play.chapter_one()
@@ -108,6 +108,10 @@ func _beads() -> void:
 	Play.S.buffs = {}
 	Tasks._take("necklace", "Gunnhild")
 	want(not Tasks.ready("necklace"), "not found yet")
+	want(Tasks._fit("necklace").all(func(w: Array) -> bool: return w[1] == 0) and Tasks._fit("angelica4").all(func(w: Array) -> bool: return w[1] == 3), "asked in the first village, and the broth at Saltvik")
+	var F := {"quests": {}, "tasks": {"necklace": "Gorm", "angelica4": "Gorm", "boars3": "Gorm"}, "follow": ""}
+	Tasks.take_over(F)
+	want(F.tasks == {"necklace": "Gorm", "boars3": "Gorm"}, "an older save: who asks where it is asked still keeps it, the broth is dealt anew: %s" % [F.tasks])
 	want(not Whither.of("task.necklace").is_empty(), "the map points to the cave")
 	tp(Cave.MOUTH.out.x, Cave.MOUTH.out.z)
 	await secs(1.0)
@@ -115,13 +119,13 @@ func _beads() -> void:
 	await until(func(): return Cave.inside() and UI.fading == null, 6.0)
 	var B := Cave.BEADS
 	Play.S.torch_on = true
-	Cave.it._stand(Cave.AT.x + 33.0, Cave.AT.z + 127.6, -2.3)
+	Cave.it._stand(Cave.AT.x + 71.6, Cave.AT.z + 58.6, atan2(B.x - 71.6, B.y - 58.6))      # on the way to Hogni
 	Play.wear()
 	await secs(1.2)
 	for i in 3:
 		await until(func(): return Cave.it._glint.visible and Cave.it._glint.scale.x > 0.8, 6.0)
 		if i == 0: await pic("beads_glint")
-	Cave.it._stand(Cave.AT.x + B.x + 0.8, Cave.AT.z + B.y + 0.7, -2.3)
+	Cave.it._stand(Cave.AT.x + B.x + 1.0, Cave.AT.z + B.y + 0.3, -1.9)
 	await secs(1.0)
 	want(label() == "Pick up the necklace", "E takes it: " + label())
 	await pic("beads")
