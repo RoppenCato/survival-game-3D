@@ -263,7 +263,8 @@ func _hang_up(hung: Array, x: float, way: int, end: float, top: float) -> bool:
 	if hung.is_empty(): return true
 	var ways: Array = [[hung]]
 	if hung.size() > 1: ways.append(shared(hung))
-	if hung.size() > 1 and hung.reduce(func(n: int, k: int) -> int: return n + rows_of(k), 0) > DEEP: ways.reverse()
+	var deep: bool = hung.reduce(func(n: int, k: int) -> int: return n + rows_of(k), 0) > DEEP
+	if hung.size() > 1 and (deep or chest and pack.end.y - second_size([hung]).y < 22.0 + CHEST + AIR): ways.reverse()      # and lower where a chest is to stand over it
 	for posts: Array in ways:
 		var s := second_size(posts)
 		if s.x > (end - x) * way or pack.end.y - s.y < top: continue
