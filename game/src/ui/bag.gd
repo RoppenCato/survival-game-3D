@@ -883,7 +883,7 @@ static func short() -> Array:
 	var N := {}
 	for r: Array in numbers_of_him(): if r.size() > 1: N[r[0]] = r
 	return [["blow", N.blow[2], {"name": N.blow[1], "sub": "What it takes from one who is struck."}],
-		["chest", N.chest[2].replace(" in 100", ""), {"name": "%s off every blow you take" % N.chest[2], "sub": "What you wear."}],
+		["chest", N.chest[2], {"name": "Armour %s" % N.chest[2], "sub": UiLook.first_up(softer()) + "." if Garb.armour() else "What you wear is no help against a blow."}],
 		["boot", N.boot[2].replace(" m a second", ""), {"name": "%s at a run" % N.boot[2], "sub": ""}]]
 
 func _shelf(c: Control) -> void:
@@ -896,6 +896,9 @@ func _shelf(c: Control) -> void:
 		UiLook.write(c, q[1], Vector2(x - w / 2.0 + 30.0, r.get_center().y + 7.0), 21, UiLook.BRIGHT, UiLook.bold, 0.0, 1.6)
 		if i: c.draw_line(Vector2(r.position.x + r.size.x * i / 3.0, r.position.y + 7.0), Vector2(r.position.x + r.size.x * i / 3.0, r.end.y - 7.0), Color(0.08, 0.04, 0.02, 0.6), 1.4)
 		i += 1
+
+## What his armour does about a blow, said quietly beside the points (Robin, 2026-12-30: "It should be armor numbers").
+static func softer() -> String: return "%d in 100 off every blow" % roundi(Garb.worn() * 100.0)
 
 ## His numbers, in the 2D game's four groups. [its sign, words, number, {bar}]
 static func numbers_of_him() -> Array:
@@ -918,7 +921,7 @@ static func numbers_of_him() -> Array:
 		["Fighting"],
 		["blow", "A blow with " + ("your fists" if it == null or k == "fist" or k in Arms.SHOOTS else "the " + str(Play.ITEM[it].n).to_lower()), "%.0f" % (Fight.ARM.fist.d if it == null or k in Arms.SHOOTS else arm.d * pw)],
 		["bow", "An arrow", "%.0f" % bow if bow else "no bow"],
-		["chest", "Off every blow you take", "%d in 100" % roundi(Garb.worn() * 100.0)],
+		["chest", "Armour", str(Garb.armour())],
 		["shield", "On guard", "a shield" if Fight.shielded() else "your bare arms" if it == null else "what you hold"],
 		["Moving"],
 		["boot", "At a run", "%.1f m a second" % (Hero.MOVE.run * RuneGathering.quick())],
@@ -927,7 +930,7 @@ static func numbers_of_him() -> Array:
 		["pick", "Breaking stone", tool.call(best.pick)]]
 
 ## On the great board they stand beside him, short: the sign, a word, the number.
-const SHORT := {"heart": "Health", "wind": "Breath", "blow": "Blow", "bow": "Arrow", "chest": "Off blows", "boot": "Run", "axe": "Felling", "pick": "Stone"}
+const SHORT := {"heart": "Health", "wind": "Breath", "blow": "Blow", "bow": "Arrow", "chest": "Armour", "boot": "Run", "axe": "Felling", "pick": "Stone"}
 func _numbers(c: Control) -> void:
 	var sheet := Rect2(left.position + SHEET.position, SHEET.size)
 	UiLook.nine(c, "shadow", sheet.grow(11.0), Color(1, 1, 1, 0.7))
@@ -948,9 +951,12 @@ func _numbers(c: Control) -> void:
 		UiLook.put(c, "ink_" + r[0], Vector2(x + 9.0, y - 6.0), 0.55)
 		UiLook.write(c, SHORT[r[0]], Vector2(x + 25.0, y), 18, UiLook.INK)
 		var n: String = r[2]
-		for q: Array in [[" in 100", "%"], [" m a second", " m/s"], ["no bow", "none"]]: n = n.replace(q[0], q[1])
+		for q: Array in [[" m a second", " m/s"], ["no bow", "none"]]: n = n.replace(q[0], q[1])
 		if r.size() > 3: n = n.get_slice(" of ", 1) if r[4] >= 0.999 else n.replace(" of ", "/")
 		UiLook.write(c, n, Vector2(end, y), 18, UiLook.INK, UiLook.bold, 1.0)
+		if r[0] == "chest" and Garb.armour():
+			y += 17.0
+			UiLook.write(c, "%d in 100 off a blow" % roundi(Garb.worn() * 100.0), Vector2(end, y), 14, Color(UiLook.INK, 0.62), UiLook.italic, 1.0)
 		if r.size() > 3:
 			var bar := Rect2(x + 1.0, y + 6.0, end - x - 1.0, 7.0)
 			c.draw_rect(bar, Color(UiLook.INK, 0.18))
@@ -977,6 +983,7 @@ func _stats(c: Control) -> void:
 		y += 23.2
 		UiLook.put(c, "ink_" + r[0], Vector2(x + 11.0, y - 6.0), 0.58)
 		UiLook.write(c, r[1], Vector2(x + 32.0, y), 19, UiLook.INK)
+		if r[0] == "chest" and Garb.armour(): UiLook.write(c, softer(), Vector2(end - 52.0, y), 16, Color(UiLook.INK, 0.62), UiLook.italic, 1.0)
 		if r.size() > 3:
 			var bar := Rect2(end - 104.0, y - 12.5, 104.0, 13.0)
 			c.draw_rect(bar, Color(UiLook.INK, 0.18))

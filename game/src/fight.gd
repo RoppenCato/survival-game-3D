@@ -291,7 +291,7 @@ static func at_him(near := 7.0) -> bool:
 
 ## A blow that has done its work no longer holds him.
 static func _free(o: Dictionary) -> bool:
-	return o.is_empty() or o.has("blow") and o.t > o.dur * o.hit + FEEL.free
+	return o.is_empty() or o.has("blow") and o.t > o.dur * o.hit + float(o.get("arm", {}).get("free", FEEL.free))      # a weapon may be ready sooner (free: Arms.ITEM.tuskDagger)
 
 # ---------------------------------------------------------------- what he strikes at
 
