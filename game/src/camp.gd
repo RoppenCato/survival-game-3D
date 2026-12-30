@@ -1,7 +1,7 @@
 class_name Camp
 ## Building comes after the village's blót (Robin, 2026-12-30: "moving the whole Building mechanic to after the bigger island, maybe after the Blot. So that you start of using the villages fires/workbench/beds etc before you
 ## can make your own"). Until then B gives six things to get by with and no more ("like 5-6 basic building stuff that you need to get around, like workbench, a fire and what else there could be?"). Which six is mine: what he
-## makes things at, a fire, a bed and a roof over it, a chest, a light. Arnor's house is mended with walls and thatch as before, and only that.
+## makes things at, a fire, a bed and a roof over it, a chest, a light.
 
 const KIT := ["bench", "hearth", "bed", "leanTo", "chest", "torch"]
 
@@ -10,12 +10,12 @@ static func builds() -> bool:
 	return Grounds.gratis() or Play.S.seen.has("builds") or Play.S.c1.get("blot", 0) > 2
 
 static func may(k: String) -> bool:
-	return builds() or k in KIT or Play.S.q == "house" and k in Play.OF_HIS
+	return builds() or k in KIT
 
-## What the board shows, in its groups: a camp's, and Arnor's house while he mends it.
+## What the board shows, in its groups: until then a camp's.
 static func groups() -> Array:
 	if builds(): return Builder.GROUPS
-	return [["For a camp", KIT]] + ([["Arnor's house", Play.OF_HIS]] if Play.S.q == "house" else [])
+	return [["For a camp", KIT]]
 
 ## The blót is over: all of the board is his. His six are those of a house again, unless he has chosen others; the first B after this opens the board, so that he sees what there is.
 static func open_up() -> void:

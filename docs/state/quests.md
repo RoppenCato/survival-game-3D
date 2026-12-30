@@ -14,7 +14,7 @@ quests."
 - **Hints are asked for**, one at a time: a nudge, then a push, then nearly the answer. A hint about a step already behind him is
   stepped over.
 - **When it is done, one line more.** In the book: open ones first, main before side, the done ones small below.
-- **Never more than three main ones open at once** (three, only when he does everything at once; else two).
+- **Never more than three at a time**, the story's and the small ones together, those he has taken on and those somebody could ask him: "The tree", below.
 - **Two kinds.** Main: the thread to the chapter's end. Side: opened by a villager's clue or by coming upon the thing itself.
 
 ## What a quest gives (Robin, 2026-12-29)
@@ -28,13 +28,13 @@ A quest done before it was ever asked gives its things without the plaque. A gam
 "We should add some basic quests like 'hunt 3 boars' etc with appropriate rewards to encourage engaging in the systems ... distributed randomly to islands. Random within reason of course." Code: `game/src/tasks.gd` (Angus, GD);
 words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
 
-- **Twenty-one in home water:** two of Arnor's in chapter 0 (beams, the boars by the graves; one at a time, and only once the story has nothing to ask), the rest in chapter 1.
+- **Twenty in home water:** one of Arnor's in chapter 0 (the boars by the graves; the beams are the story's own now), the rest in chapter 1.
 - **Who asks is dealt anew in each game** among those whose calling it is (`by`), nobody more than two (the one smith up to three), spread over the villages: about seven in Brynjasmark, five in Dagnysnes, three in Torstensdal, two in Saltvik.
   What needs the cave, the mountain or the big island's beasts is asked there only (`HERE`). The deal is in the save (`S.tasks`).
 - **When** (`WHEN`, `PAST`): each once the thing it leads to is within reach (mushrooms when he has seen the cave, a stew when he knows the dish), never when it is already done. In the first village nobody asks before Old Aslak or Hallveig has spoken. Angelica and roseroot are not asked for in winter.
-- **At most two call (!) in a village at once, and he has at most five open.** A `?` stands over whoever waits to be told. What is brought is counted in the bag and handed over; a hunt or a making counts from when it was asked.
+- **At most two call (!) in a village at once, and never more than there is room for beside the story's (below).** A `?` stands over whoever waits to be told. What is brought is counted in the bag and handed over; a hunt or a making counts from when it was asked.
 - **What it pays** (Robin, 2026-12-29: "Quests shouldnt reward things like "10 arrows" etc. It should make more sense."): each teaches him something (`TEACHES`), or gives one thing worth having out of the hands of whoever asks: what they make, wear or
-  have on their table (`PAYS`; which, mine): Arnor a belt pouch for the beams and a wool hood for the boars, a wool cloak for wolves, bracers for leather, the smith three throwing axes for a flint axe shown to him; the south pays silver,
+  have on their table (`PAYS`; which, mine): Arnor a wool hood for the boars, a wool cloak for wolves, bracers for leather, the smith three throwing axes for a flint axe shown to him; the south pays silver,
   the north copper and warm things. Never arrows, never a heap of what he picks up himself. `bot=tasks_test` counts any arrow as a fault.
 - **What they teach** (Robin's, the same day; test `bot=learnt`):
   - Cutting a beast up where it fell is no quest any more but an achievement (Robin, the night of 2026-12-29): `feats.md`.
@@ -48,31 +48,46 @@ words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
 - **While a rite is held no sign stands over anybody** (`Rite.quiet()`; Robin, 2026-12-29: "The one holding the ritual had a questionmark during"); after it "?" stands over the written stone, never over Hallveig.
 - **The red figures in the cave** and Hogni's cold fire say a line each, once (`traces` in `cave.gd`), and Old Aslak has a word about the figures when he has nothing of his own to ask (`Ch1._craft`; words Lorne, LD).
 
-## The quests in order
+## The tree (Robin, 2026-12-30)
 
-Conditions are explained in `studios/lore/conditions.md`. "After" is `needs`.
+"Theres too many quests at once. You should have at most 3 quests available at a time. Instead its better that there are natural follow ups for some quests (not all). So instead make like a "tree" of quests that cover what we want the player to experience in each
+chapter. A quest that takes them off the island should only really be available ones the islands quests are done for example."
 
-| # | Quest | Opens | Ends | After |
-| --- | --- | --- | --- | --- |
-| | **Chapter 0, main** | | | |
-| 1 | **Who lives here** `quest.shore` | a new game | the first talk with Arnor | |
-| 2 | **A roof for tonight** `quest.arnor.house` | that same talk | the house mended, and Arnor told | 1 |
-| 3 | **Make a bow** `quest.bow` | the talk when the house stands | a bow and a quiver made | 2 |
-| 4 | **Meat for two** `quest.arnor.deer` | the talk after a boar was cut up | roast venison handed to Arnor | 2 |
-| 5 | **Sail east** `quest.sail-east` | the roast handed over | the night slept, the boat given in a talk, Brynjasmark reached | 4 |
-| | **Chapter 1, main** | | | |
-| 6 | **Find my brother** `quest.aslak.brother` | Old Aslak's story, or the adze found | the adze handed to Aslak | 5 |
-| 7 | **A wolf for Hallveig** `quest.village.blot` | Hallveig's first talk | the wolf laid, the rite held, the rune taken up | 5 |
-| 8 | **Ground of my own** `quest.home` | Hallveig's words after the rite, when building opens (Robin, 2026-12-30; it was a wolf's blood in the bag too) | a stone raised, a floor, walls with a door, a bed under a roof and a fire, each told of as it is next | 7 |
-| 9 | **Build a ship** `quest.aslak.boat` | the adze handed over | the craft learnt and the karve afloat | 6 |
-| 10 | **Make a sail** `quest.sail` | Aslak's "I'll show you the sail" (craft learnt, rite held, a home) | the sail learnt and six bolts woven (or the karve afloat, should the cloth be spent first) | 7, 8 |
-| 11 | **Past the last island** `quest.sail-out` | the karve afloat | sailed out; the chapter's end | 9 |
-| | **Chapter 1, side** | | | |
-| 12 | **The best bow** `quest.elm-bow` | the clue, Almey, or elm wood | an elm bow made | |
-| 13 | **Learn to fish** `quest.fish` | the clue, or Gamli | a rod, his lesson, a fish | |
-| 14 | **Salt from Saltvik** `quest.saltvik` | the clue, or Jorunn | salt got in a swap | |
-| 15 | **The Old Man** `quest.old-man` | the clue, or the bear himself | he is dead | |
-| 16 | **A pot worth stirring** `quest.pot` | a village's pot tasted | one good dish cooked by himself | |
+- **Three, counted together:** what he has taken on and what somebody could ask him now, the story's and the small ones (`QuestTree.MOST`). The story's come first; what there is no room for shows no mark and is not spoken of, and comes when something is done.
+- **What follows what** is `needs` in `quests.json` for the story's and `WHEN` in `tasks.gd` for the small ones. The other islands wait until the big island's own are done: Aslak's craft and his own ground (`QuestTree.out()`); until then no villager's clue points over the water either.
+- An older save with more open keeps them all; nothing new comes until there is room.
+- Tests: `bot=tree_test n=12` goes through the chapters in chance order by the game's own code and counts at every step; `node studios/lore/check.js` does it on paper by four roads.
+
+Small quests are in italics.
+
+- **Chapter 0**
+  - Who lives here → **Wood for the wall** (eight lengths; Arnor closes it; a belt pouch and a bed)
+    - Make a bow
+    - *Boars by the graves*
+    - Meat for two → **Sail east**
+- **Chapter 1, the big island** (after Sail east)
+  - Find my brother (gives: Aslak's store, and shipbuilding with it) → **The shipwright's craft**
+    - *What is seen from the height* → *Roseroot* → *Angelica*
+    - *Boars in the field* → *Deer* → *A roast*; *Boars in the field* → *Leather*
+    - *Mushrooms*, once he has seen the cave → *The lost necklace*, *A stew*
+  - A wolf for Hallveig → **Ground of my own**
+    - *Four wolves*
+  - A pot worth stirring
+- **Chapter 1, over the water** (after The shipwright's craft and Ground of my own, both)
+  - *Flint* → *A flint axe* → *Ten with a thrown axe*
+  - Build a ship → **Past the last island**
+  - Salt from Saltvik → *Salt*, *Timber*
+    - **Make a sail**
+    - Learn to fish → *Fish* → *The skerry*
+      - The best bow → *Elm*, The Old Man
+- **Chapter 2** (after Past the last island)
+  - The south → The jarl → **The first raid**
+    - (from the jarl) Arnor's keys
+    - Copper, Alfric's ships, A great yard
+    - **Men of my own** → Vesterborg, The bell
+      - **The north** → An apple for Mosa → The lodger → The hill; Noon; The cairn
+
+Who comes to Skuggaby by himself before he has men finds its quests there all the same (`there`).
 
 **What the way out needs that no main quest asks for by name:** flint (the axe for the old pines), salt (Jorunn) and fish (Gamli). The
 hints of "Build a ship" name all three, and 13 and 14 lead there.

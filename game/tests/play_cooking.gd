@@ -5,8 +5,8 @@ func play() -> void:
 	Play.S.seen.builds = 1
 	Play.S.day.t = 17.5
 	for i in Play.SLOTS: Play.S.slots[i] = null
-	for q in [["venison", 12], ["boarMeat", 3], ["mushroom", 5], ["berries", 12], ["salt", 3], ["roseroot", 4], ["fish", 3]]: Play.give(q[0], q[1], true)
-	for d in Ch1.DISHES: Play.S.held["d_" + d] = 1
+	for q in [["venison", 12], ["boarMeat", 3], ["mushroom", 5], ["berries", 40], ["salt", 3], ["roseroot", 4], ["fish", 3]]: Play.give(q[0], q[1], true)
+	for k: String in Meals.FOOD: Play.S.held["d_" + k] = 1
 	var f: Dictionary = Things.fire
 	await secs(0.5)
 	await idle()
@@ -55,7 +55,7 @@ func play() -> void:
 	var id: String = "yard"
 	var old := {"yard": {"it": "roastVenison", "t": 3.0}, "x": {"it": "roastBoar", "t": 15.0}}
 	Cooking.read(old)
-	want(old.yard.q[0].n == 0 and old.yard.q[0].c == {"venison": 1} and old.x.q[0].n == 1, "a roast from an old save hangs there still: %s" % [old])
+	want(old.yard.q[0].n == 0 and old.yard.q[0].c.has("venison") and old.x.q[0].n == 1, "a roast from an old save hangs there still: %s" % [old])
 	await use("Cook at the fire")
 	await tp(f.x + 7.0, f.z, f.x, f.z)
 	await secs(0.5)

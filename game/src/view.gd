@@ -49,6 +49,7 @@ var _turned_off := 0.0
 var back := 1.0             ## something draws it back: times as far (Deep: the largest passes under him)
 var _turned := 0.0
 var shows: Variant = null   ## something is shown to him from where he does not stand (her looks): {at: its middle, yaw, pitch, far: where the eye goes round it, aside: so many radians to the left of the picture's middle it stands}, or {eye, k} (_go_out); null: home again
+var filmed := Callable()    ## a film is made of him: this lays the eye where it wants it (tests/film.gd)
 var _gone := 0.0            ## 0 to 1: so far the eye has gone out to it
 var _shown := {}
 var _round := 0.0           ## which way round it goes there: 0 the short way, or a whole turn more or less
@@ -111,6 +112,9 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	if own > 0.002: at = at.lerp(from + Vector3(sin(way) * 0.12, 0.05, cos(way) * 0.12), own)
 	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.10 * tight), way + PI + mid, 0)), at)
 	_go_out(dt)
+	if filmed.is_valid():
+		filmed.call(cam)
+		at = cam.global_position
 	Fig.look_from(cam.global_transform)
 	var within := Vector2(at.x - h.p.x, at.z - h.p.z).length() < (0.58 if tight > 0.5 else 0.55) and at.y < h.p.y + (2.5 if tight > 0.5 else 2.0)      # his back right against a wall: nothing of him but a tuft of hair at the edge
 	_hid = move_toward(_hid, 1.0 if (own > 0.35 or within) and _gone <= 0.35 else 0.0, dt / 0.16)

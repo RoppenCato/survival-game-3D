@@ -67,7 +67,9 @@ static func _arm() -> void:
 	Play.S.slots[O.arms.size()] = {"it": "venison", "n": 3}      # a dog takes a bite of it
 	Play.S.gear.quiver = "quiver"
 	Play.S.flints = 40
+	Meals.fed()
 	Play.S.hp = Play.max_hp()
+	Play.S.st = Play.max_st()
 
 ## Those who go with him.
 static func _crew(at: Vector3, yaw: float) -> void:

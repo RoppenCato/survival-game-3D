@@ -31,9 +31,7 @@ func _given(o: Dictionary) -> void:
 	Play.S.q = o.q
 	for it in o.bag: Play.give(it, o.bag[it], true)
 	if o.get("whole"):
-		for m in Houses.mends:
-			if not m.on: Play.S.mend.append(m.i)
-		for l in Build.lacks() if Build.lacks() else []: Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
+		Play.S.mend = [HisWall.GAP]
 	Quests.skip_chapter(0) if o.q in ["east", "done"] else Quests.look(true)
 	Play.settle()
 	await step(5)
@@ -57,7 +55,9 @@ func _house() -> bool:
 	if not want(Play.S.q == "house", "Arnor asked for his house: " + _open()): return false
 	await _mend()
 	await _arnor()
-	return want(Play.S.q == "meat", "the house thanked for: " + _open())
+	if not want(Play.S.q == "meat", "the wood is his, and he asks for a boar: " + _open()): return false
+	await _wall_shut()
+	return true
 
 func _boar() -> bool:
 	await _hunt_boar()
@@ -106,7 +106,7 @@ func _out() -> void:   # by the door
 	await go(0.75, 26.5, 0.8, 10.0)
 	await go(0.75, 31.5, 1.2, 10.0)
 
-# ---- the house: he goes where the prompt is, takes the piece up with E, looks at the place and lays it ----
+# ---- the wall ----
 
 func _stock(w: int, f: int) -> void:
 	if Play.count("wood") >= w and Play.count("fiber") >= f: return
@@ -128,70 +128,20 @@ func _see(x: float, y: float, z: float) -> void:
 		if absf(dy) < 0.004 and absf(dp) < 0.004: break
 	await step(2)
 
+## The wood for the last of his wall, brought to him; he closes it while one looks on.
 func _mend() -> void:
-	await wood(18)
-	await gather("fiber", 24, ["grass", "bush"])
-	say("for the house: " + bag())
-	for r in 8:
-		var l: Array = Houses.mends.filter(func(m): return not m.on)
-		if l.is_empty(): break
-		l.sort_custom(func(a, b): return dist(a.x, a.z) < dist(b.x, b.z))
-		var m: Dictionary = l[0]
-		await _stock(2, 0)
-		await go(m.x + m.out[0] * 2.0, m.z + m.out[1] * 2.0, 0.7, 45.0)
-		look(m.x, m.z)
-		await step(4)
-		if not await use("Mend the wall"):
-			say("!! no prompt at gap %d but %s" % [m.i, label()])
-			tap(KEY_B)
-			await step(2)
-		await _see(m.x, m.y + 1.3, m.z)
-		if r == 0: await pic("gap")
-		click()
-		await step(8)
-		if not m.on: say("!! gap %d not mended" % m.i)
-		if main.hands.build: tap(KEY_B)
-		await step(3)
-	say("walls %d, left %s" % [Play.S.mend.size(), bag()])
-	await _roof()
-	want(Play.mended_all(), "the house is whole")
+	want(Houses.mends.filter(func(m): return not m.on).size() == 1 and Build.lacks().is_empty(), "his house is whole but for one length of wall")
+	want(main.smith.at == "wall", "and he stands at it: " + main.smith.at)
+	await pic("gap", {"dist": 5.0, "pitch": 0.1})
+	await _stock(HisWall.WOOD, 0)
+	say("for the wall: " + bag())
+
+func _wall_shut() -> void:
+	await secs(3.4)
+	want(Play.mended_all() and Houses.mends.all(func(m): return m.on), "the wall is closed")
 	await go(-9, 31, 1.5, 25.0)
 	look(0, 24)
 	await pic("mended", {"dist": 9.0, "pitch": 0.2})
-
-func _roof() -> void:
-	var n := 0
-	for r in 70:
-		var L: Array = Build.lacks()
-		if L.is_empty(): break
-		var roof := L.any(func(f): return f.k == "roof")
-		if roof: L = L.filter(func(f): return f.k == "roof")
-		L.sort_custom(func(a, b): return a.get("s", 1) < b.get("s", 1) if a.get("s", 1) != b.get("s", 1) else a.y < b.y if absf(a.y - b.y) > 0.01 else a.z < b.z)
-		var l: Dictionary = L[0]
-		await _stock(1 if roof else 0, 1)
-		var side: float = l.get("s", 1)
-		if absf(h().p.x - side * 8.5) > 1.6 or absf(h().p.z - l.z) > 2.5:
-			if main.hands.build: tap(KEY_B)
-			if h().p.x * side < 0.0: await go(0, 33, 1.5, 30.0)
-			await go(side * 8.5, l.z, 1.4, 30.0)
-		if not main.hands.build:
-			await go(side * 6.2, l.z, 0.8, 9.0)
-			look(0, l.z)
-			await step(4)
-			if not await use("Lay the"):
-				say("   no roof prompt but " + label())
-				main.building(true, l.k)
-			await go(side * 8.5, l.z, 1.4, 9.0)
-		main.building(true, l.k)
-		await _see(l.x + side * 0.2, l.y + (1.0 if roof else 0.0), l.z)
-		if n == 6: await pic("roof")
-		var left: int = Build.lacks().size()
-		click()
-		await step(8)
-		if Build.lacks().size() == left: say("!! not laid: %s at %.1f %.1f %.1f from %.1f %.1f" % [l.k, l.x, l.y, l.z, h().p.x, h().p.z])
-		n += 1
-	say("roof: %d pieces" % n)
-	if main.hands.build: tap(KEY_B)
 
 # ---- beasts ----
 
@@ -262,6 +212,7 @@ func _haul(b: Variant) -> void:
 
 func _roast(it: String) -> void:
 	var f: Dictionary = Things.fire
+	if Play.count("berries") < 4: await gather("berries", 4, ["berry"])      # a roast takes four (Robin, 2026-12-30)
 	for i in 3:
 		if dist(f.x, f.z) > 1.9: await go(f.x, f.z, 1.8, 30.0)
 	look(f.x, f.z)

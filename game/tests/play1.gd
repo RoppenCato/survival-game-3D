@@ -81,7 +81,7 @@ func _village() -> void:
 	_give({"wood": 30, "stone": 20, "rope": 4, "leather": 8, "wolfPelt": 4, "fiber": 30, "sinew": 2})
 	await _speak("Old Aslak")
 	await pic("shop")
-	want(UI.is_open() == "shop", "his board is open")
+	want(UI.is_open() == "store", "his board is open")
 	await press_on("Learn")
 	want(Play.S.held.has("l_ship"), "the shipwright's craft learnt")
 	UI.shut()
@@ -467,7 +467,7 @@ func _mountain() -> void:
 				Play.use(i)
 				break
 		await secs(2.0)
-		want(Play.S.hp > 80.0, "the drink took him from 15 to %.0f" % Play.S.hp)
+		want(Play.S.hp >= Play.max_hp() - 0.5, "the drink took him from 15 to %.0f" % Play.S.hp)
 
 ## An old pine: the stone axe does not bite, the flint axe does, and it gives timber.
 func _pines() -> void:

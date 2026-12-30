@@ -11,12 +11,13 @@ const WIDE := {"isle": 95.0, "way": 60.0}      ## how wide the ring is about wha
 ## The story's quests: [till when, where], the first whose time is not over holds. A where: a name in small letters (a person), isle:<n> of home water, at:<place of waters.json>, way:<water>, and cave, boat, ship, home, house, altar.
 const LEADS := {
 	"quest.shore": [[null, "arnor"]],
-	"quest.arnor.house": [["mended:house", "house"], [null, "arnor"]],
+	"quest.arnor.house": [[null, "arnor"]],
 	"quest.arnor.deer": [[null, "arnor"]],
 	"quest.sail-east": [["mended:boat", "boat"], ["talk:arnor:boat", "arnor"], [null, "isle:1"]],
 	"quest.aslak.brother": [["held:adze", "cave"], [null, "aslak"]],
 	"quest.village.blot": [["talk:hallveig:wait", "hallveig"], ["rite", "altar"], [null, "hallveig"]],
-	"quest.aslak.boat": [["learnt:ship", "aslak"], [null, "ship"]],
+	"quest.aslak.craft": [[null, "aslak"]],
+	"quest.aslak.boat": [["held:timber", "isle:5"], [null, "ship"]],
 	"quest.sail": [["swapped:loomParts", "jorunn"], ["held:flax", "isle:3"], ["learnt:sail", "aslak"], [null, "home"]],
 	"quest.sail-out": [[null, "ship"]],
 	"quest.elm-bow": [["held:elmWood", "isle:4"]],

@@ -380,7 +380,7 @@ static func _raise(s: float) -> void:
 
 ## Q: he takes hold of the piece by its next point, and that point goes to the points of what stands (points.gd). The first press leaves it where it is.
 static func _next_point(by: int) -> void:
-	if is_brush(k) or ghost == null or ghost.gap != null: return
+	if is_brush(k) or ghost == null: return
 	Play.S.seen.points = 1
 	if Points.pick < 0:
 		turned = ghost.a
@@ -455,7 +455,6 @@ static func _judge() -> void:
 	why = ""
 	var g := as_dict(ghost)
 	if Grounds.gratis(): why = Shipyard.refuse(g) if k in Shipyard.YARDS else ""
-	elif Play.only(g): why = "That is for Arnor's house"
 	else:
 		var no: Variant = Ch1.theirs(g.x, g.z)
 		if no == "": no = Ch1.refuse(g)
@@ -477,7 +476,6 @@ static func _drowned() -> bool:
 
 static func as_dict(g: Snap.Ghost) -> Dictionary:
 	var o := {"k": g.k, "x": g.x, "y": g.y, "z": g.z, "a": g.a, "h": g.h, "held": g.held}
-	if g.gap != null: o.gap = g.gap
 	return o
 
 ## Pressed, and the place did not come right in time: the ghost shakes its head, and he is told why.
@@ -505,16 +503,6 @@ static func lay() -> void:
 		_down = false
 		return
 	var g := ghost
-	if g.gap != null:
-		Play.pay(c)
-		knock("wall", 1.3)
-		_again = 0.3
-		_still = 0.0
-		ghost = null
-		_tap()
-		Play.raise(g.gap)
-		_onward()
-		return
 	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut, g.v)
 	if p == null: return
 	Play.pay(c)
@@ -532,9 +520,6 @@ static func lay() -> void:
 		_dirty()
 		return
 	Play.did("built:" + k)
-	if Build.framed(p):
-		Play.whole()
-		_onward()
 	if not may(k): choose("bench")      # there is only one of these, and it stands: it does not stay in his hand
 	ghost = null
 	_dirty()
@@ -543,12 +528,6 @@ static func lay() -> void:
 static func _dirty() -> void:
 	_save_in = 2.5
 	UI.dirty()
-
-## Arnor's house: when the walls are up the thatch comes to hand.
-static func _onward() -> void:
-	if not on or Play.S.q != "house": return
-	if Snap.gaps().any(func(m): return not m.get("on")) or Build.lacks().is_empty() or k == "roof" or k == "roofT": return
-	choose("roof")
 
 ## The piece he looks at taken away, and all it cost given back. noted: Z brings it back.
 static func take_away(p: Build.Piece = null, noted := true) -> void:
@@ -569,12 +548,10 @@ static func take_away(p: Build.Piece = null, noted := true) -> void:
 	var c := price(p.k, 1)
 	for q in c:
 		if not Play.room(q): return
-	var his := p.slot >= 0
 	_empty(p)
 	var stood := Build.parts.duplicate()
 	Build.take(p)
 	if noted: _note({"gone": stood.filter(func(q: Build.Piece) -> bool: return Build.of(q) == null).map(func(q: Build.Piece) -> Array: return [q.id, Build.row(q)])})
-	if his: Play.whole()
 	for q in c: Play.give(q, c[q])
 	if p.K.stuff in ["stone", "straw"]: knock(p.k, 1.0, true)
 	else: Snd.say("unlay", 1.0, 0.94 + randf() * 0.12)

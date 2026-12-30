@@ -43,54 +43,15 @@ func told() -> String:
 func _arnor() -> void:
 	Play.S.q = "house"
 	Play.S.seen.erase("builds")
-	var wood := Play.count("wood")
 	await secs(0.5)
 	await idle()   # he gets to his feet first
-	for m: Dictionary in Houses.mends:
-		if m.on: continue
-		await tp(m.x + m.out[0] * 2.0, m.z + m.out[1] * 2.0, m.x, m.z)
-		if not await use("Mend the wall"):
-			say("!! no prompt at gap %d but %s" % [m.i, label()])
-			main.building(true, "wall")
-		await see(Vector3(m.x, m.y + 1.3, m.z))
-		if m.i == 0: await pic("gap")
-		if Builder.ghost == null or Builder.ghost.gap == null: say("!! gap %d: the ghost is %s" % [m.i, told()])
-		click()
-		await step(10)
-		if not m.on: say("!! gap %d not mended" % m.i)
-	say("walls %d, now in hand: %s, still building %s" % [Play.S.mend.size(), Builder.k, main.hands.build])
-	var n := 0
-	for r in 40:
-		var L: Array = Build.lacks()
-		if L.is_empty(): break
-		if L.any(func(f): return f.k == "roof"): L = L.filter(func(f): return f.k == "roof")
-		L.sort_custom(func(a, b): return a.s < b.s if a.s != b.s else a.y < b.y if absf(a.y - b.y) > 0.01 else a.z < b.z)
-		var f: Dictionary = L[0]
-		var side: float = f.s if f.s else 1.0
-		if absf(h().p.x - side * 8.5) > 1.0 or absf(h().p.z - f.z) > 1.5: await tp(side * 8.5, f.z + (n % 3 - 1) * 0.8, f.x, f.z)
-		if not main.hands.build: main.building(true, f.k)
-		await see(Vector3(f.x + side * 0.2, f.y + (1.0 if f.k == "roof" else 0.0), f.z))
-		if n == 3: await pic("rafters")
-		var left := Build.lacks().size()
-		if not here(Vector3(f.x, f.y, f.z)): say("!! %s at %.1f %.1f %.1f: the ghost is %s" % [f.k, f.x, f.y, f.z, told()])
-		click()
-		await step(8)
-		if Build.lacks().size() == left: say("!! not laid: " + told())
-		n += 1
-		if n == 12: await pic("half")
-	want(Play.mended_all(), "the house is whole after %d pieces, %d wood; building ended by itself: %s" % [n, wood - Play.count("wood"), not main.hands.build])
-	await tp(-9, 33, 0, 24)
-	await pic("whole", {"dist": 7.0, "pitch": 0.0})
-	# his roof is his once he has thanked for it
-	Play.S.q = "meat"
-	Play.S.seen.builds = 1
-	main.building(true, "roof")
-	await tp(-8.5, 24, 0, 24)
-	await see(Vector3(-3, 8, 24))
-	var had := Build.parts.size()
-	click(MOUSE_BUTTON_MIDDLE)
-	await step(3)
-	want(Build.parts.size() == had, "his roof stays")
+	want(Houses.mends.all(func(m): return m.on or m.i == HisWall.GAP), "his house is whole but for one length")
+	want(not Builder.may("wall") and Builder.may("bed"), "and no wall is his to build")
+	Play.give("wood", HisWall.WOOD, true)
+	HisWall.bring()
+	await secs(6.0)
+	await pic("gap")
+	want(Play.mended_all(), "Arnor has closed it")
 
 func _house() -> void:
 	Play.S.q = "meat"

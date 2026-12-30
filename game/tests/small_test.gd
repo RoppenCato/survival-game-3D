@@ -7,6 +7,8 @@ func play() -> void:
 	var at := -1
 	for p: Dictionary in Village.places: if p.get("key", "") == "sildevik": at = int(p.i)
 	want(at >= 0, "Sildevik is number %d" % at)
+	var its: Dictionary = Village.places.filter(func(p: Dictionary) -> bool: return int(p.i) == at)[0]
+	await tp(its.x, its.z)      # where he stands they call first
 	for n in 12:
 		Play.S.tasks = {}
 		Play.S.quests = {}
@@ -38,7 +40,11 @@ func asked() -> void:
 		if not d.has(id): continue
 		var who: String = d[id]
 		Play.S.quests = {}
-		Play.S.did = {"held:flint": 1}
+		Play.S.did = {}
+		for k in ["held:flint", "held:flintAxe" if id != "flintAxe1" else "talk", "held:throwAxe", "held:roastVenison", "held:d_boarStew", "seen:cave", "talk:arnor:mended", "talk:aslak:brother"]: Play.S.did[k] = 1
+		for s: Dictionary in Quests.all(): Play.S.quests[s.id] = {"s": "done", "shown": [], "day": 1}      # the story's is behind him, so there is room
+		for other: String in Tasks._here(): if other != id: Play.S.did["task:" + other] = 1
+		QuestTree.looked()
 		Tasks._over_at = -1000
 		for other: String in Tasks._here(): if other != id: Play.S.quests["task." + other] = {"s": "done"}      # this one alone is left to ask
 		var q := {"n": who}

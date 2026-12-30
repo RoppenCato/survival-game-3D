@@ -90,16 +90,16 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		return
 	var K: Build.Kind = Build.KIND[g.k] if g.cut == null else Fit.kind(g.k, g.cut)
 	var ends := Vector2i.ZERO
-	if g.gap == null and Joinery.knows(g.k):
+	if Joinery.knows(g.k):
 		var q := Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
 		q.id = 1 << 40      # whatever stands is older
 		ends = Joinery.meets(q, Build.near(g.x, g.z, 1.6))
-	var name_ := "mend.%d.new" % int(g.gap.i) if g.gap != null else Build.shape_name(g.k, g.v)
-	if g.gap == null and (to == null or key == "" or not key.begins_with(Build.shape_name(g.k).trim_suffix("0")) or at.distance_to(g.at()) > 5.0):
+	var name_ := Build.shape_name(g.k, g.v)
+	if to == null or key == "" or not key.begins_with(Build.shape_name(g.k).trim_suffix("0")) or at.distance_to(g.at()) > 5.0:
 		at = g.at()
 		a = g.a
 	key = name_
-	ghost.mesh = Data.mesh(name_) if g.gap != null else Joinery.shape(g.k, g.v, g.cut, ends.x, ends.y) if Joinery.knows(g.k) else Build.shape_of(g.k, g.v)
+	ghost.mesh = Joinery.shape(g.k, g.v, g.cut, ends.x, ends.y) if Joinery.knows(g.k) else Build.shape_of(g.k, g.v)
 	to = g
 	ghost.visible = true
 	var c := hue(0.0 if how == "bad" else g.h)
@@ -144,7 +144,7 @@ func show_gone(p: Build.Piece, with: Array[Build.Piece]) -> void:
 ## Nothing would hold it: a thin line from each of its lowest corners to where it would fall.
 func _hang(g: Snap.Ghost) -> void:
 	var L := PackedVector3Array()
-	if g != null and g.gap == null and g.h <= 0.0 and g.block == null and not g.taken:
+	if g != null and g.h <= 0.0 and g.block == null and not g.taken:
 		var K: Build.Kind = Build.KIND[g.k]
 		var X := Transform3D(Basis(Vector3.UP, g.a), g.at())
 		var low := 1e9
@@ -182,7 +182,7 @@ func shake() -> void:
 ## The grass lies down under it (shaders/grass.gdshaderinc, uPlank): a floor in the high grass was hardly to be seen.
 func _grass() -> void:
 	var v := Vector4.ZERO
-	if to != null and to.gap == null and ghost.visible:
+	if to != null and ghost.visible:
 		var K: Build.Kind = Build.KIND[to.k]
 		if (K.fam in ["F", "f"] or K.thing != "") and at.y - Land.height(at.x, at.z) < 0.7:
 			v = Vector4(at.x, at.z, K.s[1].x if K.thing == "" else maxf(K.box_half[0].x, K.box_half[0].z), a)
@@ -197,9 +197,6 @@ func tick(dt: float) -> void:
 	if gone.size() and gone[0].visible: for i in 2: gone_mat[i].set_shader_parameter("much", (0.50 if i == 0 else 0.30) + 0.10 * sin(time * 5.0))
 	_grass()
 	if to == null: return
-	if to.gap != null:
-		ghost.transform = Transform3D.IDENTITY
-		return
 	var k := 1.0 - exp(-dt * 60.0) if to.held else 1.0
 	at = at.lerp(to.at(), k)
 	a += angle_difference(a, to.a) * k

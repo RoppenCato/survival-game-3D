@@ -90,9 +90,9 @@ func _dish() -> void:
 	want(Play.S.held.has("d_leafRoast") and Play.count("leafRoast") == 1, "and he knows the dish, and has one to taste")
 	want(Play.RECIPES.any(func(r: Dictionary) -> bool: return r.it == "leafRoast" and r.at == "fire"), "it is among what a fire makes")
 	Play.S.hp = 20.0
-	var st: float = Play.max_st()
+	var most: float = Play.max_hp()
 	for i in Play.S.slots.size(): if Play.S.slots[i] and Play.S.slots[i].it == "leafRoast": Play._eat(i)
-	if st: want(Play.max_st() >= st + 50.0, "long breath of it: %.0f to %.0f" % [st, Play.max_st()])
+	want(Play.max_hp() == most + 30.0 and Meals.ease() < 0.95, "more health of it, and a sprint takes less: %.0f to %.0f, x %.2f" % [most, Play.max_hp(), Meals.ease()])
 	Play.give("reindeerStew", 1)
 	var warm := Garb.warmth()
 	for i in Play.S.slots.size(): if Play.S.slots[i] and Play.S.slots[i].it == "reindeerStew": Play._eat(i)

@@ -88,7 +88,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	snd.mute = args.has("mute") or args.has("shot") or args.has("looks") or args.has("play") or args.has("bot")
+	snd.mute = args.has("mute") or args.has("shot") or args.has("looks") or args.has("play") or args.has("bot") and not args.has("film")      # film=1: the sound goes into the film (--write-movie --audio-driver Dummy) and to nobody's ears
 	add_child(snd)
 	add_child(bits)
 	bits.start(things)
@@ -175,7 +175,7 @@ func _parts(glass: CanvasLayer) -> void:
 	else:
 		smith.free()
 		smith = null
-	for part in [Village, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
+	for part in [Village, AslaksYard, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
 	Rite.start()
 	Ch1.start(self)
 	Runes.start()
@@ -331,7 +331,7 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_UP: nearer(true)
 		MOUSE_BUTTON_WHEEL_DOWN: nearer(false)
 
-const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
+const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "store": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:
@@ -516,8 +516,10 @@ func _frame(real: float) -> void:
 	Cold.tick(real)
 	Heights.tick(dt)
 	Sights.tick(dt)
+	HisWall.tick(real)
 	if smith: smith.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
+	AslaksYard.tick(real)
 	Folk.tick(dt, hero)
 	Pets.tick(dt, hero)
 	Beasts.tick(dt)

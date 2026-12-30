@@ -94,14 +94,12 @@ func houses() -> void:
 func _arnors() -> void:
 	var m: Dictionary = Houses.mends[0]
 	var there := func(): return Things.walls_near(m.x, m.z).any(func(w): return is_same(w, m.w[0]))
-	want(Houses.mends.size() == 5 and not m.on and not there.call(), "five gaps in Arnor's house, open")
+	want(Houses.mends.size() == 5 and not m.on and not there.call(), "the gap in Arnor's wall, open")
 	Houses.mended(0, true)
 	want(m.on and there.call(), "one is mended and stops him")
 	Houses.mended(0, false)
 	want(not there.call(), "and open again")
-	want(Houses.roof_over(0, 24, 3.0) == INF, "no roof over Arnor's house")
-	Houses.roofed(true)
-	want(Houses.roof_over(0, 24, 3.0) > 8.0 and Houses.roof_over(0, 24, 3.0) < 11.0, "now there is, %.1f m up" % Houses.roof_over(0, 24, 3.0))
+	want(Houses.roof_over(0, 24, 3.0) > 8.0 and Houses.roof_over(0, 24, 3.0) < 11.0, "a roof over Arnor's house, %.1f m up" % Houses.roof_over(0, 24, 3.0))
 	Houses.roofed(false)
 	want(Houses.between(0, 24, 8, 24, 3.1) != Houses.between(0, 24, 1, 24, 3.1), "walls stand between")
 
