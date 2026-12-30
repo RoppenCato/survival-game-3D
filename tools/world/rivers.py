@@ -550,8 +550,8 @@ def home(info, w, tidied):
     return out
 
 
-def trodden(l, w, a, b, wide, seed):
-    """A path from a to b over ground that is made already, round its waters; only painted."""
+def trodden(l, w, a, b, wide, seed, first=()):
+    """A path from a to b over ground that is made already, round its waters; only painted. first: points it comes by before a."""
     was, x, z = l.H, *l.grid()
     l.H = l.H.copy()
     for q in w.home['lands'][l.i]['water']:
@@ -560,6 +560,10 @@ def trodden(l, w, a, b, wide, seed):
             for p in q['pts']: l.H[np.hypot(x - p[0], z - p[1]) < p[3] + 1.2] = -9
     P = tidy.route(l, w, a, b)
     l.H = was
+    tread(l, np.concatenate([along(np.array([*first, a], float), .5)[:, :2], np.asarray(P)[:, :2]]) if len(first) else P, wide, seed)
+
+
+def tread(l, P, wide, seed):
     x, z = l.grid_s()
     D, _ = to_line(x, z, P, 5)
     e = noise(x, z, 2.7, seed) * .4 + noise(x, z, 8, seed + 1) * .35
@@ -583,7 +587,8 @@ def torstensdal(l, w, s):
     x, z = l.grid_a()
     d = np.hypot(np.maximum(0, np.maximum(x0 - .3 - x, x - x1 - .3)), np.maximum(0, np.maximum(z0 - .1 - z, z - z1 - .1)))
     l.A[..., 1] = np.maximum(l.A[..., 1], np.round(255 * ss(.7, .2, d)).astype(np.uint8))
-    trodden(l, w, (x0 - 2, z1 + .8), (546.6, 131.5), .3, 4131)
+    trodden(l, w, (x0 - 2, z1 + .8), (546.6, 131.5), .3, 4131, [(x0 + .4, (z0 + z1) / 2), (x0 - .8, z1 - .4)])
+    tread(l, along(np.array([(x1 - .4, (z0 + z1) / 2), (x1 + .9, z1 + .3), (x1 + 2.6, z1 + 1.7)], float), .5)[:, :2], .3, 4133)          # and up to its near end
     # it was laid as a jetty with a great boat at it, far from the sea: a rowing boat lies on the pond beside it, and who fishes stands on it and looks out over the pond
     v = next(q for q in w.home['v_places'] if q['name'] == 'Torstensdal')
     old = v['jetty']['boats'][0]
