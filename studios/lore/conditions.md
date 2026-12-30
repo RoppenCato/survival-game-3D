@@ -9,7 +9,7 @@ code. `node studios/lore/check.js` fails when a condition is used that is not on
 - A condition is a string, or `{"all": [...]}`, or `{"any": [...]}`; lists may hold lists.
 - **What happened stays true** from the start of the game, whether its quest was open or not: keep a set of strings in the save
   (`S.did`, say) and add the string where it happens: `Play.did("made:bow")`.
-- **What is, is asked now**: `has`, `home`, `claimed`, `stage`.
+- **What is, is asked now**: `has`, `home`, `house`, `claimed`, `stage`.
 - **The quests are looked at each time something is added** (and once a second for what is asked now), until nothing moves: first those
   open whose `done` holds are ended, then those opened whose `needs` are all done and whose `opens` holds. **A quest whose `done` holds
   already when it would open goes straight among the done, without a word.** The whole engine is thirty lines in `check.js` (`Engine`).
@@ -40,8 +40,10 @@ code. `node studios/lore/check.js` fails when a condition is used that is not on
 | `seen:place` | he stood there once (a village: its name shown; the cave: gone in; the Old Man: he turned on him) | |
 | `landed:island` | he stood on that island's ground | |
 | `heard:clue` | a villager told him it, and the map got its `?` | |
-| `claimed` | a stone of his stands raised | |
+| `claimed` | a stone of his stands raised; since 2026-12-30 only after `rite` | |
+| `house:part` | on that stone's ground he has laid a floor, or raised walls with a door in them | |
 | `home` | on that stone's ground a bed under a roof, and a fire | |
+| `met:beast`, `spoke:who` | he has seen that beast near enough to know it; he has had a first word with that one (Angus, GD's, for the book) | |
 | `stage:karve:n` | so many of the ship's three stages are built | |
 | `sailed` | past the last island with the ship | |
 | `raided:place`, `raided:any` | **NEW.** he has sailed from it with something taken there; `any`: from the first such place | |
@@ -100,6 +102,8 @@ Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 | `killed:wolf` | the same, a wolf |
 | `held:wolfBlood` | `S.held.wolfBlood` (a wolf cut up at a table) |
 | `claimed` | `Ch1.land()` |
+| `house:floor` | none: `Ch1.house("floor")` (Angus, GD, 2026-12-30) |
+| `house:walls` | none: `Ch1.house("walls")`, a door among them |
 | `home` | `Ch1.home()` |
 | `heard:elm` | `S.c1.clues.elm` told by a villager (not the 0 that the lookout sets) |
 | `heard:gamli` | `S.c1.clues.gamli` |
@@ -128,6 +132,9 @@ Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 | `made:fishSoup` | `make`, `fishSoup` |
 | `made:smokedFish` | `make`, `smokedFish` |
 | `talk:eadric:talk` | the first word with Eadric |
+| `spoke:eadric` | none: any word with him, `Ch2` |
+| `met:boar`, `met:deer`, `met:wolf`, `met:reindeer` | none: `Pages.meet` |
+| `butchered:reindeer` | none: a reindeer cut up at a table |
 
 ## Chapter 2, all of them NEW (2026-12-29)
 

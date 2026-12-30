@@ -169,7 +169,7 @@
       "hints": [
         "Aslak trades his craft for wood, fibre, leather and sinew.",
         "Old pines stand far out east. Only flint bites them; it lies on the outer beaches.",
-        "Lay a slip on a beach. She'll want rope, a sail, salt and fish aboard."
+        "After the blót, lay a slip on a beach. She'll want rope, a sail, salt and fish."
       ],
       "from": "aslak",
       "needs": ["quest.aslak.brother"],
