@@ -5,6 +5,9 @@
 #include "res://shaders/deep.gdshaderinc"
 uniform sampler2D uLat : filter_nearest, repeat_enable; uniform vec4 uHole[12]; uniform int uHoles=0;
 varying vec3 vW;
+#ifdef FRESH
+varying float vB; /* on a river: how far from its middle to its bank, 0 to 1 (land.gd, _river); nought on a lake */
+#endif
 float nz(vec2 p){ return texture(uN,p).r; }
 float vn(vec2 q,ivec2 o){ vec2 f=floor(q), u=q-f; u=u*u*(3.-2.*u); ivec2 i=ivec2(f)+o; return mix(mix(texelFetch(uLat,i&ivec2(127),0).r,texelFetch(uLat,(i+ivec2(1,0))&ivec2(127),0).r,u.x),mix(texelFetch(uLat,(i+ivec2(0,1))&ivec2(127),0).r,texelFetch(uLat,(i+ivec2(1,1))&ivec2(127),0).r,u.x),u.y); }
 /* the noise lies on a bent and turned grid, so that nothing in the ice runs along the map's own lines */
@@ -17,7 +20,7 @@ vec3 iceAt(vec2 p){ float d=offAt(p)/1.5; if(d>112.) return vec3(0.,0.,d); p=ben
 vec2 plates(vec2 q){ vec2 i=floor(q), f=q-i; float a=9., b=9.; vec2 id=vec2(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)), h=lots(i+g); float d=dot(g+h*.86-f,g+h*.86-f); if(d<a){ b=a; a=d; id=i+g; } else b=min(b,d); } return vec2((sqrt(b)-sqrt(a))*.5,lots(id+vec2(71.,13.)).x); }
 void vertex(){
 #ifdef FRESH
-  vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+  vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vB=CUSTOM0.w;
 #else
   vec3 q=VERTEX+vec3(uEye.x,0.,uEye.z); float far=length(q.xz-uEye.xz); q.y=far<420.?.07+.15*ridgeAt(q.xz)*smoothstep(3.,8.,offAt(q.xz)/1.5):.07; vW=q; VERTEX=q;
 #endif
@@ -34,7 +37,11 @@ void fragment(){ vec2 p=vW.xz; vec3 V=uEye-vW; float dist=length(V), px=length(f
   /* its edge: plates that have come apart */ float gap=(1.-smoothstep(.10,.27,th))*.16; if(pl.x<gap||pl.y<(1.-smoothstep(.10,.20,th))*.55-.02) discard; float lip=(1.-smoothstep(gap,gap+.035+px*.5,pl.x))*thin;
   /* the snow on it: whole where it is thick, blown into streaks and drifts where it is not */
   vec2 w=vec2(.80,.60), q=vec2(dot(p,w),dot(p,vec2(-w.y,w.x))); float dr=nz(q*vec2(.0115,.047)+wp*.10)*.62+nz(q*vec2(.043,.21))*.38, fine=nz(p*.61);
-  float sn=smoothstep(.47,.60,th*.86+(dr-.5)*1.15+(fine-.5)*.16); sn=max(sn,(1.-smoothstep(1.4,3.2,d))); float rb=r3*smoothstep(3.,8.,d); sn=max(sn,smoothstep(.30,.62,rb+(fine-.5)*.55)); /* some plates carry snow */ sn=max(sn,thin*smoothstep(.55,.75,pl.y+(fine-.5)*.5)*smoothstep(gap+.02,gap+.10,pl.x+(fine-.5)*.06)); sn*=smoothstep(.0,.05,hm+.02);
+  float sn=smoothstep(.47,.60,th*.86+(dr-.5)*1.15+(fine-.5)*.16); sn=max(sn,(1.-smoothstep(1.4,3.2,d)));
+#ifdef FRESH
+  sn=max(sn,smoothstep(.62,.86,abs(vB)+(fine-.5)*.34)); /* a river's banks have let their snow down on it */
+#endif
+  float rb=r3*smoothstep(3.,8.,d); sn=max(sn,smoothstep(.30,.62,rb+(fine-.5)*.55)); /* some plates carry snow */ sn=max(sn,thin*smoothstep(.55,.75,pl.y+(fine-.5)*.5)*smoothstep(gap+.02,gap+.10,pl.x+(fine-.5)*.06)); sn*=smoothstep(.0,.05,hm+.02);
   /* the ice itself: dark water under it where it is thin, milk in it as it thickens */
   float k=smoothstep(.10,.66,th); vec3 ic=mix(vec3(.020,.085,.115),vec3(.165,.345,.420),k*k*.75+k*.25); ic*=.86+.30*nz(p*.083+wp.yx*.2);
   float nv=max(V.y,.12); vec2 pd=p-V.xz/nv*.16; /* cracks in it, one net in the face and one deeper down */
