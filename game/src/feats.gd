@@ -36,6 +36,12 @@ static func one(id: String) -> Dictionary:
 	return _by_id.get(id, {})
 
 static func won(id: String) -> bool: return Play.S.get("feats", {}).get("won", {}).has(id)
+
+## One that goes on (`steps`: the name of a ladder in the file; the beasts, Robin, 2026-12-30): [{n, t: what it gives}], and how many of them he has reached. It is won when he stands at its top.
+static func steps(id: String) -> Array: return Text.file("feats").get("ladders", {}).get(one(id).get("steps", ""), [])
+static func at(id: String) -> int: return int(Play.S.get("feats", {}).get("steps", {}).get(id, 0))
+## He has had something of it already.
+static func some(id: String) -> bool: return won(id) or at(id) > 0
 static func begun(id: String) -> bool: return won(id) or Play.S.feats.get("begun", {}).has(id)
 
 ## Something done: so many of it. The one call for whoever has something to count.
@@ -48,14 +54,17 @@ static func have(id: String) -> int:
 	var q := one(id)
 	if won(id): return need(id)
 	if q.has("ticks"): return ticks(id).filter(func(t: Dictionary) -> bool: return t.on).size()
-	return clampi(int(_raw(q) / float(q.get("of", 1))), int(Play.S.feats.begun.get(id, 0)), int(q.n))      # what he takes out of a chest again takes nothing from it
+	return clampi(int(_raw(q) / float(q.get("of", 1))), int(Play.S.feats.begun.get(id, 0)), need(id))      # what he takes out of a chest again takes nothing from it
 
 static func need(id: String) -> int:
 	var q := one(id)
+	var L := steps(id)
+	if L: return int(L[mini(at(id), L.size() - 1)].n)      # to the next step
 	return q.ticks.size() if q.has("ticks") else int(q.n)
 
 static func _raw(q: Dictionary) -> int:
 	if q.has("asks"): return int(ASKS[q.asks].call())
+	if q.count is Array: return q.count.reduce(func(sum: int, c: String) -> int: return sum + int(Play.S.did.get(c, 0)), 0)
 	var c: String = q.count
 	if not c.ends_with("*"): return int(Play.S.did.get(c, 0))
 	var kinds := c.begins_with("kinds ")
@@ -220,7 +229,9 @@ static func look(quiet := false) -> void:
 		var n := have(q.id)
 		if n < int(q.get("first", 1)) and not F.begun.has(q.id): continue
 		var was := int(F.begun.get(q.id, -1))
-		if n >= need(q.id): _win(q, hush)
+		if n >= need(q.id):
+			if steps(q.id): _climb(q, hush)
+			else: _win(q, hush)
 		elif n != was:
 			F.begun[q.id] = n
 			UI.dirty()
@@ -236,6 +247,25 @@ static func shown(group := "") -> Array:
 	for q: Dictionary in L: at[q.id] = 10.0 + int(F[q.id]) if F.has(q.id) else -float(have(q.id)) / need(q.id)
 	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return at[a.id] < at[b.id] if not (F.has(a.id) and F.has(b.id)) else at[a.id] > at[b.id])
 	return L
+
+## A step of one that goes on, and of a game begun further on all those behind him at once: the plaque tells of the last. At the top it is won.
+static func _climb(q: Dictionary, quiet: bool) -> void:
+	var F: Dictionary = Play.S.feats
+	var L := steps(q.id)
+	var n := _raw(q)
+	var i := at(q.id)
+	while i < L.size() and n >= int(L[i].n):
+		if L[i].has("gives"): Play.S.did["learnt:%s:%s" % [L[i].gives, q.id]] = 1
+		i += 1
+	F.steps[q.id] = i
+	F.begun[q.id] = n
+	if i >= L.size():
+		F.begun.erase(q.id)
+		F.won[q.id] = int(Play.S.day.n)
+	if quiet: _silent += 1
+	else: UiFeat.plaque(q, L[i - 1].t)
+	UI.dirty()
+	Play.save()
 
 static func _win(q: Dictionary, quiet: bool) -> void:
 	Play.S.feats.begun.erase(q.id)
@@ -258,13 +288,15 @@ const OLD := {"boar": "cutBoar5", "deer": "cutDeer5", "wolf": "cutWolf5"}
 static func take_over(F: Dictionary) -> void:
 	_from_before = F.feats.get("won", {}).is_empty() and F.feats.get("begun", {}).is_empty() and not F.did.is_empty()
 	if _from_before: _hush = 2.5
-	for k: String in ["begun", "won"]: if not F.feats.get(k) is Dictionary: F.feats[k] = {}
+	for k: String in ["begun", "won", "steps"]: if not F.feats.get(k) is Dictionary: F.feats[k] = {}
 	for id: String in F.feats.won.keys(): if one(id).is_empty(): F.feats.won.erase(id)
-	for kind: String in OLD:
-		if F.did.has("learnt:field:" + kind) and not F.feats.won.has(kind):
-			F.feats.won[kind] = int(F.day.n)
-			_silent += 1
 	if F.did.has("learnt:field:deer"): F.did["learnt:field:reindeer"] = 1      # they were one to the knife until that night
+	# until 2026-12-30 each beast was won with five: that is the first step now, and he goes on from what he has cut up
+	for q: Dictionary in all():
+		if not q.has("steps") or F.feats.steps.has(q.id) or not F.did.has("learnt:field:" + q.id): continue
+		F.feats.steps[q.id] = 1
+		F.feats.won.erase(q.id)
+		F.feats.begun[q.id] = q.count.reduce(func(sum: int, c: String) -> int: return sum + int(F.did.get(c, 0)), 0)
 	F.track = F.track.filter(func(id: Variant) -> bool: return not id is String or not Tasks.of(id) in OLD.values())
 
 # ---- the lantern at his belt ----

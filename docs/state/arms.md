@@ -4,7 +4,7 @@ Robin, 2026-12-29: "Make new armor and weapons." The tone is real Viking-age Sca
 Data: `game/src/goods.gd` (`Goods`: things, recipes, paints), laid over the browser version's by `Arms.lay_over`. Models: `tools/sculpt/arms2.py`, `shields2.py`, `smithy.py`, `armoury.py`; pictures `tools/art/icon.py`, then `tools/ui/lit.py`.
 
 **Tried by script** (`sh tools/run.sh bot=...`): `trade_test` (buying, selling, odd presses, the shelves, the smithy, the quiver; `only=forge,look` pictures), `wear_test` (every piece on and off, numbers, helm, dyes, cold, ears, men, what a save keeps),
-`arms_test only=all` (every weapon's strokes), `play_arena` (its board), `saved all` through `tools/play.sh`; pictures `arms_look only=side,gear,carry,arms`. **In the arena** everything lies on three leaves: the others and what they wear, weapons with shields and paint, clothes with dyes and himself beside them.
+`armour_test` (armour: every set against what it kept off before, the men, `only=card` pictures), `tusk_test` (the rare things and what is made of them; `only=pace arms=...` every weapon at its own pace; `only=held,side,ground,cards` pictures), `arms_test only=all` (every weapon's strokes), `play_arena` (its board), `saved all` through `tools/play.sh`; pictures `arms_look only=side,gear,carry,arms`. **In the arena** everything lies on three leaves: the others and what they wear, weapons with shields and paint, clothes with dyes and himself beside them.
 
 ## How it is called
 
@@ -26,6 +26,7 @@ Each is to be used differently. `hook`: the second blow in a row a raised shield
 
 | Thing | Model | What sets it apart | How one gets it |
 | --- | --- | --- | --- |
+| Tusk dagger | tuskDagger | chapter 0's quick blade: a boar's tusk ground to an edge, 30 cm, four blows to the wooden sword's three and light on the breath, but it reaches no further than a hand and a forearm (1.1 m); twice as hard from behind and on one who stands open | a workbench: one tusk, leather, sinew, wood; known once he has held a tusk |
 | Copper axe, copper pickaxe | copperAxe, copperPick | tools, between flint and iron | the anvil |
 | Iron pickaxe | ironPick | breaks stone soonest | the anvil; Eadric |
 | Forged sword | plainSword | as the raiders' iron sword, a little better | the anvil |
@@ -56,18 +57,26 @@ Each is to be used differently. `hook`: the second blow in a row a raised shield
 
 ## What is worn (`garb.gd`, the things in `goods.gd`)
 
-What he wears gives something and takes nothing: softer blows, warmth, a helm that turns a blow. No weight, no breath, no speed (Robin's rule: reward, don't punish). The one thing that can be told against mail: it is
-heard further when he **sneaks** (a shirt 1.25 times, long mail 1.35). All of it together takes 72 in 100 off a blow at the most.
+What he wears gives something and takes nothing: armour, warmth, a helm that turns a blow. No weight, no breath, no speed (Robin's rule: reward, don't punish). The one thing that can be told against mail: it is
+heard further when he **sneaks** (a shirt 1.25 times, long mail 1.35).
 
-| Where | Things, and what they keep off in 100 |
+**Armour is points** (Robin, 2026-12-30: "Change the armor values to whats used in Zite (or was it surivval game 2D?). It should be armor numbers"). Every piece has a whole number, its card says "Armour 49" beside that of what he wears there, and his sheet has the sum, with what it does about a blow small beneath it.
+Both games count the same way, a blow is felt K / (K + armour); it is taken from the 2D game (Robin, 2026-10-31), since Zite's K goes by the level of who strikes and there are no levels here (mine). **K is 100** (`Garb.HARD`; the 2D game's was 10, mine), so that one point is worth one more health in a hundred,
+the first as much as the last: with 100 he stands twice as many blows as in rags. There is no most. `Garb.armour()` the sum, `Garb.off(points)` what it keeps off, `Garb.worn()` that of what he has on.
+**It is another way of counting, not another balance:** the points were set so that every whole set keeps off what it did when each piece took a share of a blow (`armour_test`: within one in a hundred, and he stands as many blows). What is mixed otherwise differs a little: a leather tunic alone keeps off 15 where it was 12,
+the bear cape over a mail shirt 60 (it was 64), the best of everything 67 (it was 72), because points added to many are felt less than shares were.
+
+| Where | Things, and their armour |
 | --- | --- |
-| On his head | wool hood 4, reindeer hood 6, iron cap 7, nasal helm 8, spectacle helm 9, old kings' helm 10, the jarl's helm 11. **Every helm turns one blow in ten**: it rings, a third of it is felt and he is not staggered |
-| On his body | padded coat 20, plated hide coat 22, mail shirt 24, long mail 27, the jarl's mail 29; the north: reindeer coat 19, **troll-hide coat 28, in which a light blow (under 14) does not stop him in what he does** |
-| Legs, feet | bound trousers 9; high boots 6, fur boots 6 |
-| **Hands (a new place in the bag's board)** | arm guards 3, fur gloves 2 |
-| Shoulders | wool cloak 5, the jarl's cloak 9 (the bear cape is still the best, 14) |
+| On his head | wool hood 6, wolf hood 8, reindeer hood 8, iron cap 11, nasal helm 16, spectacle helm 24, old kings' helm 25, the jarl's helm 28. **Every helm turns one blow in ten**: it rings, a third of it is felt and he is not staggered |
+| On his body | leather tunic 17, wolf tunic 33, padded coat 36, plated hide coat 42, mail shirt 49, long mail 72, the jarl's mail 97; the north: reindeer coat 34, **troll-hide coat 71, in which a light blow (under 14) does not stop him in what he does** |
+| Legs, feet | leather trousers 10, bound trousers 19; leather shoes 6, high boots 10, fur boots 10 |
+| **Hands (a new place in the bag's board)** | arm guards 6, fur gloves 2 |
+| Shoulders | wool cloak 13, wolf cloak 21, the jarl's cloak 24 (the bear cape is still the best, 47) |
+| Round his neck | no armour: the amber necklace, 10 more health; **the fang necklace, 10 more breath** (three wolf's fangs and a sinew, by hand, known once he has held a fang); the cloak pin, breath. One at a time |
 
-- **Chapter 1's best is 51 in 100** (wolf-skin and the bear cape), leather 25; a padded coat with a cap and all that goes with it 45, a mail shirt with a nasal helm 50 (64 with the bear cape), long mail with a spectacle helm 59, everything the best 72.
+- **Whole sets, and what they keep off a blow in 100:** leather 33 (25), wolf-skin 78 (44), **wolf-skin and the bear cape, chapter 1's best, 104 (51)**, a padded coat with a cap and all that goes with it 82 (45), plated hide 96 (49), the north's furs 73 (42), a mail shirt with a nasal helm 100 (50),
+  troll hide 131 (57), long mail with a spectacle helm 144 (59), the jarl's 178 (64), the best of everything 207 (67).
 - **Warmth** (`Garb.warmth()`, 0 to some 4.5): in winter, and where snow always lies, his breath comes back quicker by it, a quarter at the most (`Garb.eased()`); what the winter water takes is less by it, to a third at the least (`Garb.cold(n)`: whoever builds the north's cold sends what it takes through it).
 - **Dyes and paint are free, chosen at a bench, a loom or an anvil** on the crafting board: under what is dyed or painted lie ten colours or ten patterns; what he has takes it at once. `Play.S.dye {thing: colour}`, `Play.S.paint`.
   Dyed are the wool hood, padded coat, plated hide coat, both kinds of mail (the wool under it), bound trousers, wool cloak.
@@ -75,7 +84,7 @@ heard further when he **sneaks** (a shirt 1.25 times, long mail 1.35). All of it
   The jarl's helm, mail and cloak are the south's prize and the old kings' helm a find or a rare thing at Skjalm's: not made.
 
 **Men are dressed by a name:** `Garb.look(name, i, head := "")` gives what `Fig.person` and `Beasts.make`'s `"look"` take: guard, spearguard, housecarl, jarl, raider, reaver, captain, bowman, northman, trollvin, fellow, fellow2, fellow3 (his own men, better
-armed as he is); `i` picks which of them. Their clothes keep off half of what they would for him (`look.mail`), which a bodkin and a mace feel little of. **The fighting men of the south and the north are dressed so by themselves** (`Garb.BY`, through `Beasts.clothes`), with the shields of the place; home water's are as they were. Hair is cut at a helm's rim while the game runs (`Fig.helmed`).
+armed as he is); `i` picks which of them. Three tenths of the points he would have count for them (`Garb.THEIRS`; it was half the share, and each is as hard to fell as he was, within one part in twenty): `look.mail` is what that keeps off, which a bodkin and a mace feel little of. **The fighting men of the south and the north are dressed so by themselves** (`Garb.BY`, through `Beasts.clothes`), with the shields of the place; home water's are as they were. Hair is cut at a helm's rim while the game runs (`Fig.helmed`).
 
 **How they are made:** `tools/sculpt/armoury.py` (each piece a function; `PEOPLE_CACHE` as for the wardrobe: `rig`, `part <names>`, `join game/models/armoury.glb`; one piece alone: `join <work>/one.glb <name>`, then `mend.py graft`), skinned to the one body all share, so that anybody can put them on:
 `Fig.put_on(name)` finds a piece in any of the clothes' files. What is dyed is its own mesh, its edges and fittings another (`_trim`). A fourth colour part says what stuff a corner is: 1 paint, .92 quilting, .80 mail, .62 iron, .44 gilt;
@@ -88,6 +97,18 @@ full or empty. An axe beside it goes to his right hip in a ring (`hipR`, `ringR`
 His hair and braid are free and swing over it. `woolHood_cape` is a mesh of its own (`also` in `Garb.PIECE`): under a cloak it is not drawn and the folds lie on the cloak's collar; under the jarl's cloak, with its collar of fur, none of it is seen. In the armoury's file the old one is `woolHoodUp` (`Garb.UP`), no thing of its own:
 so the watch on their posts and the people of the north wear theirs (mine); guards and archers who fight have it down as he does. The wolf's and the reindeer's hoods are up as before. `bot=hood_look`: over every coat, under every cloak, running, striking, sitting, rowing.
 Pictures for the bag come out of the game itself: `sh tools/figs.sh icons=1 [only=woolHood] out=C:/folder`, `python tools/art/worn.py C:/folder`, `python tools/ui/lit.py`. Dressed men side by side: `line=` and `plan=` (`game/src/lookfig.gd`).
+
+## The rare things, and what is made of them
+
+Robin, 2026-12-30. `rare` in `Goods.ITEM`; what gives them is butchering (`butchery.gd`). Models and the dagger's sheath: `tools/sculpt/trophies.py` (with `PIC=1` the necklace laid out for its picture), `sheathTusk` in `scabbards.py`, bent as the blade is.
+
+| Thing | Of | What for |
+| --- | --- | --- |
+| Boar's tusk (`tusk`) | a boar | the tusk dagger, one tusk |
+| Wolf's fang (`wolfFang`) | a wolf | the fang necklace, three |
+| Stag's heart bone (`heartBone`), the small cross of bone out of an old stag's heart, a real thing kept against fear | a deer | nothing yet but silver |
+
+Skjalm buys all three (worth 9, 5 and 14 silver; mine).
 
 ## The metals and the smithy (`smithy.gd`)
 
@@ -110,27 +131,33 @@ He may build the four once Arnor has told him (`talk:arnor:copper`) or he has he
 | Mail shirt, nasal helm | 23 | 13 | 9 | 8 | 5 |
 | Long mail, spectacle helm, cloak | 28 | 16 | 11 | 9 | 7 |
 | The jarl's | 31 | 18 | 12 | 10 | 7 |
-| The most there is | 40 | 23 | 15 | 13 | 9 |
+| The most there is | 35 | 20 | 13 | 11 | 8 |
 
 So chapter 1's best holds its own at the beginning of chapter 2, and the first new pieces are laid beside it, not under it: a helm on the wolf-skin, the bear cape over the mail.
 
-**How many blows of his it takes** (the middle of his first four, `arms_test only=all`):
+**How many blows of his it takes,** each weapon at its own pace, a minute of pressing as fast as it goes (`tusk_test only=pace`, measured 2026-12-30; the mean of all its blows, the hard third one among them):
 
-| Weapon | A second | An axeman, 70 | the same in a guard's coat | A housecarl in mail, 80 | A captain in mail, 170 |
-| --- | --- | --- | --- | --- | --- |
-| Wooden sword | 13 | 7 | 9 | 12 | 24 |
-| Flint axe | 14 | 7 | 9 | 11 | 23 |
-| Copper axe | 16 | 6 | 8 | 9 | 19 |
-| The raiders' iron sword (chapter 1) | 22 | 5 | 6 | 7 | 14 |
-| Forged sword | 24 | 4 | 5 | 7 | 13 |
-| Wave-forged sword | 28 | 4 | 5 | 6 | 11 |
-| The jarl's sword | 33 | 3 | 4 | 5 | 10 |
-| Bearded axe (drags shields down) | 18 | 5 | 7 | 8 | 17 |
-| Iron mace (mail helps two fifths of what it should) | 18 | 5 | 6 | 7 | 14 |
-| Broad spear | 25 | 4 | 5 | 6 | 13 |
-| Long spear (reach) | 21 | 5 | 6 | 7 | 15 |
-| Dane axe (both hands) | 38 | 3 | 4 | 4 | 9 |
-| Short seax, seax (from behind two to three times that) | 13, 15 | 8, 6 | 10, 8 | 12, 10 | 25, 21 |
+| Weapon | A blow | Blows a second | Harm a second | Breath a second | An axeman, 70 | the same in a guard's coat | A housecarl in mail, 80 | A captain in mail, 170 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Stone axe | 7 | 2.9 | 21 | 15 | 10 | 13 | 16 | 35 |
+| Stone spear | 9 | 2.8 | 26 | 14 | 8 | 10 | 12 | 26 |
+| Wooden sword | 10.5 | 2.9 | 30 | 15 | 7 | 9 | 11 | 23 |
+| **Tusk dagger** (from behind twice that) | 8 | **4.1** | 32 | 12 | 10 | 12 | 15 | 32 |
+| Flint axe | 10.5 | 2.9 | 31 | 15 | 7 | 9 | 11 | 23 |
+| Flint spear | 12 | 2.8 | 32 | 14 | 6 | 8 | 10 | 21 |
+| Copper axe | 12 | 2.9 | 36 | 15 | 6 | 8 | 9 | 20 |
+| Short seax, seax (from behind two to three times that) | 10, 12 | 3.2 | 33, 39 | 8, 11 | 7, 6 | 9, 8 | 11, 10 | 24, 20 |
+| Iron mace (mail helps two fifths of what it should: not counted here) | 14 | 2.9 | 41 | 17 | 5 | 7 | 8 | 17 |
+| Bearded axe (drags shields down) | 15 | 2.9 | 43 | 15 | 5 | 6 | 8 | 17 |
+| Long spear (reach) | 16 | 2.8 | 44 | 17 | 5 | 6 | 8 | 16 |
+| The raiders' iron sword (chapter 1) | 18 | 2.9 | 51 | 15 | 4 | 5 | 7 | 14 |
+| Broad spear | 20 | 2.6 | 53 | 16 | 4 | 5 | 6 | 13 |
+| Forged sword | 20 | 2.9 | 57 | 15 | 4 | 5 | 6 | 13 |
+| Dane axe (both hands) | 30 | 2.0 | 58 | 20 | 3 | 3 | 4 | 9 |
+| Wave-forged sword | 22 | 3.0 | 65 | 13 | 4 | 4 | 5 | 11 |
+| The jarl's sword | 25 | 2.9 | 72 | 14 | 3 | 4 | 5 | 10 |
+
+**The tusk dagger** lies between the wooden sword and flint, over time, and is by far the quickest thing there is (`quick` 1.5, and `free` 0.04: how soon after a blow the next may begin, 0.10 for all others). There is no flint knife in this version; the flint axe and the flint spear are what it is held against. It pays by its reach and by asking twice as many blows of whoever wears mail.
 
 **What it costs:** a sword 4 bars of iron, a cap 2, a mail shirt 7, long mail 11: a man from head to foot some 25 bars, 250 of silver at Eadric's, or what two or three raids bring besides the silver. What is made costs a good deal more to buy than what it is made of,
 and nothing made of bought things sells for more than they cost. **The trolls' and the great raids' numbers are not in the table:** they were being built the same days; a troll's blow should lie between the captain's and the Old Man's (28 to 40) for the table to hold.

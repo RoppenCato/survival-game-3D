@@ -176,6 +176,9 @@ var leg := 0.0
 var toes := 1.0                  ## so much of the legs' turning (leg) his feet and knees take: an archer goes sideways, and his feet point only half that way
 var apart := 0.0                 ## and so far his feet are kept from one another across his way then, one before the other
 var level := 0.0                 ## his hips glide instead of rising and falling with each step, 0 to 1
+var bides := 0.0                 ## his hips stay where he is and do not wait for his feet as he sets off, 0 to 1: the arrow stays on its mark
+var sits := 0.0                  ## his hips are as high as this (sits_at) and not where his steps have them, 0 to 1
+var sits_at := 0.0
 var tip := Vector3.ZERO          ## he leans that way (x left, z forward), so far in radians: from the hips, the chest a part of it and the eye along the arrow none
 var rigid := false               ## he lies, swims or sits: his measure is the figure's own, tilt and all
 var rigid2 := false              ## his measure turns with his hips
@@ -230,6 +233,8 @@ func clear() -> void:
 	toes = 1.0
 	apart = 0.0
 	level = 0.0
+	bides = 0.0
+	sits = 0.0
 	tip = Vector3.ZERO
 	stride = 1.0
 	glance = 0.0
@@ -364,6 +369,7 @@ var foot_r := Foot.new()
 var planted := 0.0
 var lag := Vector3.ZERO
 var lagged := false
+var stood := Vector3.ZERO        ## where he was in the last picture
 var mean := Vector3.ZERO
 var meant := false
 var dip := 0.0
@@ -614,13 +620,17 @@ func tick(dt: float) -> void:
 		glide = glide.lerp(hp, 1.0 - exp(-1.6 * dt))
 		hp = hp.lerp(glide, level)
 	levelled = level > 0.0
+	if sits > 0.0: hp.y = lerpf(hp.y, sits_at, sits)
 	if tip != Vector3.ZERO: hp += tip * 0.42
 	if poise > 0.0: hp.x += sin(t * 2.42) * 0.0125 * poise
 	if least > 0.0 and hp.y < least + 0.10: hp.y = least + 0.10 * exp((hp.y - least - 0.10) / 0.10)
 	hp.y += 0.035 * fly + dy
-	if planted > 0.02 and lagged:
-		hp.x += clampf(lag.x, -0.12, 0.12) * planted
-		hp.z += clampf(lag.z, -0.12, 0.12) * planted
+	if planted > 0.02 and lagged:      # his feet stand where they stood in the last picture, and he has gone on since: without that he set off with a jerk, forth and back in two pictures
+		var on_ := Fq.inverse() * (stood - Fp) / size
+		var by := lag + on_ if on_.length_squared() < 0.09 else lag
+		hp.x += clampf(by.x, -0.12, 0.12) * planted * (1.0 - bides)
+		hp.z += clampf(by.z, -0.12, 0.12) * planted * (1.0 - bides)
+	stood = Fp
 	if legs_turn or wb > 0.0 or wr > 0.0 or pelvis != 0.0 or look_round or lives: G[0] = (hq * rest[0]).normalized()
 
 	# 4. the feet: planted where he stands, following the ground where he goes
@@ -706,7 +716,7 @@ func tick(dt: float) -> void:
 	if planted > 0.0:
 		lag = Vector3((mx * cs - mz * sn) / (size * size), 0, (mx * sn + mz * cs) / (size * size))
 		lagged = true
-	dip = ez(dip, low * (0.30 + 0.70 * planted) if ground else 0.0, 14.0, dt)
+	dip = ez(dip, low * lerpf(0.30 + 0.70 * planted, 0.80, bides) if ground else 0.0, 14.0, dt)
 	hp.y += dip
 	# a leg is no longer than it is: the hips come down to a foot set far out
 	var short := 0.0

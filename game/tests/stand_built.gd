@@ -180,7 +180,7 @@ func _beam() -> void:
 	lay("half", -1.7, 0.0)
 	await up(-1.7, 1.2, -1.7, 0)
 	want(stands(1.4), "on the half wall beside it: %.2f" % high())
-	var top := 2.9
+	var top := 2.8 + Timbers.DY[Timbers.UNDER] + Timbers.BEAM      # the log hangs under its line
 	var r := await on(-0.6, 0)
 	want(stands(top) or stands(2.8), "up on the beam: %.2f" % r[0])
 	look(c.x + 20.0, c.z)

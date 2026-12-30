@@ -75,7 +75,7 @@ func _live() -> void:
 	await pic("before", {"dist": 7.0, "pitch": 0.2})
 	main.load_game(Play.slot)
 
-## Three beasts he has killed: a wolf that lies there, a boar on the table with two cuts made, a deer on his back.
+## Three beasts he has killed: a wolf that lies there, a boar on the table with two cuts made, two deer on his shoulders.
 func _hunt() -> void:
 	var w := Beasts.make("wolf", h().p.x + 3.0, h().p.z, {"once": true})
 	w.hurt(999.0, h().p, 1.4)
@@ -95,6 +95,9 @@ func _hunt() -> void:
 	await secs(1.0)
 	want(Fight.on_table() != null and Fight._table.cut == 2, "broken off after two cuts it lies there still")
 	await _shoulder(deer[0])
+	Play.S.did["butchered:deer"] = 100      # and so many of them that he can have two
+	await _shoulder(deer[1])
+	want(Fight.loads() == [deer[1], deer[0]], "two deer are on his shoulders, the last one first")
 	await secs(4.0)
 
 ## The Old Man felled in his field and not yet skinned.
@@ -148,11 +151,12 @@ func _look() -> void:
 	await pic("after", {"dist": 7.0, "pitch": 0.2})
 	await _see_old("old_after")
 	# and they are of use: the deer set down and taken up, the boar cut to the end with the two cuts that were left
-	var b = Fight.carrying()
-	if b:
+	var l := Fight.loads()
+	if want(l.size() == 2, "both deer are on his shoulders"):
+		want(l[0].fig.fall.on_him.place == "R" and l[1].fig.fall.on_him.place == "L", "the one he took up last over his right, the first over his left")
 		Fight.set_down()
-		await secs(1.0)
-		want(Fight.carrying() == null and not h().heavy and Fight.body() != null, "the deer is set down, and can be taken up")
+		await secs(1.5)
+		want(Fight.carrying() == null and not h().heavy and Fight.body() != null, "they are set down, and can be taken up")
 	var t = Fight.on_table()
 	if t:
 		await tp(t.x, t.z + 1.4, t.x, t.z)
@@ -185,7 +189,7 @@ func _sum() -> Dictionary:
 	o.boat = str(S.boat) if S.boat is String or S.boat == null else "%.0f %.0f" % [S.boat.x, S.boat.z] if S.boat is Dictionary and S.boat.has("x") else str(S.boat)
 	o.seen = str(S.fog).length()
 	# each joint of the one that lies there to the nearest centimetre, and as many of each kind as there were
-	o.beasts = Fight.keep().map(func(q): return "%s %s %.1f %.1f cut %d %s" % [q.k, q.on, q.at[0], q.at[1], q.get("cut", 0), Array(q.get("lies", PackedVector3Array())).map(func(v): return "%.2f %.2f %.2f" % [v.x, v.y, v.z])])
+	o.beasts = Fight.keep().map(func(q): return "%s %s%s %.1f %.1f cut %d %s" % [q.k, q.on, " first" if q.get("first") else "", q.at[0], q.at[1], q.get("cut", 0), Array(q.get("lies", PackedVector3Array())).map(func(v): return "%.2f %.2f %.2f" % [v.x, v.y, v.z])])
 	o.beasts.sort()
 	o.old = str(Array(Ch1._old.fig.fall.p).map(func(v): return "%.2f %.2f %.2f" % [v.x, v.y, v.z])) if Ch1._old and Ch1._old.fig.fall else "lives"
 	o.herd = ["boar", "deer"].map(func(k): return Beasts.list.filter(func(b): return b.k == k).size())

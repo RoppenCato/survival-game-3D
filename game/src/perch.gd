@@ -60,6 +60,9 @@ static func learn(p: Build.Piece) -> void:
 		for s: Vector3 in K.s:
 			if s.y > hi.y: hi = s
 			if s.y < lo.y or s.y == lo.y and absf(s.x - hi.x) > absf(lo.x - hi.x): lo = s
+		if K.fam == "K":      # on the log itself
+			lo.y += Timbers.DY[Timbers.UNDER] + Timbers.RAKE
+			hi.y += Timbers.DY[Timbers.UNDER] + Timbers.RAKE
 		if K.cut == null: L.append(_ledge(p, lo, hi, 0.09))
 	elif K.fam == "B":
 		var h: Vector3 = K.box_half[0]

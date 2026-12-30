@@ -58,22 +58,30 @@ const ITEM := {
 	"reindeerHide": {"n": "Reindeer hide", "max": 20},
 	"trollHide": {"n": "Troll hide", "max": 10, "model": "bearPelt"},
 	"trollTooth": {"n": "Troll tooth", "max": 10, "model": "trollTooth"},      # to sell, and to show
-	# on the head. wear: so much of a blow is kept off; warm: against the cold; which meshes and colours, and what a helm does: Garb
-	"ironCap": {"n": "Iron cap", "max": 1, "gear": "hood", "wear": 0.07}, "nasalHelm": {"n": "Nasal helm", "max": 1, "gear": "hood", "wear": 0.08},
-	"spectacleHelm": {"n": "Spectacle helm", "max": 1, "gear": "hood", "wear": 0.09}, "crestedHelm": {"n": "Old kings' helm", "max": 1, "gear": "hood", "wear": 0.10},
-	"jarlHelm": {"n": "The jarl's helm", "max": 1, "gear": "hood", "wear": 0.11},
+	# what a beast gives now and then (Robin, 2026-12-30: "Boar should have a chance to give a tusk"; the fang and the bone in a stag's heart after it). Made of them: Arms.ITEM.tuskDagger, and the fangs on a cord
+	"tusk": {"n": "Boar's tusk", "max": 10, "model": "tusk", "rare": true},
+	"wolfFang": {"n": "Wolf's fang", "max": 10, "model": "wolfFang", "rare": true},
+	"heartBone": {"n": "Stag's heart bone", "max": 10, "model": "heartBone", "rare": true},
+	"fangNecklace": {"n": "Fang necklace", "max": 1, "gear": "neck", "st": 10, "model": "fangNecklace"},
+	# on the head. armour: points, added up over all he wears (Garb.armour; WORN has those of home water); warm: against the cold; which meshes and colours, and what a helm does: Garb
+	"ironCap": {"n": "Iron cap", "max": 1, "gear": "hood", "armour": 11}, "nasalHelm": {"n": "Nasal helm", "max": 1, "gear": "hood", "armour": 16},
+	"spectacleHelm": {"n": "Spectacle helm", "max": 1, "gear": "hood", "armour": 24}, "crestedHelm": {"n": "Old kings' helm", "max": 1, "gear": "hood", "armour": 25},
+	"jarlHelm": {"n": "The jarl's helm", "max": 1, "gear": "hood", "armour": 28},
 	"hookRope": {"n": "Rope and hook", "max": 1, "icon": "rope", "t": "Over a wall"},
-	"woolHood": {"n": "Wool hood", "max": 1, "gear": "hood", "wear": 0.04, "warm": 0.6}, "reindeerHood": {"n": "Reindeer hood", "max": 1, "gear": "hood", "wear": 0.06, "warm": 1.0},
+	"woolHood": {"n": "Wool hood", "max": 1, "gear": "hood", "armour": 6, "warm": 0.6}, "reindeerHood": {"n": "Reindeer hood", "max": 1, "gear": "hood", "armour": 8, "warm": 1.0},
 	# on the body
-	"paddedCoat": {"n": "Padded coat", "max": 1, "gear": "tunic", "wear": 0.20, "warm": 0.6}, "lamellarCoat": {"n": "Plated hide coat", "max": 1, "gear": "tunic", "wear": 0.22},
-	"mailShirt": {"n": "Mail shirt", "max": 1, "gear": "tunic", "wear": 0.24}, "mailCoat": {"n": "Long mail", "max": 1, "gear": "tunic", "wear": 0.27},
-	"jarlCoat": {"n": "The jarl's mail", "max": 1, "gear": "tunic", "wear": 0.29}, "reindeerCoat": {"n": "Reindeer coat", "max": 1, "gear": "tunic", "wear": 0.19, "warm": 1.6},
-	"trollCoat": {"n": "Troll-hide coat", "max": 1, "gear": "tunic", "wear": 0.28, "warm": 0.8, "firm": 14.0},
+	"paddedCoat": {"n": "Padded coat", "max": 1, "gear": "tunic", "armour": 36, "warm": 0.6}, "lamellarCoat": {"n": "Plated hide coat", "max": 1, "gear": "tunic", "armour": 42},
+	"mailShirt": {"n": "Mail shirt", "max": 1, "gear": "tunic", "armour": 49}, "mailCoat": {"n": "Long mail", "max": 1, "gear": "tunic", "armour": 72},
+	"jarlCoat": {"n": "The jarl's mail", "max": 1, "gear": "tunic", "armour": 97}, "reindeerCoat": {"n": "Reindeer coat", "max": 1, "gear": "tunic", "armour": 34, "warm": 1.6},
+	"trollCoat": {"n": "Troll-hide coat", "max": 1, "gear": "tunic", "armour": 71, "warm": 0.8, "firm": 14.0},
 	# legs, feet, hands, shoulders
-	"boundLegs": {"n": "Bound trousers", "max": 1, "gear": "trousers", "wear": 0.09, "warm": 0.4}, "highBoots": {"n": "High boots", "max": 1, "gear": "shoes", "wear": 0.06, "warm": 0.2},
-	"furBoots": {"n": "Fur boots", "max": 1, "gear": "shoes", "wear": 0.06, "warm": 0.6}, "bracers": {"n": "Arm guards", "max": 1, "gear": "hands", "wear": 0.03},
-	"furGloves": {"n": "Fur gloves", "max": 1, "gear": "hands", "wear": 0.02, "warm": 0.4}, "woolCloak": {"n": "Wool cloak", "max": 1, "gear": "cloak", "wear": 0.05, "warm": 0.6},
-	"jarlCloak": {"n": "The jarl's cloak", "max": 1, "gear": "cloak", "wear": 0.09, "warm": 0.6}}
+	"boundLegs": {"n": "Bound trousers", "max": 1, "gear": "trousers", "armour": 19, "warm": 0.4}, "highBoots": {"n": "High boots", "max": 1, "gear": "shoes", "armour": 10, "warm": 0.2},
+	"furBoots": {"n": "Fur boots", "max": 1, "gear": "shoes", "armour": 10, "warm": 0.6}, "bracers": {"n": "Arm guards", "max": 1, "gear": "hands", "armour": 6},
+	"furGloves": {"n": "Fur gloves", "max": 1, "gear": "hands", "armour": 2, "warm": 0.4}, "woolCloak": {"n": "Wool cloak", "max": 1, "gear": "cloak", "armour": 13, "warm": 0.6},
+	"jarlCloak": {"n": "The jarl's cloak", "max": 1, "gear": "cloak", "armour": 24, "warm": 0.6}}
+
+## The armour of what home water has to wear; its other numbers come with the browser version's things, where a share of a blow stood (`wear`).
+const WORN := {"tunic": 17, "trousers": 10, "shoes": 6, "wolfHood": 8, "wolfTunic": 33, "wolfCloak": 21, "bearCape": 47}
 
 ## What the weapons that came before do more than before, now that they are had in the world as well as in the arena.
 const MORE := {"daneAxe": {"arm": {"hook": 1.8}}, "maul": {"arm": {"k": 2.0, "arc": 0.9, "bal": 1.8, "crush": 52.0}}, "morningStar": {"arm": {"cost": 7.0, "bal": 1.6, "crush": 36.0}},
@@ -104,6 +112,7 @@ const RECIPES := [
 	{"it": "hornBow", "c": {"elmWood": 4, "antler": 2, "sinew": 2}, "key": "elmBow", "need": "antler", "at": "bench"},
 	{"it": "paintShield", "c": {"wood": 6, "leather": 2, "copperBar": 1}, "key": "copperBar", "at": "bench"},
 	{"it": "ironShield", "c": {"wood": 6, "leather": 2, "ironBar": 2, "charcoal": 1}, "key": "ironBar", "at": "anvil"},
+	{"it": "fangNecklace", "c": {"wolfFang": 3, "sinew": 1}, "key": "wolfFang"},
 	# clothes: sewn at the bench, ringed and beaten at the anvil
 	{"it": "paddedCoat", "c": {"sailcloth": 3, "flax": 8, "leather": 1}, "key": "sailcloth", "need": "copperOre", "at": "bench"},
 	{"it": "lamellarCoat", "c": {"leather": 8, "antler": 2, "sinew": 3, "copperBar": 1}, "key": "copperBar", "at": "bench"},
@@ -137,6 +146,9 @@ const OF_LEATHER := ["shoes", "trousers", "tunic", "quiver", "bracers", "highBoo
 static func lay_over(all: Dictionary) -> void:
 	for k: String in ITEM: all.ITEM[k] = ITEM[k].duplicate(true)
 	for k: String in MORE: all.ITEM[k].merge(MORE[k].duplicate(true), true)
+	for k: String in WORN:
+		all.ITEM[k].armour = WORN[k]
+		all.ITEM[k].erase("wear")
 	all.CUTS.merge(CUTS.duplicate(true), true)      # the reindeer is the north's own (Butchery.kind)
 	all.ITEM.arrow.arrow = {"m": 1.0}
 	all.ITEM.flintArrow.arrow = FLINT

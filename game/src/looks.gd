@@ -76,6 +76,7 @@ static func beside(K: Build.Kind, X: Transform3D, R: Array[Build.Piece], but: Bu
 
 ## Which one a piece of this kind is that is laid there: as he chose, as its neighbour is, or as its place says.
 static func which(K: Build.Kind, X: Transform3D, R: Array[Build.Piece], but: Build.Piece = null) -> int:
+	if K.fam == "B": return Timbers.height(K, X, R, but)
 	if not has(K.k): return Build.which(K, X.origin.x, X.origin.y, X.origin.z)
 	if chosen.has(K.k): return chosen[K.k][0]
 	var q := beside(K, X, R, but, true)

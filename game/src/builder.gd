@@ -137,6 +137,9 @@ static func put_in(i: int, q: String) -> void:
 	if UI.it: UI.it.panels.build.again()
 
 ## The piece in his hand from now on. The six stay as he has set them.
+## Whether a piece that stands is of the kind he has in hand: the beam over a gable is one to him, whichever way the roof leans.
+static func _in_hand(q: String) -> bool: return q == k or q == "rakeL" and k == "rake"
+
 static func choose(q: String) -> void:
 	if not may(q): return
 	wreck = false
@@ -420,7 +423,7 @@ static func aim(dt: float) -> void:
 	_wait = 0 if ghost == null or _wait > 0 or _shapes < 1.5 else 1
 	if _wait == 0:
 		var t := Time.get_ticks_usec()
-		ghost = Build.aim(k, sight, o, d, h.p, turned, (shift or free) and Points.pick < 0, ghost, _row if _down and _row != null and _row.k == k else null)
+		ghost = Build.aim(k, sight, o, d, h.p, turned, (shift or free) and Points.pick < 0, ghost, _row if _down and _row != null and _in_hand(_row.k) else null)
 		_shapes = lerpf(_shapes, (Time.get_ticks_usec() - t) / 1000.0, 0.2)
 	_judge()
 	var spot := "%s %.1f %.1f %.1f %.1f" % [ghost.k, ghost.x, ghost.y, ghost.z, cos(ghost.a)]
@@ -438,7 +441,7 @@ static func aim(dt: float) -> void:
 ## With the button held the next piece comes when his look has gone out over the edge of the last, toward it: from low down the place beyond a floor lies almost in line with the floor
 ## itself, and a press held a moment too long laid two.
 static func _past() -> bool:
-	if _row == null or sight.p == null or sight.p.id < _row.id or sight.p.k != k: return true
+	if _row == null or sight.p == null or sight.p.id < _row.id or not _in_hand(sight.p.k): return true
 	var way := Vector2(ghost.x - sight.p.x, ghost.z - sight.p.z)
 	if way.length() < 0.3: return true
 	return (Vector2(sight.x - sight.p.x, sight.z - sight.p.z)).dot(way.normalized()) > minf(0.86, way.length() * 0.43)
@@ -632,7 +635,7 @@ static func _under_cross() -> Build.Piece:
 static func same() -> void:
 	var p := _under_cross()
 	if p == null or not may(p.k): return
-	choose(p.k)
+	choose("rake" if p.k == "rakeL" else p.k)
 	Looks.like(p)
 	Snd.say("take", 0.5)
 

@@ -59,10 +59,10 @@ func _numbers() -> void:
 		Arena.O.wear = w
 		Arena.gear()
 		var n := Garb.worn()
-		say("   %s: %d in 100 off, warmth %.1f" % [w, roundi(n * 100), Garb.warmth()])
-		want(n > last and n <= Garb.MOST, "%s is better than what came before" % w)
+		say("   %s: armour %d, %d in 100 off, warmth %.1f" % [w, Garb.armour(), roundi(n * 100), Garb.warmth()])
+		want(n > last and n < 0.72, "%s is better than what came before" % w)
 		last = n
-	want(UiBag.numbers_of_him().any(func(q: Array) -> bool: return q.size() > 2 and str(q[2]) == "%d in 100" % roundi(last * 100.0)), "his board tells the same number")
+	want(UiBag.numbers_of_him().any(func(q: Array) -> bool: return q.size() > 2 and q[0] == "chest" and str(q[2]) == str(Garb.armour())), "his board tells the same number")
 
 ## A blow in ten slides off a helm; a light one does not stop him in troll hide.
 func _helm() -> void:

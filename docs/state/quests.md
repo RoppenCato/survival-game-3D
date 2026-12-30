@@ -40,7 +40,8 @@ words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
   - Cutting a beast up where it fell is no quest any more but an achievement (Robin, the night of 2026-12-29): `feats.md`.
   - **Ten felled with a thrown axe** (the smith, once he has held one): the rune **the Stray**, `docs/state/runes.md`.
   - **Two things brought for one dish** (`too` in `tasks.json`): four angelica and two venison for **venison in leaves** (long breath), in the north mushrooms and venison for **reindeer stew** (health, and the cold bites less for twenty minutes). He gets one to taste and knows the dish.
-  - **The lost necklace** in the wolves' cave: on the shore of the black water under the rope bridge (`Cave.BEADS`), off every way that leads through; it gleams now and then when his light is near. It may be found before anybody asks. He keeps it: round his neck, +10 health.
+  - **The lost necklace** in the wolves' cave (Robin, 2026-12-30: "I couldnt find the necklace in the cave. It was also weird cause i got the quest seemingly late, when i had already been to the cave to find the brother"): it is asked in the first village the moment Old Aslak has spoken of his brother, before all other small quests, so that both lead him up at once (`Tasks.IN`), and by
+    nobody once he has been to Hogni without finding it. It hangs caught on a stone by the pool of the second hall, two steps off the way (`Cave.BEADS`; it lay under the rope bridge), and gleams every other second for him who looks for it. It may be found before anybody asks. He keeps it: round his neck, +10 health. Looked at with `bot=beads_look`.
 - They stand in the log with their count, can be given up, and are then asked again from nothing.
 - **In the south and the north** (chapter 2) people with a name ask them, each only after the first word of their own is said (`Ch2.words`); nobody who has enough of the story to say (`Tasks.NOT`: Onund, Eadgyth, Grima) and nobody
   at a place that has been raided (`_raided`). All twenty-one are asked, given and ended by talk (`bot=small_test`). On the maps: `menus.md`, "Who asks" and "Tracked quests".
@@ -67,16 +68,16 @@ Small quests are in italics.
     - Meat for two → **Sail east**
 - **Chapter 1, the big island** (after Sail east)
   - Find my brother (gives: Aslak's store, and shipbuilding with it) → **The shipwright's craft**
-    - *What is seen from the height* → *Roseroot* → *Angelica*
+    - *What is seen from the height* → *Roseroot*
     - *Boars in the field* → *Deer* → *A roast*; *Boars in the field* → *Leather*
-    - *Mushrooms*, once he has seen the cave → *The lost necklace*, *A stew*
+    - *The lost necklace*, *Mushrooms*, both in the cave on the way to him; *Mushrooms* → *A stew*, once he knows the dish
   - A wolf for Hallveig → **Ground of my own**
     - *Four wolves*
   - A pot worth stirring
   - **Build a ship** (after The shipwright's craft and Ground of my own, both; a faering, all of her from this island) → **Past the last island**
 - **Chapter 1, over the water** (after the same two)
   - *Flint* → *A flint axe* → *Ten with a thrown axe*
-  - Salt from Saltvik → *Salt*, *Timber*
+  - Salt from Saltvik → *Salt*, *Timber*, *Angelica* (at Saltvik, teaches the broth)
     - **Weave your own sail**
     - Learn to fish → *Fish* → *The skerry*
       - The best bow → *Elm*, The Old Man

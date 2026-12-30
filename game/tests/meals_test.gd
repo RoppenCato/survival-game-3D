@@ -114,6 +114,18 @@ func play() -> void:
 	Meals.read(old)
 	want(old.buffs.food.it == "boarStew" and old.buffs.size() == 4, "read again it stays so")
 	# the pots: every one of them teaches something, and what it teaches can be cooked
+	# one dish to an island's pots, and one more by a quest there (Robin, 2026-12-30)
+	for w: Array in [["Brynjasmark", "Dagnysnes", "Torstensdal"], ["Saltvik"], ["epleton", "humleby", "torgnes"], ["havrestad"], ["alderholt"], ["skuggaby"]]:
+		var in_them := {}
+		for k: String in w: for d: String in Meals.POTS[k]: in_them[d] = 1
+		want(in_them.size() == 1, "%s: one dish in the pots: %s" % [w[0], in_them.keys()])
+	var taught := {}
+	for id: String in Tasks.TEACHES:
+		if not Tasks.TEACHES[id].has("dish"): continue
+		var isle: String = "the big island" if id in Tasks.HERE else "Saltvik" if Tasks.IN.get(id) == [3] else str(Tasks.text(id).water)
+		want(not taught.has(isle), "%s teaches the one dish of %s: %s" % [id, isle, Tasks.TEACHES[id].dish])
+		taught[isle] = id
+		want(not Meals.POTS.values().any(func(L: Array) -> bool: return Tasks.TEACHES[id].dish in L), "and no pot has it")
 	for k: String in Meals.POTS:
 		for d: String in Meals.POTS[k]: if not Play.RECIPES.any(func(r: Dictionary) -> bool: return r.it == d and r.key == "d_" + d): want(false, "%s's pot: %s has no recipe" % [k, d])
 	for q: Dictionary in Village.fires:
