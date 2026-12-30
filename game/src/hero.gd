@@ -458,7 +458,8 @@ func tick(dt: float) -> void:
 		v.x = w.x * 0.45
 		v.z = w.z * 0.45
 	if I.jump and (ground or swim):
-		v.y = 4.2 if swim else float(MOVE.jump)
+		v.y = 4.2 if swim else float(MOVE.jump) * Meals.leap()
+		if not swim: Play.tire(Meals.JUMP)
 		ground = false
 		still = sp == 0.0
 		air = 0.0

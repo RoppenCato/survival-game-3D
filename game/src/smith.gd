@@ -1,6 +1,6 @@
 class_name Smith
 extends Node3D
-## Arnor, the one Ormr left alive (Robin, 2026-10-16): at the hammer by his bench, on the log by the fire of an evening, standing on the shingle by the
+## Arnor, the one Ormr left alive (Robin, 2026-10-16): at the hammer by the gap in his wall (his_wall.gd) and then by his bench, on the log by the fire of an evening, standing on the shingle by the
 ## boat, and in the end at the hero's own home. `Play.place_arnor` says where; here is how he stands there. He turns to whoever comes near, hears him
 ## out with his arms loose, and moves his hands while he speaks.
 
@@ -11,7 +11,7 @@ var y := 0.0
 var z := 0.0
 var yaw := 1.5
 var home := 1.5          ## the way he faces when nobody is near
-var at := ""             ## "bench", "fire", "boat", "home", "forge"
+var at := ""             ## "wall", "bench", "fire", "boat", "home", "forge"
 var d := 99.0            ## how far the hero is
 var fig: Fig
 var _solid := []
@@ -47,7 +47,7 @@ func tick(dt: float) -> void:
 	visible = d < 170.0
 	if d > 90.0: return
 	var sits := at == "fire"
-	var near := d < NEAR
+	var near := d < NEAR and not HisWall.closing()
 	var to := atan2(h.p.x - x, h.p.z - z) if near and not sits else home
 	yaw = lerp_angle(yaw, to, 1.0 - exp(-5.0 * dt))
 	rotation.y = yaw
@@ -77,5 +77,5 @@ func _stand(dt: float, near: bool, sits: bool) -> void:
 	elif speaks: o.talk = "says"
 	elif near and _nod > 0.0: o.clip = "greet"
 	elif near: o.talk = "hears"
-	elif at in ["bench", "forge"]: o.hammer = true
+	elif at in ["bench", "forge", "wall"]: o.hammer = true
 	Man.worker(self, dt, h, o)

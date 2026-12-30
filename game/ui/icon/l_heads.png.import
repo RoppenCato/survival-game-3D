@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bx1di2lo0a7bn"
-path="res://.godot/imported/bag20.png-690b16a71565d2c533696b23834fc80d.ctex"
+uid="uid://br12plmlsyt7i"
+path="res://.godot/imported/l_heads.png-c3fa46b98b734a648244c3e1347fd774.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/art/bag20.png"
-dest_files=["res://.godot/imported/bag20.png-690b16a71565d2c533696b23834fc80d.ctex"]
+source_file="res://ui/icon/l_heads.png"
+dest_files=["res://.godot/imported/l_heads.png-c3fa46b98b734a648244c3e1347fd774.ctex"]
 
 [params]
 

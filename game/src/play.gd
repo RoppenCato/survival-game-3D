@@ -5,7 +5,7 @@ extends RefCounted
 
 const SLOTS := 24                    ## what his own bag holds; S.slots is as long as that and all the bags he has hung on (src/satchels.gd)
 const CHAIN := ["shore", "house", "meat", "deer", "sleep", "boat", "east", "done"]
-const OF_HIS := ["wall", "roof"]                                ## what goes into Arnor's house
+
 const FIRE_SEAT := {"x": -9.6, "z": 23.9, "yaw": -1.06}
 const SAVES := "user://saves/"
 const TRIAL := "user://trial_saves/"   ## where a run by script reads and writes: never the player's own
@@ -34,7 +34,7 @@ static func fresh() -> Dictionary:
 	var empty := []
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "bags": [null, null, null, null], "bag_for": [[], [], [], []], "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
-		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {"camp": 1}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
+		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {"camp": 1, "meals": 1}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
 		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}}, "belt": []}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
@@ -119,8 +119,8 @@ static func _buffs(k: String) -> float:
 	for b in S.buffs.values(): n += b.get(k, 0)
 	return n
 
-static func max_hp() -> float: return 100.0 + _buffs("hp") + float(ITEM.get(S.gear.get("neck"), {}).get("hp", 0))      # and what hangs round his neck
-static func max_st() -> float: return 100.0 + _buffs("st") + float(ITEM.get(S.gear.get("neck"), {}).get("st", 0))
+static func max_hp() -> float: return Meals.HP + _buffs("hp") + float(ITEM.get(S.gear.get("neck"), {}).get("hp", 0))      # and what hangs round his neck
+static func max_st() -> float: return Meals.ST + _buffs("st") + float(ITEM.get(S.gear.get("neck"), {}).get("st", 0))
 
 static func hand_kind_of(it: Variant) -> String:
 	return ITEM[it].get("hand", "") if it else ""
@@ -371,20 +371,15 @@ static func drop(i: int) -> void:
 static func _eat(i: int) -> void:
 	var s: Dictionary = S.slots[i]
 	var it: String = s.it
-	var F: Dictionary = ITEM[it].food
-	if F.has("wait") and S.wait.get(it, 0.0) > 0.0:
-		UI.note("Not yet")
-		return
-	if not F.get("hp") and S.hp >= max_hp():
-		UI.note("Not hungry")
+	var why := Meals.why_not(it)
+	if why:
+		UI.note(why)
 		return
 	s.n -= 1
 	if s.n <= 0: S.slots[i] = null
-	if F.has("wait"): S.wait[it] = float(F.wait)
-	if F.has("for"): S.buffs[it] = {"hp": F.get("hp", 0), "st": F.get("st", 0), "warm": F.get("warm", 0.0), "t": RuneUtility.lasts(float(F["for"])), "long": RuneUtility.lasts(float(F["for"]))}
-	Digest.eat(it, F.heal)
+	Meals.take(it)
 	Snd.say("take", 0.6, 0.7)
-	UI.toast(it, 0, "Eaten")
+	UI.toast(it, 0, "Emptied" if Meals.drinks(it) else "Eaten")
 	UI.dirty()
 	did("ate:" + it)
 	if _hands_free():
@@ -484,13 +479,13 @@ static func set_q(q: String) -> void:
 	save()
 
 static func mended_all() -> bool:
-	return S.mend.size() >= Houses.mends.size() and Houses.mends.size() > 0 and Build.lacks().is_empty()
+	return Waters.at_home() and HisWall.closed()
 
 ## Over Arnor's head: ! he has something to ask, ? he waits for what is done.
 static func mark() -> String:
 	match S.q:
 		"shore": return "!"
-		"house": return "?" if mended_all() else ""
+		"house": return "?" if HisWall.enough() else ""
 		"meat": return "?" if S.seen.has("boar") else ""
 		"deer": return "?" if count("roastVenison") else ""
 		"boat": return "!"
@@ -516,7 +511,7 @@ static func _words() -> Array:
 	match S.q:
 		"shore": return [lines("line.arnor.meet"), func(): _asked("meet", "house")]
 		"house":
-			if mended_all(): return [[lines("line.arnor.teach")[0], lines("line.arnor.wait.meat")[0]], func(): _asked("mended", "meat")]
+			if HisWall.enough(): return [lines("line.arnor.wall"), HisWall.bring]
 		"meat":
 			if S.seen.has("boar"): return [lines("line.arnor.deer.bow" if S.held.has("bow") else "line.arnor.deer"), func(): _asked("deer", "deer")]
 		"deer":
@@ -582,63 +577,18 @@ static func place_arnor(at_once := false) -> void:
 	if a == null: return
 	var home = Ch1.arnor_at()
 	var forge: Variant = Smithy.place_of_smith() if home else null
-	var w := "forge" if forge else "home" if home else "boat" if S.q in ["boat", "east", "done"] else "fire" if S.q == "sleep" or S.day.t > 19.6 or S.day.t < 4.6 else "bench"
+	var w := "forge" if forge else "home" if home else "boat" if S.q in ["boat", "east", "done"] else "fire" if S.q == "sleep" or S.day.t > 19.6 or S.day.t < 4.6 else "wall" if HisWall.at_work() else "bench"
 	if a.at == w or not at_once and a.d < 26.0 or talk and talk.who == "Arnor": return
 	match w:
 		"forge": a.go(w, forge)
 		"home": a.go(w, {"x": home.x, "z": home.z, "yaw": home.get("yaw", 0.0), "y": Land.height(home.x, home.z)})
 		"fire": a.go(w, {"x": FIRE_SEAT.x, "z": FIRE_SEAT.z, "yaw": FIRE_SEAT.yaw, "y": Land.height(FIRE_SEAT.x, FIRE_SEAT.z)})
 		"boat": a.go(w, Boat.stand())
+		"wall": a.go(w, HisWall.STAND)
 		_: a.go("bench", null)
 
-# ---- mending his house: boards in the gaps of its walls, the roof piece by piece on its bare rafters ----
-
-static func gap() -> Variant:
-	if S.q != "house": return null
-	var p: Vector3 = hero().p
-	var best = null
-	var m := 3.0
-	for g in Houses.mends:
-		if g.on: continue
-		var d: float = Vector2(p.x - g.x, p.z - g.z).length()
-		if d < m:
-			m = d
-			best = g
-	if best: return {"k": "wall", "x": best.x, "y": best.y + 1.5, "z": best.z, "d": m}
-	var L: Array = Build.lacks()
-	if L.is_empty() or absf(p.x) > 7.3 or absf(p.z - 24.0) > 8.3: return null
-	if Houses.roof_over(p.x, p.z) < INF and (absf(p.x) > 3.4 or absf(p.z - 24.0) > 4.4): return null     # under another house's roof
-	var n = null
-	var e := 1e9
-	for f in L:
-		var d: float = Vector2(f.x - p.x, f.z - p.z).length() + f.y * 0.2
-		if d < e:
-			e = d
-			n = f
-	return {"k": "roof", "x": (n.x + p.x) / 2.0, "y": p.y + 2.3, "z": (n.z + p.z) / 2.0, "d": 3.0}
-
-static func raise(g: Dictionary) -> void:
-	Houses.mended(g.i, true)
-	if not S.mend.has(g.i): S.mend.append(g.i)
-	Bits.burst("dust", Vector3(g.x, g.y + 0.3, g.z), 14, 1.6)
-	Build.touch_ground()
-	whole()
-
-static func whole() -> void:
-	var all := mended_all()
-	Houses.roofed(all)
-	if all and S.q == "house" and not S.seen.has("whole"):
-		S.seen.whole = 1
-		Snd.say("fall", 0.25, 1.4)
-		UI.note("It is a house again")
-		did("mended:house")
-		Main.it.building(false)
-	UI.dirty()
-	save()
-
-## What stands on his house is his once he has thanked for it.
-static func his(p: Dictionary) -> bool:
-	return S.q != "house" and Build.framed(p)
+## What lies on his rafters is his.
+static func his(p: Dictionary) -> bool: return Build.framed(p)
 
 # ---- fires and what hangs over them ----
 
@@ -688,7 +638,7 @@ static func what() -> Variant:
 	var far := func(q) -> float: return Vector2(q.x - p.x, q.z - p.z).length()
 	var A = Main.it.smith      # what he has of the story comes before all else; something small he wants does not: he stood by the boat he had given, and she could not be boarded
 	if A and A.d < (3.3 if Folk.had == A else 2.7) and absf(A.y - p.y) < 1.5:
-		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() or Ch2.arnor_waits() else A.d * 0.7 + (1.6 if gap() else 0.0), speak, {"who": A})
+		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() or Ch2.arnor_waits() else A.d * 0.7, speak, {"who": A})
 	var laid = Fight.on_table()
 	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -1.6, Fight.butcher.bind(laid))
 	var dead = Fight.body()
@@ -699,10 +649,6 @@ static func what() -> Variant:
 		Snd.say("creak", 0.7))
 	for f in fires():
 		if absf(f.x - p.x) < 3.0 and absf(f.z - p.z) < 3.0: Cooking.at_fire(f, far.call(f), p, add)
-	var g = gap()
-	if g and now - _talked.t > 1.8 and not (A and _before(A, p, g)):
-		var c: Dictionary = Build.KIND[g.k].c
-		add.call({"wall": "Mend the wall", "roof": "Lay the roof"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c, "soft": g.k == "roof"})      # the roof's stands still, low in the picture: hung between him and the hole it lagged as he went to and fro (Robin, 2026-12-29)
 	for b in Things.beds + pieces("bed") + pieces("bedC") + Village.beds:
 		if absf(b.x - p.x) < 2.0 and absf(b.z - p.z) < 2.0: _at_bed(b, far.call(b), p, add)
 	for b in Things.chests + pieces("chest"):
@@ -727,14 +673,6 @@ static func what() -> Variant:
 	for o in all:
 		if best == null or o.d < best.d: best = o
 	return best
-
-## Somebody close by is whom he looks at, rather than a place: both he and the eye are turned more to him.
-static func _before(who: Variant, p: Vector3, g: Dictionary) -> bool:
-	if who.d > 2.7: return false
-	var him := Vector2(who.x - p.x, who.z - p.z).normalized()
-	var it_ := Vector2(g.x - p.x, g.z - p.z)
-	if it_.length() < 0.1: return false
-	return [hero().yaw, Main.it.view.yaw].all(func(a: float) -> bool: return Vector2(sin(a), cos(a)).dot(him - it_.normalized()) > 0.0)
 
 static func _at_bed(b: Dictionary, d: float, p: Vector3, add: Callable) -> void:
 	if d > 1.7: return
@@ -915,12 +853,13 @@ static func tick(dt: float) -> void:
 	if talk and (talk.q.d if talk.q else Main.it.smith.d if talk.who == "Arnor" and Main.it.smith else 0.0) > 4.5: hush()
 
 static func _breath(dt: float, h: Variant) -> void:
-	if not h.down and S.hp > 0.0 and now - _hurt_at > 8.0:
-		var warm: bool = near(fires(), 4.2) != null
-		S.hp = minf(max_hp(), S.hp + dt * (2.4 if warm else 0.45))
-	if h.speed > Hero.SPRINTS and h.ground and not h.swim: S.st = maxf(0.0, S.st - dt * 7.0)
-	elif h.hauls(): S.st = maxf(0.0, S.st - dt * 14.0)      # he runs with a beast on his shoulders, at twice the breath (Robin, 2026-12-28)
-	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * 26.0 * Garb.eased())
+	if not h.down and S.hp > 0.0:
+		var quiet: bool = now - _hurt_at > 8.0
+		var more := Meals.mends(quiet, quiet and near(fires(), 4.2) != null and not Digest.quarry())
+		if more > 0.0: S.hp = minf(max_hp(), S.hp + dt * more)
+	if h.speed > Hero.SPRINTS and not h.swim: S.st = maxf(0.0, S.st - dt * 7.0 * Meals.ease())      # in the air as on the ground (Robin, 2026-12-30)
+	elif h.hauls(): S.st = maxf(0.0, S.st - dt * 14.0 * Meals.ease())      # he runs with a beast on his shoulders, at twice the breath (Robin, 2026-12-28)
+	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * Meals.BREATH * Garb.eased() * Meals.wind())
 	if S.st <= 0.0: _winded = true
 	if S.st > 25.0: _winded = false
 	Main.it.hands.wind = S.st > 0.0 and not _winded
@@ -979,6 +918,7 @@ static func take_over(d: Dictionary) -> void:
 		F.season = "autumn"
 		F.turned = int(F.day.n)
 	Cooking.read(F.cook)
+	Meals.read(F)
 	Tasks.take_over(F)
 	Feats.take_over(F)
 	Runes.take_over(F, d)
@@ -1038,10 +978,9 @@ static func _let_down(F: Dictionary, other: Callable) -> void:
 
 ## Set the world as the save has it (after the world stands).
 static func settle() -> void:
-	for i in S.mend: Houses.mended(i, true)
 	Build.load_saved(S.built)
+	HisWall.settle()
 	Paint.load_saved(S.painted)
-	Houses.roofed(mended_all())
 	Gather.settle()
 	Boat.start_over()
 	Ice.settle()
@@ -1063,7 +1002,7 @@ static func settle() -> void:
 static func chapter_one() -> void:
 	var s := fresh()
 	s.name = S.get("name", "")
-	var bag := [["woodSword", 1], ["stoneAxe", 1], ["stonePick", 1], ["bow", 1], ["torch", 2], ["roastVenison", 4], ["wood", 24], ["stone", 16], ["fiber", 14], ["berries", 8], ["leather", 3]]
+	var bag := [["woodSword", 1], ["stoneAxe", 1], ["stonePick", 1], ["bow", 1], ["torch", 2], ["roastVenison", 4], ["berryDrink", 4], ["wood", 24], ["stone", 16], ["fiber", 14], ["berries", 8], ["leather", 3]]
 	for i in bag.size(): s.slots[i] = {"it": bag[i][0], "n": bag[i][1]}
 	s.hand = 0
 	s.gear = {"quiver": "quiver", "shield": "shield", "tunic": "tunic", "trousers": "trousers", "shoes": "shoes"}
@@ -1071,14 +1010,13 @@ static func chapter_one() -> void:
 	s.q = "east"
 	s.day = {"n": 3, "t": 8.5}
 	var b := _landing(Vector2(378, 107.25))
-	s.p = [b.x, Land.height(b.x, b.z), b.z, b.a + PI]
+	s.p = [b.x, Land.height(b.x, b.z), b.z, atan2(AslaksYard.SHIP.x - b.x, AslaksYard.SHIP.z + 5.0 - b.z)]      # the first he sees is Old Aslak's yard with the ship on the slip
 	s.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}
 	var straw: Dictionary = Things.beds[0]
 	s.bed = {"x": straw.x, "y": straw.y, "z": straw.z}     # he has slept in Arnor's house
-	for i in Houses.mends.size(): s.mend.append(i)
-	s.built = Build.arnors_roof()
+	s.mend = [HisWall.GAP]
 	for k in ["woke", "mine", "off", "bench", "boar", "deer", "graves", "whole", "arrows"]: s.seen[k] = 1
-	for k in ["wood", "stone", "fiber", "berries", "leather", "sinew", "antler", "boarMeat", "venison", "roastBoar", "roastVenison", "quiver", "arrow", "stoneAxe", "stonePick", "woodSword", "bow", "torch", "shield", "tunic", "trousers", "shoes"]: s.held[k] = 1
+	for k in ["wood", "stone", "fiber", "berries", "leather", "sinew", "antler", "boarMeat", "venison", "roastBoar", "roastVenison", "berryDrink", "quiver", "arrow", "stoneAxe", "stonePick", "woodSword", "bow", "torch", "shield", "tunic", "trousers", "shoes"]: s.held[k] = 1
 	S = s
 	Quests.skip_chapter(0)
 
@@ -1098,8 +1036,5 @@ static func _landing(to: Vector2, from := 30, ways := 40, deep := -0.55) -> Dict
 			break
 	return best
 
-## Until the village's blót only what makes a camp (camp.gd); boards and thatch are for Arnor's house.
+## Until the village's blót only what makes a camp (camp.gd).
 static func may_build(k: String) -> bool: return Camp.may(k) and Ch1.may_build(k)
-
-static func only(g: Variant) -> bool:
-	return g != null and not Camp.builds() and g.k in OF_HIS and not g.get("gap") and not Build.framed(g)

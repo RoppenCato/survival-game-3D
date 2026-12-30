@@ -6,6 +6,7 @@ paths: bare earth in the wild only where somebody walks (Robin, 2026-12-28: "The
 stones: enough loose stones by the wreck, along the way and round the farm for the first tools, before he has a pickaxe (Robin, the same day)."""
 import heapq
 from base import *
+import aslak
 
 LEVEL = .15                              # how high a pond by the sea stands
 YARD = (-32, 12, -2, 47)                 # the steading's own ground, trodden all over: x from, to, z from, to
@@ -312,7 +313,9 @@ def all_lands(info, w, made, start):
         l = made.get(i) or Land(info, i)
         W = ponds(l, w, rng)
         beds(l, w)
+        if i == aslak.ISLE: W = np.maximum(W, aslak.ground(l, w))
         paths(l, w, [start.WAY] if i == 0 else ())
+        if i == aslak.ISLE: aslak.trodden(l)
         if i == 0: stones(l, w, start.WAY, start.WRECK, rng)
         boards(l, w)
         shown(l, w)

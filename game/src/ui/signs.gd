@@ -120,7 +120,8 @@ static func beyond(c: Control, at: Vector2, d: Vector2, n: int, ready: bool, k :
 static func shop(c: Control, ware: String, at: Vector2, r: float) -> void:
 	c.draw_circle(at, r + 1.6, Color("2a180c"), true, -1.0, true)
 	c.draw_circle(at, r, Color("efe0b8"), true, -1.0, true)
-	UiLook.draw_icon(c, ware, at, r * 1.7)
+	if ware.begins_with("sign_"): UiLook.put(c, ware, at, r * 1.9 / maxf(UiLook.measure(ware).x, UiLook.measure(ware).y))      # a trade that has a sign of its own
+	else: UiLook.draw_icon(c, ware, at, r * 1.7)
 
 ## A name by its sign: under it, over it, or beside it, wherever there is room.
 static func _name(c: Control, words: String, r: Rect2, big: int, taken: Array[Rect2], inside: Rect2) -> void:

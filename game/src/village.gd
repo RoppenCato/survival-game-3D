@@ -117,10 +117,9 @@ static func is_free(x: float, z: float, r: float) -> bool:
 ## The trodden earth of the houses: home water's one shape for each island, the others' made here for each room that has no floor of its own (lot.floor).
 func _floors() -> void:
 	var mat := Data.shader("thing", "", ["GRAIN .4", "INK .3"])
-	if not Waters.at_home():
-		for r: Dictionary in Houses.rooms:
-			if r.get("lot") and not r.lot.get("floor"): _show(_earth(r), mat, 260.0)
-		return
+	for r: Dictionary in Houses.rooms:
+		if r.get("lot") and (not r.lot.get("floor") and not Waters.at_home() or r.lot.get("earth")): _show(_earth(r), mat, 260.0)
+	if not Waters.at_home(): return
 	for n: String in Data.shapes():
 		if not n.begins_with("floor.") or not Waters.at_home(): continue
 		var m := MeshInstance3D.new()

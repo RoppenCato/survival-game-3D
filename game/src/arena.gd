@@ -68,6 +68,7 @@ static func start(spot: Variant = null) -> void:
 	_clear()
 	it._ring()
 	gear()
+	Meals.fed()      # a plain meal and a plain drink: what every foe is weighed against
 	_to_ring()
 
 ## The clearest and flattest round place of the starter island, away from the yard.

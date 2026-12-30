@@ -396,7 +396,7 @@ static func living() -> Array:
 	if land: o.append({"pic": "home", "x": land.x, "z": land.z, "name": str(land.get("name", "")), "over": true, "home": true})
 	for q in Ch1.clues() + Ch2.clues() + Keeps.clues() + Heights.clues(): o.append({"pic": "news", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "news": true})
 	o.append_array(asking())
-	o.append_array(Trade.shops())
+	o.append_array(Trade.shops() + AslaksYard.signs())
 	for q in Play.S.pins: o.append({"pin": q.k, "x": q.x, "z": q.z, "name": "", "over": true, "of": q})
 	return o
 

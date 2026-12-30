@@ -8,15 +8,23 @@ extends RefCounted
 const OWN := {
 	"south": {"boar": {"hp": 132.0, "dmg": 46.0, "big": 1.14}, "deer": {"hp": 56.0, "dmg": 28.0, "big": 1.04}},
 	"cave": {"wolf": {"hp": 62.0, "dmg": 24.0, "big": 0.96}},
+	"start": {"boar": {"hp": 84.0, "dmg": 28.0, "big": 0.96}},      # on Arnor's island, where nobody has eaten a proper meal yet
 	"north": {"wolf": {"hp": 118.0, "dmg": 38.0, "big": 1.12}, "deer": {"hp": 64.0, "dmg": 34.0}}}
 
 ## Whose beasts these are: the water that stands, or the one the ring is set to.
 static func water() -> String: return Arena.there if Arena.here else "" if Waters.at_home() else Waters.now
 
+## What tells it from its kind: where it lives.
+static func _where(b: Foe) -> String:
+	if Waters.at_home() and not Arena.here:
+		if b.cave: return "cave"
+		if absf(b.hx) < 200.0 and absf(b.hz) < 200.0: return "start"      # the first island lies round nought
+	return water()
+
 ## Called once for each beast as it is made (Beasts.make), before its body is.
 static func suit(b: Foe) -> void:
 	if b.K.has("man") or b.K.has("tame") or b.keep: return      # not a raided place's dogs
-	var own: Dictionary = OWN.get("cave" if b.cave and Waters.at_home() else water(), {}).get(b.k, {})
+	var own: Dictionary = OWN.get(_where(b), {}).get(b.k, {})
 	if own:
 		b.K = b.K.merged(own, true)
 		b.most = b.K.hp

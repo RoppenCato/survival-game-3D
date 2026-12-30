@@ -7,7 +7,6 @@ extends Node3D
 const GROUND := 32.0                              ## how far a claim stone reaches
 static var LOOKOUT: Vector2:      ## the great cairn on the mountain's top
 	get: return Vector2(Data.home().lands[1].look[0], Data.home().lands[1].look[1]) if Waters.at_home() else Vector2(1e7, 1e7)
-const DISHES := ["boarStew", "venisonBerries", "angelicaBroth", "smokedFish"]
 const REST := 120.0                               ## seconds of peace after a pack is beaten; a night is five minutes long
 const PLACES := {0: "brynjasmark", 3: "saltvik", 4: "ulfarstad", 5: "tangholm"}
 const ISLANDS := {4: "almey"}
@@ -83,9 +82,8 @@ static func _clue(who: String) -> Array:
 	var known: Dictionary = c().get_or_add("clues", {})
 	var told: Dictionary = c().get_or_add("told", {})
 	if told.get(who, 0) >= 2: return []
-	var busy: bool = Quests.open_list().filter(func(q): return not q.main).size() > 1   # not a third errand while two are open
 	for q in CLUES:
-		if known.get(q.id, 0) or busy and q.id in ["salt", "gamli", "elm", "oldman"]: continue
+		if known.get(q.id, 0) or not q.id in ["cave", "root"] and not QuestTree.out(): continue      # the other islands wait until this one's quests are done
 		var a := Text.lines(q.t, {"place": WHERE.get(q.id, "the islands")})
 		if a.is_empty(): continue
 		told[who] = told.get(who, 0) + 1
@@ -157,32 +155,24 @@ static func _aslak() -> Array:
 			_said("aslak", "brother")
 			Play.did("gave:adze:aslak")
 			_lessons()]
-	if not Play.S.held.has("l_ship"): return _craft(_lessons)
+	# his store is open from now on, and talking to him opens it; before it only what he says once
 	var o := []
-	if not Play.S.held.has("l_sail"):
+	if Play.S.held.has("l_ship") and not Play.S.held.has("l_sail"):
 		match sail_why():
 			"blot": o = _first("sw", Text.lines("line.aslak.sail-wait"), _lessons)
-			"land":
-				o = _first("sl", Text.lines("line.aslak.sail-land"), func():
-					Play.S.held.stoneTold = 1
-					_said("aslak", "sail-land")
-					_lessons())
-				if o.is_empty(): o = [[Text.lines("line.aslak.sail-land")[1]], _lessons]
-			"house":
-				o = _first("sh", Text.lines("line.aslak.sail-house"), _lessons)
-				if o.is_empty(): o = [[Text.lines("line.aslak.sail-house")[1]], _lessons]
+			"land": o = _first("sl", Text.lines("line.aslak.sail-land"), func():
+				Play.S.held.stoneTold = 1
+				_said("aslak", "sail-land")
+				_lessons())
+			"house": o = _first("sh", Text.lines("line.aslak.sail-house"), _lessons)
 			_: o = _first("so", Text.lines("line.aslak.sail-open"), func():
 				_said("aslak", "sail-open")
 				_lessons())
-		return o if o else _craft(_lessons)
-	if Play.S.season == "winter" and Ship.stage() > 2: o = _first("ice", Text.lines("line.aslak.winter"))      # she lies frozen in, and the way out waits for spring
-	if o.is_empty(): o = _first("pv", Text.lines("line.aslak.provisions"))
-	return o if o else _craft(_lessons if Ship.LESSONS.any(func(q): return not Play.S.held.has(q.id)) else Callable())
-
-## What he says when he has nothing of his own to ask: once, of the red figures in the cave, if he has been told of them by who saw them.
-static func _craft(then: Callable) -> Array:
-	var o := _first("dr", Text.lines("line.aslak.drawn"), then) if c().get("tr", {}).has("4") else []
-	return o if o else [_one("line.aslak.craft"), then]
+	elif Play.S.held.has("l_sail"):
+		if Play.S.season == "winter" and Ship.stage() > 2: o = _first("ice", Text.lines("line.aslak.winter"), _lessons)      # she lies frozen in, and the way out waits for spring
+		if o.is_empty(): o = _first("pv", Text.lines("line.aslak.provisions"), _lessons)
+	if o.is_empty() and c().get("tr", {}).has("4"): o = _first("dr", Text.lines("line.aslak.drawn"), _lessons)      # once, of the red figures in the cave
+	return o if o else [[], _lessons.bind(_one("line.aslak.craft")[0])]
 
 static func _hallveig() -> Array:
 	match c().get("blot", 0):
@@ -311,6 +301,9 @@ static func _speaks(add: Callable, p: Vector3, h: Variant) -> void:
 
 static func talk_to(q: Variant) -> void:
 	var w := words(q)
+	if w[0].is_empty() and w[1].is_valid():      # nothing to say first: Old Aslak opens his store
+		w[1].call()
+		return
 	Play.converse(q.n, w[0].map(_bare), w[1], q)
 
 # ---- shops ----
@@ -335,12 +328,8 @@ static func _swap(s: Dictionary) -> String:
 
 const HELD_BACK := {"blot": "Not before the village's blót", "land": "Not before a stone of yours stands", "house": "Not before you have a roof, a bed and a fire on your ground"}
 
-static func _lessons() -> void:
-	UI.shop("Old Aslak", "What the two of them knew", func(): return (Data.items().LESSONS + Ship.LESSONS).map(func(q):
-		var has: bool = Play.S.held.has(q.id)
-		var before: bool = q.has("after") and not Play.S.held.has(q.after)
-		var why: String = "Learnt" if has else ("The craft first" if q.after == "l_ship" else "The sail first") if before else HELD_BACK.get(sail_why(), "") if q.id == "l_sail" else ""
-		return {"name": q.n, "text": q.t, "pic": "sailcloth" if q.id == "l_sail" else q.get("pic", "rope"), "c": q.c, "ok": why == "" and Play.can(q.c), "why": why, "label": "Learn", "go": _learn.bind(q)}))
+## His store, with a word of his in it.
+static func _lessons(said := "") -> void: AslaksStore.open(said)
 
 static func _learn(q: Dictionary) -> String:
 	Play.pay(q.c)
@@ -357,10 +346,22 @@ static func _learn(q: Dictionary) -> String:
 	return Text.lines("line.aslak.craft")[1] if q.id == "l_ship" else Text.lines("line.aslak.provisions")[0]
 
 ## The pot over a village's fire: a dish learnt at each stir, as long as there are any.
-static func pot_has_more() -> bool: return DISHES.any(func(d): return not Play.S.held.has("d_" + d))
+## Which: Meals.POTS, by the village it stands in.
+static func pot_has_more(f: Dictionary) -> bool: return _in_the_pot(f).any(func(d): return not Play.S.held.has("d_" + d))
 
-static func _pot() -> void:
-	for d in DISHES:
+static func _in_the_pot(f: Dictionary) -> Array:
+	var best := {}
+	var far := 140.0
+	for p in Village.places:
+		var k: String = p.get("key", p.name)
+		var d := Vector2(f.x - p.focus[0], f.z - p.focus[1]).length()
+		if Meals.POTS.has(k) and d < far:
+			far = d
+			best = p
+	return Meals.POTS[best.get("key", best.name)] if best else []
+
+static func _pot(f: Dictionary) -> void:
+	for d in _in_the_pot(f):
 		if Play.S.held.has("d_" + d): continue
 		Play.S.held["d_" + d] = 1
 		UI.fresh()
@@ -545,7 +546,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 		elif Smithy.WORK.has(s.k) and _dist(s, p) < 2.4 and (s.k != "anvil" or Smithy.hearth(s) != null): add.call(Smithy.WORK[s.k], s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "at:" + s.k.replace("charClamp", "clamp")))
 	for f in Village.fires:
 		if f.get("big") and int(f.get("l", 0)) != 3 and _dist(f, p) < 2.6:
-			if pot_has_more(): add.call("Taste what is in the pot", f.x, f.y + 1.4, f.z, 0.9, _pot)
+			if pot_has_more(f): add.call("Taste what is in the pot", f.x, f.y + 1.4, f.z, 0.9, _pot.bind(f))
 	if _old and not _old.alive and not c().has("oldman") and _dist(_old, p) < 3.2: add.call("Skin the Old Man", _old.x, _old.y + 1.6, _old.z, -1.0, _skin)
 	if _old_stone and _dist(_old_stone.position, p) < 2.6: add.call("Take up the stone", _old_stone.position.x, _old_stone.position.y + 1.05, _old_stone.position.z, -1.1, _strong)
 	Ship.what(add, p)

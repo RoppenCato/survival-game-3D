@@ -1,12 +1,12 @@
 extends Bot
-## His bags (Robin, 2026-12-29): `sh tools/run.sh bot=bags only=hang,screen,kinds,old,save,shop out=C:/folder [pic=1]`
+## His bags (Robin, 2026-12-29): `sh tools/run.sh bot=bags only=hang,screen,mixes,heads,chest,kinds,old,save,shop out=C:/folder [pic=1]`
 
 func play() -> void:
 	await secs(5.0)
 	if main.args.has("letters"):      # as if he had set the letters and boards: letters=1.3
 		UI.choices.size = float(main.args.letters)
 		UI.fit()
-	for part in str(main.args.get("only", "hang,screen,kinds,old,save,shop")).split(","): await call("try_" + part)
+	for part in str(main.args.get("only", "hang,screen,mixes,heads,chest,kinds,old,save,shop")).split(","): await call("try_" + part)
 
 func all_in(what: Dictionary) -> bool:
 	for it: String in what: if Play.count(it) != what[it]: return false
@@ -107,12 +107,175 @@ func try_screen() -> void:
 	want(UI.is_open() == "", "Tab shuts it")
 	UI.open("bag", "t")
 	await secs(0.4)
-	want(p.right.end.y < p.pack.position.y and p.right.position.x == p.pack.position.x and p.pack.position.y - p.right.end.y < 20.0 and p.chest == "t", "a chest stands right over his bag")
-	want(not p.covers or p.size.y * p.scale.y < 890.0, "clear of the small map")
+	want(absf(p.right.get_center().x - p.size.x / 2.0) < 1.0 and p.chest == "t", "a chest opens in the middle of the glass")
 	boards(p, "chest")
-	if main.args.has("pic"): await pic("chest")
 	UI.shut()
 	await secs(0.3)
+
+# ---- the second bag (Robin, 2026-12-30) ----
+
+const MIXES := {"one": ["beltPouch"], "four": ["beltPouch", "beltPouch", "beltPouch", "beltPouch"], "sack": ["beltPouch", "beltPouch", "clothSack"], "gap": [null, "clothSack", null, "beltPouch"], "one_large": ["handleBag"],
+	"two_large": ["handleBag", "handleBag"], "sacks": ["clothSack", "clothSack", "clothSack", "clothSack"], "all": ["handleBag", "clothSack", "beltPouch", "handleBag"], "most": ["handleBag", "handleBag", "handleBag", "handleBag"]}
+const FOR := [["timber"], [], ["food", "plant", "beast"], ["arms", "tool"]]
+
+## Those bags on his pegs, a few things in each, and his own bag half full.
+func hang_these(l: Array) -> void:
+	Play.S.slots.resize(24)
+	Play.S.slots.fill(null)
+	Play.S.bags = [null, null, null, null]
+	Play.S.bag_for = [[], [], [], []]
+	var own := [["woodSword", 1], ["stoneAxe", 1], ["bow", 1], ["torch", 2], null, ["stonePick", 1], ["wood", 24], ["stone", 16], ["fiber", 14], ["berries", 8], ["leather", 9], ["sinew", 3], ["flint", 6], ["rope", 2]]
+	for i in own.size(): Play.S.slots[i] = {"it": own[i][0], "n": own[i][1]} if own[i] else null
+	var lie := [[["wood", 33], ["stone", 12]], [["antler", 1]], [["apple", 3], ["mushroom", 4], ["venison", 2], ["flax", 12], ["wolfPelt", 2]], [["flintAxe", 1], ["copperOre", 3]]]
+	for k in l.size():
+		if l[k] == null: continue
+		Play.S.bags[k] = l[k]
+		Play.S.bag_for[k] = FOR[k].duplicate()
+		var its: Array = lie[k] if Satchels.holds(l[k]) > 4 else lie[k].slice(0, 3)
+		for i in Satchels.holds(l[k]): Play.S.slots.append({"it": its[i][0], "n": its[i][1]} if i < its.size() else null)
+	Play.S.hand = 0
+	Play.wear()
+
+func _at(k: String, i: Variant) -> Vector2:
+	for q: Dictionary in panel_().cells(): if q.k == k and str(q.i) == str(i): return q.r.get_center()
+	return Vector2(-1, -1)
+
+func _mouse(p: Vector2, b := 0, on := true, shift := false, ctrl := false) -> void:
+	var e: InputEventMouse = InputEventMouseButton.new() if b else InputEventMouseMotion.new()
+	e.position = panel_().get_global_transform() * p
+	e.global_position = e.position
+	if b:
+		e.button_index = b
+		e.pressed = on
+		e.shift_pressed = shift
+		e.ctrl_pressed = ctrl
+	get_viewport().push_input(e, true)
+
+func _drag(a: Vector2, b: Vector2, ctrl := false) -> void:
+	_mouse(a)
+	_mouse(a, MOUSE_BUTTON_LEFT, true, false, ctrl)
+	_mouse(a.lerp(b, 0.5))
+	_mouse(b)
+	_mouse(b, MOUSE_BUTTON_LEFT, false)
+
+func _s(i: int) -> String:
+	var q: Variant = Play.S.slots[i]
+	return "%s %d" % [q.it, q.n] if q else ""
+
+## Every mix of bags in one board: whole, on the glass, its foot in line with his own bag's; and a thing goes into each bag with the mouse and comes out of it again.
+func try_mixes() -> void:
+	var p := panel_()
+	for way: String in ["right", "left"] if not main.args.has("mix") else ["right"]:
+		UI.choices.bags = way
+		for m: String in MIXES:
+			if main.args.has("mix") and m not in str(main.args.mix).split(","): continue
+			hang_these(MIXES[m])
+			tap(KEY_TAB)
+			await secs(0.3)
+			p.turn_to("Gear")
+			await secs(0.2)
+			boards(p, "%s, %s" % [way, m])
+			var n: int = MIXES[m].filter(func(q: Variant) -> bool: return q != null).size()
+			var own: Array = p.cells().filter(func(q: Dictionary) -> bool: return q.k == "bag" and q.i >= 24).map(func(q: Dictionary) -> Rect2: return q.r)
+			var bad := own.filter(func(r: Rect2) -> bool: return not p.second.grow(-30.0).encloses(r) or own.any(func(o: Rect2) -> bool: return o != r and o.grow(2.0).intersects(r)))
+			want(p.wins.size() == n and own.size() == Play.S.slots.size() - 24 and bad.is_empty() and is_equal_approx(p.second.end.y, p.pack.end.y), "%d bags and %d pockets in one board of %d by %d, its foot in line with his own bag's" % [n, own.size(), p.second.size.x, p.second.size.y])
+			if m == "four": want(is_equal_approx(p.second.size.y, p.pack.size.y) and is_equal_approx(p.second.size.x, p.pack.size.x) and absf(_at("bag", 24).y - _at("bag", 0).y) < 0.1 and absf(_at("bag", 36).y - _at("bag", 18).y) < 0.1, "four pouches: as large as his own bag, and in line with it")
+			for k in 4:
+				if Satchels.size(k) == 0: continue
+				var last := Satchels.from(k) + Satchels.size(k) - 1
+				var all := _all()
+				_drag(_at("bag", 13), _at("bag", last))
+				await secs(0.1)
+				var there := _s(last)
+				_drag(_at("bag", last), _at("bag", 13))
+				await secs(0.1)
+				want(there == "rope 2" and _s(last) == "" and _s(13) == "rope 2" and _all() == all, "%s, bag %d: a rope into its last pocket and out again" % [m, k + 1])
+			if main.args.has("pic"): await pic("mix_%s_%s" % [way, m])
+			tap(KEY_TAB)
+			await secs(0.2)
+	UI.choices.bags = "right"
+
+## A bag's head does what its peg does, and what is laid on it goes into it.
+func try_heads() -> void:
+	UI.choices.bags = "right"
+	hang_these(MIXES.sack)
+	var p := panel_()
+	tap(KEY_TAB)
+	await secs(0.3)
+	p.turn_to("Gear")
+	await secs(0.2)
+	var on := func(k: int) -> Vector2: return p.head(k).position + Vector2(70, 30)
+	_mouse(on.call(0))
+	await secs(0.2)
+	want(p.over and p.over.k == "peg" and p.over.i == 0 and UI.it.tip.visible, "the pointer on a head: a card tells of the bag")
+	_drag(_at("bag", 7), on.call(0))
+	await secs(0.1)
+	want(_s(25) == "stone 28" and _s(7) == "", "stone laid on the first pouch's head goes onto the stone in it: %s" % _s(25))
+	_drag(_at("bag", 8), on.call(0), true)
+	await secs(0.1)
+	want(_s(26) == "fiber 7" and _s(8) == "fiber 7", "with Ctrl half of it")
+	_drag(on.call(1), on.call(2))
+	await secs(0.2)
+	want(Play.S.bags == ["beltPouch", "clothSack", "beltPouch", null] and Play.S.bag_for[1] == ["food", "plant", "beast"] and Play.S.slots[28].it == "apple", "one head drawn onto another: the bags change about, with all in them: %s" % [Play.S.bags])
+	# a larger one from his own bag in a pouch's stead
+	Play.S.slots[9] = {"it": "handleBag", "n": 1}
+	UI.dirty()
+	await secs(0.1)
+	_drag(_at("bag", 9), on.call(0))
+	await secs(0.2)
+	want(Play.S.bags[0] == "handleBag" and Play.S.slots.size() == 24 + 20 + 12 + 4 and Play.count("beltPouch") == 1 and Play.count("stone") == 28, "a merchant's bag laid on a pouch's head hangs in its stead: %s" % [Play.S.bags])
+	_mouse(on.call(2), MOUSE_BUTTON_RIGHT)
+	await secs(0.2)
+	want(Play.S.bags[2] == null and Play.count("beltPouch") == 2 and Play.count("antler") == 1, "the right button takes it off")
+	_drag(on.call(1), _at("bag", 23))
+	await secs(0.2)
+	want(Play.S.bags[1] == null and Play.S.slots[23] and Play.S.slots[23].it == "clothSack" and Play.count("apple") == 3, "drawn into his own bag it is taken off, and what was in it is his still")
+	# asked from its head
+	_click(on.call(0))
+	await secs(0.1)
+	want(p.asks.visible and p.asks.peg == 0 and Rect2(Vector2.ZERO, p.size).encloses(Rect2(p.asks.position, p.asks.size)), "a press on it asks what it is for, on the glass")
+	if main.args.has("pic"): await pic("head_ask")
+	_click(on.call(0))
+	await secs(0.1)
+	want(not p.asks.visible and Play.S.bags[0] == "handleBag", "and shuts it")
+	_mouse(_at("bag", 24))
+	await secs(0.1)
+	Play.S.slots[24] = {"it": "torch", "n": 1}
+	Play.S.slots[4] = null
+	UI.dirty()
+	await secs(0.1)
+	tap(KEY_5)
+	await secs(0.1)
+	want(_s(4) == "torch 1" and _s(24) == "", "5 over a thing in the second bag puts it in the bar")
+	tap(KEY_TAB)
+	await secs(0.2)
+
+## A chest in the middle with everything about it: out of it, into every bag and back, with the mouse and the keys.
+func try_chest() -> void:
+	for way: String in ["right", "left"]:
+		UI.choices.bags = way
+		for m: String in MIXES:
+			hang_these(MIXES[m])
+			Play.S.chest["t"] = [{"it": "wood", "n": 30}, {"it": "berries", "n": 4}, {"it": "ironBar", "n": 5}, {"it": "salt", "n": 9}, {"it": "sailcloth", "n": 4}, {"it": "charcoal", "n": 20}, {"it": "bearPelt", "n": 1}, {"it": "elmBow", "n": 1}, {"it": "mailShirt", "n": 1}, {"it": "amberNecklace", "n": 1}, {"it": "smokedFish", "n": 5}, null]
+			var p := panel_()
+			UI.open("bag", "t")
+			await secs(0.4)
+			boards(p, "%s, %s, a chest" % [way, m])
+			var off: Vector2 = (p.right.get_center() - p.size / 2.0) * p.scale
+			want(p.chest == "t" and (absf(off.x) < 2.0 or m == "most" or p.size.y < 800.0 and way == "right" and p.right.position.x == p.pack.position.x), "%s: it stands in the middle, %d aside and %d over it" % [m, off.x, -off.y])
+			if main.args.has("pic"): await pic("chest_%s_%s" % [way, m])
+			for k in 4:
+				if Satchels.size(k) == 0: continue
+				var last := Satchels.from(k) + Satchels.size(k) - 1
+				_drag(_at("chest", 3), _at("bag", last))
+				await secs(0.1)
+				var there := _s(last)
+				_drag(_at("bag", last), _at("chest", 3))
+				await secs(0.1)
+				want(there == "salt 9" and _s(last) == "" and Play.S.chest.t[3] and Play.S.chest.t[3].n == 9, "%s: salt out of the chest into bag %d and back" % [m, k + 1])
+			UI.shut()
+			await secs(0.2)
+	UI.choices.bags = "right"
 
 func fill() -> void:
 	Play.S.bags = [null, null, null, null]
@@ -153,18 +316,22 @@ func try_kinds() -> void:
 	var p := panel_()
 	p.turn_to("Gear")
 	await secs(0.2)
-	# a press on the rim of the second bag's window (the sack), and three on the board that opens
+	# a press on the head of the sack's rows, and three on the board that opens
 	var sack: int = Play.S.bags.find("clothSack")
 	var pouch: int = Play.S.bags.find("beltPouch")
 	_click(p.wins[sack].position + Vector2(60, 12))
 	await secs(0.2)
-	want(p.asks.visible and p.asks.peg == sack, "a press on its rim asks what it is for")
+	want(p.asks.visible and p.asks.peg == sack, "a press on its head asks what it is for")
 	if main.args.has("pic"): await pic("kinds_ask")
 	for k in ["food", "beast"]: _click(p.asks.position + p.asks._row(_line(k)).get_center())
 	want(Play.S.bag_for[sack] == ["food", "beast"], "two kinds ticked: %s" % [Play.S.bag_for])
+	want(p.wins.keys().all(func(k: int) -> bool: return not Rect2(p.asks.position, p.asks.size).intersects(p.head(k))), "it covers no bag's head")
 	_click(p.wins[pouch].position + Vector2(40, 12))
 	await secs(0.1)
-	want(not p.asks.visible, "a press beside it shuts it")
+	want(p.asks.visible and p.asks.peg == pouch, "a press on another bag's head brings it there")
+	_click(_at("bag", 23))
+	await secs(0.1)
+	want(not p.asks.visible and p.held.is_empty(), "a press beside it shuts it")
 	_click(p.cells().filter(func(q: Dictionary) -> bool: return q.k == "peg" and q.i == pouch)[0].r.get_center())
 	await secs(0.1)
 	want(p.asks.visible and p.asks.peg == pouch and p.held.is_empty(), "so does a press on its peg")
@@ -235,7 +402,7 @@ func try_old() -> void:
 	UI.shut()
 	UI.open("bag", "t")
 	await secs(0.4)
-	want(p.right.position.x >= p.pack.end.x and p.right.position.x - p.pack.end.x < 20.0, "a chest right beside the bag")
+	want(absf(p.right.get_center().x - p.size.x / 2.0) < 1.0, "a chest in the middle of the glass here too")
 	boards(p, "old, chest")
 	if main.args.has("pic"): await pic("old_chest")
 	UI.shut()

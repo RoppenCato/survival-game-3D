@@ -1,6 +1,6 @@
 class_name UiPurpose
 extends Control
-## What a bag hung on is for (Robin, 2026-12-29): the small board a press on its window or its peg opens. Seven kinds with their signs, as many ticked as he likes, or anything;
+## What a bag hung on is for (Robin, 2026-12-29): the small board a press on its head in the second bag, or on its peg, opens. Seven kinds with their signs, as many ticked as he likes, or anything;
 ## what he ticks counts at once, for what he picks up from then on and for the next sorting (src/satchels.gd).
 
 const WIDE := 236.0
@@ -25,15 +25,16 @@ static func rows() -> Array:
 	for k: String in Satchels.KINDS: o.append([k, Satchels.KINDS[k][0]])
 	return o + [["off", "Take it off"]]
 
-## Opened by what was pressed (by, on the same screen): over it, or beside it where there is no room.
-func about(k: int, by: Rect2) -> void:
+## Opened by what was pressed (by, on the same screen): over a peg, or beside it where there is no room; left of a head (aside), so that the heads of the other bags are free for the next press.
+func about(k: int, by: Rect2, aside := false) -> void:
 	if visible and peg == k: return shut()
 	peg = k
 	visible = true
 	_over = -1
 	var glass := (get_parent() as Control).size
 	position = Vector2(clampf(by.position.x, 8.0, glass.x - size.x - 8.0), by.position.y - size.y - 6.0)
-	if position.y < 8.0: position = Vector2(by.position.x - size.x - 6.0 if by.position.x > size.x + 14.0 else by.end.x + 6.0, clampf(by.end.y - size.y, 8.0, glass.y - size.y - 8.0))
+	if aside: position = Vector2(maxf(8.0, by.position.x - size.x - 10.0), clampf(by.position.y - 30.0, 8.0, glass.y - size.y - 8.0))
+	elif position.y < 8.0: position = Vector2(by.position.x - size.x - 6.0 if by.position.x > size.x + 14.0 else by.end.x + 6.0, clampf(by.end.y - size.y, 8.0, glass.y - size.y - 8.0))
 	Snd.say("tap", 0.5)
 	queue_redraw()
 

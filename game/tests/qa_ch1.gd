@@ -262,7 +262,8 @@ func _words() -> void:
 						var q := {"n": name_, "role": "smith", "d": 1.0, "talk": 0}
 						var w: Array = Ch1.words(q)
 						n += 1
-						if w.size() != 2 or not w[0] is Array or w[0].is_empty() or w[0].any(func(l): return str(l).is_empty() or str(l) == "..." or str(l).contains("{")): say("!! %s at aslak %d, blot %d, %s, %s says %s" % [name_, aslak, blot, more, held, w])
+						var store: bool = name_ == "Old Aslak" and aslak == 3 and w.size() == 2 and w[1].is_valid()      # with nothing new to say his store opens at once, his word in it
+						if w.size() != 2 or not w[0] is Array or w[0].is_empty() and not store or w[0].any(func(l): return str(l).is_empty() or str(l) == "..." or str(l).contains("{")): say("!! %s at aslak %d, blot %d, %s, %s says %s" % [name_, aslak, blot, more, held, w])
 						if w.size() == 2 and w[1].is_valid() and w[1] != Ch1.dusk: w[1].call()
 						UI.shut()
 	say("%d talks looked at" % n)

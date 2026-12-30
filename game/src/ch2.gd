@@ -95,7 +95,7 @@ static func _onund() -> Array:
 		var again: bool = told.has(id)
 		var l := _one("line.onund.again") if again else Text.lines("line.onund.hemming-done") if id == "vesterborg" else fits("line.onund.of", [id])
 		return [l if l else _one("line.onund.again"), func(): told[id] = _n(id)]
-	if _did("talk:onund:after") and not _did("talk:onund:hemming") and Quests.met("hird:3"): return [Text.lines("line.onund.hemming"), _said.bind("onund", "hemming")]
+	if _did("talk:onund:after") and not _did("talk:onund:hemming") and Quests.met("hird:3") and QuestTree.may("quest.vesterborg"): return [Text.lines("line.onund.hemming"), _said.bind("onund", "hemming")]
 	var next := _unraided()
 	c().on = int(c().get("on", 0)) + 1
 	if next and int(c().on) % 2: return [fits("line.onund.before", [next]), func(): c().get_or_add("clues", {})[next] = 1]
@@ -103,20 +103,21 @@ static func _onund() -> Array:
 
 static func _osric() -> Array:
 	if not _did("talk:osric:greet"): return [Text.lines("line.osric.greet"), _said.bind("osric", "greet")]
-	if not _did("talk:osric:bell"): return [Text.lines("line.osric.bell"), func():
+	if not _did("talk:osric:bell") and QuestTree.may("quest.bell"): return [Text.lines("line.osric.bell"), func():
 		_said("osric", "bell")
 		Play.give("bell", 1)]
 	if _did("gave:bell:grima") and not _did("talk:osric:done"): return [Text.lines("line.osric.bell-done"), _said.bind("osric", "done")]
 	return [_one("line.osric.talk"), Callable()]
 
 static func _alfric() -> Array:
+	if not _did("talk:alfric:ships") and not QuestTree.may("quest.alfric"): return []      # what he would ask waits its turn (quest_tree.gd), here and with the others
 	if not _did("talk:alfric:ships"): return [Text.lines("line.alfric.ships"), _said.bind("alfric", "ships")]
 	if not _did("talk:alfric:told"):
 		return [Text.lines("line.alfric.told"), _said.bind("alfric", "told")] if _did("seen:vrakey") else [_one("line.alfric.wait"), Callable()]
 	return []
 
 static func _rane() -> Array:
-	if not _did("talk:rane:yard"): return [Text.lines("line.rane.yard"), _said.bind("rane", "yard")]
+	if not _did("talk:rane:yard") and QuestTree.may("quest.yard"): return [Text.lines("line.rane.yard"), _said.bind("rane", "yard")]
 	if Shipyard.great() and not _did("talk:rane:launched"): return [Text.lines("line.rane.launched"), _said.bind("rane", "launched")]
 	return []
 
@@ -215,7 +216,7 @@ static func _mark(n: String, what_: String) -> Callable: return func(): c().get_
 
 static func _fellow(q: Dictionary) -> Array:
 	if q.id == "skuli":
-		if not _did("talk:skuli:noon") and Waters.now == "north": return [Text.lines("line.skuli.noon"), _said.bind("skuli", "noon")]
+		if not _did("talk:skuli:noon") and Waters.now == "north" and QuestTree.may("quest.noon"): return [Text.lines("line.skuli.noon"), _said.bind("skuli", "noon")]
 		if _did("showed:skuli:noon") and randf() < 0.4: return [_one("line.skuli.after"), Callable()]
 	var own := Text.lines("line.fellow." + q.id)
 	var there: bool = Waters.at_home() and Ch1.mine(Main.it.hero.p)      # of the roof and who snores under it they speak only there
@@ -250,7 +251,7 @@ static func arnor() -> Variant:
 	if (Play.S.held.has("copperOre") or Play.S.held.has("copperBar")) and not _did("talk:arnor:copper"): return [Text.lines("line.arnor.copper"), func():
 		_said("arnor", "copper")
 		UI.fresh()]
-	if _did("talk:onund:terms") and not _did("talk:arnor:onund"): return [Text.lines("line.arnor.onund"), _said.bind("arnor", "onund")]
+	if _did("talk:onund:terms") and not _did("talk:arnor:onund") and QuestTree.may("quest.keys"): return [Text.lines("line.arnor.onund"), _said.bind("arnor", "onund")]
 	if _did("talk:arnor:copper") and not _did("forged") and Play.pieces("anvil").is_empty() and randf() < 0.6: return [[Text.lines("line.arnor.copper-wait")[0 if Play.pieces("furnace").is_empty() else 1]], Callable()]      # "no furnace" only while there is none
 	return null
 
@@ -258,6 +259,8 @@ static func arnor() -> Variant:
 
 ## What of the story each of these has to ask first; before that they want nothing small of him.
 const OWN := {"osric": "talk:osric:bell", "alfric": "talk:alfric:ships", "rane": "talk:rane:yard"}
+const ITS := {"osric": "quest.bell", "alfric": "quest.alfric", "rane": "quest.yard"}
+static func _has_own(id: String) -> bool: return id in OWN and not _did(OWN[id]) and QuestTree.may(ITS[id])
 
 ## What one of chapter 2's people says: [lines, what follows]; [] for somebody of home water.
 static func words(q: Variant) -> Array:
@@ -265,13 +268,13 @@ static func words(q: Variant) -> Array:
 	if p.is_empty() and Waters.at_home(): return []
 	var id: String = p.get("id", "")
 	if p.get("of") == "fellows" and Hird.has(id): return _fellow(p)
-	if id == "skuli" and not _did("talk:skuli:noon") and Waters.now == "north": return _fellow(p)      # what noon is like he asks of whoever comes from where there is one, before he asks to come along
+	if id == "skuli" and not _did("talk:skuli:noon") and Waters.now == "north" and QuestTree.may("quest.noon"): return _fellow(p)      # what noon is like he asks of whoever comes from where there is one, before he asks to come along
 	if p.get("of") == "fellows": return Hird.words(id)
 	Pages.meet(id)
 	# what somebody small wants: at once when it is done; else after what the story has him say, or his greeting over the counter
 	var asks := Tasks.words(q.n, true)
 	var first: bool = p.has("sells") or id in ["osric", "ubbe", "alfric", "rane", "oddny"]
-	if asks and (Tasks.busy(q.n) or not first or _did("spoke:" + id) and (id not in OWN or _did(OWN[id]))): return asks
+	if asks and (Tasks.busy(q.n) or not first or _did("spoke:" + id) and not _has_own(id)): return asks
 	if first: Play.did("spoke:" + id)
 	match id:
 		"onund": return _onund()

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3ab4iwnxbe2m"
-path="res://.godot/imported/bag4.png-0813f6fbf868a6df2fc6c45417c62345.ctex"
+uid="uid://ccwecbitxv515"
+path="res://.godot/imported/boarApples.png-6278375bc6e35166d3c6acdf557c6abb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/art/bag4.png"
-dest_files=["res://.godot/imported/bag4.png-0813f6fbf868a6df2fc6c45417c62345.ctex"]
+source_file="res://ui/icon_lit/boarApples.png"
+dest_files=["res://.godot/imported/boarApples.png-6278375bc6e35166d3c6acdf557c6abb.ctex"]
 
 [params]
 

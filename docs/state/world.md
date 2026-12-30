@@ -14,6 +14,7 @@ mountain and the starter island, which are shaped here ("How the land is made");
 | `houses.gd` (Houses) | the steading: Arnor's five gaps, and the other houses whole again (X1); the rooms and roofs of all houses |
 | `indoors.gd` (Indoors) | what the exported insides lacked: the smithy, the byres, the stores (`HOLDS`, `SMITHY`), the two boathouses, the hangings in the one house of logs |
 | `village.gd` (Village) | the six places: doors, hearths, smoke, light through the smoke hole, lanterns, boats at the jetties |
+| `aslaks_yard.gd` (AslaksYard) | Old Aslak's yard by the shore below Brynjasmark: the ship on the slip, what stands about, his day, its sign on the maps |
 | `flame.gd` | a flame |
 | `folk.gd` (Folk) | the people and their day |
 | `lights.gd` (Lights) | which few fires, lamps and lit windows are real lights just now |
@@ -158,6 +159,20 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
   - Its light in the shaders is `uCv...`. `Cave.shade` dims the
     sky's for all others while he is inside. Six wolves, one or two at a time (a dead one is replaced after four days). At 3440 by 1440 120 to 175 frames a second, by the pool 103 to 116, measured on a free card before it was dressed; the dressing and the new rock add about 0.5 to 1 ms (measured on a shared card only; the pool's mirror: 2.2 ms;
     rock far from it is left out by its layer, `Cave.ELSEWHERE`). Both maps show it as he walks it (`Cave.chart`), the abyss as nothing.
+
+## Old Aslak's yard
+
+Robin, 2026-12-30: "its better that guy lives around a house that is obvious 'Ship builder person'". How it looks and where it lies is mine (Stuart), nothing Checked.
+
+- **Where:** on the little point at 351, 50, nine metres from where he comes ashore for Brynjasmark; the path from the landing goes through it, past the shed's corner and up the bank to the village's way.
+- **Made twice over.** The ground, the house (14 by 6 m at 348, 59.5: his room in the west, an open shed in the east), the path, the hearth, the bed and the tar's fire are the world's: `tools/world/aslak.py`, called by `tidy.py`, so
+  after a change there `sh tools/world/world.sh`. The rest is set in code at the start (`aslaks_yard.gd`): a small karve on a slip (`Vessel`, laid to 3.30: keel, ribs, her sides half up), shores and blocks, the pine on trestles, boards laid up to dry,
+  the tar pot, a sail out in the wind, nets, his table with sailcloth, rope and rivets, a boat in for mending, tools, the things of his room.
+- **His day** (`AslaksYard.picks`, asked by `Folk._pick`): by day at one of four places of it (`ROUNDS`: behind his table, at the log with the adze, at her side and at his bench with the mallet), under the roof when it rains; every
+  other evening by the tar, the other by the village's fire; at night in his own bed. Posts, feasts and the rite go before it as for all. His staff is away while he works.
+- **A house for one alone:** a lot with `only` is given to nobody but him whose `home` in `Folk.WHO` is its name; nobody else sits, sleeps or stands about in it. A lot with `earth` has a trodden floor at home too.
+- **`AslaksYard.at()`** where he stands to deal, **`near(p)`** whether a place is at the yard, `seen()`, `signs()` for the maps: a ship in a disc, as the shops of chapter 2, once he has been within 26 m (`S.seen.aslaks_yard`).
+- **Trying it:** `GODOT="--headless --fixed-fps 60" T=300 sh tools/run.sh bot=aslaks_yard most=280`.
 
 ## The high places, and what is seen from them
 

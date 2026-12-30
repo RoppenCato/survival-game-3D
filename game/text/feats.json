@@ -24,7 +24,7 @@
       "line": "Folk come by about suppertime now, and say they have only just eaten.",
       "gift": { "what": ["Two get done at once over every fire"] } },
     { "id": "fish", "group": "isles", "name": "Sitting still", "icon": "fish", "goal": "Fish caught", "count": "caught:fish", "n": 12,
-      "line": "Most of fishing is not catching any. Gamli has been good at that for fifty years.",
+      "line": "Most of fishing is not catching any. Gamli has been good at that for sixty years.",
       "gift": { "what": ["They bite in half the time"] } },
     { "id": "row", "group": "isles", "name": "Hands like bark", "icon": "oar", "goal": "Hundred metres rowed", "count": "went:rowed", "n": 25, "of": 100, "first": 2,
       "line": "First they blister, then they burst, and then the oar and the hand have come to an agreement.",

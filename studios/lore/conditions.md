@@ -66,7 +66,9 @@ Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 | --- | --- |
 | `start` | `fresh()`, `S.q === 'shore'` |
 | `talk:arnor:meet` | `words()`: `S.q === 'shore'`, then `setQ('house')`. Lines `line.arnor.meet` |
-| `mended:house` | `mendedAll()` first true (`S.seen.whole`) |
+| `gave:wood:arnor` | his eight lengths of wood handed over in a talk (`his_wall.gd`, Robin, 2026-12-30); with it `talk:arnor:mended` |
+| `has:wood:8` | so much wood is in the bag now |
+| `mended:house` | Arnor has closed the last hole in his wall, a moment later |
 | `talk:arnor:mended` | `words()`: `house` and `mendedAll()`, then `setQ('meat')`. Lines `line.arnor.teach[0]`, `line.arnor.wait.meat[0]` |
 | `talk:arnor:deer` | `words()`: `meat` and `S.seen.boar`, then `setQ('deer')`. Lines `line.arnor.deer` |
 | `gave:roastVenison:arnor` | `words()`: `deer` and a roast in the bag, then `supper()`, `setQ('sleep')`. Lines `line.arnor.supper` |

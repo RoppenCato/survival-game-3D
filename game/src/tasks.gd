@@ -6,26 +6,29 @@ extends RefCounted
 
 const NUMBER := ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 const TENS := {20: "twenty", 30: "thirty"}
-const MOST := 5                  ## so many he may have taken on at once
 const CALLS := 2                 ## and so many call to him in one village at a time
 const HERE := ["mushrooms4", "roseroot3", "lookout", "deer2", "boars3", "wolves4", "salt4", "necklace"]     ## asked on the big island only, where the cave, the mountain and the beasts are
 
-## what must be true before it is asked: conditions as in quests.json
+## What must be behind him before it is asked: where each hangs in the tree (docs/state/quests.md). A quest of the story by its id, "task:" one of these, or a condition as in quests.json. First what is on the island he is on;
+## what sends him over the water, only after the quest that takes him there. Which follows which is mine.
 const WHEN := {
-	"wood0": {"all": ["made:bow", "talk:arnor:deer"]}, "boars0": {"any": ["gave:roastVenison:arnor", "task:wood0"]},
-	"wolves4": {"any": ["killed:wolf", "talk:hallveig:wait"]}, "mushrooms4": "seen:cave", "roseroot3": "talk:aslak:brother", "lookout": "talk:aslak:brother", "necklace": {"any": ["seen:cave", "talk:aslak:brother"]},
-	"axe10": "held:throwAxe", "dishRoast": "held:roastVenison",
-	"salt4": {"any": ["talk:jorunn:greet", "heard:salt"]}, "elm4": {"any": ["landed:almey", "heard:elm", "held:elmWood"]}, "timber3": "held:flintAxe", "stew1": "held:d_boarStew",
-	"flintAxe1": "held:flint", "fish5": "talk:gamli:meet", "skerry": {"any": ["talk:gamli:meet", "claimed"]}}
+	"boars0": "talk:arnor:mended",
+	"lookout": "talk:aslak:brother", "roseroot3": "task:lookout", "angelica4": "task:roseroot3",
+	"deer2": "task:boars3", "dishRoast": {"all": ["task:deer2", "held:roastVenison"]}, "leather4": "task:boars3",
+	"mushrooms4": "seen:cave", "necklace": {"all": ["seen:cave", "task:mushrooms4"]}, "stew1": {"all": ["held:d_boarStew", "task:mushrooms4"]}, "wolves4": "quest.village.blot",
+	"flint5": {"all": ["quest.aslak.craft", "quest.home"]}, "flintAxe1": "held:flint", "axe10": "held:throwAxe", "salt4": "quest.saltvik", "timber3": {"all": ["held:flintAxe", "quest.saltvik"]},
+	"fish5": "quest.fish", "skerry": "task:fish5", "elm4": "quest.elm-bow",
+	"beer5": "task:venison6", "stones20": "task:wall", "straps6": "quest.raid", "pelts4": "task:straps6", "rope4": "quest.raid", "soup6": "task:salt6",
+	"dishStew": "task:berries20", "hood3": "task:wolves5", "roof20": "task:oil8", "ore6": "quest.apple", "crawlers2": "quest.lodger", "icehall": "task:roots4"}
 ## and what makes it too late to ask
-const PAST := {"wood0": "whole", "flintAxe1": "held:flintAxe", "lookout": "look", "skerry": "seen:skerry"}
+const PAST := {"flintAxe1": "held:flintAxe", "lookout": "look", "skerry": "seen:skerry"}
 
 ## What it pays. Robin, 2026-12-29: "Quests shouldnt reward things like "10 arrows" etc. It should make more sense." So each teaches him something (TEACHES), or gives one thing worth having out of the hands of whoever asks:
 ## what they make, wear or have on their table. Nothing by the heap, nothing he picks up himself, and no apples at home: Mosa wants one in chapter 2, and he is to find Epleton for it. Which, is mine.
 const PAYS := {
-	"wood0": {"beltPouch": 1}, "boars0": {"woolHood": 1},
+	"boars0": {"woolHood": 1},
 	"boars3": {"clothSack": 1}, "deer2": {"venisonBerries": 3}, "wolves4": {"woolCloak": 1}, "leather4": {"bracers": 1},
-	"flint5": {"venisonBerries": 3}, "fish5": {"smokedFish": 5}, "mushrooms4": {"boarStew": 3}, "roseroot3": {"healingDrink": 3}, "angelica4": {"angelicaBroth": 3}, "dishRoast": {"leafRoast": 1},
+	"flint5": {"venisonBerries": 3}, "fish5": {"smokedFish": 5}, "mushrooms4": {"boarStew": 3}, "roseroot3": {"roseTea": 1}, "angelica4": {"angelicaBroth": 3}, "dishRoast": {"leafRoast": 1},
 	"salt4": {"smokedFish": 4}, "elm4": {"boundLegs": 1}, "timber3": {"highBoots": 1}, "stew1": {"healingDrink": 2}, "flintAxe1": {"throwAxe": 3}, "axe10": {},
 	"lookout": {"venisonBerries": 3}, "necklace": {}, "skerry": {"smokedFish": 4},
 	# the south pays in silver, as a town does; the north in copper and what keeps one warm
@@ -34,7 +37,7 @@ const PAYS := {
 	"wolves5": {"reindeerHood": 1}, "berries20": {"boarStew": 3}, "dishStew": {"reindeerStew": 1}, "oil8": {"copperBar": 2}, "roof20": {"copperBar": 2}, "ore6": {"copperBar": 4}, "hood3": {"furBoots": 1},
 	"line2": {"smokedFish": 5}, "roots4": {"healingDrink": 3}, "crawlers2": {"copperBar": 4}, "icehall": {"furGloves": 1}}
 ## What it teaches: a dish, or a rune that is always with him. In words it stands in tasks.json (gift.what). To cut a beast up where it fell is an achievement since that night (feats.gd).
-const TEACHES := {"axe10": {"rune": "axeback"}, "dishRoast": {"dish": "leafRoast"}, "dishStew": {"dish": "reindeerStew"}}
+const TEACHES := {"axe10": {"rune": "axeback"}, "dishRoast": {"dish": "leafRoast"}, "dishStew": {"dish": "reindeerStew"}, "roseroot3": {"dish": "roseTea"}}
 const LISTS := {"tasks": "home", "south": "south", "north": "north"}      ## which water each list of tasks.json is asked in
 
 static var _known := {}
@@ -94,7 +97,7 @@ static func _sure(d: Dictionary) -> void:
 	for p: Dictionary in Village.places: if p.get("key", "") == "sildevik": at = int(p.i)
 	if at < 0 or Play.S.did.has("task:sildevik"): return
 	var there: Array = Folk.of_place(at).map(func(w: Array) -> String: return w[0])
-	if d.keys().any(func(id: String) -> bool: return d[id] in there and state(id) != "done" and text(id).get("water", "") == "south"): return
+	if d.keys().any(func(id: String) -> bool: return d[id] in there and state(id) != "done" and text(id).get("water", "") == "south" and (not WHEN.has(id) or _is(WHEN[id]))): return      # one that need not wait for anything
 	for id: String in _here():
 		if state(id) != "" or WHEN.has(id): continue
 		var L: Array = _fit(id).filter(func(w: Array) -> bool: return w[1] == at)
@@ -178,33 +181,49 @@ static func _is(c: Variant) -> bool:
 	if c == null: return true
 	if c is Dictionary: return c["all"].all(_is) if c.has("all") else c["any"].any(_is)
 	if c == "look": return Play.S.c1.has("look")
-	if c == "whole": return Play.S.seen.has("steading")       # the steading's roofs are mended without him
 	if str(c).begins_with("task:"): return state(str(c).substr(5)) == "done"
+	if str(c).begins_with("quest."): return QuestTree.done(c)
 	return Quests.met(c)
 
 ## Whether it could be asked now.
 static func _open_to(id: String) -> bool:
 	if state(id) != "" or PAST.has(id) and _is(PAST[id]): return false
-	if int(text(id).chapter) == 1 and _home(_deal().get(id, "")) == 0 and not (Play.S.did.has("talk:aslak:brother") or Play.S.did.has("talk:hallveig:wait")): return false      # the story first, in the first village
+	if int(text(id).chapter) == 1 and not (Play.S.did.has("talk:aslak:brother") or Play.S.did.has("talk:hallveig:wait")): return false      # the story first
 	if Play.S.season == "winter" and Waters.season("winter") == "winter" and text(id).what in Gather.NO_WINTER: return false      # nothing of it grows then; what the cold north asks for else he brings from home
 	return not WHEN.has(id) or _is(WHEN[id])
 
 static func open_ids() -> Array: return _ids().filter(func(id): return state(id) == "open")
 
-## Those who call to him: {name: id}, no more than two in a village, none when his hands are full.
+## Those who call to him: {name: id}: as many as there is room for beside the story's (quest_tree.gd), no more than two in a village; those of the village he stands in come first, then as they stand in the tree.
 static func offers() -> Dictionary:
 	var o := {}
-	if open_ids().size() >= MOST: return o
+	var room := QuestTree.room()
+	if room <= 0: return o
 	var d := _deal()
+	var here := _stands_in()
 	var calls := {}
-	for id: String in _here():
-		var who = d.get(id)
-		if who == null or o.has(who) or busy(who) or not _open_to(id): continue
-		var v := _home(who)
-		if calls.get(v, 0) >= (CALLS if v >= 0 else 1): continue
-		calls[v] = calls.get(v, 0) + 1
-		o[who] = id
+	for near: bool in [true, false]:
+		for id: String in _here():
+			var who = d.get(id)
+			if who == null or o.has(who): continue
+			var v := _home(who)
+			if (v == here) != near or calls.get(v, 0) >= (CALLS if v >= 0 else 1) or busy(who) or not _open_to(id): continue
+			calls[v] = calls.get(v, 0) + 1
+			o[who] = id
+			if o.size() >= room: return o
 	return o
+
+## The village he is in or close by; -2 for none.
+static func _stands_in() -> int:
+	var p: Vector3 = Main.it.hero.p
+	var best := 150.0
+	var v := -2
+	for q: Dictionary in Village.places:
+		var far := Vector2(p.x - q.x, p.z - q.z).length()
+		if far < best:
+			best = far
+			v = int(q.i)
+	return v
 
 ## He is asked by one of them for one thing at a time.
 static func busy(who: String) -> bool: return _asks(who) != ""

@@ -16,7 +16,7 @@ class Sight:
 	var air := false
 	var rock: Bed.Lump                    ## what he looks at is no ground but a rock, a stump, a table (bed.gd)
 
-## Where the piece in his hand would go. held: at a place beside what stands; gap: a hole in Arnor's wall; e: how far from his look.
+## Where the piece in his hand would go. held: at a place beside what stands; e: how far from his look.
 class Ghost:
 	var k := ""
 	var x := 0.0
@@ -26,7 +26,6 @@ class Ghost:
 	var h := 0.0
 	var held := false
 	var e := 0.0
-	var gap: Variant = null
 	var taken := false
 	var cut: Fit.Cut                       ## how much of it there is room for, if not for all (fit.gd)
 	var v := 0                             ## which of its kind it is, and whether its better face looks in (looks.gd)
@@ -340,7 +339,6 @@ static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: V
 	_last = ask
 	var g := _aim(k, at, o, d, him, a, free, was, row)
 	_last_ghost = g
-	if g.gap != null: return g
 	if levels(Build.KIND[k]):
 		if level != null: _to_level(g)
 	elif absf(lift) > 0.005 and not k in Build.HUNG: _to_height(g, g.y + lift)
@@ -393,9 +391,6 @@ static func _to_height(g: Ghost, y: float) -> void:
 static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
 	var K: Build.Kind = Build.KIND[k]
 	if k in Build.HUNG: return _on_the_wall(K, at, him)
-	if k == "wall":
-		var g := _in_gap(at, o, d, him)
-		if g != null: return g
 	if (k == "roof" or k == "roofT") and not free:
 		var g := _on_rafters(K, at, o, d, him)
 		if g != null: return g
@@ -435,32 +430,6 @@ static func _ghost(k: String, at: Vector3, a: float, h: float) -> Ghost:
 	g.a = a
 	g.h = h
 	return g
-
-## Where a wall of Arnor's is gone, boards go up between his posts: his look need only go through the opening, or near it.
-static func _in_gap(at: Sight, o: Vector3, d: Vector3, him: Vector3) -> Ghost:
-	var best = null
-	var e := at.t + 5.0
-	for m: Dictionary in gaps():
-		if m.get("on") or Vector2(m.x - him.x, m.z - him.z).length() >= 7.0: continue
-		var out := Vector2(m.out[0], m.out[1])
-		var dn := d.x * out.x + d.z * out.y
-		if absf(dn) < 0.05: continue
-		var q: float = ((m.x - o.x) * out.x + (m.z - o.z) * out.y) / dn
-		if q < 0.5 or q > e: continue
-		var u: float = absf((o.x + d.x * q - m.x) * out.y - (o.z + d.z * q - m.z) * out.x)
-		var y: float = o.y + d.y * q - m.y
-		if u < 1.1 and y > -0.9 and y < 3.6:
-			e = q
-			best = m
-	if best == null: return null
-	var g := _ghost("wall", Vector3(best.x, best.y, best.z), 0.0, 100.0)
-	g.held = true
-	g.gap = best
-	return g
-
-## The five gaps in the walls of Arnor's house: the houses' own list once they stand, else as they were taken out of the browser version.
-static func gaps() -> Array:
-	return Houses.mends if Houses.mends is Array and not Houses.mends.is_empty() else Data.home().get("mends", [])
 
 ## Arnor's bare rafters: the place still open that is nearest his look, with a wide catch.
 static func _on_rafters(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vector3) -> Ghost:

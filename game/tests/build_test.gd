@@ -259,7 +259,7 @@ func corners(turf: int) -> void:
 	want("gable", "gable", A.call(-.1, W + .4, -3.5), A.call(0, W, -3.5))
 	want("gable 2", "gable", A.call(1.1, W + .4, -3.5), A.call(1, W, -3.5))
 
-## Arnor's bare rafters: twenty places, each found from the yard; and the gaps in his walls.
+## Arnor's bare rafters: twenty places, each found from the yard.
 func rafters() -> void:
 	Build.clear()
 	was = null
@@ -277,10 +277,6 @@ func rafters() -> void:
 	ok("nothing lacks", Build.lacks().is_empty())
 	Build.clear()
 	ok("fill() lays it whole", Build.fill() == 20 and Build.lacks().is_empty())
-	for m: Dictionary in Snap.gaps():
-		stand(m.x + m.out[0] * 2, m.z + m.out[1] * 2)
-		var g := ghost("wall", Vector3(m.x, m.y + 1.2, m.z))
-		ok("the gap %d in his wall" % m.i, g.gap != null and g.gap.i == m.i)
 
 ## What is laid where there is less room than it needs is cut to fit; a roof closes over the top; a floor on posts stands level on a slope.
 func fits() -> void:

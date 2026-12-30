@@ -7,7 +7,7 @@ extends Node3D
 
 ## who lives where: name, calling, woman. The names are the canon's for home water; who the three of Torstensdal are is Lorne, LD's (line.folk.own): Vigdis on her grandfather Torstein's land, Mundi, and Nanna who came over from Dagnysnes
 const WHO := {
-	0: [["Hallveig", "godi", true], ["Old Aslak", "elder", false], ["Gorm", "farmer", false], ["Eyvind", "weaver", false], ["Gunnhild", "farmer", true], ["Arnfinn", "smith", false],
+	0: [["Hallveig", "godi", true], ["Old Aslak", "elder", false, {"home": AslaksYard.NAME}], ["Gorm", "farmer", false], ["Eyvind", "weaver", false], ["Gunnhild", "farmer", true], ["Arnfinn", "smith", false],
 		["Dagny", "weaver", true], ["Ketil", "fisher", false], ["Bera", "weaver", true]],
 	1: [["Frida", "fisher", true], ["Halla", "merchant", true], ["Thorir", "merchant", false], ["Liv", "merchant", true], ["Ingolf", "farmer", false], ["Sigrun", "weaver", true]],
 	2: [["Vigdis", "farmer", true], ["Mundi", "fisher", false], ["Nanna", "weaver", true]],
@@ -277,7 +277,7 @@ static func _houses(v: Place) -> void:
 		var best = null
 		var m := 1e9
 		var own := lots.filter(func(o): return q.more.has("home") and o.get("name") == q.more.home)
-		for o in own if own else lots:
+		for o in own if own else lots.filter(func(o): return not o.get("only")):      # a house may be kept for the one it is named for
 			var n: float = lives.get(o.z * 1000.0 + o.x, 0) * 2.0 - (3.0 if o.what == LIKE.get(q.role, q.role) else 0.0)
 			var room: int = many.get(Vector2(o.x, o.z), 0)
 			if lives.get(o.z * 1000.0 + o.x, 0) >= room: n += 50.0
@@ -391,7 +391,7 @@ static func _spots(v: Place) -> void:
 					s.yaw = a + PI
 			break
 	for o: Dictionary in _lots(p):
-		if o.get("door") and not o.get("ruin"):
+		if o.get("door") and not o.get("ruin") and not o.get("only"):
 			var side := Vector2(1.5, 1.7).rotated(-o.get("a", 0.0))
 			var on := Vector2(1.5, 6.0).rotated(-o.get("a", 0.0))
 			_spot(v, o.door.x + side.x, o.door.z + side.y, o.door.x + on.x, o.door.z + on.y)
@@ -452,7 +452,7 @@ static func _spots(v: Place) -> void:
 		if q.bed == null: q.bed = _hide_down(v, q)
 		if q.bed == null and q.home != null:      # his house cannot be walked into (its doors look at a bank, in a town on a hill): he moves to another
 			for o: Dictionary in _lots(p):
-				if v.who.any(func(w): return w != q and is_same(w.home, o)): continue
+				if o.get("only") or v.who.any(func(w): return w != q and is_same(w.home, o)): continue
 				for b: Dictionary in Village.beds:
 					if _in(o, b): q.bed = _lie_in(v, b)
 					if q.bed: break
@@ -476,7 +476,7 @@ static func _lie_in(v: Place, b: Dictionary) -> Spot:
 ## Where there are more people than beds, one sleeps on a hide by the hearth.
 static func _hide_down(v: Place, q: Soul) -> Spot:
 	for s in v.home:
-		if q.home != null and not is_same(s.home, q.home): continue
+		if q.home != null and not is_same(s.home, q.home) or _anothers(q, s.home): continue
 		for i in 48:
 			var a := i / 16.0 * TAU
 			var x := s.x - sin(s.yaw) * (0.8 + 0.5 * floorf(i / 16.0))
@@ -566,7 +566,10 @@ static func _any(q: Soul, L: Array) -> Spot:
 
 static func _hearth(q: Soul) -> Spot:
 	var s := _any(q, q.v.home.filter(func(o): return o.home != null and q.home != null and is_same(o.home, q.home)))
-	return s if s else _any(q, q.v.home)
+	return s if s else _any(q, q.v.home.filter(func(o): return not _anothers(q, o.home)))
+
+## A house kept for one man alone: nobody else sits down in it.
+static func _anothers(q: Soul, l: Variant) -> bool: return l != null and l.get("only") and not is_same(l, q.home)
 
 ## The next thing for him to do: his own craft most of the time, else a turn about the place.
 static func _pick(q: Soul) -> Spot:
@@ -575,6 +578,9 @@ static func _pick(q: Soul) -> Spot:
 	if q.more.has("beat"): return _here(q.more.beat[0][0], q.more.beat[0][1], q.more.beat[0][2])
 	if _feasts(q): return _or(_any(q, v.fire), _hearth(q))
 	var h := _phase(_way_home(q))
+	if q.n == AslaksYard.HIS and Waters.at_home():
+		var s := AslaksYard.picks(h, _wet())
+		if s: return s
 	if h == "night": return q.bed if q.bed else _hearth(q)
 	if h == "late" or h == "dawn": return _or(_hearth(q), _any(q, v.fire))
 	if _wet() and q.role != "godi" and q.role != "elder" or h == "eve" and _wet(): return _or(_hearth(q), _any(q, v.fire))
@@ -949,6 +955,7 @@ static func _asked(q: Soul, h: Hero, near: bool) -> Dictionary:
 		if s.work == "split" and q.d < 40.0: o.hit = func() -> void:
 			Bits.burst("chip", Vector3(q.x + sin(q.yaw) * 0.85, q.y + 0.62, q.z + cos(q.yaw) * 0.85), 5)
 			if q.d < 26.0: Snd.at("chop", Vector3(q.x, q.y + 0.6, q.z), 0.35)
+		if q.n == AslaksYard.HIS and s.work == "knock" and q.d < 60.0: o.hit = AslaksYard.strikes.bind(q)
 	var mate := q.mate
 	if mate == null:
 		for w in q.v.who: if w.mate == q: mate = w

@@ -168,6 +168,7 @@ func _roast() -> void:
 	await step(3)
 	for done in [false, true]:
 		Play.give("venison", 1, true)
+		Play.give("berries", 4, true)
 		await tp(x, z - 1.4, x, z)
 		if not want(await cook("roastVenison"), "a roast laid on: " + label()): return
 		if done:
@@ -338,6 +339,7 @@ func _falls() -> void:
 		if k == "hearth":
 			await step(3)
 			Play.give("venison", 1, true)
+			Play.give("berries", 4, true)
 			Cooking.lay(Build.fires()[0].id, Cooking.dishes().filter(func(r): return r.it == "roastVenison")[0])
 		else:
 			b = Beasts.make("deer", x, z, {"once": true})

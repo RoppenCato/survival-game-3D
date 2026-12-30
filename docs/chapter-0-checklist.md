@@ -29,7 +29,7 @@ wrong with the rest.
 | 1.3 | **Gathering by hand**: planks and litter at the wreck; wood, stone and fibre; a punch reaches the tree or rock you stand by. | Checked (Robin, 2026-10-31) |
 | 1.4 | **The first recipes** show once their key ingredient is held, never as question marks. | Checked (Robin, 2026-10-31) |
 | 1.5 | **Arnor at the steading**: the meeting, his story, and his lines for each state (meet, wait, deer, mending, teach, taught). **His quests are given and ended only when you talk to him**, and no two lines show at once (not during his graves story either). | Checked (Robin, 2026-10-31) |
-| 1.6 | **Arnor's house quest**: the gaps are marked, a plank wall goes only in them, the house is mended; talk to him: "That's a home again", and the straw bed is yours. | Checked (Robin, 2026-10-31) |
+| 1.6 | **Arnor's house** (anew 2026-12-30): whole from the start but for one length of wall he is working on; he asks for eight lengths of wood, closes it himself, and the straw bed is yours, with a belt pouch. | Built 2026-12-30 (was Checked 2026-10-31 as five gaps and a roof) |
 | 1.7 | **B gives a camp of six** (workbench, fire, straw bed, shelter, chest, standing torch) and no more until chapter 1's blót (Robin, 2026-12-30; before that the first workbench opened all building). | Built |
 | 1.8 | **Hunting a boar** with the wooden sword or the bow, then carrying it (the slower walk, E to set it down). **A body lies five minutes even when the beast died off screen.** | Checked (Robin, 2026-10-31) |
 | 1.9 | **Butchering at Arnor's table**: meat, leather and the boar's sinew. | Checked (Robin, 2026-10-31) |

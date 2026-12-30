@@ -40,7 +40,7 @@ func play() -> void:
 	Play.S.seen.builds = 1
 	Play.S.gear.quiver = "quiver"
 	for q in [["ironSword", 1], ["stoneAxe", 1], ["bow", 1], ["arrow", 14], ["wood", 60], ["stone", 30]]: Play.give(q[0], q[1])
-	Play.S.buffs.roastBoar = {"t": 500.0, "hp": 25.0}
+	Meals.fed()
 	Play.S.rune_on = ["height", "seal"]
 	for id in ["height", "seal"]: Play.S.runes[id] = 1
 	Play.S.hp = Play.max_hp()
