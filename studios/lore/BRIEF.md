@@ -24,7 +24,7 @@ it was Torsey, too like Torstensdal), Hvalsey, Ravnsey, Selsholm and Svanesey. T
 No line names a season or a gift, but for what is taught (below); `{n}` never begins a sentence. **The wolf is laid on the altar** (Robin could not find where, 2026-12-28): always "the altar", the stone with the carved post, never "her stones" or "the table".
 
 **Small quests teach, or give a thing worth keeping (Robin, 2026-12-29: "Quests shouldnt reward things like '10 arrows' etc. It should make more sense"):** none is about arrows and none pays in them, the story's bow quests neither. The rest here is mine.
-- **Five cut up at a table, then where the beast fell, for half** (the quest is Robin's): Arnor teaches the boar, a farmer the deer, a weaver the wolf. How it is done is said in `done`. Two more of Arnor's name what he gives: a pouch, and a hood that Thorgunna wove.
+- **Five cut up at a table, then where the beast fell, for half** (Robin's) are achievements now, not small quests. Two of Arnor's name what he gives: a pouch, and a hood that Thorgunna wove.
 - **Ten felled with a thrown axe** (Robin's): a smith gives his father's axe head, cut with a mark. The rune is **the Stray** (`axeback`): thrown out, and always back. It is not the Homecoming, which is charged with blood.
 - **Two dishes:** venison in leaves (home water; angelica was held to be good for the chest, so it gives breath) and reindeer stew (Bergljot in Skuggaby; it keeps the cold out). What they give in numbers is Angus, GD's.
 - **The lost necklace** (Robin's quest): amber, thrown off the bridge in the wolves' cave by the asker's own mother after something the father did; nobody tells what. That is why he may keep it. Folk hold amber to keep one well; no line says it does.
@@ -46,7 +46,9 @@ The fire and the pack in the first hall are Hogni's, a few days old when the que
 - **Names of small things (2026-12-29), mine:** the dogs and cats in `game/text/pets.json` (Gamli's cat is called Nobody: "Who ate the fish?"), the nine watchmen on Steinborg's walls (`waters.json`, `pool.south.watch`), Snaefrid's Hut on Rimfonn (she sets the poles that lead there),
   and ten names for the knarr in `ships.json` (the canon has none for her).
 
-**The runes (2026-12-29): thirty-six and the two gifts, a name and a tale each, in `game/text/runes.json`; Robin has judged only the settled names.** What a rune does is Norm's (`docs/state/runes.md`); the tale never says how it is used.
+**The achievements (`game/text/feats.json`, 2026-12-30): the names and the lines are the lore's, what is counted and given is Angus, GD's.** A line is under 120 characters and a name under 25; it teases, and never says what to do. Nothing burns over a fire in the game, so no line says that it did.
+
+**The runes: seventeen stand since the night of 2026-12-29 (they were thirty-six and two gifts), a name and a tale each, in `game/text/runes.json`; Robin has judged only the settled names.** Of the names below, those that are not in that file rest. What a rune does is Norm's (`docs/state/runes.md`); the tale never says how it is used.
 - **Settled:** the Cat's Hush and the Blood-debt (Robin's own), Berry-blood and the Raven-feeder (Robin's choice), the Stone-biter, the Keen Eye, Ár and Bear strength (the canon's).
 - **Changed from the working names, mine:** the Long Scythe (the Reaper's wind: nobody here knows a Reaper), the Wild Ox (the Ram: its sign is *úr*, the aurochs, and a ram is what breaks a gate), the Nail (the Pin), the Red Cockerel
   (the Fire-bringer: folk say he crows on a burning roof), the Troll's Step (the Heavy landing), the Forest's Peace (the Hunter's stride: it gives peace, not speed), the Lynx's Stare (the Raven's sight: there were three ravens, and a lynx sees through a hill).
