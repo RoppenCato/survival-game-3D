@@ -627,10 +627,11 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 			# under the edge of a roof, over a gable, and never in the slope of the roof itself
 			var mid := f.X * K.s[2]
 			for q in R:
-				if q.K.fam == "G" and cos(q.a - p.a) < -0.98 and _flat(q.X * q.K.s[3], mid) < 0.1 and absf((q.X * q.K.s[3]).y - mid.y) < 0.1: p.good -= 0.35
+				if q.K.fam == "G" and cos(q.a - p.a) < -0.98 and (q.X * ((q.K.s[2] + (q.K.s[1] if q.K.s[2].x < 0.0 else q.K.s[0])) / 2.0)).distance_to(mid) < 0.1: p.good -= 0.35
 				if q.K.fam == "R" and absf((q.X.basis.z).dot(f.X.basis.x)) > 0.98:
 					var l := q.inv * mid
-					if absf(absf(l.x) - q.K.dx) < 0.1 and absf(_rise(q, mid) - mid.y) < 0.1: p.good -= 0.3
+					var off := absf(_rise(q, mid) - mid.y)
+					if absf(absf(l.x) - q.K.dx) < 0.1 and off < 0.1: p.good -= 0.15 + maxf(0.0, 0.35 - 3.0 * (off + absf(l.z - q.K.oz)))      # from the foot of one length of roof to its head
 		"P":
 			# where walls meet, first of all where they turn
 			var ways := []
