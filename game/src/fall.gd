@@ -666,6 +666,7 @@ func _beast_step() -> void:
 		_w += B.z.cross(to.normalized()) * (9.0 * H)
 	if on: _v *= Vector3(0.7, 1.0, 0.7)      # what hangs over a table's edge does not draw it off
 	_w = _w.limit_length(6.5)
+	_v.y = minf(_v.y, 4.0)
 	# the back gives, and comes straight again
 	_spine_v += (((_lie_back if t > 0.15 else _spine) - _spine) * 150.0 - _spine_v * 17.0) * H
 	var bent_ := _spine + _spine_v * H
@@ -674,6 +675,7 @@ func _beast_step() -> void:
 	var was := p.duplicate()
 	_place()
 	if _near or _walls or _him: _shut_out()
+	if _under: _in_the_cave()
 	# once the body lies quiet what hangs on it goes stiff, and that is the end of it
 	_stiff = clampf(_stiff + (H / 0.7 if _met and not ended and t > 0.9 and _v.length() < 0.12 and _w.length() < 0.35 else -H / 0.1), 0.0, 1.0)
 	_hanging(was)
@@ -688,12 +690,25 @@ func _shut_out() -> void:
 		_beside(i)
 		var by := p[i] - at
 		p[i] = at
+		if by == Vector3.ZERO: continue
 		if by.length_squared() > all.length_squared(): all = by
-		if by != Vector3.ZERO: _shove(at, by * 0.7)
+		_shove(at, by * 0.4)
+		var out := by.normalized()
+		_v -= out * minf(0.0, _v.dot(out))
 	if all == Vector3.ZERO: return
-	var n := all.normalized()
-	_v -= n * minf(0.0, _v.dot(n))
+	_c += all * 0.8      # out as a whole, as far as what went deepest: turned out of it only, a body thrown hard went in a little further each step and was through
 	_w *= 0.95
+	_place()
+
+## Under the mountain the middle of it stays where there is room. A wolf thrown hard went through the wall, and in the rock the floor rises with every step: it was borne up two hundred metres.
+func _in_the_cave() -> void:
+	var room := Cave._wide_at(_c.x, _c.z)
+	if room > 0.15: return
+	var out := Vector3(Cave._wide_at(_c.x + 0.4, _c.z) - Cave._wide_at(_c.x - 0.4, _c.z), 0, Cave._wide_at(_c.x, _c.z + 0.4) - Cave._wide_at(_c.x, _c.z - 0.4))
+	if out.length() < 0.05: return
+	out = out.normalized()
+	_c += out * minf(0.15 - room, 0.06)
+	_v -= out * minf(0.0, _v.dot(out))
 	_place()
 
 func _beside(i: int) -> void:
