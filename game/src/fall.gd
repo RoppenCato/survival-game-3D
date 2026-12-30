@@ -1128,7 +1128,12 @@ func _rest(joints: PackedVector3Array) -> void:
 	if known:
 		p = joints.duplicate()
 		o = p.duplicate()
-		if kind != "man": _tame()      # one that lay with its legs over its back when the game was saved (until 2026-12-30)
+		if kind != "man":      # one that lay with its legs over its back when the game was saved (until 2026-12-30) is put straight; any other lies just as it lay
+			_tame()
+			var off := 0.0
+			for i in p.size(): off = maxf(off, p[i].distance_to(joints[i]))
+			if off < 0.10: p = joints.duplicate()
+			o = p.duplicate()
 	_water()
 	var n := 0
 	while not known and n < 420:
