@@ -396,3 +396,78 @@ func _do_wet() -> void:
 	if f != null: await see(f.at + Vector3(0, -0.05, 1.0))
 	want(f == null or Builder.state == "bad", "a floor eight metres up: %s" % _took())
 	if up > 0.0: main.building(false)
+
+## What they cost: a shape laid out for the first time and one that is known, a look with a panel in hand beside a great house, all of a house covered.
+func _do_cost() -> void:
+	Build.clear()
+	var c := Grounds.spot(62.0, 6.0)
+	for q: Array in House.great(c.x, c.z): Build.place("floorP" if q[0] == "floor" else q[0], q[1], q[2] + 0.8, q[3], q[4])
+	await step(10)
+	say("%d pieces" % Build.parts.size())
+	for k: String in ["skirt", "skirtS"]:
+		for v in (4 if k == "skirt" else 1):
+			Skirts._made.clear()
+			for d: float in [0.75, 1.5, 3.0, 5.5]:
+				var t := Time.get_ticks_usec()
+				var m := Skirts.mesh(k, v, 0, -1.0, 1.0, d, Skirts.OWN, Skirts.OWN)
+				var ms := (Time.get_ticks_usec() - t) / 1000.0
+				say("   %s %d, %.2f deep: %.2f ms, %d corners, %d faces" % [k, v, d, ms, m.surface_get_array_len(0), m.surface_get_array_index_len(0) / 3])
+		take_hold(k)
+		var some := all_open()
+		var worst := 0.0
+		var all := 0.0
+		var n := 0
+		for i in 60:
+			var q: Array = some[i * 7 % some.size()]
+			if i % 4 == 0: stand_before(q)
+			await step(2)
+			var o: Vector3 = main.cam.global_position
+			var d: Vector3 = (q[0] + Vector3(sin(i * 1.3), -0.3, 0) - o).normalized()
+			var t := Time.get_ticks_usec()
+			var s := Build.look(o, d, h().p, 8.0)
+			var t1 := Time.get_ticks_usec()
+			Build.aim(k, s, o, d, h().p, null, false, null, null)
+			var ms := (Time.get_ticks_usec() - t1) / 1000.0
+			worst = maxf(worst, ms)
+			all += ms
+			n += 1
+		say("   %s: finding its place %.2f ms, %.2f at most" % [k, all / n, worst])
+		var t := Time.get_ticks_usec()
+		var m := cover(k)
+		say("   %d laid in %.1f ms, %.2f each, all at once" % [m, (Time.get_ticks_usec() - t) / 1000.0, (Time.get_ticks_usec() - t) / 1000.0 / m])
+		main.building(false)
+		for p in Build.parts.duplicate(): if p.K.fam == "U": Build.take(p)
+
+## Everything else goes on being laid at an edge that is covered as at an open one: the same looks with and without the panels.
+func _do_after() -> void:
+	var said := {}
+	for with: String in ["", "skirt", "skirtS"]:
+		Build.clear()
+		_stand("rough", 1.0)
+		floors("floorP", -2, 2, -3, 3)
+		if with != "": cover(with)
+		for p in Build.parts: p.pop = 1.0
+		for k: String in ["stair", "wall", "door", "stoneT", "floorP", "floor", "post", "beam", "fence"]:
+			take_hold(k)
+			var other := 0
+			var line := ""
+			for e: Array in [[Vector3(-1, 0, 3), 0.0], [Vector3(2, 0, 0), PI / 2], [Vector3(1, 0, -3), PI]]:
+				for y: float in [0.0, -0.12, -0.5]:
+					stand_before([O + e[0], e[1]], 4.0, 0.2)
+					Snap.lift = 0.0
+					Builder._anew()
+					await see(O + e[0] + Vector3(0, y, 0))
+					var g := Builder.ghost
+					var is_ := "%s %s %s" % [Builder.state, (g.at() - O).snapped(Vector3.ONE * 0.1), snappedf(cos(g.a), 0.1)]
+					var key_ := "%s %s %s" % [k, e, y]
+					if with == "": said[key_] = is_
+					elif k == "stair":      # straight up to it, however low he looks
+						var out := Vector3(sin(e[1]), 0, cos(e[1]))
+						if Builder.state != "good" or cos(g.a - e[1]) < 0.99 or absf((g.at() - O - e[0]).dot(out) - 1.2) > 0.05:
+							line += "\n        %.2f at %s: %s; open it was %s" % [y, e[0], is_, said[key_]]
+							other += 1
+					elif said[key_] != is_:
+						line += "\n        %.2f at %s: %s; open it was %s" % [y, e[0], is_, said[key_]]
+						if y > -0.3: other += 1
+			if with != "": want(other == 0, "%s with %s under the edge comes where it did%s" % [k, with, line])
+		main.building(false)

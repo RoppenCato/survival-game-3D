@@ -3,8 +3,8 @@ extends "res://tests/beams_look.gd"
 ## that stand on the slope of the hill and in the rough ground of the building ground.
 ##   GODOT="--fixed-fps 60" W=3440 H=1440 T=170 sh tools/run.sh ground=build bot=panels_look out=C:/folder [only=plank,log,low,two] [place=slope,rough,flat,pond] [with=skirt0,skirt1,skirt2,skirt3,skirtS] [up=0.15] [view=around,close,stair] [bare=1]
 
-const WHERE := {"flat": Vector2(0.0, 10.0), "slope": Vector2(-4.0, -40.0), "rough": Vector2(62.0, 6.0), "pond": Vector2(40.0, -39.0)}
-const DOOR := {"plank": Vector3(-1, 0, 3), "log": Vector3(1, 0, 5), "low": Vector3(-1, 0, 3), "two": Vector3(-2, 0, 3), "stone": Vector3(-1, 0, 3), "open": Vector3(-1, 0, 3)}
+const WHERE := {"flat": Vector2(0.0, 10.0), "slope": Vector2(-4.0, -40.0), "rough": Vector2(62.0, 6.0), "pond": Vector2(40.0, -39.0), "shore": Vector2(0.0, 96.0)}
+const DOOR := {"plank": Vector3(-1, 0, 3), "log": Vector3(1, 0, 5), "low": Vector3(-1, 0, 3), "two": Vector3(-2, 0, 3), "stone": Vector3(-1, 0, 3), "open": Vector3(-1, 0, 3), "pier": Vector3(0, 0, 3)}
 
 func play() -> void:
 	bare = main.args.has("bare")
@@ -85,3 +85,21 @@ func _open() -> void:
 	for q: Vector2 in [Vector2(-3, 2), Vector2(-1, 2), Vector2(1, 2), Vector2(-3, 0), Vector2(-1, 0), Vector2(-3, -2)]: put("floorP", q.x, 0, q.y)
 	put("floorS", 0.5, 0, 0.5)
 	put("floorP", 3.0, 0, 1.3)
+
+## A pier out into the pond, for whether they would do under that.
+func _pier() -> void:
+	O.y = 0.9
+	for z in [-2, 0, 2]: put("pier", 0, 0, z)
+	put("yardP", 0, 0, 4)
+
+## What they take of the card, seen from 9 m: the same picture with and without them (view=cost).
+func _see_cost(name_: String, _d: Vector3) -> void:
+	await tp(O.x + sin(0.62) * 9.0, O.z + cos(0.62) * 9.0, O.x, O.z)
+	var v := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(v, true)
+	await secs(1.0)
+	var all := 0.0
+	for i in 120:
+		await get_tree().process_frame
+		all += RenderingServer.viewport_get_measured_render_time_gpu(v)
+	say("%s: the card %.2f ms a frame" % [name_, all / 120.0])

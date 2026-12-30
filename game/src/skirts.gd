@@ -6,7 +6,7 @@ class_name Skirts
 ## The shapes are tools/sculpt/skirts.py's, each 5.6 m deep in many parts, packed from the top down (tools/art/skirts.gd): laid out here for the width and the depth there is.
 
 const KINDS := ["skirt", "skirtS"]
-const HOSTS := ["floor", "floorP", "floorS", "floorBig", "floorE"]      ## it hangs from these
+const HOSTS := ["floor", "floorP", "floorS", "floorBig", "floorE", "pier", "yardP"]      ## it hangs from these
 const LETTER := ["A", "B", "C", "D"]                                    ## boards on end, lying slabs, wattle, crossed laths: a piece's v says which
 const TOP := 0.045                ## so far under the floor's own top it begins
 const INTO := 0.18                ## and so far it goes into the ground,
@@ -112,7 +112,7 @@ static func gap(X: Transform3D, x0: float, x1: float, thick: float) -> Vector2:
 ## A panel, laid or not, finds how deep it goes; and its body is as large.
 static func settle(p: Build.Piece) -> void:
 	var g := gap(p.X, p.K.s[0].x, p.K.s[1].x, 0.25 if stone(p.k) else 0.06)
-	p.deep = PackedFloat32Array([minf(ceilf((g.y + INTO) / STEP) * STEP, 5.5), g.x, g.y])
+	p.deep = PackedFloat32Array([clampf(ceilf((g.y + INTO) / STEP) * STEP, STEP, 5.5), g.x, g.y])
 	p.K = kind(p.k, p.K.cut, p.deep[0])
 	Build._fit_boxes(p)
 
@@ -146,9 +146,12 @@ static func aim(K: Build.Kind, at: Snap.Sight, o: Vector3, d: Vector3, him: Vect
 	var R := Build.near(mid.x, mid.z, absf(minf(at.t + 2.0, from + Snap.REACH) - from) / 2.0 + 3.0)
 	for q in R:
 		if not q.k in HOSTS: continue
-		var some := Build.near(q.x, q.z, 3.2)
+		var some: Array[Build.Piece] = []
 		for e in edges(q):
 			if e.at.distance_to(chest) > Snap.REACH + 2.0: continue
+			# no part of an edge is nearer his look than the whole of it: most need no closer look
+			if _off(at, o, d, e.at, e, e.half, e.at.y - maxf(Build.ground_at(e.at.x, e.at.z), e.at.y - MOST) + 1.0) - 0.12 >= maxf(m, near_full): continue
+			if some.is_empty(): some = Build.near(q.x, q.z, 3.2)
 			var free := open(e, some)
 			for i in open(e, some, true):
 				var c := e.at + e.way * (i.x + i.y) / 2.0
@@ -262,6 +265,21 @@ static func walls(p: Build.Piece) -> Array:
 			next.append([a, b, i[2], minf(i[3], -0.70)])
 		L = next
 	return L.filter(func(i: Array) -> bool: return i[3] > i[2] + 0.05)
+
+## A stair comes straight up to an edge that is covered, from outside: not along it, not through it, not behind it.
+static func for_a_stair(f: Build.Piece, R: Array[Build.Piece]) -> float:
+	var good := 0.0
+	for q in R:
+		if q.K.fam != "U": continue
+		var top := q.inv * (f.X * ((f.K.s[2] + f.K.s[3]) / 2.0))
+		var foot := q.inv * (f.X * ((f.K.s[0] + f.K.s[1]) / 2.0))
+		if absf(top.y) > 0.1: continue
+		if absf(top.z) < 0.1 and absf(top.x) < 1.0:
+			if foot.z < 0.0: return 0.6
+			good -= 0.35
+		elif top.z * foot.z < 0.0 and absf(lerpf(top.x, foot.x, top.z / (top.z - foot.z))) < 1.3: return 0.6
+		elif absf(top.z - foot.z) < 0.3 and absf(top.z) < 0.8 and minf(absf(top.x), absf(foot.x)) < 1.3: return 0.6
+	return maxf(good, -0.35)
 
 # ---------------------------------------------------------------- where two of them meet
 

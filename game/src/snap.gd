@@ -618,6 +618,7 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 				if absf(cos(q.a - p.a)) < 0.1 and off < 0.75 and off > 0.3 and l.length() < 1.6: side = true
 				elif absf(sin(q.a - p.a)) < 0.1 and _flat(q.at, f.X * Vector3(0, 0, -1)) < 0.9: p.good += 0.3
 			if side: p.good -= 0.2
+			if p.at.y < Build.bed_at(p.at.x, p.at.z) + 0.1: p.good += Skirts.for_a_stair(f, R)
 		"B":
 			# along the top or the foot of a wall, or a floor's edge, rather than out into the air or across the room
 			var mid := f.X * ((f.K.s[0] + f.K.s[1]) / 2.0)
