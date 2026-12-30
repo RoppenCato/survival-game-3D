@@ -656,7 +656,7 @@ static func what(add: Callable, p: Vector3) -> void:
 		if q.d > 1.9 or q.leap >= 0.0 or q.st in ["aside", "pat"] or q.enough or absf(q.y - p.y) > 1.3: continue
 		var whose := q.who.n + ("'" if q.who.n.ends_with("s") else "'s")
 		var called := q.name_ if q.told and q.name_ else whose + " " + q.kind
-		add.call(("Pat " if q.kind == "dog" else "Stroke ") + called, q.x, q.y + (0.85 if q.kind == "dog" else 0.55), q.z, q.d * 0.8 + 0.5, pat.bind(q), {"who": q})
+		add.call(("Pat " if q.kind == "dog" else "Stroke ") + called, q.x, q.y + (0.85 if q.kind == "dog" else 0.55), q.z, q.d * 0.8 + 1.4, pat.bind(q), {"who": q})
 
 static func pat(q: Pet) -> void:
 	var h: Hero = Main.it.hero

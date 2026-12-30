@@ -630,16 +630,19 @@ func _pack() -> void:
 	await pic("pack", {"dist": 6.0, "pitch": 0.15})
 	say("they are " + ", ".join(P.map(func(b): return "%s at %.0f" % [b.st, b.d])))
 	say("health after eight seconds of standing there: %.0f" % Play.S.hp)
-	Play.S.hp = 100.0
+	Play.S.hp = Play.max_hp()      # he has eaten nothing: more than this goes by itself
 	Play.S.torch_on = true
 	Play.wear()
 	await secs(2.5)      # they draw off
 	await pic("torch", {"dist": 5.0, "pitch": 0.15})
 	var lit: float = Play.S.hp
 	var nearest := 99.0
+	var had := lit
 	for i in 300:
 		await step()
 		for b in P: nearest = minf(nearest, b.d)
+		if Play.S.hp < had: say("struck for %.0f; near him: %s" % [had - Play.S.hp, ", ".join(Beasts.list.filter(func(b): return b.d < 14.0).map(func(b): return "%s %s at %.1f%s" % [b.k, b.st, b.d, " of the pack" if b in P else ""]))])
+		had = Play.S.hp
 	want(nearest > 2.2 and Play.S.hp >= lit, "with the torch held none came nearer than %.1f m, health %.0f to %.0f" % [nearest, lit, Play.S.hp])
 	Play.S.hp = 100.0
 	Play.S.torch_on = false

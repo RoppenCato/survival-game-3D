@@ -461,6 +461,7 @@ func _loom() -> void:
 	await tp(s.x + 4.0, s.z - 1.0)
 	say("   a loom costs %s" % [Builder.price("loom")])
 	if Play.count("wood") < 20: await wood(20, "wood", "", 0.0)
+	if Play.count("fiber") < 10: await _pick("fiber", 12, ["bush", "grass"], [1])
 	await _lay("loom", s.x + 4.0, s.z - 3.0)
 	await tp(s.x + 4.0, s.z - 1.6, s.x + 4.0, s.z - 3.0)
 	want(label() == "Weave", "at the loom: " + label())
@@ -523,6 +524,7 @@ func _ship() -> void:
 	while Play.count("leather") < 8:
 		await tp(378, 122)
 		if not await _hunt("deer"): break
+	await _stow(["woodSword", "stoneAxe", "stonePick", "bow", "torch", "roastVenison", "berryDrink", "wood", "stone", "fiber", "rope", "leather", "wolfPelt", "tar"])      # by now he has more kinds of things than places in his bag
 	say("   he goes to Old Aslak with %s" % bag())
 	await _speak("Old Aslak")
 	await secs(0.5)
@@ -565,7 +567,7 @@ func _out() -> void:
 	await _day()
 	Ship.board()
 	await secs(4.0)
-	want(Play.S.aboard == 3, "aboard")
+	if not want(Play.S.aboard == 3 and Ship.at() != null, "aboard"): return
 	var b: Hull = Ship.at()
 	var goal: float = b.yaw
 	var ran := 0
