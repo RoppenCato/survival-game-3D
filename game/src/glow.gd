@@ -164,7 +164,7 @@ static func _light(k: String, what: Variant, to: float) -> void:
 		var S := RenderingServer
 		for m: Material in _by("thing"):
 			var i := S.instance_create2((Build.shape_of("leaf") if door else Build.shape_of(what.k, what.v)).get_rid(), Things.it._scene)
-			S.instance_set_transform(i, Transform3D(Basis(Vector3.UP, what.a - what.swung * 1.52), what.X * Vector3(-0.51, 0, 0.03)) if door else what.X)
+			S.instance_set_transform(i, Build._leaf_at(what) if door else what.X)
 			S.instance_geometry_set_material_override(i, m.get_rid())
 			S.instance_geometry_set_cast_shadows_setting(i, S.SHADOW_CASTING_SETTING_OFF)
 			L.append(i)

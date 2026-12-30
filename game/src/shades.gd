@@ -58,6 +58,9 @@ static func _of_shape(n: String) -> String:
 	if n.begins_with("piece.floor"): return "floor"
 	if n.begins_with("piece.found"): return "stone"
 	if n.contains("leaf"): return "leaf"
+	if n.begins_with("propStone"): return "stone"      # what is on a wall's face (faces.gd)
+	if n.begins_with("hood"): return "board"
+	if n.begins_with("hung") or n.begins_with("roundShield"): return ""
 	return "timber"
 
 ## A shape of the building pieces in its shade.
@@ -85,7 +88,7 @@ static func _over(n: String, src: ArrayMesh, c: PackedByteArray) -> PackedByteAr
 			var f: Vector3 = _to.get(_of_part(n, int(P[i * 10 + 2]), P.slice(i * 10 + 4, i * 10 + 10)), Vector3.ONE)
 			if f != Vector3.ONE: _some(c, int(P[i * 10]), int(P[i * 10 + 1]), f)
 		return c
-	if n.begins_with("piece.roof") or n.begins_with("piece.ridge"):
+	if n.begins_with("piece.roof") or n.begins_with("piece.ridge") or n.begins_with("hoodA"):
 		var straw: Vector3 = _to.get("straw", Vector3.ONE)
 		var sod: Vector3 = _to.get("sod", Vector3.ONE)
 		var wood: Vector3 = _to.get("timber", Vector3.ONE)

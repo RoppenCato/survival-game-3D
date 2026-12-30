@@ -91,12 +91,12 @@ static func _bent(k: String) -> bool:
 	return k == "fence" or k == "wattle" or k == "stoneW"
 
 static func add(p: Build.Piece) -> void:
-	if p.K.thing != "" or p.k in Build.HUNG or p.K.fam == "U": return
+	if p.K.thing != "" or p.k in Build.HUNG or p.K.fam in ["U", "N"]: return
 	for q in p.K.s: _add(p, p.X * q, p.a, false, _bent(p.k), p.at)
 	for q in p.K.m: _add(p, p.X * q, p.a, true, false, p.at)
 
 static func remove(p: Build.Piece) -> void:
-	if p.K.thing != "" or p.k in Build.HUNG or p.K.fam == "U": return
+	if p.K.thing != "" or p.k in Build.HUNG or p.K.fam in ["U", "N"]: return
 	for q in p.K.s: _remove(p, p.X * q, _bent(p.k))
 	for q in p.K.m: _remove(p, p.X * q, false)
 
@@ -338,6 +338,9 @@ static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: V
 	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version, Points.pick, Looks.chosen.get(k)]
 	if _last == ask and _last_ghost != null: return _last_ghost
 	_last = ask
+	if Faces.knows(k):
+		_last_ghost = Faces.aim(Build.KIND[k], at, o, d, him, was)
+		return _last_ghost
 	var g := _aim(k, at, o, d, him, a, free, was, row) if not Skirts.knows(k) else Skirts.aim(Build.KIND[k], at, o, d, him, a, was)
 	_last_ghost = g
 	if Skirts.knows(k):

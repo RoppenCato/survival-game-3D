@@ -9,7 +9,7 @@ extends Node3D
 
 const GROUPS := [["Floors and stairs", ["floor", "floorP", "skirt", "skirtS", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
 	["Out of doors", ["leanTo", "fence", "wattle", "stoneW", "prowP", "rail", "pier", "lampP", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
-	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
+	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL", "prop", "hood", "hung"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
 	["In the house", ["bench", "hearth", "bed", "bedC", "table", "seat", "chest", "barrel", "torch", "copperLamp", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "highS", "rug", "bearRug"]],
 	["The ground", ["earth", "gravel", "moss", "grass"]]]
@@ -97,16 +97,16 @@ static func is_brush(q: String) -> bool:
 ## What a piece is called; of the one in his hand, how much higher or lower he has set it, and by which of its points he holds it.
 static func label(q: String) -> String:
 	if is_brush(q): return Paint.BRUSH[q].n
-	var n: String = Build.KIND[q].n
+	var n: String = Build.KIND[q].n if q != "hung" or q != k else Faces.NAME[Faces.look()]
 	if q != k or not on or ghost == null: return n
 	if Snap.level != null and Snap.levels(Build.KIND[q]): n += ", %.1f m up" % maxf(0.0, ghost.y - Snap.heights(ghost).x + 0.05)
 	elif absf(Snap.lift) > 0.01: n += ", %.1f m %s" % [absf(Snap.lift), "up" if Snap.lift > 0.0 else "down"]
 	if Points.pick >= 0: n += ", by its " + Points.word(Build.KIND[q], Points.pick, ghost.a, Main.it.view.yaw if Main.it else 0.0)
 	return n
 
-static func price(q: String, stood := 0) -> Dictionary:
+static func price(q: String, stood := 0, v := -1) -> Dictionary:      # v: which of its looks; what hangs on a wall costs what it is made of
 	if q == "copperLamp" and Play.pieces(q).size() <= stood: return {}      # the one that was given him
-	return {} if is_brush(q) or Grounds.gratis() else Build.KIND[q].c
+	return {} if is_brush(q) or Grounds.gratis() else Faces.cost(v if v >= 0 else Faces.look()) if q == "hung" else Build.KIND[q].c
 
 static func may(q: String) -> bool:
 	if not Build.KIND.has(q) and not is_brush(q): return false
@@ -337,7 +337,7 @@ static func back() -> Dictionary:
 	var o := {}
 	if _eyed == null or Build.of(_eyed) == null: return o
 	for p: Build.Piece in [_eyed] + with:
-		var c := price(p.k, 1)
+		var c := price(p.k, 1, p.v)
 		for q: String in c: o[q] = o.get(q, 0) + int(c[q])
 	return o
 
@@ -355,6 +355,12 @@ static func _wheel(s: float, ctrl := false, alt := false) -> void:
 		Paint.wider(-s)
 		return
 	if ghost == null: return
+	if Faces.knows(k):      # its place is its own: the wheel has only its looks
+		Looks.turn(ghost, int(s))
+		_wait = 1
+		Snd.say("swish", 0.12, 1.8)
+		UI.dirty()
+		return
 	if Skirts.knows(k) and Points.pick < 0 and (ctrl or alt or not Looks.has(k)): return      # how it hangs is not his to turn
 	if ctrl or alt and not Looks.has(k):
 		_raise(-s)
@@ -384,7 +390,7 @@ static func _raise(s: float) -> void:
 
 ## Q: he takes hold of the piece by its next point, and that point goes to the points of what stands (points.gd). The first press leaves it where it is.
 static func _next_point(by: int) -> void:
-	if is_brush(k) or ghost == null: return
+	if is_brush(k) or ghost == null or Faces.knows(k): return
 	Play.S.seen.points = 1
 	if Points.pick < 0:
 		turned = ghost.a
@@ -468,6 +474,7 @@ static func _judge() -> void:
 		elif ghost.block != null: why = "Too deep in the rock" if ghost.block.skin != null else "Something stands in the way"
 		elif k in Build.HUNG: why = "It hangs on a wall"
 		elif Skirts.knows(k): why = Skirts.why(ghost)
+		elif Faces.knows(k): why = Faces.why(k)
 		elif Build.KIND[k].thing != "": why = "It needs a floor or the ground to stand on"
 		else: why = "Nothing would hold it there"
 	if why == "" and _drowned(): why = "Not through the ice" if Ice.at(ghost.x, ghost.z) > 0.0 else "Not under water"
@@ -550,7 +557,7 @@ static func take_away(p: Build.Piece = null, noted := true) -> void:
 		Snd.say("block", 0.25)
 		UI.note("The beast lies on it")
 		return
-	var c := price(p.k, 1)
+	var c := price(p.k, 1, p.v)
 	for q in c:
 		if not Play.room(q): return
 	_empty(p)
@@ -603,7 +610,7 @@ static func undo() -> void:
 		var c := {}
 		for q: Array in d.gone:
 			if Build.falling(q[0]): continue      # it has not come down yet: he has had nothing back for it
-			var one := price(q[1][0])
+			var one := price(q[1][0], 0, int(q[1][7]))
 			for it_: String in one: c[it_] = c.get(it_, 0) + one[it_]
 		if not Play.can(c):
 			UI.lack(c)
@@ -676,7 +683,7 @@ static func fell(p: Build.Piece, v: float, first: bool, end: bool) -> void:
 	Bits.burst("dust", p.at + Vector3(0, 0.1, 0), 6, 1.4)
 	if not Play.S.is_empty(): _empty(p)
 	var i := 0
-	var c := price(p.k)
+	var c := price(p.k, 0, p.v)
 	for q: String in c:
 		for n in int(c[q]):
 			var from := p.at + Vector3(randf() - 0.5, 0.2, randf() - 0.5)

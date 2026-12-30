@@ -12,7 +12,7 @@ const TOUCH := 0.16        ## two pieces hold on to each other within this
 const FAMILY := {"wall": "W", "daub": "W", "logs": "W", "stoneT": "W", "half": "W", "window": "W", "door": "W", "logBig": "W", "elmW": "W",
 	"stoneW": "E", "fence": "E", "wattle": "E", "rail": "E", "floorBig": "F", "floorE": "F", "pier": "F", "yardP": "F", "floor": "F", "floorP": "F", "found": "F", "floorS": "f",
 	"roof": "R", "roofT": "R", "roofL": "R", "roofS": "r", "roofO": "H", "roofTO": "H", "roofLO": "H", "roofI": "V", "roofTI": "V", "roofLI": "V",
-	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "rakeL": "K", "stair": "S", "skirt": "U", "skirtS": "U"}
+	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "rakeL": "K", "stair": "S", "skirt": "U", "skirtS": "U", "prop": "N", "hood": "N", "hung": "N"}
 const ALIKE := {"W": 2, "E": 2, "B": 2, "I": 2, "F": 4, "f": 4, "P": 8}
 const STONE := ["skirtS", "found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim3", "altarO"]
 const BEDS := ["bed", "bedC"]                              ## what he can sleep in
@@ -20,12 +20,16 @@ const STRAW := ["bed", "rug", "bearRug"]      ## what his feet and the mallet he
 const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "seat", "elmBench"]      ## a thing may stand on these
-const OPEN_WORK := ["fence", "wattle", "rail", "stoneW"]   ## the eye goes over and through these
+const OPEN_WORK := ["fence", "wattle", "rail", "stoneW", "prop", "hood", "hung"]   ## the eye goes over and through these
 ## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
 const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"},
 	# what covers the legs under a floor (skirts.gd)
 	"skirt": {"like": "beam", "n": "Panel under a floor", "s": [[-1, 0, 0], [1, 0, 0]], "m": [], "b": [[0, -0.6, 0.035, 1, 0.55, 0.05]], "loss": 0.5, "c": {"wood": 1}, "vars": 4, "after": "floorP", "r": 1.6},
 	"skirtS": {"like": "beam", "n": "Stone foot", "s": [[-1, 0, 0], [1, 0, 0]], "m": [], "b": [[0, -0.6, 0, 1, 0.55, 0.25]], "loss": 0.5, "c": {"stone": 2}, "vars": 2, "after": "skirt", "r": 1.6},
+	# what stands and hangs on the face of a wall (faces.gd)
+	"prop": {"like": "beam", "n": "Leaning prop", "s": [[0, 0, 0]], "m": [], "b": [[0, 1.15, 0.7, 0.1, 1.2, 0.1]], "loss": 0.5, "c": {"wood": 3}, "vars": 3, "after": "gableL", "r": 2.6},
+	"hood": {"like": "beam", "n": "Small roof", "s": [[0, 0, 0]], "m": [], "b": [[0, 2.23, 0.5, 0.86, 0.1, 0.55]], "loss": 0.5, "c": {"wood": 3}, "vars": 3, "after": "prop", "r": 2.9},
+	"hung": {"like": "beam", "n": "Hung on a wall", "s": [[0, 0, 0]], "m": [], "b": [[0, 0, 0.1, 0.44, 0.44, 0.07]], "loss": 0.5, "c": {"wood": 2, "leather": 1}, "vars": 4, "after": "hood", "r": 1.1},
 	"yardP": {"like": "pier", "n": "Yard on a pier", "c": {"timber": 2, "wood": 6, "rope": 1}, "vars": 1, "after": "slip"},      ## the head of a pier where ships are built (src/shipyard.gd)
 	"rakeL": {"like": "rake", "n": "Gable beam", "s": [[-1, 0, 0], [1, 1, 0], [0, 0.5, 0]], "vars": 3, "after": "rake"},      ## the same for a low roof: he has one of them in hand, the roof says which (timbers.gd)
 	# chapter 2: the smithy (src/smithy.gd)
@@ -245,11 +249,11 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * K.vars)
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Skirts.shape(k, v) if Skirts.knows(k) else Fit.on_posts(v) if k == "floorP" else Shades.mesh(shape_name(k, v))
+	return Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Skirts.shape(k, v) if Skirts.knows(k) else Faces.shape(k, v) if Faces.knows(k) else Fit.on_posts(v) if k == "floorP" else Shades.mesh(shape_name(k, v))
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else shape_of(p.k, p.v)
+	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
 static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0)
@@ -343,6 +347,8 @@ static func bed_at(x: float, z: float) -> float: return maxf(ground_at(x, z), Be
 static func touches(a: Piece, b: Piece) -> bool:
 	if a.K.fam == "U": return b.K.fam != "U" and Skirts.hangs(a, b)
 	if b.K.fam == "U": return Skirts.hangs(b, a)
+	if a.K.fam == "N": return b.K.fam != "N" and Faces.hangs(a, b)
+	if b.K.fam == "N": return Faces.hangs(b, a)
 	var r := a.K.r + b.K.r + 0.2
 	if a.at.distance_squared_to(b.at) > r * r: return false
 	for q in a.K.s:
@@ -352,7 +358,7 @@ static func touches(a: Piece, b: Piece) -> bool:
 	return false
 
 static func rests_on_ground(p: Piece) -> bool:
-	if p.K.fam == "U": return false
+	if p.K.fam in ["U", "N"]: return false
 	if _slot(p) >= 0: return true
 	for q in p.K.s:
 		var w := p.X * q
@@ -387,7 +393,7 @@ static func hold(p: Piece) -> float:
 		return 60.0 if _on_deck(p) else 0.0
 	var m := 0.0
 	for q in near(p.x, p.z, p.K.r + 3.2):
-		if q.K.thing == "" and q.K.fam != "U" and q != p and q.h - p.K.loss > m and touches(p, q): m = q.h - p.K.loss
+		if q.K.thing == "" and not q.K.fam in ["U", "N"] and q != p and q.h - p.K.loss > m and touches(p, q): m = q.h - p.K.loss
 	return m
 
 ## Whether a thing stands on a floor, or on a table.
@@ -606,6 +612,7 @@ static func _put(p: Piece) -> void:
 		p.K = Timbers.kind(p.K, p.v)
 		_fit_boxes(p)
 	if p.K.fam == "U": Skirts.settle(p)
+	elif p.K.fam == "N": Faces.settle(p)
 	p.slot = _slot(p)
 	p.rests = rests_on_ground(p)
 	if p.rests and p.slot < 0:
@@ -636,6 +643,7 @@ static func _put(p: Piece) -> void:
 		_ground_new = true
 		_bare.append(p.at)
 	if p.K.fam == "U": _cover_next = true
+	if p.k == "hood": Faces.turn_leaf(p)
 	if _reading: return
 	p.ends = _ends(p)
 	_draw(p)
@@ -653,6 +661,7 @@ static func _drop(p: Piece) -> void:
 	Snap.remove(p)
 	if p.slot >= 0: frame[p.slot].by = null
 	for q in p.t: q.t.erase(p)
+	if p.k == "hood": Faces.turn_leaf(p)
 	_unsolid(p)
 	_undraw(p)
 	_round(p)
@@ -799,6 +808,7 @@ static func load_saved(a: Array) -> void:
 	for p in parts: if not p.rid.is_valid(): _draw(p)
 	for p in parts: if p.k == "floorP" or p.K.fam in ["R", "r"]: _round_there(p)
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
+	for p in parts: if p.K.fam == "N": Faces.anew(p)      # the walls it hangs on and the eaves over them stand now
 	for p in parts: p.h = 100.0 if p.rests else 0.0
 	for p in parts:
 		if p.rests and p.K.thing == "": _spread(p)
@@ -828,6 +838,9 @@ static func _solid(p: Piece) -> void:
 		var z := 0.0 if Skirts.stone(p.k) else 0.035
 		for w: Array in Skirts.walls(p): _wall(p, p.X * Vector3(w[0], 0, z), p.X * Vector3(w[1], 0, z), 0.25 if Skirts.stone(p.k) else 0.05, w[2], w[3])
 		return
+	if p.K.fam == "N":
+		for w: Array in Faces.walls(p): _wall(p, p.X * Vector3(0, 0, w[0]), p.X * Vector3(0, 0, w[1]), 0.08, w[2], w[3])
+		return
 	for w: Array in (Shipyard.stops(p) if p.k == "slip" else p.K.w):
 		_wall(p, p.X * Vector3(w[0], 0, w[5]), p.X * Vector3(w[1], 0, w[6]), w[4], w[2], w[3])
 	if p.K.leaf: _wall(p, p.X * Vector3(-0.5, 0, 0), p.X * _leaf_end(p), 0.05, 0.0, 2.2)
@@ -838,7 +851,10 @@ static func _solid(p: Piece) -> void:
 		elif p.deep[i] > 0.7: _wall(p, p.X * (POSTS[i] * 0.98), p.X * POSTS[i], 0.10, -p.deep[i], -0.12)
 
 static func _leaf_end(p: Piece) -> Vector3:
-	return Vector3(-0.5, 0, 0.98) if p.open else Vector3(0.52, 0, 0)
+	return Vector3(-0.5, 0, 0.98 * _leaf_side(p)) if p.open else Vector3(0.52, 0, 0)
+
+## Which way a door opens: out, or in where a small roof hangs before it.
+static func _leaf_side(p: Piece) -> float: return -1.0 if Faces.over(p) else 1.0
 
 static func _unsolid(p: Piece) -> void:
 	Perch.forget(p)
@@ -1023,7 +1039,7 @@ static func _touch(m: Mesh, X: Transform3D, c: Fit.Cut, only_top: bool, o: Vecto
 		from = q + way * 0.004
 	return 1e9
 
-static func _leaf_at(p: Piece) -> Transform3D: return Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52), p.X * Vector3(-0.51, 0, 0.03))
+static func _leaf_at(p: Piece) -> Transform3D: return Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52 * _leaf_side(p)), p.X * Vector3(-0.51, 0, 0.03))
 
 static func fire_id(p: Piece) -> String: return "h%.1f%.1f" % [p.x, p.z]
 
@@ -1167,6 +1183,7 @@ static func _eaves(p: Piece) -> void:
 static func _round(p: Piece) -> void:
 	_round_there(p)
 	for q in near(p.x, p.z, 3.6): if Eaves.knows(q.K): _eaves(q)
+	Faces.refresh(p)
 
 static func _round_there(p: Piece) -> void:
 	if p.k == "floorP" or p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "B":
@@ -1260,7 +1277,7 @@ static func _pose(p: Piece) -> void:
 		RenderingServer.instance_set_transform(p.trim[i], X * (p.lean.more[i][1] as Transform3D))
 		RenderingServer.instance_geometry_set_shader_parameter(p.trim[i], "tint", tint)
 	if p.leaf_rid.is_valid():
-		RenderingServer.instance_set_transform(p.leaf_rid, Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52) * Basis.from_scale(Vector3(s, s, s)), p.X * Vector3(-0.51, 0, 0.03)))
+		RenderingServer.instance_set_transform(p.leaf_rid, _leaf_at(p) * Transform3D(Basis.from_scale(Vector3(s, s, s)), Vector3.ZERO))
 		RenderingServer.instance_geometry_set_shader_parameter(p.leaf_rid, "tint", tint)
 
 # ---------------------------------------------------------------- where he looks (snap.gd)
