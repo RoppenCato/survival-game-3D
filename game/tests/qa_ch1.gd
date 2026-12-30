@@ -108,9 +108,10 @@ func _to_carved() -> void:
 
 func _to_filled() -> void:
 	await tp(378.0, 187.6, 378.0, 186.0)
+	var had := Play.count("wolfBlood")
 	want(await use("Pour blood"), "carved after the load: " + label())
 	await idle()
-	want(Play.S.c1.get("filled") == 1 and Play.count("wolfBlood") == 0, "filled")
+	want(Play.S.c1.get("filled") == 1 and Play.count("wolfBlood") == had - 1, "filled, and it cost him one wolf's blood")
 
 # ---- the Old Man ----
 

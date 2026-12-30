@@ -13,12 +13,13 @@ func play() -> void:
 		return
 	Play.trial = true
 	Play.chapter_one()
+	Play.S.seen.builds = 1
 	await step(5)
 	await idle(8.0)
 	Play.S.day.t = 11.0
 	for b in Beasts.list: b.held = true
 	Play.give("wood", 90, true)
-	Play.S.seen["bench"] = 1
+	Play.S.seen["builds"] = 1
 	var L := Gather.by_id.values().filter(func(g): return g.k == "boulder" and _fair(g))
 	L.sort_custom(func(a, b): return a.size < b.size)
 	# one that stands clear of the ground on every side of the floor to come, or a corner of it would rest there

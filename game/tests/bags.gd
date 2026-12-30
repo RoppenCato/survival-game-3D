@@ -70,7 +70,7 @@ func try_screen() -> void:
 	tap(KEY_TAB)
 	await secs(0.4)
 	want(UI.is_open() == "", "and Tab shuts it")
-	Play.S.seen["bench"] = 1
+	Play.S.seen["builds"] = 1
 	Play.S.did["mended:house"] = 1
 	tap(KEY_TAB)
 	await secs(0.4)

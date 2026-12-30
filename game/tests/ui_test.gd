@@ -829,7 +829,7 @@ func see_book() -> void:
 
 func see_build() -> void:
 	Play.S.slots[7] = {"it": "stone", "n": 3}
-	Play.S.seen["bench"] = 1
+	Play.S.seen["builds"] = 1
 	await secs(0.3)
 	Main.it.building(true)
 	await secs(0.6)
@@ -930,7 +930,7 @@ func see_time() -> void:
 		await _time(p, 120)
 		UI.shut()
 		await _time("shut", 12)
-	Play.S.seen["bench"] = 1
+	Play.S.seen["builds"] = 1
 	Main.it.building(true)
 	await _time("building, first pictures", 12)
 	Builder.open_board()

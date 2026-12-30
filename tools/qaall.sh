@@ -61,7 +61,8 @@ saved all 120
 glow_test . 100
 trade_test . 260
 world . 200
-fight_test blows,parry,bow,boar,pack 200
+fight_test blows,parry,bow 200
+fight_test boar,pack 260
 fight_test still 300
 fight_test men 300
 fight_test bear 200

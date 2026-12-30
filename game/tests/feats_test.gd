@@ -7,6 +7,7 @@ const HZ := 24.0
 
 func play() -> void:
 	Play.chapter_one()
+	Play.S.seen.builds = 1
 	await step(5)
 	await idle(6.0)
 	for p: String in String(main.args.get("only", "words,count,cut,home,gives,lantern,old")).split(","):

@@ -68,9 +68,10 @@ func play() -> void:
 	var by: Foe = null
 	for m: RaidMen in them: if m.b.alive: by = m.b
 	if by:
+		var push := ours.map(func(f: Fellow) -> Vector3: return f.b.push)
 		RuneCombat.parried(by)
+		want(range(ours.size()).all(func(i: int) -> bool: return ours[i].b.push == push[i] and ours[i].b.hop <= 0.0), "the Stone Guard throws none of his own")
 		await step(20)
-		want(range(ours.size()).all(func(i: int) -> bool: return ours[i].b.p.distance_to(at[i]) < 1.0), "the Stone Guard throws none of his own")
 		want(not Runes.ready("stoneGuard") , "  and it was used")
 	# put away and taken on in the midst of it: the waits are as they were
 	var left := Runes.left("cry")
