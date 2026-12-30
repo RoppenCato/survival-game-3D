@@ -17,21 +17,25 @@ Angus, GD, 2026-12-30. **Built, not Checked.** Code: `game/src/meals.gd` (every 
 | Grilled fish | 1 fish | +12 | | a fish held |
 | Roast boar | 1 meat, 4 berries | +20 | | the meat held |
 | Roast venison | 1 venison, 4 berries | +24 | | the meat held |
-| Smoked fish | 3 fish, 2 wood, 1 salt | +20, 25 minutes | 1 health in 5 s | Saltvik's pot |
+| Smoked fish | 3 fish, 2 wood, 1 salt | +20, 25 minutes | 1 health in 5 s | the pot at Saltvik |
 | Fish soup | 2 fish, 2 berries | +26 | 1 health in 5 s | the fisherman |
 | Venison in leaves | 1 venison, 2 angelica | +30 | a sprint takes 10% less | a small quest |
-| Venison skewers | 1 venison, 4 berries, 1 salt | +32 | runs 3% faster | Dagnysnes' pot |
-| Boar stew | 1 boar, 1 mushroom, 2 berries, 1 salt | +34 | 2 health in 5 s | Brynjasmark's pot |
+| Venison skewers | 1 venison, 4 berries, 1 salt | +32 | runs 3% faster | the pot at Havrestad, in the south |
+| Boar stew | 1 boar, 1 mushroom, 2 berries, 1 salt | +34 | 2 health in 5 s | the pots of the big island |
 | Reindeer stew | 1 venison, 2 mushrooms | +40 | 1 health in 5 s, against the cold | a small quest in the north |
-| Boar with apples | 1 boar, 2 apples, 1 salt | +44 | a sprint takes 8% less | a pot in the south |
+| Boar with apples | 1 boar, 2 apples, 1 salt | +44 | a sprint takes 8% less | a small quest in the south |
 
 | Drink | Made of | Breath | Besides | Learnt |
 | --- | --- | --- | --- | --- |
 | Berry drink | 4 berries | +20 | | berries held |
-| Angelica broth | 2 angelica, 1 mushroom | +28 | breath back 10% faster | Brynjasmark's pot |
-| Roseroot tea | 1 roseroot, 3 berries | +34 | jumps 6% higher | a small quest |
-| Hot berry drink | 4 berries, 1 angelica | +36 | 1 health in 5 s, against the cold | Skuggaby's pot |
-| Cider | 4 apples | +42 | runs 3% faster | Epleton's pot |
+| Angelica broth | 2 angelica, 1 mushroom | +28 | breath back 10% faster | a small quest at Saltvik |
+| Roseroot tea | 1 roseroot, 3 berries | +34 | jumps 6% higher | the pot at Alderholt, in the south |
+| Hot berry drink | 4 berries, 1 angelica | +36 | 1 health in 5 s, against the cold | the pot at Skuggaby |
+| Cider | 4 apples | +42 | runs 3% faster | the pots of the apple island, in the south |
+
+- **One dish to an island's pots and one by a quest there** (Robin, 2026-12-30: "You also get too many cooking recipes too fast. There should be max one recipe to learn from a cooking pot on an island", "You can get one recipe from a pot, and one for a quest on the island"): `Meals.POTS`, `Tasks.TEACHES`. The big island: boar stew and venison in leaves;
+  Saltvik: smoked fish and the broth; Tangholm: the fisherman's soup; the south's islands: cider, skewers, tea, and boar with apples by a quest; the north: the hot drink and the stew. Which where, mine. What an old save knows it keeps.
+- **Over the fire** the board has two buttons, **Food** and **Drink**, each sorted by name (Robin, the same day); a gold point on the other where something new waits. `UiMaking.course`.
 
 - **What it is worth in a fight** (by script, `beast_test only=duels who=start`): the starter island's boar has 84 health and 28 in a blow. In rags, unfed, who only hammers at it wins one of six, who answers half of what he sees four of six, who answers nearly all six of six. With a roast in him the second wins six of six; hammering alone wins one of six still, and six of six in leather with a shield (without the roast none).
 - **Not verified:** how it feels to play for an hour, whether the berries are too few.
