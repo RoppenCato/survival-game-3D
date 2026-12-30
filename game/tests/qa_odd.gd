@@ -221,6 +221,7 @@ func _spit() -> void:
 	h().yaw = PI / 2.0
 	Build.place("hearth", x, Land.height(x, z), z, 0.0)
 	Play.give("venison", 1, true)
+	Play.give("berries", 4, true)
 	Play.S.q = "deer"
 	await step(3)
 	want(await cook("roastVenison"), "a roast over his own hearth: " + label())
