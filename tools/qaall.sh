@@ -68,6 +68,8 @@ fight_test men 300
 fight_test bear 200
 fight_test crash 200
 fight_test points 320
+draw_test ways 200
+draw_test things,bows,ground,shot,leap,near 260
 arms_test shields,throws,leaps 200
 arms_test ripe,cross,all 200
 spin . 90
