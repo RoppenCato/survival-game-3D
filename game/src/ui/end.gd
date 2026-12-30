@@ -24,7 +24,7 @@ func _paint(c: Control) -> void:
 	var words: String = Text.file("ui").get("card.karve.line", "She floats. The west wind is waiting.")
 	for q in Quests.all():      # what the book says when it is done, not what it said before the ship was begun
 		if q.id == "quest.sail-out": words = q.get("more", q.line)
-	if _of == "home": words = Text.file("ui").get("card.home.line", "")      # LORE? (Lorne, LD)
+	if _of == "home": words = Text.file("ui").get("card.home.line", "")
 	var r := Rect2(((size - Vector2(680, 380)) / 2.0).round(), Vector2(680, 380))
 	UiLook.board(c, r)
 	UiLook.box_on(c.get_canvas_item(), r.grow(-28.0), "vellum", "card", false)

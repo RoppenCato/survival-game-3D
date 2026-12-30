@@ -24,9 +24,9 @@ const ITEM := {
 	"amberNecklace": {"n": "Amber necklace", "max": 1, "gear": "neck", "hp": 10, "model": "necklace"},
 	"cloakPin": {"n": "Silver cloak pin", "max": 1, "gear": "neck", "st": 12, "model": "cloakPin"},      # for six who asked him for something (feats.gd)
 	"thorgunnaKeys": {"n": "Thorgunna's keys", "max": 1, "model": "thorgunnaKeys", "keep": true},
-	# a man cannot carry a bear or a troll to his altar: its heart he can (Runes.HEART)      LORE?
-	"bearHeart": {"n": "A bear's heart", "max": 3, "model": "bearHeart"},
-	"trollHeart": {"n": "A troll's heart", "max": 3, "model": "bearHeart"},
+	# a man cannot carry a bear or a troll to his altar: its heart he can (Runes.HEART)
+	"bearHeart": {"n": "Bear's heart", "max": 3, "model": "bearHeart"},
+	"trollHeart": {"n": "Troll's heart", "max": 3, "model": "bearHeart"},
 	"bell": {"n": "A church bell", "max": 1, "model": "bell", "keep": true},
 	# tools of copper and iron
 	"copperAxe": {"n": "Copper axe", "max": 1, "hand": "axe", "model": "copperAxe", "pw": 1.75},

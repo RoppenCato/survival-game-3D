@@ -96,7 +96,7 @@ func _links() -> void:
 	var t: UiTile = B._links.get_child(0)
 	await _press(t)
 	want(B._tab == "places" and B._on.places == "place.tangholm", "a press goes there: %s %s" % [B._tab, B._on.places])
-	await secs(0.5)
+	await until(func() -> bool: return B._map.visible and B._map.texture != null, 5.0)      # it is read beside the game: with others running that takes a moment
 	want(B._map.visible and B._map.texture != null, "its picture is there")
 	var back := B._links.get_children().filter(func(q: UiTile) -> bool: return q.page == "person.gamli" or q.id == "gamli")
 	want(back.size() == 1, "and those who live there: %d" % B._links.get_child_count())
@@ -168,7 +168,7 @@ func _look() -> void:
 	if Waters.now != "home": UiChart.see_all()
 	else: for q: Array in [[0.0, 40.0, 30.0], [820.0, 700.0, 7.0], [720.0, -540.0, 7.0]]: UiChart.find(Vector2(q[0], q[1]), q[2])
 	for q: Array in [["boar", 3], ["deer", 5], ["wolf", 1], ["reindeer", 1]]: Play.S.did["butchered:" + q[0]] = q[1]
-	for q: Array in [["killed:boar", 11], ["killed:deer", 7], ["killed:wolf", 23], ["killed:oldman", 1], ["killed:brute", 2], ["looted:brute", 1], ["caught:fish", 12], ["built:pier", 1], ["felled:parry", 4]]: Play.S.did[q[0]] = q[1]
+	for q: Array in [["killed:boar", 11], ["killed:deer", 7], ["killed:wolf", 23], ["killed:oldman", 1], ["killed:brute", 2], ["looted:brute", 1], ["caught:fish", 12], ["built:pier", 1], ["high:mountain", 1], ["felled:parry", 4]]: Play.S.did[q[0]] = q[1]
 	Feats.count("cooked", "roastBoar", 9)
 	Feats.look()
 	Play.S.feats.begun["base"] = 1

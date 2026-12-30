@@ -30,9 +30,9 @@ but we can have just one cathegory for now until we expand it." "Achievement sho
 | More holes than hide | 5 deer | the same for deer |
 | All coat | 5 wolves | the same for wolves |
 | Hollow hairs | 4 reindeer | the same for reindeer |
-| A roof of your own | nine ticks: walls all round, a roof over the bed, a door, a floor, a bed, a hearth, a light, a workbench, a chest | the carved bed, and a better rest in it: +20 health and +30 breath for 20 minutes |
+| Worth coming back to | nine ticks: walls all round, a roof over the bed, a door, a floor, a bed, a hearth, a light, a workbench, a chest | the carved bed, and a better rest in it: +20 health and +30 breath for 20 minutes |
 | Nobody leaves hungry | 25 meals cooked | two get done at once over every fire |
-| The long sitting | 12 fish | they bite in half the time |
+| Sitting still | 12 fish | they bite in half the time |
 | Hands like bark | 2.5 km rowed | he rows a quarter faster |
 | The long view | 3 high places | the map opens half as far again round him |
 | Other people's beaches | 6 islands set foot on | a carved ship's post to build |

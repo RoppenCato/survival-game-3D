@@ -353,7 +353,7 @@ static func aside(n: String, t: String, long := 4.2) -> void:
 
 # ---------------------------------------------------------------- where he comes
 
-const THOUGHTS := {"vrakey": "line.vrakey.seen", "vardey": "line.vardey.seen", "kobbey": "line.kobbey.seen"}      # LORE? line.kobbey.seen is mine (Roy)
+const THOUGHTS := {"vrakey": "line.vrakey.seen", "vardey": "line.vardey.seen", "kobbey": "line.kobbey.seen"}
 static var _t := 0.0
 
 static func tick(dt: float) -> void:
