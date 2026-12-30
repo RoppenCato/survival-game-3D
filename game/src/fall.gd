@@ -447,7 +447,7 @@ func loosened() -> void:
 	var S := f.S
 	var had := {}
 	for i in S.own: had[i] = _so(i)
-	var middle := P[S.at.body]
+	var middle := (p[_top] + p[_low]) * 0.5 + _middle(S.at.body) * _mid0
 	_read()
 	_place()
 	var half := _quat(_spine * 0.5)
