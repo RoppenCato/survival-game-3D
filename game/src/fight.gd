@@ -1842,7 +1842,7 @@ static func _watch(h: Hero, k: String, dt: float) -> void:
 	h.alert = aware > 0.0
 	h.look = foe.p + Vector3(0, foe.K.tall * 0.75, 0) if foe and not Main.it.hands.aim else null
 	var arnor: Variant = Main.it.smith
-	if foe == null and not Arena.here and arnor and arnor.d < 4.2: h.look = Vector3(arnor.x, arnor.y + (1.1 if arnor.at == "fire" else 1.6), arnor.z)
+	if foe == null and not Arena.here and arnor and arnor.d < 4.2 and not Main.it.hands.aim: h.look = Vector3(arnor.x, arnor.y + (1.1 if arnor.at == "fire" else 1.6), arnor.z)
 
 ## The guard, the draw and the heavy blow wound up.
 static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:

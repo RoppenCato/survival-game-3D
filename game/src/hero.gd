@@ -17,6 +17,7 @@ const SLIDES := 2.6              ## how fast he slides off what is too steep to 
 const GO := {"walk": 0.98, "jog": 0.95, "run": 0.94}
 const SIDE_ON := 1.25              ## the archer's hips on the move, off the way to his mark, in radians; standing 1.58
 const TIPS := 0.085                ## and so far he leans the way he goes
+const CREPT := 0.20                ## so much lower are his hips when he sneaks with the bow drawn
 const TRACK_OF := {"pickup": "pick", "interact": "pull", "overhead": "knock"}
 const LIE := {"R": {"p": Vector3(-0.33, 0.86, 0.02), "y": Vector3(0.10, 0, 1), "x": Vector3(-0.12, -1, 0), "k": 8.0, "out": 0.2}, "L": {"p": Vector3(0.05, 1.03, 0.155), "y": Vector3(0.15, 1, 0), "x": Vector3(-1, 0.15, -0.12), "k": 8.0}}
 
@@ -76,6 +77,7 @@ var flame: Node3D
 var hang: Hang
 var trail: MeshInstance3D
 var bow_q := Quaternion()        ## how the archer's chest stands to his mark
+var bow_high := 0.95             ## and how high his hips are
 
 # ---- how he is shown
 var real := 0.0
@@ -107,6 +109,8 @@ var _long := 1.0
 var _tipped := 0.0               ## his hips tipped forward for the sprint, in degrees
 var _sidles := 0.0               ## he goes with the bow drawn: sideways, 0 to 1
 var _tips := Vector3.ZERO
+var _bides := 0.0                ## his bow is up: his hips stay where he is as he sets off and stops, 0 to 1
+var _crept := 0.0                ## and are so much lower, for he sneaks
 var _ducks := 0.0                ## so far down he stands to his work or on guard under a low roof
 var _glance := 0.0
 var _wing := 0.0
@@ -125,6 +129,7 @@ var _fresh := 0.0
 var _hot := false
 var _both := false
 var _under_it := false           ## the shield hangs over his hair and his cloak
+var _hush := 0.0                 ## so much less his arms swing for its sake as he goes, 0 to 1
 var _loose := {}                 ## how far each of their links may bend when it does not
 var _up := 0.0                   ## how long the shield has been up
 var _empty := false              ## what he threw has left his hand, and he has no other in it yet
@@ -191,6 +196,7 @@ func _archer() -> void:
 		var w := c.q[o + i]
 		q *= Quaternion(w.x, w.y, w.z, w.w)
 	bow_q = (q * body.back[Body.SPINE2]).normalized()
+	bow_high = c.p[int((c.n - 1) * 0.97)].y
 
 # ---------------------------------------------------------------- what he wears and holds
 
@@ -891,7 +897,8 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	L.advance(dt)
 	U.advance(dt)
 	fig.sample()
-	if _under_it and gc and not tracked: Man.quiet(fig, 0.42)      # his elbows would go through the shield on his back
+	_hush = toward(_hush, 1.0 if _under_it and gc and up == lo and not tracked else 0.0, 11.0, dt)
+	if _hush > 0.01: Man.quiet(fig, 0.42 * _hush)      # his elbows would go through the shield on his back: only as his arms swing with his steps, never while they do something else (until 2026-12-30 he let the drawn bow sink a foot as he went)
 	_pose(dt, o, acts, tracked, hopping, rest, F, I, lo, up)
 	body.tick(dt)
 	fig.write()
@@ -1019,15 +1026,23 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		B.step_u = fig.low.act(lo).t / fig.span(lo)
 	B.step_up = up in ["walk", "jog", "run", "sneak_walk"]
 	B.alive = 0.0 if I.aim or P != null and P.by_q else 0.5 if heavy or stoops else 1.0
-	if _under_it and going: B.arms = 0.58
+	B.arms = 1.0 - 0.42 * _hush
 	B.felt = dash.is_empty() and shove == null and step == null and not F and not down
 	if _sidles > 0.002:
 		B.toes = lerpf(1.0, 0.45, _sidles)
 		B.apart = 0.085 * _sidles
 		B.level = 0.9 * _sidles
-		B.dy -= 0.045 * _sidles      # his knees a little bent take up the steps: the bow glides
 	if _tips.length() > 0.001: B.tip = _tips
-	_ducks = toward(_ducks, 0.24 if stoops and P != null and P.track == null and not is_same(P, Strokes.POSE.stoop) or stoops and tracked else 0.0, 11.0, dt)
+	# the archer's hips are as high as he stands, whatever his legs do, and stay where he is: the bow keeps its place; sneaking he is as low when he stands as when he goes
+	_bides = toward(_bides, 1.0 if P != null and P.by_q and ground and not swim and not F else 0.0, 9.0, dt)
+	_crept = toward(_crept, 0.30 if stoops else CREPT if I.sneak_on else 0.0, 9.0, dt)
+	if _bides > 0.004:
+		B.bides = 0.8 * _bides
+		B.sits = _bides
+		B.sits_at = bow_high - _crept
+	var knees := 0.24 if stoops and P != null and P.track == null and not is_same(P, Strokes.POSE.stoop) or stoops and tracked else 0.0
+	if P != null and P.by_q: knees = 0.0      # (an archer's hips are told below)
+	_ducks = toward(_ducks, knees, 11.0, dt)
 	B.kneels = _ducks
 	if _ducks > 0.002: B.dy -= _ducks      # a blow and a guard are made standing; under the cave's low roofs he makes them from his knees
 	B.glance = _glance
