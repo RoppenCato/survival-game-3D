@@ -35,7 +35,7 @@ func _init() -> void:
 	out.set_meta("kinds", Image.create_from_data(int(J.kinds.w), int(J.kinds.h), false, Image.FORMAT_RGBA8, _part(J.kinds.at)))
 	out.set_meta("lies", Image.create_from_data(int(J.lies.w), int(J.lies.h), false, Image.FORMAT_RGF, _part(J.lies.at)))
 	var plain := {}
-	for k in ["floor", "cells", "sun", "holes", "pool", "path", "rooms", "drip", "fern", "mushroom", "oak", "hogni", "bed", "fall", "bridge", "water", "watch", "webs", "asleep", "puddles", "threads", "hung"]: plain[k] = J[k]
+	for k in ["floor", "cells", "sun", "holes", "pool", "path", "rooms", "drip", "fern", "rim", "mushroom", "oak", "hogni", "bed", "fall", "bridge", "water", "watch", "webs", "asleep", "puddles", "threads", "hung"]: plain[k] = J[k]
 	plain.crawl = _on_rock(J.crawl, out.get_meta("rock"))
 	plain.light = {"n": J.light.n, "s": J.light.s}
 	plain.sunlit = {"n": J.sunlit.n, "s": J.sunlit.s}

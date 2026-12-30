@@ -86,7 +86,7 @@ var _asleep := []
 var _burst := -1.0
 var _gone := false
 var _fly: MultiMesh
-var _way: Array[Vector3] = []             ## out through the first hall and up its hole
+var _way: Array[Vector3] = []             ## out through the first hall and up under its roof
 var _ring_t := 0.0
 var _rings: Array[Vector4] = []
 var _next := 0
@@ -523,9 +523,7 @@ func _sleep(room: Node3D) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.layers = Cave.ELSEWHERE
 	room.add_child(mi)
-	var h: Dictionary = plain.holes[0]
-	var up: Vector3 = Cave.SUN * ((h.top + 1.0 - h.y) / Cave.SUN.y)
-	_way.assign([Vector3(27.5, -5.6, 55.8), Vector3(23.5, -6.3, 56.5), Vector3(18.0, -5.0, 57.0), Vector3(11.5, -2.0, 56.6), Vector3(8.0, 1.0, 56.4), Vector3(h.x, h.y, h.z) + up])
+	_way.assign([Vector3(27.5, -5.6, 55.8), Vector3(23.5, -6.3, 56.5), Vector3(18.0, -5.0, 57.0), Vector3(11.5, -2.0, 56.6), Vector3(8.0, 1.0, 56.4), Vector3(3.0, 5.0, 51.5)])
 	if not Waters.at_home(): _way.assign(Stair.BATS)
 	_roost(true)
 
@@ -535,7 +533,7 @@ func _roost(there: bool) -> void:
 		if there: _put("roost", i, Vector3(q[0], q[1] - 0.004, q[2]), Basis.from_euler(Vector3(0, i * 2.4, 0)), 0.95 + 0.35 * fposmod(i * 0.618, 1.0))
 		else: _away("roost", i)
 
-## They let go one after another, drop, wheel once round his head and go out the way he came, through the first hall and up into the day.
+## They let go one after another, drop, wheel once round his head and go out the way he came, into the first hall and up into the dark under its roof.
 func _wake(dt: float, at: Vector3) -> void:
 	if _burst < 0.0:
 		if _gone or _asleep.is_empty() or Vector2(at.x - _asleep[0][0], at.z - _asleep[0][2]).length() > 2.6: return

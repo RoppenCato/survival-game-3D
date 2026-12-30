@@ -46,6 +46,7 @@ var puddles: ShaderMaterial
 func _mat(look: String) -> ShaderMaterial:
 	if not _by_look.has(look):
 		_by_look[look] = Data.shader("cave_prop", LOOK[look][0], LOOK[look][1])
+		_by_look[look].set_shader_parameter("ice", Cave.it.ice())
 		mats.append(_by_look[look])
 	return _by_look[look]
 

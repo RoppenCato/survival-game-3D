@@ -1,8 +1,8 @@
 {
-  "what": "The Stair, the cave under Hetta (Roy, 2026-12-29): from the Warm Hall down by the Red Hall, the Ice Hall, the Lodger's, the low ways, the gallery, to the ledge over the abyss; and the trolls' own stair back. CAVE=cave_north sh tools/world/cave.sh carves it. As cave.json; as: which part of the first cave a hall is dressed like; a way's step: how high the old steps are that are hewn in it, which one goes round on the little ones. The four holes keep their places: only the second opens, over the Ice Hall.",
+  "what": "The Stair, the cave under Hetta (Roy, 2026-12-29): from the Warm Hall down by the Red Hall, the Ice Hall, the Lodger's, the low ways, the gallery, to the ledge over the abyss; and the trolls' own stair back. CAVE=cave_north sh tools/world/cave.sh carves it. As cave.json; as: which part of the first cave a hall is dressed like; a way's step: how high the old steps are that are hewn in it, which one goes round on the little ones. The four holes keep their places and none is open: the mountain is whole (Robin, 2026-12-30: \"since you are in the mountain you know there are no holes to the outside\"; and daylight is death to those who live here).",
   "to": "north/cave.res",
   "cell": 0.36,
-  "box": [[-86, -67, -6.6], [92, 13, 146]],
+  "box": [[-86, -67, -6.6], [92, 16, 146]],
   "sun": [0.12, 1, 0.30],
   "water": -62,
   "rooms": [
@@ -30,7 +30,7 @@
   ],
   "path": [[0, -4], [0, 4], [0, 14], [1, 24], [7, 34], [13, 42], [20, 48], [27, 54], [35, 62], [47, 70], [54, 77], [61, 85], [63, 93], [57, 99], [49, 107], [40, 115], [32, 115], [25, 112], [17, 108.5], [12, 105], [5, 101], [-3, 94], [-9, 85], [-13, 74], [-14.5, 65], [-16, 60], [-24, 60], [-29, 56], [-28.6, 40], [-28.6, 24], [-28, 10], [-23.5, 4]],
   "off": [[[-23.5, 4], [-16, 2.4], [-9, 1.6], [-8.4, 7.4], [-19, 8.6], [-20.4, 14], [-10.4, 13.6], [-16.5, 18.4], [-23, 21], [-23.5, 27], [-17, 30.6], [-8, 31], [1, 28]], [[-50, 92], [-50, 95], [-54, 106], [-62, 116], [-60, 128], [-48, 134], [-36, 132], [-28, 123], [-25, 112], [-26, 100], [-27, 86], [-28.6, 70], [-29, 56]], [[0, 14], [-9, 24], [-12, 34], [-4, 41], [7, 34]], [[35, 62], [40, 56]], [[61, 85], [74, 86]]],
-  "holes": [{"n": "none", "x": 9999, "z": 9999, "y": 0, "r": 0.1, "top": 900}, {"n": "ice", "x": 68, "z": 90, "y": -14.5, "r": 2.4, "top": 6}, {"n": "none", "x": 9999, "z": 9999, "y": 0, "r": 0.1, "top": 900}, {"n": "none", "x": 9999, "z": 9999, "y": 0, "r": 0.1, "top": 900}],
+  "holes": [{"n": "none", "x": 9999, "z": 9999, "y": 0, "r": 0.1, "top": 900}, {"n": "none", "x": 9999, "z": 9999, "y": 0, "r": 0.1, "top": 900}, {"n": "none", "x": 9999, "z": 9999, "y": 0, "r": 0.1, "top": 900}, {"n": "none", "x": 9999, "z": 9999, "y": 0, "r": 0.1, "top": 900}],
   "pool": {"x": 72, "z": 94, "rx": 6.5, "rz": 5, "y": -14.9},
   "chasm": {"x": -49, "bend": 1.6, "wide": [[1, 0.4], [7, 8], [16, 13.5], [30, 15.2], [60, 15.2], [72, 14], [82, 11], [90, 8], [95, 5], [98, 0.4]], "bed": -65.4, "shore": -61.3, "at": [84, 91], "roof": -40},
   "spikes": [["red", 7, 1.1], ["ice", 22, 2.0], ["lodger", 9, 1.4], ["gallery", 6, 1.0], ["deep", 26, 2.8]],

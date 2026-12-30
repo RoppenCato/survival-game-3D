@@ -34,10 +34,13 @@ const P = 2.5, dome = (q, v) => Math.pow(Math.pow(q, P) + Math.pow(v, P), 1 / P)
 const beamAt = (h, y) => { const u = (y - h.y) / SUN[1]; return [h.x + SUN[0] * u, h.z + SUN[2] * u]; };
 /* which halls, stretches and holes can matter over a spot of the floor */
 function round(x, z) { return { rooms: ROOMS.filter(r => Math.abs(x - r.x) < r.rx + 7 && Math.abs(z - r.z) < r.rz + 7), legs: LEGS.filter(l => legOff(l, x, z, along(l, x, z)) < 8), holes: HOLES.filter(h => { const [a, b] = beamAt(h, h.top + 4), e = [a - h.x, b - h.z], t = cl(((x - h.x) * e[0] + (z - h.z) * e[1]) / (e[0] ** 2 + e[1] ** 2)); return Math.hypot(x - h.x - e[0] * t, z - h.z - e[1] * t) < h.r + 9; }) }; }
+/* how high the turf stands round a hole that has a rim */
+const rimAt = (h, x, z) => h.rim + (n3(x * 0.30, 0, z * 0.30, 72) - 0.5) * 1.5;
 /* how far out of the open a spot is, before the rock is broken up */
 function open(x, y, z, C) { let d = 9; for (const r of C.rooms) { const dx = x - r.x, dz = z - r.z, c = Math.cos(r.a), s = Math.sin(r.a), v = Math.max(0, y - r.y) / r.h; d = smin(d, dome(Math.hypot((dx * c + dz * s) / r.rx, (dz * c - dx * s) / r.rz), v) * Math.min(r.rx, r.rz, r.h) * 0.92, 1.6); }
   for (const l of C.legs) { const u = along(l, x, z), h = legOff(l, x, z, u); if (h > 8) continue; const w = mix(l.a[3], l.b[3], u), hh = mix(l.a[4], l.b[4], u); d = smin(d, dome(h / w, Math.max(0, y - mix(l.a[2], l.b[2], u)) / hh) * w, l.tight ? 0.4 : 0.9); }
-  for (const h of C.holes) { const [ax, az] = beamAt(h, y), r = h.r + Math.max(0, y - h.top + 3) * 0.55; if (y > h.y + 2) { const q = Math.hypot(x - ax, z - az) - r + (n3(x * 0.8, y * 0.5, z * 0.8, 71) - 0.5) * 1.3; d = smin(d, Math.max(q, h.y + 3 - y), 0.8); } }
+  for (const h of C.holes) { const [ax, az] = beamAt(h, y), r = h.r + Math.max(0, y - h.top + 3) * 0.55; if (y > h.y + 2) { const q = Math.hypot(x - ax, z - az) - r + (n3(x * 0.8, y * 0.5, z * 0.8, 71) - 0.5) * 1.3; d = smin(d, Math.max(q, h.y + 3 - y), 0.8); }
+    /* the land lies open round it: a rim to look up at and over it nothing, or its wall would come back beyond as rock that hangs in the sky */ if (h.rim != null && y > h.rim - 3) d = smin(d, Math.max(rimAt(h, x, z) - y, Math.hypot(x - ax, z - az) - h.r - 12), 0.7); }
   return d; }
 /* the floor's height, everywhere: run together out of the halls and the ways near the spot (the bed of the abyss is by itself) */
 function rough(x, z) { let S = 0, Y = 0; const put = (d, y) => { const w = Math.exp(-1.5 * Math.max(-1.2, d)); S += w; Y += w * y; };
@@ -73,8 +76,8 @@ function carve(k) { for (let i = 0; i < NX; i++) { const x = X0 + i * H, z = Z0 
 const val = (x, y, z) => { const a = cl((x - X0) / H, 0, NX - 1.01), b = cl((y - Y0) / H, 0, NY - 1.01), c = cl((z - Z0) / H, 0, NZ - 1.01), i = a | 0, j = b | 0, k = c | 0, u = a - i, v = b - j, w = c - k, o = i + j * W + k * WW; return mix(mix(mix(V[o], V[o + 1], u), mix(V[o + W], V[o + W + 1], u), v), mix(mix(V[o + WW], V[o + WW + 1], u), mix(V[o + WW + W], V[o + WW + W + 1], u), v), w); };
 
 /* ---- light ---- */
-const inHole = (x, y, z, m = 1.6) => HOLES.some(h => { const [a, b] = beamAt(h, y); return y > h.y - 1 && Math.hypot(x - a, z - b) < h.r + m; });
-const skyAt = (x, y, z) => { if (z < -4.6) return 0.75; for (const h of HOLES) if (y > h.top - 0.35) { const [a, b] = beamAt(h, y); if (Math.hypot(x - a, z - b) < h.r + 4) return 1.35; } return 0; }, LOWEST = Math.min(...HOLES.map(h => h.top)) - 0.6;
+const inHole = (x, y, z, m = 1.6) => HOLES.some(h => { const [a, b] = beamAt(h, y), d = Math.hypot(x - a, z - b); return y > h.y - 1 && d < h.r + m || h.rim != null && y > h.rim - 1 && d < h.r + 11; });
+const skyAt = (x, y, z) => { if (z < -4.6) return 0.75; for (const h of HOLES) if (y > h.top - 0.35) { const [a, b] = beamAt(h, y), d = Math.hypot(x - a, z - b); if (d < h.r + 4 || h.rim != null && y > h.rim + 2 && d < h.r + 14) return 1.35; } return 0; }, LOWEST = Math.min(...HOLES.map(h => h.top)) - 0.6;
 /* a ray: gives 1 the sky (HIT[3] how bright), 0 rock at HIT, -1 lost */
 const HIT = [0, 0, 0, 0]; function ray(x, y, z, a, b, c, far = 90) { let t = 0.12; while (t < far) { const X = x + a * t, Y = y + b * t, Z = z + c * t, i = (X - X0) / H | 0, j = (Y - Y0) / H | 0, k = (Z - Z0) / H | 0; if (i < 1 || j < 1 || k < 1 || i >= NX - 1 || j >= NY - 1 || k >= NZ - 1) return -1; if (Z < -4.6 || Y > LOWEST) { const s = skyAt(X, Y, Z); if (s) { HIT[3] = s; return 1; } } const d = DT[i + j * W + k * WW]; if (d <= 0) { HIT[0] = X - a * 0.2; HIT[1] = Y - b * 0.2; HIT[2] = Z - c * 0.2; return 0; } t += Math.max(0.16, d - 0.24); } return -1; }
 const SS = 0.5, SW = Math.ceil(NX * H / SS), SH = Math.ceil(NY * H / SS), SD = Math.ceil(NZ * H / SS), LS = 0.9, LW = Math.ceil(NX * H / LS), LH = Math.ceil(NY * H / LS), LD = Math.ceil(NZ * H / LS), LN = LW * LH * LD;
@@ -89,4 +92,4 @@ function shut(b) { for (let v = b * 2000; v < Math.min(AOUT.length, b * 2000 + 2
 const JOB = { carve, sun, rays, shut };
 if (!isMainThread && workerData && workerData.cave) parentPort.on('message', m => { use(m.S); const next = new Int32Array(m.next); let k; while ((k = Atomics.add(next, 0, 1)) < m.n) JOB[m.job](k); parentPort.postMessage(1); });
 
-module.exports = { J, rng, n3, hs, mix, cl, st, smin, smax, ROOMS, HOLES, SUN, LEGS, along, legOff, off, tight, POOL, poolAt, GAP, SPAN, gapX, gap, bed, H, X0, Y0, Z0, NX, NY, NZ, W, WW, N, beamAt, ground, val, inHole, ray, HIT, SS, SW, SH, SD, LS, LW, LH, LD, LN, DIRS, ND, cellAt, use, file: __filename, seg, DEEP };
+module.exports = { J, rng, n3, hs, mix, cl, st, smin, smax, ROOMS, HOLES, SUN, LEGS, along, legOff, off, tight, POOL, poolAt, GAP, SPAN, gapX, gap, bed, H, X0, Y0, Z0, NX, NY, NZ, W, WW, N, beamAt, rimAt, ground, val, inHole, ray, HIT, SS, SW, SH, SD, LS, LW, LH, LD, LN, DIRS, ND, cellAt, use, file: __filename, seg, DEEP };
