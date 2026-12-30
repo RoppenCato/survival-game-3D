@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Lays the pieces of film together into the trailer (Robin, 2026-12-30: "a 1 min video trailer of the game so far").
-   python tools/film/cut.py <folder with the shots> <plan.json> <out.mp4> [--small]
+   python tools/film/cut.py <folder with the shots> <plan.json> <out.mp4> [--small] [size=960x540]
 The plan: {"bars": seconds in a bar, "shots": [{"s": shot, "at": seconds after its FILM: from, "bars": how many, "speed": 1.0, "game": how loud the game's own sound}],
  "music": {"layer": [[bar, how loud], ...]}, "won": the bar the ending begins at, "words": [[bar, bars, "text", size, height 0 to 1]]}
 Every cut falls on a bar of the raid's music (132 beats a minute, one key, ten layers that always run together): what changes is how loud each layer is."""
@@ -48,6 +48,8 @@ def main():
     P = json.load(open(plan, encoding='utf8'))
     bar = P.get('bar', 240.0 / 132.0)
     W, H = P.get('size', [1920, 1080])
+    for a in sys.argv[4:]:
+        if a.startswith('size='): W, H = map(int, a[5:].split('x'))      # a quick look with small shots
     tmp = tempfile.mkdtemp(prefix='cut', dir=os.path.dirname(os.path.abspath(out)))
     total = sum(s['bars'] for s in P['shots']) * bar
     game = np.zeros((int(total * RATE) + RATE, 2), np.float32)
@@ -101,7 +103,11 @@ def main():
         a.append('[%d:v]format=rgba,fade=t=in:d=0.5:alpha=1,fade=t=out:st=%.2f:d=0.4:alpha=1,setpts=PTS+%.3f/TB[w%d]' % (i + 2, wb * bar - 0.4, w0 * bar, i))
         a.append('%s[w%d]overlay=eof_action=pass[v%d]' % (last, i, i + 1))
         last = '[v%d]' % (i + 1)
-    a.append('[1:a]loudnorm=I=-14:TP=-1.2:LRA=11,aresample=%d[a]' % RATE)
+    # one gain for the whole of it, so that what begins softly stays soft, and only the very tops are held
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', wav, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'], capture_output=True).stderr.decode(errors='replace')
+    loud = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1])
+    print('the mix is %.1f LUFS, lifted by %.1f dB' % (loud, P.get('lufs', -14.0) - loud))
+    a.append('[1:a]volume=%.2fdB,alimiter=limit=0.87:attack=4:release=80:level=false,aresample=%d[a]' % (P.get('lufs', -14.0) - loud, RATE))
     small = '--small' in sys.argv
     if small:
         a.append('%sscale=1280:-2,fps=30[vs]' % last)

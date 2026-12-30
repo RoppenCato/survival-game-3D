@@ -48,7 +48,8 @@ func _fights(long: float, from: Callable) -> void:
 		from.call(s))
 	over()
 
-func shot_village() -> void:
+## The raid is on in the middle of the place, and some of its roofs burn. Gives back which way they come from.
+func _raid_on(much: float) -> Vector2:
 	var o: Vector2 = Wits.net.place(Wits.net.near(g.x + float(main.args.get("x", "0")), g.y + float(main.args.get("z", "0")), 12.0))
 	var L: Array = men()
 	L.sort_custom(func(a: RaidMen, b: RaidMen) -> bool: return a.here().distance_to(o) < b.here().distance_to(o))
@@ -58,7 +59,7 @@ func shot_village() -> void:
 		var f: Fellow = Fellow.crew[i]
 		var q: Vector2 = Wits.net.place(Wits.net.near(o.x - e.x * (1.5 + i % 3) - e.y * (i - 3.5) * 1.6, o.y - e.y * (1.5 + i % 3) + e.x * (i - 3.5) * 1.6, 6.0))
 		f.b.p = Vector3(q.x, Land.height(q.x, q.y), q.y)
-	for r: Dictionary in RaidFire.roofs: if Vector2(r.at.x, r.at.z).distance_to(o) < 45.0 and randf() < 0.75:
+	for r: Dictionary in RaidFire.roofs: if Vector2(r.at.x, r.at.z).distance_to(o) < 45.0 and randf() < much:
 		for k: Dictionary in r.pieces: if randf() < 0.45: RaidFire.light(r, k)
 	for q: RaidMen in L: if not q.tower: q.rouse_him(true)
 	Fellow.tell("with")
@@ -66,6 +67,10 @@ func shot_village() -> void:
 		hale()
 		await secs(0.5)
 		if men().filter(func(m: RaidMen) -> bool: return m.b.alive and m.here().distance_to(hp()) < 5.5).size() >= 2 and i > 5: break
+	return e
+
+func shot_village() -> void:
+	var e := await _raid_on(0.75)
 	Fellow.tell("charge")
 	print("near him ", men().map(func(m: RaidMen) -> int: return int(m.here().distance_to(hp()))))
 	var y: float = h().p.y
@@ -74,6 +79,20 @@ func shot_village() -> void:
 	_soft = hp()
 	eye([[0.0, c.call(4.4, 1.2, -2.4), c.call(0.0, 1.35, 0.8), 52.0], [7.0, c.call(3.2, 1.7, -4.2), c.call(0.0, 1.35, 0.8), 52.0]])
 	await _fights(7.0, func(_s: float) -> void: _soft = _soft.lerp(hp(), 0.03))
+
+## The whole place in the evening with its roofs on fire and men running between the houses, from as high as a gable.
+func shot_burn() -> void:
+	var e := await _raid_on(1.0)
+	Fellow.tell("charge")
+	var o := hp()
+	var w := e.rotated(float(main.args.get("turn", "0.0")))
+	var side := Vector2(-w.y, w.x)
+	var back := float(main.args.get("back", "24"))
+	var up := Land.height(o.x, o.y)
+	var A := o - w * back - side * 7.0
+	var B := o - w * (back - 5.0) + side * 1.0
+	eye([[0.0, Vector3(A.x, up + 8.5, A.y), Vector3(o.x, up + 2.2, o.y) + Vector3(w.x, 0, w.y) * 6.0, 52.0], [5.0, Vector3(B.x, up + 6.5, B.y), Vector3(o.x, up + 2.2, o.y) + Vector3(w.x, 0, w.y) * 6.0, 50.0]])
+	await _fights(5.0, func(_s: float) -> void: pass)
 var _soft := Vector2.ZERO      ## where he is, but slower: the eye goes after him without jerking
 
 ## The castle on its height from over the sea, the longship on the sand below it.
