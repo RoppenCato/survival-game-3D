@@ -13,7 +13,7 @@ static func of(it: String, beside := true) -> Dictionary:
 	var rows := []
 	for k: String in mine: rows.append([k, mine[k], his.get(k, "") if other else ""])
 	for k: String in his: if not mine.has(k): rows.append([k, "", his[k]])
-	return {"name": I.n, "sub": words(it), "rows": rows, "now": Play.ITEM[other].n if other else ""}
+	return {"name": I.n, "sub": words(it), "rows": rows, "now": Play.ITEM[other].n if other else "", "rare": I.get("rare", false)}
 
 static func words(it: String) -> String: return Text.file("ui").get("item." + it, Play.ITEM[it].get("t", ""))
 

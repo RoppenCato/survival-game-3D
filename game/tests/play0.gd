@@ -287,7 +287,7 @@ func _sleep() -> void:
 	await go(b.x, b.z, 1.2, 25.0)
 	look(b.x, b.z)
 	await step(4)
-	if not await use("Sleep"): say("!! no sleep: " + label())
+	if not await use("Sleep till morning"): say("!! no sleep: " + label())
 	await step(6)
 	await pic("lie", {"pitch": 0.7, "dist": 3.0})
 	await until(func(): return UI.fading == null and Play.S.q == "boat", 12.0)

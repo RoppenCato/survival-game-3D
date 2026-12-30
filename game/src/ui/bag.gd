@@ -63,6 +63,9 @@ var _all: Button
 var _into: Button
 var _full: Button
 var _tidy: Button
+var _split: Button
+var undo: UiApart            ## whether he will take a thing apart, and what it gives
+var splits := false          ## "Take apart" is pressed: the next press is on the thing
 var _flap := {}
 var leaf := {}                ## the flaps that fill themselves: {name: UiFlap}
 var page := "Gear"
@@ -85,12 +88,15 @@ func build() -> void:
 	_into = button(self, "Stack in  Z", stack_in, "Chip")
 	_full = button(self, "Fill up  V", fill_up, "Chip")
 	_tidy = button(self, "Sort  Q", tidy.bind(true), "Chip")
+	_split = button(self, "Take apart", _press_split, "Chip")
 	for f: String in FLAPS:
 		_flap[f] = button(self, f, turn_to.bind(f), "Bare")
 	_hand = UiSlate.on(self, _paint_held)
 	_hand.z_index = 10
 	asks = UiPurpose.new()
 	add_child(asks)
+	undo = UiApart.new()
+	add_child(undo)
 
 static func beside() -> bool: return UI.choices.bags == "right"
 var covers := false              ## a board reaches up where the small map is (it steps aside: src/ui/mini.gd)
@@ -114,6 +120,8 @@ func enter(id: Variant) -> void:
 	over = null
 	turning = 0
 	asks.shut()
+	undo.shut()
+	_splits(false)
 	_lay_out()
 	man.wake()
 	_show_making()
@@ -121,6 +129,8 @@ func enter(id: Variant) -> void:
 func leave() -> void:
 	held = {}
 	asks.shut()
+	undo.shut()
+	_splits(false)
 	turning = 0
 	man.sleep()
 	making.leave()
@@ -177,7 +187,7 @@ var wins := {}               ## each bag's own ground in it, its head and its ro
 var _posts: Array = []       ## how the bags stand in it: one row of pegs, or two side by side
 
 ## How high a bag's rows are, and how large the second bag is with its bags standing so.
-static func rows_of(k: int) -> int: return Satchels.size(k) / FOUR
+static func rows_of(k: int) -> int: return ceili(Satchels.size(k) / float(FOUR))      # the sack's second row has two
 static func high(l: Array) -> float: return l.reduce(func(n: float, k: int) -> float: return n + rows_of(k) * STEP + SEAM, -SEAM - (STEP - CELL))
 const WIDE := HEAD + FOUR * STEP - (STEP - CELL)
 static func second_size(posts: Array) -> Vector2:
@@ -284,6 +294,8 @@ func _seat() -> void:
 	_tidy.position = Vector2(pack.end.x - 138.0, pack.end.y - 57.0)
 	_tidy.size = Vector2(102, 34)
 	_tidy.text = "Sort" if chest else "Sort  Q"
+	_split.position = Vector2(pack.end.x - 262.0, pack.end.y - 57.0)
+	_split.size = Vector2(118, 34)
 	var x := right.position.x + 36.0
 	for q in [[_into, 126.0], [_full, 116.0], [_all, 112.0]]:
 		q[0].visible = chest != ""
@@ -396,7 +408,33 @@ func _gui_input(e: InputEvent) -> void:
 		_show.queue_redraw()
 		_hand.queue_redraw()
 
+## Pressed with something in his hand it is about that; else the next press says what (Robin, 2026-12-30: "You should be able to disasbmle any bag/weapon/armor to get half the cost back").
+func _press_split() -> void:
+	if held: _ask_split(held)
+	else: _splits(not splits)
+
+func _splits(on: bool) -> void:
+	splits = on
+	_split.add_theme_color_override("font_color", UiLook.GOLD if on else UiLook.CREAM)
+	_hand.queue_redraw()
+
+func _ask_split(q: Dictionary) -> void:
+	var s: Variant = _at(q.k, q.i)
+	held = {}
+	_splits(false)
+	if s == null: return
+	if Crafting.gives_back(s.it).is_empty():
+		UI.note("That cannot be taken apart")
+		return
+	var by := cells().filter(func(c: Dictionary) -> bool: return c.k == q.k and str(c.i) == str(q.i))
+	undo.about(q.k, q.i, s.it, by[0].r if by else _split.get_rect())
+
 func _down(e: InputEventMouseButton) -> void:
+	if undo.visible: undo.shut()
+	if splits:
+		if over and _at(over.k, over.i) != null: _ask_split(over)
+		else: _splits(false)
+		return
 	if held:                                   # the second press lays it down
 		_lay(e.position)
 		return
@@ -424,7 +462,8 @@ func _up(e: InputEventMouseButton) -> void:
 ## Laid down where the pointer is. Beside the boards it is thrown down at his feet, but only by a press of its own, never by letting go of the button there.
 func _lay(p: Vector2, let_go := false) -> void:
 	if asks.visible: asks.shut()
-	if over:
+	if _split.get_rect().has_point(p): _ask_split(held)
+	elif over:
 		put(held.k, held.i, "peg" if over.k == "cog" else over.k, over.i, held.n)      # on a bag's corner is as on its peg: into it
 		held = {}
 	elif making.breaking and right.has_point(p):
@@ -454,6 +493,8 @@ func _throw() -> void:
 
 func _second() -> void:
 	if asks.visible: asks.shut()
+	if undo.visible: undo.shut()
+	if splits: return _splits(false)
 	if held:                                   # one of them laid down
 		if over and over.k in ["bag", "chest"] and held.k in ["bag", "chest"]:
 			var s = _at(over.k, over.i)
@@ -483,8 +524,10 @@ func _input(e: InputEvent) -> void:
 	if _leaf() and _leaf().visible and _leaf().key(c):
 		get_viewport().set_input_as_handled()
 		return
-	if asks.visible and c in [KEY_ESCAPE, KEY_TAB]:
+	if (asks.visible or undo.visible or splits) and c in [KEY_ESCAPE, KEY_TAB]:
 		asks.shut()
+		undo.shut()
+		_splits(false)
 		get_viewport().set_input_as_handled()
 		return
 	match c:
@@ -741,7 +784,8 @@ func step(dt: float) -> void:
 		making.hold(held.it if held and held.k == "bag" and station == "bench" and UiMaking.gives_back(held.it) else "")
 		making.tick(dt)
 	var s: Variant = _at(over.k, over.i) if over else null
-	if asks.visible: pass
+	if asks.visible or undo.visible: pass
+	elif splits and s != null and held.is_empty(): UI.it.tip.show_for(_back_of(s.it))
 	elif over and held.is_empty() and over.k == "cog": UI.it.tip.show_for(_told(over.i))
 	elif s != null and held.is_empty(): UI.it.tip.show_for(about(s.it))
 	elif over and held.is_empty() and (over.k == "peg" or str(over.i) == "neck"): UI.it.tip.show_for({"name": "Round your neck" if over.k == "gear" else "A bag can hang here", "sub": "" if over.k == "gear" else "It gives you more places."})
@@ -763,6 +807,11 @@ func _paint(c: Control) -> void:
 	if chest:
 		_lay_board(c, "chest", right)
 	for q in cells(): _cell(c, q)
+
+## The card while "Take apart" is pressed: what the thing under the pointer gives.
+func _back_of(it: String) -> Dictionary:
+	var got := Crafting.gives_back(it)
+	return {"name": Play.ITEM[it].n, "sub": "Taken apart it gives" if got else "It cannot be taken apart", "rows": got.keys().map(func(k: String) -> Array: return [Play.ITEM[k].n, str(got[k]), ""]), "now": ""}
 
 ## The card at a bag's cogwheel: which bag it is, how many places, what he has set it aside for.
 func _told(k: int) -> Dictionary:
@@ -961,6 +1010,7 @@ func _cell(c: Control, q: Dictionary) -> void:
 	if hot and fits or held and q.k in ["gear", "peg"] and fits: UiLook.put(c, "pocket_over", mid)
 
 func _paint_held(c: Control) -> void:
+	if splits: UiLook.write(c, "Take apart: press on a thing", point() + Vector2(0, 44), 18, UiLook.GOLD, UiLook.medium, 0.5, 2.2)
 	if held.is_empty(): return
 	var p := point()
 	UiLook.draw_icon(c, held.it, p + Vector2(2, 3), 56.0, Color(0, 0, 0, 0.35))

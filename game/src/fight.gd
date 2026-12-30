@@ -1576,7 +1576,7 @@ static func butcher(t: Variant = null) -> void:
 	else: _one_cut(t, n)
 
 static func _one_cut(t: Dictionary, n: int) -> void:
-	Main.it.hero.act("overhead", {"track": "slice", "dur": 0.56, "hit": 0.62, "root": true, "k": 15.0, "on": func() -> void:
+	Main.it.hero.act("overhead", {"track": "slice", "dur": 0.56 * Butchery.pace(Butchery.kind(t.b)), "hit": 0.62, "root": true, "k": 15.0, "on": func() -> void:
 		Snd.say("cut", 0.8, randf_range(0.95, 1.06))
 		Bits.burst("blood", Vector3(t.x + (randf() - 0.5) * 0.5, t.y + 1.12, t.z + (randf() - 0.5) * 0.4), 7)
 		t.cut = n
@@ -1588,7 +1588,9 @@ static var _next_cut := []
 static func _cut_up(t: Dictionary) -> void:
 	var b: Foe = t.b
 	var kind := Butchery.kind(b)
-	var gives: Dictionary = Data.items().CUTS[kind]
+	var gives := Butchery.gives(kind, true)
+	var more := Butchery.rare(kind, true)
+	if more: gives[more] = 1
 	Beasts.spent(b)
 	_table = {}
 	_cutting = false

@@ -37,6 +37,16 @@ var _hues: Array[Button] = []      ## the colours or the patterns of what is cho
 var breaking := ""         ## a made thing he holds over at the bench: laid here it is taken apart
 var _over := -1             ## which of the costs the pointer is on
 var _was_making := false
+const COURSES := [["food", "Food"], ["drink", "Drink"]]      ## what stands over the dishes (Robin, 2026-12-30: "Sort the food by Food and Drink in the cooking menu so theres two different filters. Also, sort them by name")
+const TABS := 40.0
+var course := "food"
+var _courses: Array[Button] = []
+
+static func course_of(it: String) -> String: return "drink" if Meals.drinks(it) else "food"
+
+func _turn_course(k: String) -> void:
+	course = k
+	refresh()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -70,6 +80,13 @@ func _ready() -> void:
 		b.toggle_mode = true
 		b.button_group = group
 		_many.append(b)
+	var both := ButtonGroup.new()
+	for q: Array in COURSES:
+		var b := UiPanel.button(self, q[1], _turn_course.bind(q[0]), "Chip")
+		b.toggle_mode = true
+		b.button_group = both
+		b.draw.connect(_paint_course.bind(b, q[0]))
+		_courses.append(b)
 	_off = UiPanel.button(self, "Take off", func(): Cooking.off(_fire(), chosen), "Chip")
 	for i in 10:
 		var b := UiPanel.button(self, "", func() -> void: hue(_tones()[i]), "Bare")
@@ -83,7 +100,12 @@ func _ready() -> void:
 	resized.connect(_lay_out)
 
 func _lay_out() -> void:
-	scroll.size = Vector2(LIST, size.y - 72.0 - (OVER if hearth else FOOT))
+	var tabs := TABS if at == "fire" else 0.0
+	scroll.position.y = 36.0 + tabs
+	scroll.size = Vector2(LIST, size.y - 72.0 - tabs - (OVER if hearth else FOOT))
+	for i in 2:
+		_courses[i].position = Vector2(32.0 + i * (LIST + 4.0) / 2.0, 35.0)
+		_courses[i].size = Vector2((LIST - 4.0) / 2.0, 32.0)
 	only.position = Vector2(32.0, size.y - 36.0 - FOOT + 6.0)
 	only.size = Vector2(LIST, FOOT - 6.0)
 	fire.position = Vector2(28.0, size.y - 36.0 - OVER)
@@ -166,10 +188,24 @@ func leave() -> void:
 
 static func now(r: Dictionary) -> bool: return by(r) and Play.can(r.c) or under_way() != null and under_way().it == r.it
 
-func _listed() -> Array: return _known.filter(now) if hearth == "" and UI.choices.only_now else _known
+func _listed() -> Array:
+	if at == "fire":
+		var L := _known.filter(func(r: Dictionary) -> bool: return course_of(r.it) == course)
+		L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(Play.ITEM[a.it].n).naturalnocasecmp_to(Play.ITEM[b.it].n) < 0)
+		return L
+	return _known.filter(now) if hearth == "" and UI.choices.only_now else _known
+
+## Something new among the dishes he does not look at: a small gold point on that button.
+func _paint_course(b: Button, k: String) -> void:
+	if k != course and _known.any(func(r: Dictionary) -> bool: return course_of(r.it) == k and Play.S.seen.get("r_" + r.it, 0) == 1): b.draw_circle(Vector2(b.size.x - 12.0, 11.0), 4.0, UiLook.GOLD, true, -1.0, true)
 
 func refresh() -> void:
 	look()
+	if at == "fire" and not _known.any(func(r: Dictionary) -> bool: return course_of(r.it) == course): course = "drink" if course == "food" else "food"
+	for i in 2:
+		_courses[i].visible = at == "fire"
+		_courses[i].set_pressed_no_signal(COURSES[i][0] == course)
+		_courses[i].queue_redraw()
 	var sig := hearth + "|" + at + "|"
 	for r: Dictionary in _listed(): sig += r.it + ","
 	if sig != _sig:
@@ -290,6 +326,7 @@ func _fill() -> void:
 
 func choose(it: String, quiet := false) -> void:
 	chosen = it
+	if at == "fire" and it: course = course_of(it)
 	if Play.S.seen.get("r_" + it, 0) == 1: Play.S.seen["r_" + it] = 2
 	_pop = 0.0
 	if not quiet: Snd.say("tap", 0.45)
@@ -373,14 +410,7 @@ func _paint_button() -> void:
 
 ## What a made thing gives back when it is taken apart; nothing if it is not of that kind.
 static func gives_back(it: String) -> Dictionary:
-	var o := {}
-	if Play.ITEM[it].has("food"): return o
-	for r in Play.RECIPES:
-		if r.it != it or r.get("n", 1) > 1: continue
-		for k in r.c:
-			if int(r.c[k] / 2): o[k] = int(r.c[k] / 2)
-		break
-	return o
+	return Crafting.gives_back(it)
 
 func hold(it: String) -> void:
 	if it == breaking: return
