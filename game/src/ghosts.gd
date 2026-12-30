@@ -75,12 +75,14 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		hint.mesh = shape
 		hint.transform = Things.xf(Things.index(rock.name, rock.no))
 		_cut(hint, null)
+		_eaves(hint, null, hint_mat, Transform3D.IDENTITY)
 		hint.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
 		hint_mat.set_shader_parameter("tone", hue(0.0).srgb_to_linear())
 	elif p != null:
 		hint.mesh = p.mesh if p.mesh else Build.shape_of(p.k, p.v)
 		hint.transform = p.X * Fit.stretch(p.K)
 		_cut(hint, p.K.cut, p.k)
+		_eaves(hint, p.lean if p.eaves > 0 or p.lean_crest else null, hint_mat, Fit.stretch(p.K))
 		hint.set_instance_shader_parameter("reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]) if p.k == "floorP" else Vector4(-1, -1, -1, -1))
 		hint_mat.set_shader_parameter("tone", hue(0.0 if g.block != null else 100.0 if p.K.thing != "" else p.h).srgb_to_linear())
 	Shipyard.show_where(g if g != null and g.k == "slip" else null, how, mat)
@@ -129,6 +131,20 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		half.mesh = ghost.mesh
 		half.transform = Fit.other_half(K)
 		_cut(half, g.cut)
+	var L: Eaves.Look
+	if Eaves.knows(K):      # a roof is seen as it will lean out there
+		var on := "%s %.3f %.3f %.3f %.3f %d" % [name_, g.x, g.y, g.z, g.a, Build.parts.size()] + (" %s" % g.cut.box() if g.cut != null else "")
+		if on != _roof:
+			q = Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
+			q.v = g.v
+			q.id = 1 << 40
+			var e := Eaves.ends(q, Build.near(g.x, g.z, 3.6))
+			_look = Eaves.look(q, e, false)
+		_roof = on
+		L = _look
+		if L.own != Vector4.ZERO: ghost.material_override = mat_cut
+	_eaves(ghost, L, mat_cut, stretch)
+	half.set_instance_shader_parameter("lean", L.half if L != null else Vector4.ZERO)
 	if g.k == "floorP":
 		var deep := Build.depths(Transform3D(Basis(Vector3.UP, g.a), g.at()), g.k)
 		ghost.set_instance_shader_parameter("reach", Vector4(deep[0], deep[1], deep[2], deep[3]))
@@ -151,8 +167,33 @@ func show_gone(p: Build.Piece, with: Array[Build.Piece]) -> void:
 		g.mesh = q.mesh if q.mesh else Build.shape_of(q.k, q.v)
 		g.transform = q.X * Fit.stretch(q.K)
 		_cut(g, q.K.cut, q.k)
+		_eaves(g, q.lean if q.eaves > 0 or q.lean_crest else null, g.material_override, Fit.stretch(q.K))
 		g.set_instance_shader_parameter("reach", Vector4(q.deep[0], q.deep[1], q.deep[2], q.deep[3]) if q.k == "floorP" else Vector4(-1, -1, -1, -1))
 	for i in gone.size(): gone[i].visible = i < L.size()
+
+var _roof := ""                        ## where the roof in his hand was last seen to end (eaves.gd),
+var _look: Eaves.Look                  ## and how it leans out there
+var _trims := {}                       ## what hangs on each shape's eaves: the shape -> Array[MeshInstance3D]
+
+## A roof's shape bends as the laid one does, with what hangs and stands at its ends.
+func _eaves(m: MeshInstance3D, L: Eaves.Look, how: Material, S: Transform3D) -> void:
+	m.set_instance_shader_parameter("lean", L.own if L != null else Vector4.ZERO)
+	var T: Array = _trims.get_or_add(m, [])
+	var n := L.more.size() if L != null else 0
+	for i in n:
+		if i == T.size():
+			var one := MeshInstance3D.new()
+			one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			one.set_instance_shader_parameter("cutTop", Vector4(99, 0, 99, 0))
+			one.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
+			T.append(one)
+			m.add_child(one)
+		T[i].mesh = L.more[i][0]
+		T[i].transform = S.affine_inverse() * (L.more[i][1] as Transform3D)
+		T[i].material_override = how
+		T[i].set_instance_shader_parameter("lean", L.more[i][2])
+		T[i].set_instance_shader_parameter("cutBox", L.more[i][3])
+	for i in T.size(): T[i].visible = i < n
 
 ## Nothing would hold it: a thin line from each of its lowest corners to where it would fall.
 func _hang(g: Snap.Ghost) -> void:
