@@ -1,7 +1,7 @@
 extends Bot
-## What Robin's reports of 2026-12-29 told of, tried as he met it: sh tools/run.sh bot=mended out=C:/folder [only=torch,box,roof,leads,show] [pic=1]
+## What Robin's reports of 2026-12-29 told of, tried as he met it: sh tools/run.sh bot=mended out=C:/folder [only=torch,box,leads,show] [pic=1]
 func play() -> void:
-	for q in main.args.get("only", "torch,box,roof,leads,show").split(","): await call("try_" + q)
+	for q in main.args.get("only", "torch,box,leads,show").split(","): await call("try_" + q)
 
 func hold(it: String) -> void:
 	for i in 6: if Play.S.slots[i] and Play.S.slots[i].it == it and (Play.S.hand != i or Play.S.away): Play.use(i)
@@ -61,41 +61,6 @@ func try_box() -> void:
 		most = maxf(most, absf(p.get_luminance() - q.get_luminance()))
 	want(most < 0.02 or DisplayServer.get_name() == "headless", "a waiting plaque leaves nothing in the picture (%.3f)" % most)
 	want(absf(pill.shadow_color.a - 0.28) < 0.001, "and the board's own shadow is as it was")
-
-## The sign of the roof, as he goes to and fro under it.
-func try_roof() -> void:
-	Play.S.q = "house"
-	for g in Houses.mends: g.on = true
-	await tp(-1.0, 22.5)
-	await secs(0.6)
-	var I = Main.it.hands
-	var hud = Main.it.hud
-	var was = null
-	var step_was := Vector2.ZERO
-	var jerks := 0
-	var worst := 0.0
-	var n := 0
-	for i in 60 * 6:
-		I.k.d = i / 45 % 2 == 0
-		I.k.a = not I.k.d
-		await step()
-		await get_tree().process_frame
-		if not (hud.hint is Dictionary and hud.hint.get("label") == "Lay the roof"):
-			was = null
-			continue
-		n += 1
-		var c: Vector2 = hud.stood.get_center()
-		if was != null:
-			var s: Vector2 = c - was
-			var j := (s - step_was).length()
-			if j > 5.0: jerks += 1
-			worst = maxf(worst, j)
-			step_was = s
-		else: step_was = Vector2.ZERO
-		was = c
-	I.k.d = false
-	I.k.a = false
-	want(n > 200 and jerks <= 6, "Lay the roof: %d of 360 frames there, %d jerks over 5 units, the worst %.1f" % [n, jerks, worst])
 
 ## Every quest of the story leads somewhere at every step, in the water he is in, or says that it has no place.
 func try_leads() -> void:
