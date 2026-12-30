@@ -8,8 +8,8 @@ Last updated: 2026-12-30.
 
 ## Now (Angus, GD)
 
-**Robin's fourth list of 2026-12-30 is built** (`docs/list-2026-12-30.md`, 22 to 39): rare things in a beast and the tusk dagger, armour as numbers, taking apart, the steps of butchering, the necklace before the cave, one dish from an island's pots, food and drink apart, the bow on the move, the bed's three choices,
-wolves back in the cave each morning, thick round timbers, the rivers laid anew, the yard on posts, a faering as the first ship, panels over a floor's legs. **On its way:** houses with depth and more shades (40 and 41, `docs/building-depth.md`).
+**Robin's fourth list of 2026-12-30 is built** (`docs/list-2026-12-30.md`, 22 to 41): rare things in a beast and the tusk dagger, armour as numbers, taking apart, the steps of butchering, the necklace before the cave, one dish from an island's pots, food and drink apart, the bow on the move, the bed's three choices,
+wolves back in the cave each morning, thick round timbers, the rivers laid anew, the yard on posts, a faering as the first ship, panels over a floor's legs. And houses with depth: roofs that lean out, stones and posts by themselves, walls pushed out or in, three pieces for a wall's face, and a shade of its own for each part (`docs/building-depth.md`).
 
 **Robin's three lists of 2026-12-30 are built** (`docs/list-2026-12-30.md`). The third, short: ! and ? drawn anew, a cogwheel in each bag's corner, what a beast gives and what leather gear costs. The second: Arnor's house whole but for one wall he asks wood for; food and drink as two small buffs, health slowly back by a fire; the hung bags as one second bag, the chest in the middle, a plain portrait; at most three quests at a time, in a tree;
 Old Aslak's yard by the shore with a store of his own; the far trees at the first village, dead and carried beasts' legs, the cave's roof closed but for the way out, breath for a leap at a run; and a trailer of a minute (`tools/film/`).
