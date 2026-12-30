@@ -52,10 +52,9 @@ func mark() -> Variant:
 	return foe
 
 ## What a blow that finds him comes to. Man against man, neither of them the hero, they are at it longer: what decides it is what he does (mine; before this a pair was done in six seconds, and he came too late to all of
-## them). His fellows were chosen for it and hold out better than who stands on a wall for his bread.
-const ON_THEM := 0.66
-const ON_FELLOWS := 0.40
-func hit(dmg: float, _from: Variant, o: Dictionary, unaware: bool) -> float: return dmg * (1.0 if o.has("him") else ON_FELLOWS if b.team == 1 else ON_THEM) * (1.7 if o.has("sly") and unaware else 1.0)
+## them). The same for both sides: nobody is the stronger for being his (tests/sides_test.gd).
+const AMONG_THEM := 0.55
+func hit(dmg: float, _from: Variant, o: Dictionary, unaware: bool) -> float: return dmg * (1.0 if o.has("him") else AMONG_THEM) * (1.7 if o.has("sly") and unaware else 1.0)
 
 func fell() -> void: all.erase(self)
 

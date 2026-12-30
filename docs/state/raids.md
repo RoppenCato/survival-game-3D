@@ -62,7 +62,7 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
   him (and who shoots, and a dog). When one falls, or has had enough of it, the next steps in with a shout a breath later (1.6, 0.9, 0.5 s), rather from the side than from behind him. **Whom he goes for himself is his man at once.** His fellows leave his last man to him, unless he has a third of his health left.
 - **A place comes in parts** (`Melee._part_them`): they stand together as their posts lie, six or so in each. The first come at the cry; the next when somebody is within 13 m of where they stand, or shoots at them, or when those who are out have grown few, six seconds after the last at the soonest.
 - **The pairs draw apart** over the open ground, and away from him (`Melee._spread`); nobody goes through anybody (`Wits._keep_apart`).
-- **A man under his blade** (`RaidMen._gives_ground`): cut twice in a row he goes back a step with his shield up and waits; then it takes a bash, a parry or a way round him. What fellows and guards do to each other is less than what he does (`Wits.ON_THEM` 0.66, `ON_FELLOWS` 0.40): they are at it longer, and he decides it.
+- **A man under his blade** (`RaidMen._gives_ground`): cut twice in a row he goes back a step with his shield up and waits; then it takes a bash, a parry or a way round him. What fellows and guards do to each other is a little over half of what the blow would do to him or from him, the same for both sides (`Wits.AMONG_THEM` 0.55): they are at it longer, and he decides it.
 - **Three with shields** and a place to hold stand as a wall. Nothing comes through it from the front; broken by a bash, by going round it, by fire or arrows from behind it. A gap closes again unless somebody goes through it within two and a half seconds; when it burns behind them half of
   them stay.
 - **It is lost** when the captain is down and more than half of them: the rest throw down their arms or run. Nobody hunts the last one through a cabbage patch.
@@ -107,7 +107,37 @@ At home they are about on the ground of his claim stone, by the fire at meals; t
 "The raids": the place with its picture, men, worth and how many it is meant for; hour, weather, by shore or by land; which of the twelve and how armed; what is in his hand and on him; how hard. Then the reckoning with Again, Another, Start screen. Nothing of it is saved.
 From the command line: `sh tools/run.sh ground=raid place=skarvik hour=23 sky=fog by=sea crew=3 arms=axe wear=mail hard=hard`.
 
-## How raids go (2026-12-29, **before his own fight in the battle was made**; the new numbers come under it; `raid_plays`, 244 raids by the player of script; nobody has felt these numbers)
+## How raids go now (night to 2026-12-30; `raid_plays`, 68 raids by the player of script, four of each; nobody has felt these numbers)
+
+Hardness "game". Home: how much of the place's worth came aboard; lost: fellows left behind, on the average; lasts and blows: how long a man he fells himself stands, and how many cuts it takes (long times are men his fellows are at as well).
+
+| Place | Manner, fellows | Home | Minutes | He fell | Lost | A man lasts | Blows |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Skarvik | careful, alone | 70 % | 5.8 | never | | 1.0 s | 3.0 |
+| | bold, three | 47 % | 3.3 | never | 0 | 1.6 | 4.0 |
+| Alderholt | careful, alone | 63 % | 6.1 | never | | 1.8 | 3.5 |
+| | bold, alone | 37 % | 3.1 | never | | 2.5 | 3.4 |
+| Kirkholm | careful, alone | 61 % | 3.5 | never | | 1.9 | 5.0 |
+| | bold, three | 78 % | 1.0 | never | 0 | 1.8 | 5.0 |
+| Havrestad | careful, three | 72 % | 5.1 | never | 0 | 3.2 | 5.8 |
+| | bold, three; six | 72; 78 % | 5.1; 4.5 | never; 1 of 4 | 0 | 15.4; 5.0 | 4.5; 3.8 |
+| Torgnes | bold, three | nothing | 1.0 | driven off | 2.8 | 5.9 | 4.4 |
+| | bold, six | 25 % | 3.6 | 1 of 4 | 2.8 | 10.0 | 3.6 |
+| | bold, eight | 47 % | 6.2 | never | 0 | 17.7 | 4.3 |
+| | careful, six | 17 % | 8.0 | 4 of 4 | 0 | 4.5 | 3.9 |
+| | careful, eight | 58 % | 9.6 | 1 of 4 | 0 | 4.2 | 4.0 |
+| Vesterborg | bold, six | nothing | 1.3 | 2 of 4 | 4.0 | 5.0 | 4.0 |
+| | bold, twelve | 57 % | 3.8 | 4 of 4 | 0 | 3.3 | 3.6 |
+| | careful, six | 47 % | 7.3 | never | 0 | 3.7 | 4.7 |
+| | careful, twelve | 44 % | 8.4 | never | 0 | 1.7 | 3.8 |
+
+**Against before** (Vesterborg, bold, twelve): a man lasted 1.1 to 1.9 seconds and 2.5 to 4.1 blows. One of his cuts bites 1.0 to 1.1 men (1.1 to 1.25 where he runs into the wall of Torgnes).
+At him, that is within four metres and after him, are 1.0 to 1.25 on the average and three at the most, once four; at Torgnes 1.3 to 2.0 and now and then five, for there he runs into a shield wall five men wide. They too take turns: no more strike than may hold him.
+**Among themselves** a blow does 0.55 of its harm to either side (`Wits.AMONG_THEM`, mine): three against three are at it for 32 seconds (19 before) and either may win (14 and 10 of 24, `sides_test`). Nobody is the stronger for being his.
+**Still short of the aim:** a raid is meant to take some twenty minutes and takes one to ten; the player of script knows where everything lies and looks at nothing. A man alone or without a shield still falls in two seconds: it is those with shields and the captain who are a fight.
+Fellows are lost only where there are too few of them; with as many as the place is meant for nobody was, in 36 raids: it may be too kind.
+
+## How raids went before that (2026-12-29; `raid_plays`, 244 raids by the player of script; nobody has felt these numbers)
 
 Home: how much of the place's worth came aboard. Careful: by night, bent, away when he has some six tenths; bold: at noon, straight in; greedy: by night, everything.
 
@@ -126,7 +156,17 @@ falls nearly always, at the burnt gate he is driven off. The rope lies on the ra
 
 **What was changed because of it:** Skarvik got its purse; Torgnes is meant for eight, not six, and two of its men are away by night (six were beaten off every other time); the corner rules above; fellows over the low place.
 
-**Frame time** at Vesterborg with twelve fellows, all awake, 3440 by 1440, other games running beside it (`raid_frames`): by day 73 a second by the ship, 59 at the thickest of the fight (one frame in a hundred 27 ms); by night 80 to 94. **With the card free (the same day):** 76 when they cry out, 80 in the fight, 83 after it; about 80 by night. Our own code takes 8 to 9 ms there, 6 of them the men's (`Beasts.tick`): that, not the card, is what a bigger raid would cost.
+**Frame time** at Vesterborg with twelve fellows, all awake, 3440 by 1440 (`raid_frames`; old and new code in turn, four and five rounds, the card and the processor shared with others, so only the comparison counts). Robin, 2026-12-29: "its slightly laggy". Milliseconds of our own code, the middle of the rounds:
+
+| | Before | After | One in a hundred, before | After |
+| --- | --- | --- | --- | --- |
+| When they cry out | 7.7, 8.4 | 5.8, 6.2 | 20 | 11 to 12 |
+| The fight | 7.2, 8.3 | 5.2, 5.5 | 14 | 10 to 11 |
+| Later in it | 6.4, 7.5 | 4.8, 5.0 | 11 to 12 | 10 to 11 |
+
+A third less in the thick of it (28 and 34 %), a quarter at the cry. The men alone (`Beasts.tick`) went from 4.7 to 2.1. What is left is mostly not the raid's: the sky 0.45, he himself 0.43, the eye 0.23. Part of the gain is that thirteen of them are at it at a time and not twenty.
+**How** (all mine): a man further than 16 m off with nobody at him, or further than 20 and between two blows, thinks and picks his step twenty to forty times a second and **glides between** (`Foe._glides`); the picture eases into what the true step was otherwise (`_slip`), so that he goes no less evenly than before (`raid_glide`: 5 to 6 in a hundred pictures uneven, 7 without any
+of it, for they step aside for each other). His limbs are laid by the clock and not by the picture (`Foe._show_man`), also those of fellows who stand about him. Ways are sought on a thread beside, one after another (`Net.ask`): they took up to 30 ms of one picture. In a fight the ground is felt over at a fifth of the pace.
 
 ## Tests
 
@@ -146,6 +186,8 @@ All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as we
 | `raid_saved` | saved in the thick of it, a fellow lying and a chest in his arms: who lay lies, the chest is at his feet, nobody is lost |
 | `raid_half` | the game saved and opened again in the middle of one: twice, then he sails; and once more, and he falls |
 | `raid_frames` | the frame rate with a whole place awake |
+| `raid_glide` | those further off, who think more seldom than the picture is drawn, go as evenly as ever |
+| `raid_rope` (`chapter=2`) | up the great city's wall with no raid about; saved on the rope and on the walk and opened again |
 | `raid_see`, `raid_ways` | each place looked at; he walks from everywhere to everything, and nobody sticks |
 | `raid_game`, `raid_way` (with `chapter=2`) | from his home to Skarvik and back; from Steinborg's quay with those who join there, and Onund's word after |
 | `raid_start`, `raid_again` | from the start screen and back; raid after raid from the board |
