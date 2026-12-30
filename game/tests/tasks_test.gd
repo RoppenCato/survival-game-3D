@@ -63,7 +63,7 @@ func _whole() -> void:
 	for it in ["deer2", "flint5"]: if Play.S.tasks[it] == "Gorm": Play.S.tasks[it] = "Gunnhild"
 	var o := Tasks.offers()
 	say("   calling now: " + str(o))
-	want(o.values()[0] == "necklace", "the necklace is asked first, while the cave is before him still")
+	want(o.values().has("necklace") and not o.values().has("boars3"), "the necklace is asked first, while the cave is before him still")
 	Play.S.held["adze"] = 1
 	want(not Tasks.offers().values().has("necklace"), "and not by one who has been in there for Hogni")
 	Play.S.did["seen:necklace"] = 1

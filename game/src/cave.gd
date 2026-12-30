@@ -443,6 +443,7 @@ func _make() -> void:
 	_edge()
 	dress = CaveDress.new()
 	dressed = dress.make(room, _res)
+	_beads()
 	life.make(room, _plain)
 	deep.make(room, _plain)
 	small = CaveSmall.new()
@@ -465,7 +466,6 @@ func _fill() -> void:
 	_over_him()
 	_bent_oak()
 	_dead_man()
-	_beads()
 	_mushrooms()
 	_bones()
 
@@ -593,16 +593,28 @@ func _dead_man() -> void:
 		adze.position.y += 0.05
 		adze.rotation.z = 1.5
 
-## The necklace somebody's mother threw here (the small quest "Lost on purpose"; Robin, 2026-12-29: "Find the lost necklace in the cave * You keep the necklace"): at the edge of the pool in the second hall, a few
-## steps off the way to Hogni, by the prints of bare feet. Until 2026-12-30 it lay on the shore of the black water under the rope bridge (Robin: "I couldnt find the necklace in the cave"). Asked for or not, it lies there.
-const BEADS := Vector2(66.3, 62.4)
+## The necklace somebody's mother threw here (the small quest "Lost on purpose"; Robin, 2026-12-29: "Find the lost necklace in the cave * You keep the necklace"): at the edge of the pool in the second hall, three
+## steps off the way to Hogni, by the prints of bare feet, caught on a stone there. Until 2026-12-30 it lay on the shore of the black water under the rope bridge (Robin: "I couldnt find the necklace in the cave"). Asked for or not, it lies there.
+const BEADS := Vector2(66.0, 64.4)
+const CAUGHT := 0.86             ## how high on that stone
 
 func _beads() -> void:
-	if not Waters.at_home() or Play.S.did.has("seen:necklace"): return
-	beads = _one("necklace", BEADS.x, BEADS.y, 1.25)
+	if not Waters.at_home(): return
+	var foot := height(AT.x + BEADS.x, AT.z + BEADS.y) - AT.y
+	var T: PackedFloat32Array = _res.get_meta("lay")["cave_mite_2"].slice(0, 16)      # the stone: one more like those that stand about, a little higher
+	for q: Array in [[0, 1.1], [1, 0.0], [2, 0.0], [3, BEADS.x], [4, 0.0], [5, 1.12], [6, 0.0], [7, foot], [8, 0.0], [9, 0.0], [10, 1.1], [11, BEADS.y]]: T[q[0]] = q[1]
+	dress._kind(dressed, "cave_mite_2", T)
+	dress.solids.append([AT.x + BEADS.x, AT.z + BEADS.y, 0.32, AT.y + foot - 0.5, AT.y + foot + 1.1, "cave", 0])
+	if Play.S.did.has("seen:necklace"): return
+	beads = _one("necklace", BEADS.x, BEADS.y, 1.6)
 	if beads == null: return
-	beads.rotation = Vector3(-1.45, 0.7, 0.0)
-	beads.position.y += 0.025
+	# round it, lower on the side he comes by
+	var out := Vector3(6.0, 0.0, -4.4).normalized()
+	var lie := deg_to_rad(28.0)
+	var up := (-out * cos(lie) + Vector3.UP * sin(lie)).normalized()
+	var front := (out * sin(lie) + Vector3.UP * cos(lie)).normalized()
+	beads.basis = Basis(up.cross(front), up, front) * Basis.from_scale(Vector3.ONE * 1.6)
+	beads.position = Vector3(BEADS.x, foot + CAUGHT, BEADS.y) - beads.basis * Vector3(0.0, 0.087, 0.0)
 	_glint = MeshInstance3D.new()
 	var m := QuadMesh.new()
 	m.size = Vector2(0.36, 0.36)
@@ -624,14 +636,14 @@ func _beads() -> void:
 	_glint.material_override = s
 	_glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	room.add_child(_glint)
-	_glint.position = beads.position + Vector3(0.06, 0.05, 0.10)
+	_glint.position = beads.basis * Vector3(0.0, -0.05, 0.02) + beads.position + out * 0.10
 	_glint.visible = false
 
 ## Every fifth second or so, for the third of one; for him who has been asked to find it, every other.
 func _gleam(torch: Vector4) -> void:
 	if beads == null or not beads.visible: return
 	var u := fmod(Main.it.sky.time, 2.1 if Tasks.state("necklace") == "open" else 4.7) / 0.42
-	var near := torch.w > 0.0 and Vector2(torch.x - AT.x - BEADS.x, torch.z - AT.z - BEADS.y).length() < 22.0
+	var near := torch.w > 0.0 and Vector2(torch.x - AT.x - BEADS.x, torch.z - AT.z - BEADS.y).length() < 26.0
 	_glint.visible = near and u < 1.0
 	if _glint.visible: _glint.scale = Vector3.ONE * maxf(0.05, sin(PI * u))
 
@@ -796,7 +808,7 @@ static func what(add: Callable, p: Vector3) -> void:
 	var H := hogni()
 	if not Play.S.c1.get("adze") and near.call(H.x, H.z) < 2.6: add.call("Look closer", H.x, height(H.x, H.z) + 1.3, H.z, -0.6, it._found)
 	if it.beads and it.beads.visible and near.call(AT.x + BEADS.x, AT.z + BEADS.y) < 2.0:
-		add.call("Pick up the necklace", AT.x + BEADS.x, height(AT.x + BEADS.x, AT.z + BEADS.y) + 0.4, AT.z + BEADS.y, -0.3, it._take_beads)
+		add.call("Pick up the necklace", AT.x + BEADS.x, height(AT.x + BEADS.x, AT.z + BEADS.y) + 1.2, AT.z + BEADS.y, -0.3, it._take_beads)
 	var O := oak()
 	if Play.S.c1.get("adze") and near.call(O.x, O.z) < 2.6: add.call("Climb out by the oak", O.x, height(O.x, O.z) + 1.7, O.z, 0.2, func(): leave())
 
