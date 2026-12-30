@@ -217,7 +217,7 @@
       "done": { "all": ["yard", "learnt:sail", "stage:ship:3"] },
       "main": true,
       "more": "She floats. I looked twice.",
-      "gift": { "it": {"smokedFish": 3}, "what": ["The faering is yours"], "by": "aslak", "line": "Three fish. Don't eat them all before the headland." },
+      "gift": { "it": {"smokedFish": 3}, "what": ["The ship is yours"], "by": "aslak", "line": "Three fish. Don't eat them all before the headland." },
       "mark": null,
       "past": ["held:timber", "yard", null]
     },

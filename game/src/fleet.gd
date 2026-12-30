@@ -15,6 +15,8 @@ static func _s() -> Dictionary:
 
 ## A save from when the karve of home water was the first ship and was launched in red stripes with shields along her rail: whoever has begun one keeps her, what he could give her then, and what he has learnt.
 static func _older() -> void:
+	for r: Dictionary in Play.S.fleet.list:      # a karve he only thought of, nothing laid: it is a faering he will build there
+		if r.kind == "karve" and int(r.laid) < 1 and not r.has("x"): r.merge({"kind": "faering", "look": Keels.PLAIN.duplicate(), "fit": "none"}, true)
 	if Play.S.fleet.list.all(func(r: Dictionary) -> bool: return int(r.laid) < 1 and not r.has("x")): return
 	for k in ["x_red", "x_stripes", "x_shields", "x_strake", "x_blacktar"]: Play.S.held[k] = 1
 

@@ -226,7 +226,7 @@ func shipwright(stage := 3) -> bool:
 			if Shipyard.by_pier(y):
 				h().p.y = y.y + 0.1
 				await step(4)
-			await until(func(): return Play.what() != null, 1.0)
+			await until(func(): return Play.what() != null, 4.0)      # he may be at something yet with his whole body
 			var l := label()
 			if l == "Pick up":      # what lies there first
 				await use(l)
@@ -240,6 +240,15 @@ func shipwright(stage := 3) -> bool:
 		await secs(0.4)
 	if stage == 3: await until(func(): return Ship.craft(int(r.id)) != null, 8.0)
 	return Fleet.stage_of(int(r.laid)) >= stage
+
+## His ship is one of that kind from now on, where the other lay: for what needs more hands than the faering seats.
+func sails(kind: String) -> void:
+	var was: Ship.Craft = Ship.at()
+	var r := Fleet.add(kind)
+	r.merge({"laid": Keels.DONE, "x": was.x, "z": was.z, "yaw": was.yaw}, true)
+	Fleet.forget(was.rec)
+	Fleet._s().at = r.id
+	Ship.it._afloat()
 
 func label() -> String:
 	var a = Play.what()

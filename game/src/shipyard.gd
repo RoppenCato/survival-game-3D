@@ -228,7 +228,7 @@ static func legs(y: Variant) -> Array:
 		for i: float in [-0.62, 0.62]: o.append([K.a + (K.o - Vector3(0, K.slope, 0)) * float(K.long) + side * i - Vector3(0, 0.10, 0), K.a - K.o * 0.25 + side * i, 0.10])
 		var n := int(K.long / 1.6)
 		for i in range(1, n + 1):
-			var c: Vector3 = K.a + (K.o - Vector3(0, K.slope, 0)) * (i * 1.6) + Vector3(0, 0.13, 0)
+			var c: Vector3 = K.a + (K.o - Vector3(0, K.slope, 0)) * (i * 1.6) + Vector3(0, 0.055, 0)
 			o.append([c - side * 1.1, c + side * 1.1, 0.07])
 	for q: Vector2 in PILE:
 		var w := S * Vector3(q.x, 0.0, q.y)
@@ -255,7 +255,31 @@ static func _on_skids(K: Dictionary, q: Vector2) -> float:
 	if K.is_empty(): return -9.0
 	var d := Vector2(q.x - K.a.x, q.y - K.a.z)
 	var x := d.dot(Vector2(K.o.x, K.o.z))
-	return K.a.y - K.slope * x + 0.24 if x > -0.2 and x < K.long and absf(d.cross(Vector2(K.o.x, K.o.z))) < 1.2 else -9.0
+	return K.a.y - K.slope * x + 0.17 if x > -0.2 and x < K.long and absf(d.cross(Vector2(K.o.x, K.o.z))) < 1.2 else -9.0
+
+## A pole as it is modelled is open at both ends: here with its sawn faces, for those of which one sees the end.
+static func _closed(a: Array) -> Array:
+	var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var C: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
+	var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var size := C.size() / P.size()
+	var n := P.size()
+	for end: float in [0.0, 1.0]:
+		var ring := range(n).filter(func(i: int) -> bool: return absf(P[i].z - end) < 0.02)
+		if ring.size() < 3: continue
+		ring.sort_custom(func(i: int, j: int) -> bool: return atan2(P[i].y, P[i].x) < atan2(P[j].y, P[j].x))
+		var first_ := P.size()
+		for i: int in ring:
+			P.append(P[i])
+			N.append(Vector3(0, 0, end * 2.0 - 1.0))
+			C.append_array(C.slice(i * size, (i + 1) * size))
+		for i in range(1, ring.size() - 1): I.append_array([first_, first_ + i + int(end), first_ + i + 1 - int(end)] as Array)
+	a[Mesh.ARRAY_VERTEX] = P
+	a[Mesh.ARRAY_NORMAL] = N
+	a[Mesh.ARRAY_CUSTOM0] = C
+	a[Mesh.ARRAY_INDEX] = I
+	return a
 
 static var _pole: Array = []
 ## The whole of it as one shape, in the measure of the piece itself: the lean-to, the slipway as it slopes, the posts under it.
@@ -270,7 +294,7 @@ static func shape(y: Variant) -> ArrayMesh:
 		_onto(m, a)
 	var L := legs(y)
 	if L.is_empty(): return m
-	if _pole.is_empty(): _pole = (Data.mesh("yardShore") as ArrayMesh).surface_get_arrays(0)
+	if _pole.is_empty(): _pole = _closed((Data.mesh("yardShore") as ArrayMesh).surface_get_arrays(0))
 	var P := PackedVector3Array()
 	var N := PackedVector3Array()
 	var C := PackedByteArray()
