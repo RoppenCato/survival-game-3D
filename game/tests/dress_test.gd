@@ -18,6 +18,7 @@ func play() -> void:
 	if "look" in only: await _look()
 	if "hands" in only: await _hands()
 	if "door" in only: await _door()
+	if "fuzz" in only: await _fuzz()
 	if "cost" in only: await _cost()
 	if "card" in only: await _card()
 	say("%d ok" % oks)
@@ -258,6 +259,53 @@ func _door() -> void:
 		await secs(2.0)
 		key(KEY_W, false)
 		ok(h().p.z > O.z + 2.6, "shut, it stops him: %.2f" % (h().p.z - O.z))
+
+## Pushed, taken and laid at random: what stands is afterwards drawn and closed as it is when the same is read from a save.
+func _fuzz() -> void:
+	var dice := RandomNumberGenerator.new()
+	for part: String in ["log", "two", "loft", "low"]:
+		dice.seed = hash(part) + int(main.args.get("seed", "0"))
+		Build.clear()
+		call("_" + part)
+		var gone: Array = []
+		var did := {"pushed": 0, "refused": 0, "taken": 0, "laid": 0}
+		for i in 300:
+			var W := Build.parts.filter(func(q: Build.Piece) -> bool: return Dress.can(q.k))
+			var r := dice.randf()
+			if r < 0.6 and W:
+				var p: Build.Piece = W[dice.randi() % W.size()]
+				did["pushed" if Build.push(p.d, 1 if dice.randf() < 0.5 else -1) == "" else "refused"] += 1
+			elif r < 0.8 and Build.parts.size() > 30:
+				var p: Build.Piece = Build.parts[dice.randi() % Build.parts.size()]
+				gone.append(Build.row(p))
+				Build._drop(p)
+				did.taken += 1
+			elif gone:
+				var q := Build._read(gone.pop_at(dice.randi() % gone.size()))
+				if q.out and Dress.why(q, Build.near(q.x, q.z, 3.6)) != "": q.out = 0
+				q.h = 60.0
+				Build._put(q)
+				did.laid += 1
+			if i % 40 == 0: await step()
+		var A := _all_of()
+		var rows := Build.save()
+		Build.clear()
+		Build.load_saved(rows)
+		var B := _all_of()
+		var bad := 0
+		for k: String in A:
+			if A[k] == B.get(k, ""): continue
+			bad += 1
+			if bad <= 4: say("   %s\n     stood %s\n     read  %s" % [k, A[k], B.get(k, "nothing")])
+		ok(bad == 0 and A.size() == B.size(), "%s, %s: %d pieces, %d not the same when read" % [part, did, A.size(), bad])
+
+func _all_of() -> Dictionary:
+	var o := {}
+	for p in Build.parts:
+		var L: Array = p.lean.more.map(func(q: Array) -> String: return "%s %s" % [_name(q[0]), (q[1] as Transform3D).origin.snapped(Vector3.ONE * 0.01)])
+		L.sort()
+		o["%s %d %d %d %d" % [p.k, roundi((p.x - O.x) * 50), roundi((p.y - O.y) * 50), roundi((p.z - O.z) * 50), roundi(p.a * 100)]] = "%s %s %s %d %s" % [p.bay.key() if p.bay != null else "-", p.ends, p.eaves, p.trim.size(), L]
+	return o
 
 func _cost() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(str(main.args.his)))
