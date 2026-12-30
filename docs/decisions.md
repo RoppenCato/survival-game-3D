@@ -48,6 +48,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T65 | **Food eaten while something hunts him heals bit by bit** instead of at once, so that a fight is not won out of the bag; at peace it heals at once as before. | Keep. |
 | T66 | **The runes of before** (37 in eight places) are gone for a few plain ones, three active at a time, in Combat, Utility and Gathering. An old save gets the new ones that lie nearest to what it had. | Play with them; then we say what comes next. |
 | T67 | **Achievements**: sixteen, in one category. Eleven or so are mine, with small useful rewards (a lamp at the belt, rowing faster, fishing quicker). | Say which rewards feel right and which are dull. |
+| T68 | **How long and how dear a raid is.** By script one takes one to ten minutes (twenty were meant), and with as many fellows as a place is meant for none of them was lost in 36 raids. A script knows where everything lies and looks at nothing, so a person will need longer. | Play the storm on Vesterborg first. If it is over too soon, more of the loot goes behind doors; if nobody is ever in danger, `Wits.AMONG_THEM` is the number to raise. |
 
 **To decide**
 

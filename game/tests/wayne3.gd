@@ -496,9 +496,9 @@ func leg_rune() -> void:
 		Runes.learn("height")
 		while Play.S.rune_on.size() >= Runes.MOST: Runes.put_off(Play.S.rune_on[0])
 		Runes.put_on("height")
-	await hand("flintAxe")
 	for i in 9:
 		if h().down: break
+		await hand("flintAxe")
 		if Play.S.hp < 50.0: await eat()
 		var l: Array = Beasts.list.filter(func(q): return q.k in ["boar", "wolf"] and q.alive and not q.wait > 0 and Land.land_at(q.p.x, q.p.z) == Land.land_at(h().p.x, h().p.z))
 		if l.is_empty(): break
@@ -511,6 +511,8 @@ func leg_rune() -> void:
 		click()
 		await secs(0.35)
 		await eye("leap_%d" % i)
+		await until(func() -> bool: return h().ground, 1.5)      # the blow falls as he comes down
+		await step(4)
 		if not Runes.ready("height"):
 			await secs(0.4)
 			await eye("dazed")

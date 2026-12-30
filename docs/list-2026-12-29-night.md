@@ -71,9 +71,9 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | # | Robin's words | State |
 | --- | --- | --- |
 | 30 | "We need to make epic raiding music with the new tools. Something with drums that gets you worked up and excited." | [x] |
-| 31 | "A common issue and something we need to solve forward is that when there is a lot of fighting at once, it becomes messy. Like when i stormed the castle there was like 30-40 people. It looks cool, but its slightly laggy and i just end up aoe slashing everything with my sword til they die. Not very tactical or fun combat wise. ideally you want to fight one-on-one or maybe against 2-3 opponents. Its cool you can attack and parry someone that comes from the side, effectively doing like a combo." | [ ] |
-| 32 | "Climbing the wall with rope was cool. But it should be climbing up to the top, not over the whole wall and down on the other side. There should be hookspots you can see that you can hook on." | [ ] |
-| 33 | "It needs to be easier to see which hirdmen are with you and who you are fighting against." | [ ] |
+| 31 | "A common issue and something we need to solve forward is that when there is a lot of fighting at once, it becomes messy. Like when i stormed the castle there was like 30-40 people. It looks cool, but its slightly laggy and i just end up aoe slashing everything with my sword til they die. Not very tactical or fun combat wise. ideally you want to fight one-on-one or maybe against 2-3 opponents. Its cool you can attack and parry someone that comes from the side, effectively doing like a combo." | [x] |
+| 32 | "Climbing the wall with rope was cool. But it should be climbing up to the top, not over the whole wall and down on the other side. There should be hookspots you can see that you can hook on." | [x] |
+| 33 | "It needs to be easier to see which hirdmen are with you and who you are fighting against." | [x] |
 
 "The idea is amazing, i tried some of the raiding now." (the raids)
 
