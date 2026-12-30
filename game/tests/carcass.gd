@@ -1,6 +1,6 @@
 extends "res://tests/beasts_moves.gd"
 ## How dead beasts lie, and how they came to: whether their legs are legs. Read off the bones as they are drawn, not off the joints that carry them, so that it holds for any way of falling.
-##   sh tools/run.sh bot=carcass out=C:/folder [only=falls,look,film,carry] [kinds=wolf,deer] [n=3: so many rounds of the twelve ways] [say=1: every fall by itself]
+##   sh tools/run.sh bot=carcass out=C:/folder [only=falls,ends,look,film,carry] [kinds=wolf,deer] [n=3: so many rounds of the twelve ways] [say=1: every fall by itself]
 ## `falls`: each kind struck dead in twelve ways (standing and running, from four sides, on the flat and on a slope); `look`: how they lie, from above; `film`: along the fall;
 ## `carry`: how much hooves, nose and tail stir against his shoulders while he stands with it, and in each step as he goes (in the world: water=north for the reindeer's own land).
 
@@ -253,7 +253,7 @@ func _falls(k: String) -> void:
 func play() -> void:
 	var h: Hero = main.hero
 	var kinds: Array = Array(str(main.args.get("kinds", ",".join(ALL))).split(","))
-	if on("falls") or on("look") or on("film"):
+	if on("falls") or on("ends") or on("look") or on("film"):
 		var mid := Vector3(150, Y, 0)
 		var gear := main.hud.visible
 		Paws.stage = level
@@ -262,6 +262,7 @@ func play() -> void:
 		h.fixed = {"x": mid.x + 9.0, "y": Y, "z": mid.z + 3.0, "yaw": -1.57, "clip": "idle"}
 		Fig.look_from(Transform3D(Basis(Vector3.UP, PI * 0.5), mid + Vector3(6.0, 1.6, 0)))
 		if on("falls"): for k: String in kinds: await _falls(k)
+		if on("ends"): for k: String in kinds: await _ends(k)
 		if on("look") or on("film"):
 			stage(mid, 40.0)
 			if on("look"): for k: String in kinds: await _look(k)
@@ -271,6 +272,28 @@ func play() -> void:
 		main.hud.visible = gear
 	if main.args.has("only") and on("carry"): await _carry(kinds)
 	if main.args.has("only") and on("worn"): await _worn(kinds)
+
+## Set dead upright, on its rump and on its nose, without speed: none may stay so. (In a sheet of eight bears one stood there like a barrel; no count of falls had come upon it.)
+func _ends(k: String) -> void:
+	var stood := 0
+	for i in 24:
+		seed(500 + i)
+		var n := struck_down(k, i % 4, Vector3(150, Y, 0))
+		var F := n.fig.fall
+		F.t = 0.5
+		F._prop = []
+		F._q = (Quaternion(Vector3.UP, i * 0.7) * Quaternion(Vector3.RIGHT, (-PI if i % 2 == 0 else PI) * 0.5 + (i % 3) * 0.04)).normalized()
+		F._c = Vector3(150, Y + 1.2 * _kind(k).tall, 0)
+		F._v = Vector3.ZERO
+		F._w = Vector3.ZERO
+		F._place()
+		for j in 420:
+			follow(n)
+			if F.asleep: break
+		if absf((n.fig.bone("chest").origin - n.fig.bone("hips").origin).normalized().y) > 0.5: stood += 1
+		n.queue_free()
+	await get_tree().process_frame
+	want(stood == 0, "%s: %d of 24 set upright stay so" % [k, stood])
 
 ## Twelve of a kind as they lie, straight from above and from the player's eye.
 func _look(k: String) -> void:

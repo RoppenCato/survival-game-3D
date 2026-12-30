@@ -615,6 +615,7 @@ func _beast_step() -> void:
 		var d := p[q[0]] - foot_
 		var l := maxf(0.01, d.length())
 		# it bears as long as it stands under the body; one that lies on the ground pushes nothing (it shot the body along the ground)
+		if (_v + _w.cross(p[q[0]] - _c)).y > 0.3: continue      # what already rises it does not push higher
 		if l < q[2] and d.y > l * 0.6: _shove(p[q[0]], d / l * minf((float(q[2]) - l) * 0.5, 0.012) * much)
 	var blow := 0.0
 	for round_ in 2:
@@ -628,9 +629,10 @@ func _beast_step() -> void:
 				var way := _n * B      # the way up, across its body
 				var lean := _leans * signf(way.x)
 				var down := Vector2(-way.x, -way.y).rotated(-lean)
-				var far := maxf(1e-4, sqrt(a * a * down.x * down.x + b * b * down.y * down.y))
+				var c := 0.6 * minf(a, b)      # and round at its ends: flat there, a bear stood on its rump as a barrel stands
+				var far := maxf(1e-4, sqrt(a * a * down.x * down.x + b * b * down.y * down.y + c * c * way.z * way.z))
 				var low := Vector2(a * a * down.x, b * b * down.y).rotated(lean) / far
-				at = _c + B * (_pivot + (e[0] as Vector3) + Vector3(low.x, low.y, 0))
+				at = _c + B * (_pivot + (e[0] as Vector3) + Vector3(low.x, low.y, -c * c * way.z / far))
 			else: at = _c + B * (_pivot + _neck_at) - _n * r[J.neck]
 			var deep := _bed_at(at, k) - at.y
 			if deep <= 0.0: continue

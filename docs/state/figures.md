@@ -289,7 +289,7 @@ nothing said which way a knee goes, and the body came to rest on whichever balls
 - **Legs, neck and head hang on it by angles**, each with how far that joint goes and which way (`LIMBS`, `BACK`): shoulder or hip, elbow or knee, wrist or hock. They bear nothing; they go where the trunk goes, by their own weight, and no faster than `QUICK`. The ground lifts a leg, it does not throw it.
   For the first tenths a leg under the body still bears (`_prop`), so that it goes down through its knees.
 - **Lying still it goes stiff** (`_stiff`) and sleeps. The tail is laid along the ground (`_tail_down`). The bristles go down when it is struck dead (`Paws.flat`): a boar's stood up for good, and were drawn a metre long.
-- **On its end it topples**: borne on one oval alone it could balance, and one bear came to rest standing on its rump. A leg that lies on the ground pushes nothing: it shot the body along, 60 m once.
+- **On its end it topples** (`carcass only=ends` sets each kind upright): the ovals are round at their ends too. While they were flat discs a bear came to rest standing on its rump like a barrel. A leg does not push up what already rises. A leg that lies on the ground pushes nothing: it shot the body along, 60 m once.
 - **Under the mountain its middle stays where the cave has room** (`_in_the_cave`): one thrown hard went through the wall, and was borne up by the rock's own height.
 - **The joints `p` and their order are as they were**: saves, the table and his shoulders read them (`_read`, `loosened`).
 
@@ -300,9 +300,9 @@ Counted by `bot=carcass only=falls n=3`, 36 falls of each kind (struck from all 
 | falls in which a joint bent wrong; at rest | 36, 36; 0, 0 | 36, 36; 7 (by a degree), 0 | 36, 36; 0, 0 | 36, 36; 0, 0 | 9 (by a degree), 0 |
 | a foot behind its back | 17; 0 | 13; 0 | 30; 0 | 34; 0 | 0 |
 | chest against haunches at the most, degrees | 42; 11 | 48; 12 | 17; 12 | 21; 12 | 12 |
-| the quickest hoof in the middle, m a second | 8.8; 4.9 | 14.9; 8.1 | 11.0; 4.3 | 12.3; 6.7 | 7.0 |
-| a pair of hooves apart, m | 0.49; 0.12 | 0.54; 0.16 | 0.21 (now) | 0.24 (now) | 0.14 |
-| still after, s | 2.2; 1.7 | 1.7 (now) | 4.9; 1.4 | 3.1; 1.6 | 1.4 |
+| the quickest hoof in the middle, m a second | 8.8; 4.8 | 14.9; 8.1 | 11.0; 4.2 | 12.3; 6.8 | 7.2 |
+| a pair of hooves apart, m | 0.49; 0.12 | 0.54; 0.16 | 0.21 (now) | 0.23 (now) | 0.14 |
+| still after, s | 2.2; 1.7 | 1.7 (now) | 4.9; 1.3 | 3.1; 1.4 | 1.6 |
 
 The ground holds them: from a light blow a wolf lies 1.1 m off (1.5 before), a deer 1.0 (0.5), a boar 1.6 (1.9), none further than 2.7.
 
@@ -368,7 +368,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `lamp_eye` (`water=north W=1720 H=720`; `n=5`) | lanterns and posts right before the eye |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |
-| `carcass` (`W=3440 H=1440` for pictures; `kinds=wolf,deer,reindeer,boar,bear n=3 say=1`) | `falls`: twelve deaths of each kind, its faults counted; `look` how they lie, from above and from his eye; `film` the fall along time; `carry` how much each hoof moves on his shoulders (`hz=190 uneven=1`); `worn` him standing and running with it |
+| `carcass` (`W=3440 H=1440` for pictures; `kinds=wolf,deer,reindeer,boar,bear n=3 say=1`) | `falls`: twelve deaths of each kind, its faults counted; `ends`: set upright, none may stay so; `look` how they lie, from above and from his eye; `film` the fall along time; `carry` how much each hoof moves on his shoulders (`hz=190 uneven=1`); `worn` him standing and running with it |
 | `haul` (`W=1200 H=900`; `kinds=deer,boar,wolf`; `at=x,z` another place, `water=north` the reindeer) | the beast on his shoulders: `stand`, `jog`, `gear`, `run` (with the Old Man's rune), `stop`, `slope`, `wade`, `take`, `down`, `table`, `altar`, `torch`, `cave`, `cost` |
 | `eye_moves`, `talk_eye` (`W=3440 H=1440`) | the eye: `spruce`, `chop`, `first` (the first blow), `back` (a wall behind him), `up`, `cost`; in a talk (a villager's name, or `inside`) |
 
