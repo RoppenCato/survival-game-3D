@@ -58,6 +58,11 @@ const ITEM := {
 	"reindeerHide": {"n": "Reindeer hide", "max": 20},
 	"trollHide": {"n": "Troll hide", "max": 10, "model": "bearPelt"},
 	"trollTooth": {"n": "Troll tooth", "max": 10, "model": "trollTooth"},      # to sell, and to show
+	# what a beast gives now and then (Robin, 2026-12-30: "Boar should have a chance to give a tusk"; the fang and the bone in a stag's heart after it). Made of them: Arms.ITEM.tuskDagger, and the fangs on a cord
+	"tusk": {"n": "Boar's tusk", "max": 10, "model": "tusk", "rare": true},
+	"wolfFang": {"n": "Wolf's fang", "max": 10, "model": "wolfFang", "rare": true},
+	"heartBone": {"n": "Stag's heart bone", "max": 10, "model": "heartBone", "rare": true},
+	"fangNecklace": {"n": "Fang necklace", "max": 1, "gear": "neck", "st": 10, "model": "fangNecklace"},
 	# on the head. wear: so much of a blow is kept off; warm: against the cold; which meshes and colours, and what a helm does: Garb
 	"ironCap": {"n": "Iron cap", "max": 1, "gear": "hood", "wear": 0.07}, "nasalHelm": {"n": "Nasal helm", "max": 1, "gear": "hood", "wear": 0.08},
 	"spectacleHelm": {"n": "Spectacle helm", "max": 1, "gear": "hood", "wear": 0.09}, "crestedHelm": {"n": "Old kings' helm", "max": 1, "gear": "hood", "wear": 0.10},
@@ -104,6 +109,7 @@ const RECIPES := [
 	{"it": "hornBow", "c": {"elmWood": 4, "antler": 2, "sinew": 2}, "key": "elmBow", "need": "antler", "at": "bench"},
 	{"it": "paintShield", "c": {"wood": 6, "leather": 2, "copperBar": 1}, "key": "copperBar", "at": "bench"},
 	{"it": "ironShield", "c": {"wood": 6, "leather": 2, "ironBar": 2, "charcoal": 1}, "key": "ironBar", "at": "anvil"},
+	{"it": "fangNecklace", "c": {"wolfFang": 3, "sinew": 1}, "key": "wolfFang"},
 	# clothes: sewn at the bench, ringed and beaten at the anvil
 	{"it": "paddedCoat", "c": {"sailcloth": 3, "flax": 8, "leather": 1}, "key": "sailcloth", "need": "copperOre", "at": "bench"},
 	{"it": "lamellarCoat", "c": {"leather": 8, "antler": 2, "sinew": 3, "copperBar": 1}, "key": "copperBar", "at": "bench"},

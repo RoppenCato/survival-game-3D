@@ -659,7 +659,7 @@ static func _told_of_shields() -> void:
 	UI.note("His shield holds. Right button and then left beats it aside")
 
 ## What bites with a sound of its own.
-const HITS := {"daneAxe": "hit_great", "maul": "hit_maul", "morningStar": "hit_spikes", "ironMace": "arms.mace", "beardedAxe": "arms.axe", "copperAxe": "arms.axe", "shortSeax": "arms.knife", "seax": "arms.knife"}
+const HITS := {"daneAxe": "hit_great", "maul": "hit_maul", "morningStar": "hit_spikes", "ironMace": "arms.mace", "beardedAxe": "arms.axe", "copperAxe": "arms.axe", "shortSeax": "arms.knife", "seax": "arms.knife", "tuskDagger": "arms.knife"}
 
 ## What is seen, heard and felt of a blow that bites.
 static func _land(how: String, at: Vector3, big: bool, again: bool) -> void:

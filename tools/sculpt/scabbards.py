@@ -122,6 +122,15 @@ def small():
     for z in np.arange(.070, .245, .0115): L.append(tube([on_(K, q, z + d, .0006) for q, d in ((-.86, -.0022), (-.40, -.0008), (0, 0), (.40, .0008), (.86, .0022))], [.0010], 5, 8, hx('#c9ae80'), cap=True))
     return [s, fitting(K, lambda u, f: -.0028, lambda u, f: .0070, .0018, metal(BRONZE, 5), 3), fitting(K, lambda u, f: .2560 - .008 * (1 - abs(u)), lambda u, f: K.z1 + .0003, .0018, metal(BRONZE, 6), 7, True), lathed([(.0040, -.003), (.0050, .001), (.001, .0052)], 8, BRONZE, None, (.0150, 0, K.z1))] + L + hung(K, .0560, .1200, '#3d2719', BRONZE, .012, .034, -.050, .0070)
 add('sheathSmall', small, .4)
+def tusked():
+    """for the dagger made of a tusk (trophies.py, `bow`: the same line): a soft sheath of pale brown hide that bends as the tusk does, sewn along its edge with sinew, no metal but none is missed: a turned rim and a tip bound round"""
+    A0, A1_, R_, Z0 = .192, -.576, .254, .048; T = np.linspace(-.10, 1, 24); a = A0 + (A1_ - A0) * T; Z = Z0 + R_ * (math.sin(A0) - np.sin(a)); X = R_ * (np.cos(a) - math.cos(A0)); W = np.interp(T, [-.10, .5, .8, .93, 1], [.0142, .0126, .0092, .0052, .0014]) / np.cos(a)
+    z1 = Z[-1] + .0060; lo = lin_([(.0300, -.0205)] + [(z, x - w - .0040) for z, x, w in zip(Z[2:], X[2:], W[2:])] + [(z1, X[-1] - .0030)]); hi = lin_([(.0300, .0215)] + [(z, x + w + .0058) for z, x, w in zip(Z[2:], X[2:], W[2:])] + [(z1, X[-1] + .0030)])
+    K = Case(.0300, z1, lo, hi, lin_([(.030, .0168), (.052, .0160), (.080, .0112), (.180, .0088), (z1, .0040)])); s = skin(K, np.concatenate([np.linspace(.031, .08, 7), np.linspace(.09, .20, 14), np.linspace(.206, z1, 9)]), leather('#7a5230', '#b58450', 8, ((.52, .06), (-.80, .06)))); L = []
+    for z in np.arange(.082, .222, .0092): L.append(tube([on_(K, q, z + d, .0006) for q, d in ((-.80, -.0020), (-.40, -.0008), (0, 0), (.40, .0008), (.80, .0020))], [.0011], 5, 8, hx('#dccba2'), cap=True))
+    rim = [fitting(K, lambda u, f: .0292, lambda u, f: .0390, .0020, leather('#573419', '#7a5030', 4), 4)] + [tube([on_(K, q, z, .0012) for q in np.linspace(0, 6.2832, 21)], [.0012], 5, 20, hx('#dccba2')) for z in (.0420, .0446, .2160, .2184, .2208)]
+    return [s] + rim + L + hung(K, .0640, .1220, '#3d2719', IRON, .012, .034, -.050, .0070)
+add('sheathTusk', tusked, .4)
 def ring():
     """the leather ring at his right hip that an axe hangs in beside a scabbard; it lies in "hipR" of fig.gd, where +y is outward"""
     c = belt(.0, -.034); c = V(c[0], 0, c[2]); L = [tube([c + V(.026 * math.cos(t), .025 * math.sin(t), .005 * math.cos(t)) for t in np.linspace(0, 6.2832, 17)], [.0058], 7, 20, lambda t, a, p: hx('#3a2417') * (.80 + .45 * noise(p[..., 0] * 60, p[..., 2] * 60))[..., None])]
