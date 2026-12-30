@@ -17,6 +17,7 @@ func play() -> void:
 	if "rules" in only: await _rules()
 	if "look" in only: await _look()
 	if "hands" in only: await _hands()
+	if "door" in only: await _door()
 	if "cost" in only: await _cost()
 	if "card" in only: await _card()
 	say("%d ok" % oks)
@@ -221,6 +222,42 @@ func _hands() -> void:
 		await pic("hand_in")
 		await tp(c.x + 4.5, c.z - 5.5, c.x + 2, c.z)
 		await pic("hand_from")
+
+## A lamp goes along with its wall; he goes in and out by a door set back, and by one set out.
+func _door() -> void:
+	for way: int in [-1, 1]:
+		Build.clear()
+		_plank()
+		await step(4)
+		var d := wall_at(-1, 0, 3)
+		var w := wall_at(-2, 0, 0)
+		var side := 1.0 if (w.inv * O).z > 0.0 else -1.0
+		var on := w.X * Vector3(0, 1.7, side * 0.1)
+		var lamp := Build.place("copperLamp", on.x, on.y, on.z, w.a + (0.0 if side > 0.0 else PI))
+		ok(lamp != null, "a lamp hangs on a wall")
+		var no := [push(w, way), push(d, way)]
+		ok(no == ["", ""], "that wall and the door go %s %s" % ["out" if way > 0 else "in", no])
+		var l: Array = Build.parts.filter(func(q: Build.Piece) -> bool: return q.k == "copperLamp")
+		ok(l.size() == 1 and absf((w.inv * l[0].at).z - side * 0.1 - Dress.out(w)) < 0.01, "the lamp has gone with it")
+		await secs(1.0)
+		ok(Build.parts.any(func(q: Build.Piece) -> bool: return q.k == "copperLamp"), "and hangs there still")
+		await tp(O.x - 1.0, O.z + 6.0, O.x - 1.0, O.z)
+		Build.swing(d.d)
+		await secs(1.0)
+		await go(O.x - 1.0, O.z + 1.0, 0.3, 5.0)
+		ok(h().p.z < O.z + 1.6, "he goes in by the door: %.2f" % (h().p.z - O.z))
+		await go(O.x - 1.0, O.z + 6.0, 0.3, 5.0)
+		ok(h().p.z > O.z + 5.0, "and out again: %.2f" % (h().p.z - O.z))
+		if main.args.has("out"):
+			await tp(O.x - 3.5, O.z + 6.5, O.x, O.z + 1.0)
+			await pic("door%d" % way)
+		await tp(O.x - 1.0, O.z + 6.0, O.x - 1.0, O.z)
+		Build.swing(d.d)
+		await secs(1.0)
+		key(KEY_W)
+		await secs(2.0)
+		key(KEY_W, false)
+		ok(h().p.z > O.z + 2.6, "shut, it stops him: %.2f" % (h().p.z - O.z))
 
 func _cost() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(str(main.args.his)))

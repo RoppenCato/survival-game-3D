@@ -191,7 +191,7 @@ static func why(p: Build.Piece, R: Array[Build.Piece]) -> String:
 	for s: float in [-1.0, 1.0]: if _corner(p, s, R, false) != null: return "It would meet the wall beside it"
 	var K := kind(p.K0, b)
 	for q in R:      # what stands where its body is to be
-		if q == p or q.K.fam in ["F", "f", "U", "R", "r", "H", "V", "I", "B", "K"] or q.K.fam == "W" and alike(p, q): continue
+		if q == p or q.K.fam in ["F", "f", "U", "R", "r", "H", "V", "I", "B", "K", "N"] or q.k in Build.HUNG or q.K.fam == "W" and alike(p, q): continue
 		for x: float in [-0.7, 0.0, 0.7]:
 			for y: float in [0.4, 1.4]:
 				if y < b.high and Build._by(q, p.X * Vector3((K.s[0].x + K.s[1].x) / 2.0 + x * (K.s[1].x - K.s[0].x) / 2.0, y, b.deep), 0.05): return "Something stands in the way"
@@ -239,6 +239,7 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 			for i in 2:
 				if b.right if i else b.left: _add(L, Shades.mesh("bayRim" + n), Transform3D(Basis.IDENTITY, Vector3(x1 + 0.012 if i else x0 - 0.012, 0, 0)) * up)
 		if b.steep > 0.0: _add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, b.high - 0.07, b.deep)))
+		elif not b.roof: for y: float in [0.07, 0.19]: _add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, tall - y, 0)))      # set back: what is over it keeps its line, down to a round beam there
 	if b.sill: _add(L, Shades.mesh("baySill" + n), F * T)
 	if b.knees: for x: float in [-0.72, 0.72]: _add(L, Shades.mesh("bayKnee" + n), Transform3D(Basis.IDENTITY, F * Vector3(x, 0, 0)) * T)
 
