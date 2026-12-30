@@ -83,6 +83,9 @@ var _changed := {}
 var _mm_i := PackedInt32Array()
 var _mm_j := PackedInt32Array()
 var _asked := []                             ## shapes on their way in from the disk
+var _wanted := {}                            ## every shape ever asked for, on its way or here
+var _late := {}                              ## Kind: the things (row numbers) near the eye that wait for its shape; all others go on without them
+var _came := false                           ## a shape has come since they were last looked through
 var _scene: RID
 var made_ms := 0.0                           ## how long the last frame's making took, for the measurements
 
@@ -410,7 +413,8 @@ func tick(eye: Vector3, at_once := false) -> void:
 		_seen = eye
 		_look(eye.x, eye.z)
 		_walls_here(eye.x, eye.z)
-	_take_in()
+	if _take_in(): _came = true
+	if _came or at_once: _came = not _catch_up(t0, at_once)
 	while _todo.size() and (at_once or Time.get_ticks_usec() - t0 < BUDGET):
 		if not _work(_todo[-1], t0, at_once): break
 	for m: Many in _changed: RenderingServer.multimesh_set_buffer(m.mm.get_rid(), m.buf)
@@ -448,14 +452,31 @@ func _work(w: Array, t0: int, at_once: bool) -> bool:
 		var g := L[w[3]]
 		if w[2]:
 			var k: Kind = _list[kind_of[g]]
-			if not k.ready and not _load(k, at_once): return false   # its shape is still on its way
-			if not rids.has(g): _make(g)
+			if not k.ready and not _load(k, at_once): _wait_for(k, g)
+			elif not rids.has(g): _make(g)
 		else: _unmake(g)
 		w[3] += 1
 		if not at_once and w[3] % 8 == 0 and Time.get_ticks_usec() - t0 > BUDGET: return false
 	q.live[w[1]] = 2 if w[2] else 0
 	if q.live == [0, 0, 0, 0]: _live.erase(q)
 	_todo.pop_back()
+	return true
+
+## Its shape is still on its way: it is made when that has come, and what stands further off does not wait for it. (Until 2026-12-30 the whole row stood still behind it; and what is set down
+## by the parts of the game that begin after ask(), the stones and poles about the village's altar, was never asked for: all of Brynjasmark's trees beyond them stayed the shape for 165 m away.)
+func _wait_for(k: Kind, g: int) -> void:
+	if not _late.has(k): _late[k] = {}
+	_late[k][g] = true
+
+## False: no more time in this frame.
+func _catch_up(t0: int, now: bool) -> bool:
+	for k: Kind in _late.keys():
+		if not _load(k, now): continue
+		for g: int in _late[k].keys():
+			if not rids.has(g): _make(g)
+			_late[k].erase(g)
+			if not now and Time.get_ticks_usec() - t0 > BUDGET: return false
+		_late.erase(k)
 	return true
 
 func _make(g: int) -> void:
@@ -520,7 +541,10 @@ var _brushed := {}
 var _leaf := Thing.new()
 
 func _unmake(g: int) -> void:
-	if not rids.has(g): return
+	if not rids.has(g):
+		var k: Kind = _list[kind_of[g]]
+		if _late.has(k): _late[k].erase(g)
+		return
 	for r: RID in rids[g]: RenderingServer.free_rid(r)
 	rids[g].clear()
 	rids.erase(g)
@@ -567,13 +591,20 @@ func ask(x: float, z: float) -> void:
 				if d < L.get(k, 1e9): L[k] = d
 	var ks := L.keys()
 	ks.sort_custom(func(a, b): return L[a] < L[b])
-	for k: Kind in ks:
-		for l in _files(k):
-			var f := "res://shapes/%s.%s.res" % [l[0], l[1]]
-			if Data._shapes.has("%s.%s" % l) or not ResourceLoader.exists(f): continue
-			ResourceLoader.load_threaded_request(f)
-			_asked.append(["%s.%s" % l, f])
+	for k: Kind in ks: _ask(k)
 	_asked.reverse()
+
+## Its shapes are sent for, those that are not here nor on their way.
+func _ask(k: Kind) -> void:
+	for l in _files(k):
+		var n := "%s.%s" % l
+		if _wanted.has(n) or Data._shapes.has(n): continue
+		_wanted[n] = true
+		var f := "res://shapes/%s.res" % n
+		if ResourceLoader.exists(f):
+			ResourceLoader.load_threaded_request(f)
+			_asked.append([n, f])
+		else: Data.mesh(l[0], l[1])      # there is none: the near one stands for it
 
 static func _files(k: Kind) -> Array:
 	var L := [[k.name, 0]]
@@ -581,20 +612,26 @@ static func _files(k: Kind) -> Array:
 	if k.tree: L.append([k.far_name, "far"])
 	return L
 
-func _take_in() -> void:
+## True if any has come.
+func _take_in() -> bool:
 	var t0 := Time.get_ticks_usec()
+	var came := false
 	while _asked.size() and Time.get_ticks_usec() - t0 < 600:
 		var a: Array = _asked[-1]
 		var st := ResourceLoader.load_threaded_get_status(a[1])
-		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS: break
 		_asked.pop_back()
+		came = true
 		if not Data._shapes.has(a[0]): Data._shapes[a[0]] = ResourceLoader.load_threaded_get(a[1])
+	return came
 
-## The kind's shapes are here; now: they are waited for.
+## The kind's shapes are here; now: they are waited for. If not now they are sent for, should nobody have done so.
 func _load(k: Kind, now := true) -> bool:
 	for l in _files(k):
 		if Data._shapes.has("%s.%s" % l): continue
-		if not now: return false
+		if not now:
+			_ask(k)
+			return false
 		Data.mesh(l[0], l[1])
 	k.ready = true
 	return true
