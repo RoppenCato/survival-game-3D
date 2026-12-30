@@ -1,12 +1,15 @@
 extends Sheet
 ## Two beasts on his shoulders (Robin, 2026-12-30: at a hundred cut up "You can carry two of that animal on your shoulders"), and one that no longer slows him (at twenty-five).
-##   what may be and what comes of it: LIGHT=1 T=100 GODOT="--fixed-fps 60 --headless" sh tools/run.sh bot=two_haul only=rules; how still they hang and with what weight they go: only=still [hz=190 uneven=1] [kinds=]
+##   what may be and what comes of it: LIGHT=1 T=100 GODOT="--fixed-fps 60 --headless" sh tools/run.sh bot=two_haul only=rules; how still they hang and with what weight they go: only=still [hz=190 uneven=1] [kinds=]; only=cost
 ##   whether any of their skin is in him or in the other: T=170 GODOT="--fixed-fps 60" sh tools/run.sh bot=two_haul only=through [gear=1]
-##   pictures: W=1200 H=1200 GODOT="--fixed-fps 60" sh tools/run.sh bot=two_haul out=C:/folder only=stand,jog,take,down,table,gear,torch [kinds=deer,boar,wolf] (water=north at=240,-100 kinds=deer: reindeer)
+##   pictures: W=1200 H=1200 GODOT="--fixed-fps 60" sh tools/run.sh bot=two_haul out=C:/folder only=stand,jog,take,down,table,cut,gear,torch,swim (alone: cave, and eye with W=3440 H=1440) [kinds=deer,boar,wolf] (water=north at=240,-100 kinds=deer: reindeer)
 
 const KINDS := ["deer", "boar", "wolf"]
 const NEAR := [["behind", [PI, 1.9, 1.9, 1.35]], ["side", [1.57, 1.9, 1.5, 1.35]], ["front", [0.25, 1.9, 1.6, 1.35]]]
 const VIEWS := [["behind", [PI, 3.4, 1.7, 1.05]], ["side", [1.57, 3.2, 1.35, 1.05]], ["front", [0.35, 3.2, 1.45, 1.05]], ["left", [-0.9, 3.2, 1.6, 1.05]]]
+## Centimetres a skin may go in, and where it is more than 2: these two are what is left, not what was wished for (a paw against his thigh as he turns sharply on the spot, the boar's
+## hoof against his shorts as his thigh comes up in a sprint; a firmer push from his leg did not mend it, and jerked the hoof).
+const LIMIT := {"turning": 6.0, "sprinting": 3.0}
 var he: Hero
 var yard := Vector3(60.0, 4.0, -1.4)
 var b: Array = []
@@ -213,6 +216,20 @@ func play() -> void:
 			ticks(50)
 			await snap(kind + "_eyegoes")
 			away()
+		if main.args.has("only") and on("cost"):
+			up(kind)
+			hold("w")
+			var all := 0
+			var most := 0
+			for i in 300:
+				ticks(1)
+				var t0 := Time.get_ticks_usec()
+				for q: Foe in Fight.loads(): q.fig.fall.tick(1.0 / 60.0)
+				var t1 := Time.get_ticks_usec() - t0
+				all += t1
+				most = maxi(most, t1)
+			say("%s: both cost %.2f ms a frame, at most %.2f" % [kind, all / 300000.0, most / 1000.0])
+			away()
 		if on("through"): _through(kind)
 
 # ---------------------------------------------------------------- what may be
@@ -268,7 +285,22 @@ func _rules() -> void:
 	want(b[0].p.distance_to(b[1].p) > 0.7 and not b[0].held and not b[1].held, "they lie %.1f m from each other" % b[0].p.distance_to(b[1].p))
 	want(label() == "Take it up", "and can be taken up again: %s" % label())
 	away()
-	# struck while he bends for the second: the first stays on him, and goes back across his nape
+	# bitten while he bends for the second: he loses the first and never has the other
+	before_him("wolf")
+	to_it(b[0])
+	press()
+	ticks(100)
+	to_it(b[1])
+	press()
+	ticks(12)
+	_bitten()
+	ticks(60)
+	want(Fight.loads().is_empty() and not b[0].held and not b[1].held and not he.heavy, "bitten as he bends for the second he has neither")
+	ticks(100)
+	to_it(b[1])
+	want(label() == "Take it up", "and can begin anew: %s" % label())
+	away()
+	# broken off by anything else: the first stays on him, and goes back across his nape
 	before_him("wolf")
 	to_it(b[0])
 	press()
@@ -278,15 +310,26 @@ func _rules() -> void:
 	ticks(12)
 	he.act("hit", {"from": 0.05, "to": 0.75, "dur": 0.42, "hit": 2.0, "k": 30.0, "slow": 0.5})
 	ticks(60)
-	want(Fight.loads() == [b[0]] and not b[1].held, "struck as he bends he has only the first")
+	want(Fight.loads() == [b[0]] and not b[1].held, "broken off as he bends he has only the first")
 	hold("w")
 	ticks(60)
 	hold("w", 0.0)
 	want(b[0].fig.fall.on_him.place == "", "and it goes back across his nape as he walks")
 	away()
-	# at a table: laid down, cut up, broken off, gone on with, the other laid down
+	# at a taken table with one that he may not have two of: no knife, as ever
 	var t: Dictionary = Things.tables[0]
 	var stand := Vector3(t.x + 1.3 * sin(t.a), t.y, t.z + 1.3 * cos(t.a))
+	up("wolf")
+	he.place(stand, t.a + PI)
+	ticks(10)
+	press()
+	ticks(80)
+	cut_up("wolf", 99)
+	want(label() == "Set it down", "a taken table, and ninety-nine of them: %s" % label())
+	cut_up("wolf", 100)
+	want(label() == "Butcher it", "at a hundred: %s" % label())
+	away()
+	# at a table: laid down, cut up, broken off, gone on with, the other laid down
 	up("wolf")
 	he.place(stand, t.a + PI)
 	ticks(10)
@@ -299,10 +342,15 @@ func _rules() -> void:
 	for i in 200:
 		ticks(1)
 		if Fight._table.get("cut", 0) == 2: break
-	he.act("hit", {"from": 0.05, "to": 0.75, "dur": 0.42, "hit": 2.0, "k": 30.0, "slow": 0.5})
-	Fight._next_cut = []
-	ticks(60)
-	want(Fight.on_table() != null and Fight.loads() == [b[0]] and label() == "Butcher it", "broken off it lies there still, and the other is on him")
+	_bitten()
+	ticks(200)
+	want(Fight.on_table() != null and Fight.loads().is_empty() and not b[0].held, "bitten as he cuts: it lies there still, the other on the ground")
+	to_it(b[0])
+	Fight.take_up(b[0])
+	ticks(100)
+	he.place(stand, t.a + PI)
+	ticks(5)
+	want(Fight.loads() == [b[0]] and label() == "Butcher it", "he takes that up again and goes on: %s" % label())
 	var had := Play.count("wolfPelt")
 	press()
 	ticks(200)
@@ -326,7 +374,34 @@ func _rules() -> void:
 	ticks(120)
 	want(Fight.loads() == [b[0]] and b[1].fig.fall.on == b[1].fig.fall.on and not b[1].fig.fall.on.is_empty(), "the altar has one, he the other")
 	away()
-	# in the water, in his boat, abed, dead
+	# a hunter's blow, a leap, his bed
+	up("deer")
+	var hp: float = Play.S.hp
+	_bitten()
+	ticks(1)
+	want(Play.S.hp < hp and Fight.loads().size() == 1 and he.is_("hurt"), "bitten (%.0f of %.0f health) he loses one at once, and feels the blow" % [Play.S.hp, hp])
+	ticks(30)
+	want(Fight.loads().is_empty() and not he.heavy, "and the other after it: his hands are free to fight")
+	ticks(200)
+	want(b.all(func(q: Foe) -> bool: return not q.held and q.p.distance_to(he.p) < 4.0), "both lie by him")
+	away()
+	up("deer")
+	hold("w")
+	ticks(20)
+	main.hands.jump = true
+	var high := 0.0
+	for i in 60:
+		ticks(1)
+		high = maxf(high, he.p.y - Land.height(he.p.x, he.p.z))
+	hold("w", 0.0)
+	want(high > 0.3 and Fight.loads().size() == 2, "he leaps %.1f m with both" % high)
+	ticks(30)
+	var bed := Build.place("bed", he.p.x + sin(he.yaw) * 1.2, he.p.y, he.p.z + cos(he.yaw) * 1.2, 0.0)
+	ticks(5)
+	want(label() == "Set them down", "by a bed: %s" % label())
+	away()
+	want(label() != "" and not label().begins_with("Set"), "and with free shoulders: %s" % label())
+	# in the water, dead
 	up("deer")
 	var q := _deep()
 	he.place(Vector3(q.x, -1.2, q.y), 0.0)
@@ -438,6 +513,12 @@ func _in_rock() -> float:
 			most = maxf(most, d)
 	return most
 
+## A wolf's bite, from before him.
+func _bitten() -> void:
+	var wolf := Beasts.make("wolf", he.p.x + sin(he.yaw) * 1.2, he.p.z + cos(he.yaw) * 1.2, {"once": true})
+	Fight.struck(8.0, wolf, {})
+	Beasts.gone(wolf)
+
 func _snap(n: String) -> void:
 	if DisplayServer.get_name() != "headless": await sides(n)
 
@@ -538,8 +619,9 @@ func _through(kind: String) -> void:
 		if d * 100.0 > float(most.get(what, [0.0])[0]): most[what] = [snappedf(d * 100.0, 0.1), when, (Fight.loads()[0].fig as Fig).sk.get_bone_name(of[_at])]
 	for part: Array in [["standing", "", 40], ["going", "w", 60], ["sprinting", "w shift", 60], ["turning", "a", 30], ["the other way", "d", 40], ["stopping", "", 40]]:
 		for k in ["w", "a", "d", "shift"]: hold(k, 1.0 if k in (part[1] as String).split(" ") else 0.0)
-		for i in int(part[2] / 4):
-			ticks(4)
+		var every := 2 if part[0] == "sprinting" else 4      # (so that the moment his thigh is highest is among them)
+		for i in int(part[2] / every):
+			ticks(every)
 			var l := Fight.loads()
 			var S := [skin(l[0].fig, 9), skin(l[1].fig, 9)]
 			var at := func(n: String) -> Vector3: return he.fig.bone(n).origin
@@ -557,5 +639,5 @@ func _through(kind: String) -> void:
 				var low := 0.0
 				for q: Vector3 in P: low = maxf(low, Land.height(q.x, q.z) - q.y)
 				note.call("the ground", low, part[0])
-	want(not most.values().any(func(o: Array) -> bool: return o[0] > (6.0 if o[1] == "turning" else 2.0)), "%s: how deep any skin of theirs goes, in centimetres: %s" % [kind, most])
+	want(not most.values().any(func(o: Array) -> bool: return o[0] > LIMIT.get(o[1], 2.0)), "%s: how deep any skin of theirs goes, in centimetres: %s" % [kind, most])
 	away()

@@ -889,6 +889,7 @@ static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
 	set_down()
 	if not h.one.has("root"): h.one = {}
 	_cut = {}
+	_next_cut = []      # at the table too: struck between two cuts he went on by himself
 	if (charge or A.get("go", 0.0) > 8.0 and b.K.has("boss") or A.has("ring")) and h.ground:   # it takes him off his feet
 		var w := u
 		if charge:   # to the side of its way that he stands on: thrown straight ahead he rode in the middle of the beast that came on after him
@@ -1491,7 +1492,7 @@ static func another() -> Variant:
 ## What else E does with a beast on him, before it sets it down (Play.what): cuts up the one that lies on the table by him, takes up another.
 static func besides(p: Vector3) -> Variant:
 	var t: Variant = on_table()
-	if t and Vector2(t.x - p.x, t.z - p.z).length() < 2.5: return {"label": "Butcher it", "x": t.x, "y": t.y + 1.3, "z": t.z, "go": butcher.bind(t)}
+	if t and Vector2(t.x - p.x, t.z - p.z).length() < 2.5 and Butchery.two(Butchery.kind(carrying())): return {"label": "Butcher it", "x": t.x, "y": t.y + 1.3, "z": t.z, "go": butcher.bind(t)}
 	var b: Variant = another()
 	if b: return {"label": "Take this one too", "x": b.p.x, "y": b.p.y + 0.7, "z": b.p.z, "go": take_up.bind(b), "who": b}
 	if loads().size() > 1: return {"label": "Set them down", "x": p.x, "y": p.y + 1.9, "z": p.z, "go": set_down, "soft": true, "who": Main.it.hero}
