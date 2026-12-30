@@ -361,7 +361,10 @@ func act(name_: String, o := {}) -> Dictionary:
 
 ## Whether the act under way has this mark.
 ## He runs with something big on his shoulders: slower than his sprint, and it costs twice the breath.
-func hauls() -> bool: return heavy and ground and not swim and speed > MOVE.load + 0.5 and not Runes.on("strong")
+func hauls() -> bool: return ground and not swim and speed > MOVE.load + 0.5 and _slowed()
+
+## Whether what he carries slows him: not with Bear strength, nor a beast of a kind he has cut up so many of (Fight.light).
+func _slowed() -> bool: return heavy and not Runes.on("strong") and not Fight.light()
 
 func is_(n: String) -> bool:
 	return one.has(n) and one[n]
@@ -416,7 +419,7 @@ func tick(dt: float) -> void:
 		I.jump = false
 		want_dash = false
 	var back := fwd < 0.0 and face
-	var base: float = MOVE.swim if sea else RuneUtility.creep(MOVE.sneak) if I.sneak_on else (MOVE.haul if I.k.shift and I.wind else MOVE.load) if heavy and not Runes.on("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
+	var base: float = MOVE.swim if sea else RuneUtility.creep(MOVE.sneak) if I.sneak_on else (MOVE.haul if I.k.shift and I.wind else MOVE.load) if _slowed() else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
 	var sp := base * float(one.get("slow", 1.0)) if fwd != 0.0 or side != 0.0 else 0.0
 	if not sea: sp *= RuneGathering.quick()
 	if stoops: sp = minf(sp, MOVE.stoop)
@@ -1087,10 +1090,16 @@ func _by_the_legs() -> void:
 	if RaidLoot.held() != null:      # a chest in his arms (src/raid_loot.gd)
 		reach.merge(RaidLoot.hands(), true)
 		return
-	var b: Variant = one.grab if one.has("grab") else Fight.carrying()
-	if not is_instance_valid(b) or b.fig == null: return
-	if b.fig.fall and b.fig.fall.on_him: reach.merge(b.fig.fall.on_him.hands(), true)
-	elif not b.held: reach.merge(Borne.grab(b, self), true)
+	var l := Fight.loads()
+	l.reverse()
+	for b: Foe in l: if b.fig and b.fig.fall and b.fig.fall.on_him: reach.merge(b.fig.fall.on_him.hands(), true)
+	var g: Variant = one.get("grab")      # the one he bends for, or lays down
+	if not is_instance_valid(g) or g.fig == null or g in l: return
+	if g.fig.fall and g.fig.fall.on_him: reach.merge(g.fig.fall.on_him.hands(), true)
+	elif not g.held:
+		var to := Borne.grab(g, self)
+		if l: to.erase("L")      # his left has the first by the legs
+		reach.merge(to, true)
 
 func _free_pose(v_: PackedVector4Array, k: float, kin: float) -> Body.Pose:
 	var P := _shown
