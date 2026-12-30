@@ -66,6 +66,68 @@ static func stop(word := "") -> void:
 	Snd.say("lay", 0.5, 0.9)
 	UI.dirty()
 
+# ---- taken apart again ----
+
+## What is not made but bought or taken from somebody: what it would take, for whoever takes it apart (mine).
+const SCRAP := {
+	"ironSword": {"ironBar": 3, "leather": 1}, "raidAxe": {"ironBar": 2, "wood": 3}, "raidSpear": {"ironBar": 2, "wood": 4}, "longSword": {"ironBar": 8, "leather": 2}, "morningStar": {"ironBar": 5, "wood": 3},
+	"crossbow": {"elmWood": 5, "ironBar": 3, "sinew": 3}, "jarlSword": {"ironBar": 8, "copperBar": 4}, "hideShield": {"wood": 6, "leather": 3}, "crestedHelm": {"ironBar": 6, "copperBar": 2, "leather": 1},
+	"jarlHelm": {"ironBar": 6, "copperBar": 4}, "jarlCoat": {"ironBar": 12, "copperBar": 4, "cloth": 3}, "jarlCloak": {"cloth": 6, "copperBar": 2}, "handleBag": {"leather": 10, "rope": 2, "copperBar": 1}}
+const BURNT := ["charcoal"]      ## what went up in smoke does not come back
+
+## Half of what went into a bag, a weapon, a tool or a piece of clothing (Robin, 2026-12-30: "You should be able to disasbmle any bag/weapon/armor to get half the cost back"): {thing: how many}; empty when it cannot be taken
+## apart. Of what there was an odd number of the dearest comes back first, until half of it all is there.
+static func gives_back(it: String) -> Dictionary:
+	var I: Dictionary = Play.ITEM[it]
+	if not (I.has("holds") or I.has("hand") or I.has("gear")): return {}
+	var c: Dictionary = SCRAP.get(it, {})
+	for r: Dictionary in Play.RECIPES: if r.it == it and c.is_empty(): c = r.c
+	var o := {}
+	var odd := []
+	var all := 0
+	for k: String in c:
+		if k in BURNT: continue
+		var n := int(c[k])
+		all += n
+		if n > 1: o[k] = n / 2
+		if n % 2: odd.append(k)
+	odd.sort_custom(func(a: String, b: String) -> bool: return Trade.WORTH.get(a, 0.0) > Trade.WORTH.get(b, 0.0))
+	var left: int = ceili(all / 2.0) - o.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
+	for k: String in odd.slice(0, left): o[k] = o.get(k, 0) + 1
+	return o
+
+## One of what lies in that place (where: bag, chest, gear, peg), and only if it is still what he was asked about. A bag hung on him must be empty.
+static func apart(where: String, i: Variant, it: String) -> bool:
+	var got := gives_back(it)
+	if got.is_empty(): return false
+	match where:
+		"peg":
+			if Play.S.bags[i] != it: return false
+			if Play.S.slots.slice(Satchels.from(i), Satchels.from(i) + Satchels.size(i)).any(func(q: Variant) -> bool: return q != null):
+				UI.note("Empty it first")
+				return false
+			Satchels._taken_out(i)
+			Play.S.bags[i] = null
+			Play.S.bag_for[i] = []
+		"gear":
+			if Play.S.gear.get(i) != it: return false
+			Play.S.gear[i] = null
+		_:
+			var L: Array = UI.it.panels.bag._list(where)
+			if L[i] == null or L[i].it != it: return false
+			L[i].n -= 1
+			if L[i].n <= 0: L[i] = null
+	Play._hand_right()
+	Play.wear()
+	for k: String in got:
+		var left := Play.stow(k, got[k])
+		if left: Lying.add(k, left)
+	Snd.say("break", 0.5, 1.2)
+	Play.did("apart:" + it)
+	UI.dirty()
+	Play.save()
+	return true
+
 static func far() -> float: return clampf(job.t / job.dur, 0.0, 1.0) if job else 0.0
 
 static func tick(dt: float) -> void:

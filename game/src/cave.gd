@@ -18,7 +18,7 @@ const SHORE := Vector2(29.0, 119.0)       ## where he comes out of the black wat
 const SHORE_WIDE := 9.0
 const HIS := 2                            ## the layer of what is on him
 const PACKS := [[1, 2], [4, 5]]
-const BACK := 4                           ## days until another wolf has taken a dead one's place
+const BACK := 1                           ## days until another wolf has taken a dead one's place: every morning (Robin, 2026-12-30: "Wolves need to respawn inside the cave every morning"); four before
 const REGROW := 2                         ## and until the mushrooms have come again
 const PACE := 0.78                        ## of what he runs in the open: the stone is wet
 const BENT := 1.9                         ## where the roof is lower than this he goes bent
@@ -61,6 +61,8 @@ var marks: Array[ShaderMaterial] = []
 var view: SubViewport                     ## the day outside, as it is seen back out of the mouth
 var mushrooms := []                       ## {i, x, z, m}
 var wolves := []                          ## {b, i, told}
+var _day := -1                            ## the day they were last set out
+const NEW := 30.0                         ## and so far from him at the least a new one comes when a morning breaks while he is inside
 var walls := []
 var oak_solid := []
 var _leaves: Array[MeshInstance3D] = []   ## the oak and what grows round the opening over it
@@ -702,11 +704,15 @@ func _edge() -> void:
 
 func _settle() -> void:
 	var dead: Dictionary = Play.S.c1.get_or_add("wolves", {})
+	_day = int(Play.S.day.n)
 	for i in HOLD.size():
+		if wolves.any(func(q: Dictionary) -> bool: return q.i == i and (q.b.alive or Beasts.list.has(q.b) and q.b.d < NEW)): continue
+		if wolves and Vector2(Main.it.hero.p.x - AT.x - HOLD[i][0], Main.it.hero.p.z - AT.z - HOLD[i][1]).length() < NEW: continue      # none stands up before his eyes
 		if dead.has(str(i)) and int(Play.S.day.n) - int(dead[str(i)]) < BACK: continue
 		var x: float = AT.x + HOLD[i][0]
 		var z: float = AT.z + HOLD[i][1]
 		var b := Beasts.make("wolf", x, z, {"once": true, "home": 2.5, "leash": 30.0, "see": 9.0, "cave": true, "den": [[x, z]]})
+		wolves = wolves.filter(func(q: Dictionary) -> bool: return q.i != i)
 		wolves.append({"b": b, "i": i, "told": false})
 	for P: Array in PACKS:
 		var L := wolves.filter(func(q): return P.has(q.i)).map(func(q): return q.b)
@@ -750,6 +756,7 @@ func _tick(dt: float) -> void:
 		if not q.told and not q.b.alive:
 			q.told = true
 			_slain(q)
+	if int(Play.S.day.n) != _day: _settle()      # morning has come while he is in there
 	_traces(dt, p)
 	_gleam(torch)
 	_more(dt, p, torch)

@@ -12,9 +12,9 @@ static func told(n: int) -> void:
 	UI.made_news.append({"title": "%d reached already" % n if n > 1 else "One reached already", "over": "ACHIEVEMENTS", "its": [], "feat": "", "done": false, "age": 0.0, "long": 5.0, "of": []})
 	UI.moving = true
 
-## One is won.
-static func plaque(q: Dictionary) -> void:
-	UI.quest_news.append({"title": q.name, "feat": q.id, "done": true, "gifts": q.gift.what.map(func(t: String) -> Dictionary: return {"t": t}), "age": 0.0, "long": 5.6})
+## One is won, or a step of one that goes on (`step`: what it gives).
+static func plaque(q: Dictionary, step := "") -> void:
+	UI.quest_news.append({"title": q.name, "feat": q.id, "done": true, "gifts": ([step] if step else q.gift.what).map(func(t: String) -> Dictionary: return {"t": t}), "age": 0.0, "long": 5.6})
 	UI.moving = true
 
 # ---- drawn ----
@@ -23,7 +23,7 @@ const SIGNS := "res://ui/feat/%s.png"
 
 ## Its medal: bronze when it is won, dark oak while it is under way. k: how large beside the picture's own 132.
 static func medal(c: CanvasItem, id: String, at: Vector2, k: float, a := 1.0) -> void:
-	var won := Feats.won(id)
+	var won := Feats.some(id)
 	UiLook.put(c, "medal" if won else "medal_wait", at, k, 0.0, Color(1, 1, 1, a))
 	sign_on(c, id, at, 74.0 * k, Color(1, 1, 1, a if won else a * 0.86))
 

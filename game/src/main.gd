@@ -183,6 +183,7 @@ func _parts(glass: CanvasLayer) -> void:
 	Supper.start()
 	Lying.start()
 	Keeps.start()
+	Rest.start()
 	Ears.start()
 	Frost.start()
 	Cap.start()
@@ -328,8 +329,10 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_RIGHT:
 			hands.rmb = e.pressed
 			Fight.guard(e.pressed)
-		MOUSE_BUTTON_WHEEL_UP: nearer(true)
-		MOUSE_BUTTON_WHEEL_DOWN: nearer(false)
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			var up := e.button_index == MOUSE_BUTTON_WHEEL_UP
+			if hud.hint and hud.hint.has("rows"): Rest.turn(-1 if up else 1)      # what stands in the prompt by a bed
+			else: nearer(up)
 
 const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "store": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
@@ -493,6 +496,7 @@ func _frame(real: float) -> void:
 	Ch1.tick(dt)
 	Ch2.tick(dt)
 	Keeps.tick(dt)
+	Rest.tick(dt)
 	Rite.tick(dt)
 	Runes.tick(dt)
 	Supper.tick(dt)

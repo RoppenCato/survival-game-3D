@@ -5,11 +5,12 @@ extends RefCounted
 ## S.slots finds what lies in them without knowing of bags. A bag is taken off only when what lies in it finds room in the others.
 
 const PLACES := 4
-const ITEM := {      # holds: how many places, a multiple of four (the pouch four: Robin, 2026-12-29). Which bags there are, what the others hold and what they cost: mine
+const ITEM := {      # holds: how many places (the pouch four: Robin, 2026-12-29; the sack six: Robin, 2026-12-30, "Sailcloth sack needs nerfed, make it 6 slot"; it was twelve). Which bags there are, what the others hold and what they cost: mine
 	"beltPouch": {"n": "Belt pouch", "max": 1, "holds": 4, "model": "beltPouch"},
-	"clothSack": {"n": "Sailcloth sack", "max": 1, "holds": 12, "model": "clothSack"},
+	"clothSack": {"n": "Sailcloth sack", "max": 1, "holds": 6, "model": "clothSack"},
 	"handleBag": {"n": "Merchant's bag", "max": 1, "holds": 20, "model": "handleBag"}}
-const ONCE := {"beltPouch": 6, "handleBag": 18}      ## how many places a bag had until 2026-12-29: a save from then has so many (take_over)
+const ONCE := {"beltPouch": 6, "clothSack": 12, "handleBag": 18}      ## how many places a bag had until 2026-12-29: a save from then has so many (take_over)
+const SACK := 12      ## and a sack until 2026-12-30
 const RECIPES := [{"it": "beltPouch", "c": {"leather": Goods.LEATHER, "sinew": 1}, "key": "leather"},
 	{"it": "clothSack", "c": {"sailcloth": 2, "rope": 1}, "at": "loom", "key": "sailcloth"}]
 
@@ -199,11 +200,15 @@ static func _moved() -> void:
 ## given back to him when the game stands, into the bag or at his feet (Crafting.start). Nothing is lost.
 static func take_over(F: Dictionary, anew := true) -> void:
 	F.bags.resize(PLACES)
+	for k in PLACES: if not (F.bags[k] is String and Play.ITEM.has(F.bags[k]) and Play.ITEM[F.bags[k]].has("holds")): F.bags[k] = null
 	var lies := []      # what lay in each
 	var at := Play.SLOTS
+	var now: int = F.bags.reduce(func(n: int, b: Variant) -> int: return n + holds(b), Play.SLOTS)
+	var wide: bool = F.slots.size() > now      # there are more places than the bags have now: the sacks are of the old size
 	for k in PLACES:
-		if not (F.bags[k] is String and Play.ITEM.has(F.bags[k]) and Play.ITEM[F.bags[k]].has("holds")): F.bags[k] = null
-		var had := holds(F.bags[k]) if anew or F.bags[k] == null else int(ONCE.get(F.bags[k], holds(F.bags[k])))
+		var had := holds(F.bags[k])
+		if F.bags[k] != null and not anew: had = int(ONCE.get(F.bags[k], had))
+		elif F.bags[k] == "clothSack" and wide: had = SACK
 		lies.append(F.slots.slice(at, at + had))
 		at += had
 	F.bag_for.resize(PLACES)

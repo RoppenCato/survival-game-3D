@@ -373,14 +373,7 @@ func _paint_button() -> void:
 
 ## What a made thing gives back when it is taken apart; nothing if it is not of that kind.
 static func gives_back(it: String) -> Dictionary:
-	var o := {}
-	if Play.ITEM[it].has("food"): return o
-	for r in Play.RECIPES:
-		if r.it != it or r.get("n", 1) > 1: continue
-		for k in r.c:
-			if int(r.c[k] / 2): o[k] = int(r.c[k] / 2)
-		break
-	return o
+	return Crafting.gives_back(it)
 
 func hold(it: String) -> void:
 	if it == breaking: return

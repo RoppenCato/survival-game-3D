@@ -1,19 +1,29 @@
 {
-  "about": "The achievements (src/feats.gd; Robin, the night of 2026-12-29: \"Here we can add some QoL stuff and other things to work for\"). `groups`: the categories, one for now. Of each: what is asked is a count (`count`: a moment of Play.S.did, `x:*` all that begin so, `kinds x:*` how many different; or `asks`: one of Feats.ASKS) up to `n`, or `ticks`, a list that is ticked off. `goal`: what is counted. `first`: from how much on it stands in the book (1). `of`: how much of the count is one of `n`, when it is not 1. `line`: what the book says of it. `gift.what`: what he gets, in plain words. `gives`: what is done when it is won: {field: a beast}, {it: {thing: n}}; a `piece` is let onto the building board by Ch1.may_build, and what makes his days easier asks Feats.won(id) where it happens.",
+  "about": "The achievements (src/feats.gd; Robin, the night of 2026-12-29: \"Here we can add some QoL stuff and other things to work for\"). `groups`: the categories, one for now. Of each: what is asked is a count (`count`: a moment of Play.S.did, `x:*` all that begin so, `kinds x:*` how many different; or `asks`: one of Feats.ASKS) up to `n`, or `ticks`, a list that is ticked off. `steps`: one that goes on, a step at a time, instead of `n`: the name of a list in `ladders` ({n, t: what it gives, gives}); a `count` may be several, added up. `goal`: what is counted. `first`: from how much on it stands in the book (1). `of`: how much of the count is one of `n`, when it is not 1. `line`: what the book says of it. `gift.what`: what he gets, in plain words. `gives`: what is done when it is won: {field: a beast}, {it: {thing: n}}; a `piece` is let onto the building board by Ch1.may_build, and what makes his days easier asks Feats.won(id) where it happens.",
+  "ladders": {
+    "beast": [
+      { "n": 5, "t": "Butcher one where it fell, for half", "gives": "field" },
+      { "n": 25, "t": "One on your shoulders does not slow you" },
+      { "n": 50, "t": "Where it fell gives as much as a table" },
+      { "n": 75, "t": "A table gives twice as much" },
+      { "n": 100, "t": "Carry two of them on your shoulders" },
+      { "n": 250, "t": "Where it fell gives twice as much too" }
+    ]
+  },
   "groups": [ { "id": "isles", "name": "Life on the islands" } ],
   "list": [
-    { "id": "boar", "group": "isles", "name": "Afraid of the pig", "icon": "boarMeat", "goal": "Boars butchered at a table", "count": "butchered:boar", "n": 5,
+    { "id": "boar", "group": "isles", "name": "Afraid of the pig", "icon": "boarMeat", "goal": "Boars butchered", "count": ["butchered:boar", "field:boar"], "steps": "beast",
       "line": "A table is for beginners, says Arnor, who cut up pigs long before anybody let him near a forge.",
-      "gift": { "what": ["Butcher a boar where it fell"] }, "gives": { "field": "boar" } },
-    { "id": "deer", "group": "isles", "name": "More holes than hide", "icon": "venison", "goal": "Deer butchered at a table", "count": "butchered:deer", "n": 5,
+      "gift": { "what": ["Butcher a boar where it fell"] } },
+    { "id": "deer", "group": "isles", "name": "More holes than hide", "icon": "venison", "goal": "Deer butchered", "count": ["butchered:deer", "field:deer"], "steps": "beast",
       "line": "A deer is worn twice, and the first time it fits. How it looks the second time is up to whoever holds the knife.",
-      "gift": { "what": ["Butcher a deer where it fell"] }, "gives": { "field": "deer" } },
-    { "id": "wolf", "group": "isles", "name": "All coat", "icon": "wolfPelt", "goal": "Wolves butchered at a table", "count": "butchered:wolf", "n": 5,
+      "gift": { "what": ["Butcher a deer where it fell"] } },
+    { "id": "wolf", "group": "isles", "name": "All coat", "icon": "wolfPelt", "goal": "Wolves butchered", "count": ["butchered:wolf", "field:wolf"], "steps": "beast",
       "line": "Begin at the heels and pull it over the head, like a wet shirt. Nobody has ever asked for the rest.",
-      "gift": { "what": ["Skin a wolf where it fell"] }, "gives": { "field": "wolf" } },
-    { "id": "reindeer", "group": "isles", "name": "Hollow hairs", "icon": "reindeerHide", "goal": "Reindeer butchered at a table", "count": "butchered:reindeer", "n": 4,
+      "gift": { "what": ["Skin a wolf where it fell"] } },
+    { "id": "reindeer", "group": "isles", "name": "Hollow hairs", "icon": "reindeerHide", "goal": "Reindeer butchered", "count": ["butchered:reindeer", "field:reindeer"], "steps": "beast",
       "line": "Up north the coat is worth more than the meat, and the meat is worth walking for.",
-      "gift": { "what": ["Butcher a reindeer where it fell"] }, "gives": { "field": "reindeer" } },
+      "gift": { "what": ["Butcher a reindeer where it fell"] } },
 
     { "id": "base", "group": "isles", "name": "Worth coming back to", "icon": "home", "goal": "A home, in one place",
       "ticks": [["walls", "Walls all round"], ["roof", "A roof over the bed"], ["door", "A door"], ["floor", "A floor"], ["bed", "A bed"], ["fire", "A hearth"], ["light", "A light"], ["bench", "A workbench"], ["chest", "A chest"]],
