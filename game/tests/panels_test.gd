@@ -1,0 +1,388 @@
+extends "res://tests/panels_look.gd"
+## The panels under a floor (skirts.gd), laid by looking and pressing as he would who goes round the house: on flat ground, on a slope, in the rough, round an inner corner; how many come right at the first look, that
+## nothing shows under their foot, that they stop him and let him up a stair, that they fall with their floor, and that a save keeps them.
+##   T=290 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=panels_test most=270 [part=lay,hand,row,half,fall,walls,wet,kept] [place=flat,slope,rough] [only=plank,two] [with=skirt,skirtS]
+
+const PARTS := ["lay", "hand", "row", "half", "fall", "walls", "wet"]
+
+func play() -> void:
+	for part: String in str(main.args.get("part", ",".join(PARTS))).split(","):
+		say("== " + part)
+		Build.clear()
+		Builder._deeds = []
+		Looks.chosen.clear()
+		main.building(false)
+		await call("_do_" + part)
+		for k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_SHIFT]: key(k, false)
+
+func see(to: Vector3) -> void:
+	for i in 40:
+		await step()
+		var w: Vector3 = (to - main.cam.global_position).normalized()
+		var d: Vector3 = -main.cam.global_basis.z
+		var dy := wrapf(atan2(w.x, w.z) - atan2(d.x, d.z), -PI, PI)
+		var dp := asin(w.y) - asin(d.y)
+		main.view.yaw += dy * 0.8
+		main.view.pitch = clampf(main.view.pitch - dp * 0.8, -1.05, 1.45)
+		if absf(dy) < 0.003 and absf(dp) < 0.003: break
+	await step(3)
+
+func house(where: String, part := "plank", up := 0.15) -> void:
+	Build.clear()
+	Looks.chosen.clear()
+	_stand(where, up)
+	call("_" + part)
+	for p in Build.parts: p.pop = 1.0
+	await step(3)
+
+## Every open edge there is something to cover under: [its middle, the turn, half as long as it is, how far down].
+func all_open() -> Array:
+	var o := []
+	for q in Build.parts:
+		if not q.k in Skirts.HOSTS: continue
+		for e in Skirts.edges(q):
+			for i in Skirts.open(e, Build.near(q.x, q.z, 3.2)):
+				var c := e.at + e.way * (i.x + i.y) / 2.0
+				var g := Skirts.gap(Transform3D(Basis(Vector3.UP, e.a), c), -(i.y - i.x) / 2.0, (i.y - i.x) / 2.0, 0.06)
+				if g.y >= Skirts.LEAST: o.append([c, e.a, (i.y - i.x) / 2.0, g.y])
+	return o
+
+func take_hold(k: String) -> void:
+	if not main.hands.build: main.building(true, k)
+	Builder.choose(k)
+
+func right(q: Array) -> bool:
+	var g := Builder.ghost
+	return g != null and Builder.state == "good" and g.at().distance_to(q[0]) < 0.05 and cos(g.a - q[1]) > 0.99
+
+func _took() -> String:
+	var g := Builder.ghost
+	return "%s at %s turned %.2f held %s taken %s %s: %s" % [g.k, (g.at() - O).snapped(Vector3.ONE * 0.01), g.a, g.held, g.taken, Builder.state, Builder.why] if g else "nothing"
+
+func stand_before(q: Array, far := 4.6, aside := 0.25) -> void:
+	var out := Vector3(sin(q[1]), 0, cos(q[1])).rotated(Vector3.UP, aside)
+	var s: Vector3 = q[0] + out * far
+	h().place(Vector3(s.x, Land.height(s.x, s.z), s.z), atan2(-out.x, -out.z))
+	main.view.y = NAN
+
+# ---- laid by looking
+
+func _do_lay() -> void:
+	for where: String in str(main.args.get("place", "flat,slope,rough")).split(","):
+		for part: String in str(main.args.get("only", "plank,two" if where == "rough" else "plank")).split(","):
+			for k: String in str(main.args.get("with", "skirt,skirtS")).split(","):
+				await house(where, part, 0.6 if where == "flat" else 0.15)
+				take_hold(k)
+				var todo := all_open()
+				var some := todo.size()
+				var at_first := {"the edge": 0, "the legs": 0, "the ground": 0}
+				var never := 0
+				for q: Array in todo:
+					stand_before(q)
+					var good := 0
+					for t: Array in [["the edge", -0.10], ["the legs", -minf(q[3], Skirts.MOST) * 0.5], ["the ground", -minf(q[3], Skirts.MOST) + 0.05]]:
+						await see(q[0] + Vector3(0, t[1], 0))
+						if right(q):
+							at_first[t[0]] += 1
+							good += 1
+						elif main.args.has("why"): say("   %s, looked at %s, %.2f deep: %s" % [(q[0] - O).snapped(Vector3.ONE * 0.01), t[0], q[3], _took()])
+					if good == 0: never += 1
+					var n := Build.parts.size()
+					if not right(q): await see(q[0] + Vector3(0, -0.10, 0))
+					click()
+					await step(6)
+					if Build.parts.size() != n + 1:
+						want(false, "%s: a press at %s lays one: %s" % [k, (q[0] - O).snapped(Vector3.ONE * 0.01), _took()])
+						Build.place(k, q[0].x, q[0].y, q[0].z, q[1])
+				want(some > 0 and never == 0 and at_first["the legs"] == some and at_first["the edge"] == some, "%s, %s, %s: of %d edges right at the first look: %s" % [where, part, k, some, at_first])
+				want(all_open().is_empty(), "   and nothing under it is open any more: %d left" % all_open().size())
+				_foot(k)
+				if main.args.has("part") and str(main.args.part).contains("kept") or where != "flat": await _kept(k)
+				main.building(false)
+
+## No light under a panel: along its whole length, its outer and its inner side, it goes into the ground.
+func _foot(k: String) -> void:
+	var least := 1e9
+	var tops := 0.0
+	var at := Vector3.ZERO
+	for p in Build.parts:
+		if p.K.fam != "U": continue
+		var m := p.mesh.get_aabb()
+		tops = maxf(tops, absf(m.end.y))
+		for i in 41:
+			for z: float in [-0.1, 0.0, 0.1, 0.28]:
+				var w := p.X * Vector3(lerpf(p.K.s[0].x, p.K.s[1].x, i / 40.0), 0, z)
+				var wet: Variant = Land.fresh(w.x, w.z)
+				var g := maxf(Land.height(w.x, w.z), (wet if wet != null else 0.0) - Skirts.WATER + 0.18)
+				var into := g - (p.y + m.position.y)
+				if into < least:
+					least = into
+					at = w - O
+	want(least > 0.05, "   no light under one of them: the least goes %.2f m into the ground (at %s); their tops within %.2f of the floor's" % [least, at.snapped(Vector3.ONE * 0.01), tops])
+
+func rows() -> Array:
+	return Build.parts.filter(func(p: Build.Piece) -> bool: return p.K.fam == "U").map(func(p: Build.Piece) -> Array: return [p.k, p.at.snapped(Vector3.ONE * 0.01), p.v, p.ends if Skirts.stone(p.k) else Vector2i.ZERO, p.deep, p.walls.size(), p.K.cut.row() if p.K.cut else ""])
+
+func _kept(k: String) -> void:
+	var before := rows()
+	var L: Array = JSON.parse_string(JSON.stringify(Build.save()))
+	var n := Build.parts.size()
+	Build.clear()
+	Build.load_saved(L)
+	await step(4)
+	var after := rows()
+	var same := 0
+	for r: Array in before:
+		if after.any(func(q: Array) -> bool: return str(q) == str(r)): same += 1
+		elif main.args.has("why"): say("   not so any more: %s" % [r])
+	want(Build.parts.size() == n and same == before.size(), "   %s: after a save and a load %d of %d pieces, %d of %d panels as they were" % [k, Build.parts.size(), n, same, before.size()])
+
+# ---- the wheel, V, Z
+
+func wheel(n: int) -> void:
+	for i in absi(n):
+		button(MOUSE_BUTTON_WHEEL_DOWN if n > 0 else MOUSE_BUTTON_WHEEL_UP)
+		button(MOUSE_BUTTON_WHEEL_DOWN if n > 0 else MOUSE_BUTTON_WHEEL_UP, false)
+		await step(4)
+
+func _do_hand() -> void:
+	await house("flat", "plank", 0.9)
+	take_hold("skirt")
+	var todo := all_open()
+	var q: Array = todo[0]
+	stand_before(q)
+	await see(q[0] + Vector3(0, -0.4, 0))
+	var seen := [Builder.ghost.v]
+	for i in 4:
+		await wheel(1)
+		seen.append(Builder.ghost.v)
+	want(seen == [0, 1, 2, 3, 0], "the wheel goes through its looks: %s" % [seen])
+	await wheel(2)
+	click()
+	await step(6)
+	var p := Build.parts[-1]
+	want(p.k == "skirt" and p.v == 2, "laid as it was seen: %s %d" % [p.k, p.v])
+	var next: Array = all_open().filter(func(r: Array) -> bool: return cos(r[1] - q[1]) > 0.9 and (r[0] as Vector3).distance_to(q[0]) < 2.2)[0]
+	stand_before(next)
+	await see(next[0] + Vector3(0, -0.4, 0))
+	want(right(next) and Builder.ghost.v == 2, "the next beside it takes its look: %d, %s" % [Builder.ghost.v, Builder.state])
+	Looks.chosen.clear()
+	Builder.choose("wall")
+	Builder.choose("skirt")
+	await see(next[0] + Vector3(0, -0.5, 0))
+	want(right(next) and Builder.ghost.v == 2, "and so it does another day: %d" % Builder.ghost.v)
+	click()
+	await step(6)
+	var n := Build.parts.size()
+	await see(next[0] + Vector3(0, -0.5, 0))
+	want(Builder.state == "bad" and Builder.why == "Something stands there already" or Builder.ghost.at().distance_to(next[0]) > 1.0, "where one hangs there is no second: %s" % _took())
+	click()
+	await step(8)
+	tap(KEY_Z)
+	await step(8)
+	want(Build.parts.size() <= n, "Z takes the last away: %d, %d" % [n, Build.parts.size()])
+	take_hold("wall")
+	await see(q[0] + Vector3(0, -0.5, 0))
+	tap(KEY_V)
+	await step(6)
+	want(Builder.k == "skirt", "V takes the one he looks at in hand: %s" % Builder.k)
+	# what would not do
+	await house("flat", "plank", 0.02)
+	Build.clear()
+	Build.place("floor", O.x, Land.height(O.x, O.z) + 0.03, O.z)
+	h().place(Vector3(O.x, Land.height(O.x, O.z + 4.0), O.z + 4.0), PI)
+	main.view.y = NAN
+	await see(O + Vector3(0, 0.0, 1.0))
+	want(Builder.state == "bad", "a floor flat on the ground has nothing under it: %s" % _took())
+
+## The button held, and his look goes along the house.
+func _do_row() -> void:
+	for k: String in ["skirt", "skirtS"]:
+		await house("rough", "plank", 0.9)
+		take_hold(k)
+		var side: Array = all_open().filter(func(r: Array) -> bool: return cos(r[1] - PI / 2) > 0.9)
+		side.sort_custom(func(a: Array, b: Array) -> bool: return a[0].z < b[0].z)
+		stand_before(side[side.size() / 2], 5.5, 0.0)
+		await see(side[0][0] + Vector3(0, -0.4, -0.3))
+		var n := Build.parts.size()
+		button(MOUSE_BUTTON_LEFT, true)
+		for i in 60:
+			await see_quick(side[0][0].lerp(side[-1][0], i / 59.0) + Vector3(0, -0.4, 0))
+		await step(10)
+		button(MOUSE_BUTTON_LEFT, false)
+		await step(6)
+		want(Build.parts.size() == n + side.size(), "%s: held along a side of %d edges: %d laid" % [k, side.size(), Build.parts.size() - n])
+
+func see_quick(to: Vector3) -> void:
+	var w: Vector3 = (to - main.cam.global_position).normalized()
+	var d: Vector3 = -main.cam.global_basis.z
+	main.view.yaw += wrapf(atan2(w.x, w.z) - atan2(d.x, d.z), -PI, PI) * 0.8
+	main.view.pitch = clampf(main.view.pitch - (asin(w.y) - asin(d.y)) * 0.8, -1.05, 1.45)
+	await step()
+
+## By a point (Q): it can cover half of an edge, and what is left is covered by the next.
+func _do_half() -> void:
+	await house("flat", "plank", 0.9)
+	take_hold("skirt")
+	var q: Array = all_open().filter(func(r: Array) -> bool: return cos(r[1]) > 0.9)[0]
+	stand_before(q, 4.0, 0.0)
+	await see(q[0] + Vector3(0, -0.02, 0))
+	tap(KEY_Q)
+	await step(6)
+	want(Points.pick == 0, "Q: it is held by a point: %d, %s" % [Points.pick, _took()])
+	var n := Build.parts.size()
+	click()
+	await step(6)
+	if want(Build.parts.size() == n + 1, "and hangs by it: %s" % _took()):
+		var p := Build.parts[-1]
+		say("   from %.2f to %.2f, at %s" % [p.K.s[0].x, p.K.s[1].x, (p.at - O).snapped(Vector3.ONE * 0.01)])
+	Builder._anew()
+	await step(4)
+	var left := all_open().filter(func(r: Array) -> bool: return cos(r[1]) > 0.9 and r[2] < 0.9)
+	if want(left.size() >= 1, "half an edge is left open: %s" % [left.map(func(r: Array) -> float: return r[2])]):
+		stand_before(left[0], 4.0, 0.0)
+		await see(left[0][0] + Vector3(0, -0.4, 0))
+		want(right(left[0]) and Builder.ghost.cut != null, "and the next one takes just that: %s" % _took())
+		click()
+		await step(6)
+		want(all_open().filter(func(r: Array) -> bool: return r[2] < 0.9).is_empty(), "then nothing is left of it")
+
+# ---- held by the floor
+
+func _do_fall() -> void:
+	for k: String in ["skirt", "skirtS"]:
+		await house("rough", "plank", 0.9)
+		cover(k)
+		var n := 0
+		for p in Build.parts.duplicate():
+			if p.K.fam != "U": continue
+			n += 1
+			if not Build.hung_on(p).is_empty(): want(false, "nothing hangs on a panel")
+		var wrong := 0
+		var some := 0
+		var rows_ := Build.save()
+		for q in Build.parts.duplicate():
+			if q.k != "floorP": continue
+			var due := Build.parts.filter(func(p: Build.Piece) -> bool: return p.K.fam == "U" and Skirts.hangs(p, q)).size()
+			var said := Build.hung_on(q).filter(func(p: Build.Piece) -> bool: return p.K.fam == "U").size()
+			some += due
+			if due != said: wrong += 1
+		want(wrong == 0 and some == n, "%s: each of the %d panels hangs on one floor and is said to fall with it" % [k, n])
+		var q: Build.Piece
+		for p in Build.parts: if p.k == "floorP" and p.x > O.x and p.z > O.z + 1.0: q = p
+		main.building(true, "wall")
+		tap(KEY_F)
+		h().place(q.at + Vector3(-1.4, 0.1, -1.4), 0.6)
+		main.view.y = NAN
+		await see(q.at)
+		await step(6)
+		want(Builder._eyed == q and Builder.with.any(func(p: Build.Piece) -> bool: return p.K.fam == "U"), "F, and he looks at the floor: %s; %s" % [Builder.goes(), Builder.back()])
+		var stood := Build.parts.size()
+		var going := 1 + Builder.with.size()
+		click()
+		await secs(2.0)
+		want(Build.parts.size() == stood - going and Build.parts.all(func(p: Build.Piece) -> bool: return p.K.fam != "U" or Build.parts.any(func(f: Build.Piece) -> bool: return Skirts.hangs(p, f))), "a press, and it is gone with its panels: %d of %d" % [stood - Build.parts.size(), going])
+		tap(KEY_Z)
+		await secs(0.4)
+		want(Build.parts.size() == stood and Build.save().size() == rows_.size(), "Z: all of it hangs again: %d of %d" % [Build.parts.size(), stood])
+		# and one panel by itself
+		for p in Build.parts: if p.K.fam == "U" and cos(p.a) > 0.9: q = p
+		stand_before([q.at, q.a], 4.0)
+		await see(q.at + Vector3(0, -0.5, 0.05))
+		await step(6)
+		want(Builder._eyed == q and Builder.with.is_empty(), "he looks at a panel: %s, nothing falls with it" % (Builder._eyed.k if Builder._eyed else "nothing"))
+		click()
+		await secs(0.6)
+		want(Build.parts.size() == stood - 1, "and a press takes just that")
+		tap(KEY_F)
+		main.building(false)
+
+# ---- he and the beasts
+
+func walk(from_: Vector3, to: Vector3, secs_: float) -> void:
+	h().place(Vector3(from_.x, maxf(from_.y, Land.height(from_.x, from_.z)), from_.z), atan2(to.x - from_.x, to.z - from_.z))
+	main.view.y = NAN
+	await step(3)
+	look(to.x, to.z)
+	key(KEY_W)
+	for i in roundi(secs_ / F):
+		look(to.x, to.z)
+		await step()
+	key(KEY_W, false)
+	await step(6)
+
+func _do_walls() -> void:
+	for k: String in ["skirt", "skirtS"]:
+		await house("flat", "plank", 1.6)
+		var d := DOOR.plank as Vector3
+		await walk(O + Vector3(1, -9, 6.5), O + Vector3(1, 0, 0), 2.0)
+		want(h().p.z < O.z + 2.0, "%s: with nothing there he goes in under the floor: %.2f" % [k, h().p.z - O.z])
+		cover(k)
+		await walk(O + Vector3(1, -9, 6.5), O + Vector3(1, 0, 0), 2.0)
+		want(h().p.z > O.z + 3.2 and h().p.y < O.y - 0.8, "   and a panel stops him: %.2f before the edge" % (h().p.z - O.z - 3.0))
+		await walk(O + Vector3(5.5, -9, 0.2), O + Vector3(0, 0, 0.2), 2.0)
+		want(h().p.x > O.x + 2.2, "   on the long side as well: %.2f" % (h().p.x - O.x - 2.0))
+		# a stair up to the door over it
+		put("stair", d.x, -Build.WALL, d.z + 1.2)
+		await step(4)
+		var low: Array = []
+		for p in Build.parts: if p.K.fam == "U": for w: Array in Skirts.walls(p): if w[3] < -0.5: low.append(snappedf(w[1] - w[0], 0.01))
+		want(not low.is_empty(), "   behind a stair it is lower: %s" % [low])
+		await walk(O + d + Vector3(0, -9, 4.4), O + d + Vector3(0, 0, -1.6), 3.2)
+		for q in Build.parts: if q.k == "door" and q.open: pass
+		want(h().p.y > O.y - 0.1, "   up the stair to the door: %.2f from the floor's height, %.2f from its edge" % [h().p.y - O.y, h().p.z - O.z - 3.0])
+		await walk(Vector3(h().p.x, h().p.y, h().p.z), O + d + Vector3(0, 0, 6), 2.2)
+		want(h().p.y < O.y - 1.2, "   and down it again: %.2f" % (h().p.y - O.y))
+		# taken away, the panel is whole again
+		for p in Build.parts.duplicate(): if p.k == "stair": Build.take(p)
+		await step(3)
+		low = []
+		for p in Build.parts: if p.K.fam == "U": for w: Array in Skirts.walls(p): if w[3] < -0.5: low.append(w)
+		want(low.is_empty(), "   without the stair it is whole")
+	# a low one he steps up on
+	Build.clear()
+	_stand("flat", 0.30)
+	floors("floorP", -2, 2, -3, 3)
+	cover("skirtS")
+	await walk(O + Vector3(1, -9, 6.0), O + Vector3(1, 0, 0), 1.4)
+	want(h().p.y > O.y - 0.1 and h().p.z < O.z + 2.6, "a floor a step high he goes up on, panel and all: %.2f, %.2f" % [h().p.y - O.y, h().p.z - O.z])
+	# up on a higher one with a leap
+	Build.clear()
+	_stand("flat", 1.0)
+	floors("floorP", -2, 2, -3, 3)
+	for with: String in ["", "skirt", "skirtS"]:
+		if with != "": cover(with)
+		var s := O + Vector3(1, -9, 4.0)
+		h().place(Vector3(s.x, Land.height(s.x, s.z), s.z), PI)
+		main.view.y = NAN
+		await step(4)
+		look(O.x + 1.0, O.z)
+		key(KEY_W)
+		await secs(0.12)
+		tap(KEY_SPACE)
+		await secs(1.3)
+		key(KEY_W, false)
+		await secs(0.3)
+		want(h().p.y > O.y - 0.1, "a floor %.1f m up, %s: a leap brings him up: %.2f, %.2f" % [O.y - Land.height(O.x + 1, O.z + 3), with if with else "nothing under it", h().p.y - O.y, h().p.z - O.z])
+		for p in Build.parts.duplicate(): if p.K.fam == "U": Build.take(p)
+
+func _do_wet() -> void:
+	for k: String in ["skirt", "skirtS"]:
+		await house("pond", "plank", 0.3)
+		var n := cover(k)
+		var most := 0.0
+		for p in Build.parts: if p.K.fam == "U": most = maxf(most, p.deep[0])
+		want(n > 0, "%s: at the pond %d panels, the deepest %.2f" % [k, n, most])
+		_foot(k)
+	# too far down for any
+	Build.clear()
+	_stand("flat", 0.6)
+	var up := O.y + 4.9
+	for i in 3: Build.place("post", O.x, O.y - 0.6 + i * 2.8, O.z)
+	var f := Build.place("floor", O.x, O.y + 7.8, O.z + 1.0)
+	take_hold("skirt")
+	h().place(Vector3(O.x, Land.height(O.x, O.z + 6.0), O.z + 6.0), PI)
+	main.view.y = NAN
+	if f != null: await see(f.at + Vector3(0, -0.05, 1.0))
+	want(f == null or Builder.state == "bad", "a floor eight metres up: %s" % _took())
+	if up > 0.0: main.building(false)

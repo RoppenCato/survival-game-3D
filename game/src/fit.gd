@@ -297,7 +297,7 @@ static func kind(k: String, c: Cut) -> Build.Kind:
 	match O.fam:
 		"W", "P": _cut_wall(O, K, c)
 		"E": _cut_fence(O, K, c)
-		"B":
+		"B", "U":
 			var x0 := maxf(-1.0, c.x0)
 			var x1 := minf(1.0, c.x1)
 			K.s = PackedVector3Array([Vector3(x0, 0, 0), Vector3(x1, 0, 0)])

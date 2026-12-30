@@ -12,9 +12,9 @@ const TOUCH := 0.16        ## two pieces hold on to each other within this
 const FAMILY := {"wall": "W", "daub": "W", "logs": "W", "stoneT": "W", "half": "W", "window": "W", "door": "W", "logBig": "W", "elmW": "W",
 	"stoneW": "E", "fence": "E", "wattle": "E", "rail": "E", "floorBig": "F", "floorE": "F", "pier": "F", "yardP": "F", "floor": "F", "floorP": "F", "found": "F", "floorS": "f",
 	"roof": "R", "roofT": "R", "roofL": "R", "roofS": "r", "roofO": "H", "roofTO": "H", "roofLO": "H", "roofI": "V", "roofTI": "V", "roofLI": "V",
-	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "rakeL": "K", "stair": "S"}
+	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "rakeL": "K", "stair": "S", "skirt": "U", "skirtS": "U"}
 const ALIKE := {"W": 2, "E": 2, "B": 2, "I": 2, "F": 4, "f": 4, "P": 8}
-const STONE := ["found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim3", "altarO"]
+const STONE := ["skirtS", "found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim3", "altarO"]
 const BEDS := ["bed", "bedC"]                              ## what he can sleep in
 const STRAW := ["bed", "rug", "bearRug"]      ## what his feet and the mallet hear
 const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
@@ -23,6 +23,9 @@ const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "sea
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW"]   ## the eye goes over and through these
 ## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
 const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"},
+	# what covers the legs under a floor (skirts.gd)
+	"skirt": {"like": "beam", "n": "Panel under a floor", "s": [[-1, 0, 0], [1, 0, 0]], "m": [], "b": [[0, -0.6, 0.035, 1, 0.55, 0.05]], "loss": 0.5, "c": {"wood": 1}, "vars": 4, "after": "floorP", "r": 1.6},
+	"skirtS": {"like": "beam", "n": "Stone foot", "s": [[-1, 0, 0], [1, 0, 0]], "m": [], "b": [[0, -0.6, 0, 1, 0.55, 0.25]], "loss": 0.5, "c": {"stone": 2}, "vars": 2, "after": "skirt", "r": 1.6},
 	"yardP": {"like": "pier", "n": "Yard on a pier", "c": {"timber": 2, "wood": 6, "rope": 1}, "vars": 1, "after": "slip"},      ## the head of a pier where ships are built (src/shipyard.gd)
 	"rakeL": {"like": "rake", "n": "Gable beam", "s": [[-1, 0, 0], [1, 1, 0], [0, 0.5, 0]], "vars": 3, "after": "rake"},      ## the same for a low roof: he has one of them in hand, the roof says which (timbers.gd)
 	# chapter 2: the smithy (src/smithy.gd)
@@ -226,7 +229,7 @@ static func _line(K: Kind) -> void:
 		"r": K.line_a = Vector3(0, 0.2, 0.3); K.line_b = Vector3(0, K.s[2].y, -0.4)
 		"H", "V": K.line_a = Vector3(0.3, K.up * 0.35 + 0.1, 0.3); K.line_b = Vector3(-0.3, K.up * 0.65 + 0.1, -0.3)
 		"G": K.line_a = Vector3(-0.5, 0.1, 0); K.line_b = Vector3(-0.5, K.s[2].y / 2.0, 0)
-		"B", "I": K.line_a = Vector3(-0.6, 0, 0); K.line_b = Vector3(0.6, 0, 0)
+		"B", "I", "U": K.line_a = Vector3(-0.6, 0, 0); K.line_b = Vector3(0.6, 0, 0)
 		"K": K.line_a = Vector3(-0.6, 0.4, 0); K.line_b = Vector3(0.6, 1.6, 0)
 		"S": K.line_a = Vector3(0, 0.1, 1.1); K.line_b = Vector3(0, WALL - 0.2, -1)
 
@@ -237,14 +240,14 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * K.vars)
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Fit.on_posts(v) if k == "floorP" else Data.mesh(shape_name(k, v))
+	return Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Skirts.shape(k, v) if Skirts.knows(k) else Fit.on_posts(v) if k == "floorP" else Data.mesh(shape_name(k, v))
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else shape_of(p.k, p.v)
+	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
-static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0)
+static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0)
 
 ## A piece of our own that is a thing by itself (the anvil) has that thing's shape.
 static func shape_name(k: String, v := 0) -> String:
@@ -333,6 +336,8 @@ static func bed_at(x: float, z: float) -> float: return maxf(ground_at(x, z), Be
 # ---------------------------------------------------------------- what holds it up
 
 static func touches(a: Piece, b: Piece) -> bool:
+	if a.K.fam == "U": return b.K.fam != "U" and Skirts.hangs(a, b)
+	if b.K.fam == "U": return Skirts.hangs(b, a)
 	var r := a.K.r + b.K.r + 0.2
 	if a.at.distance_squared_to(b.at) > r * r: return false
 	for q in a.K.s:
@@ -342,6 +347,7 @@ static func touches(a: Piece, b: Piece) -> bool:
 	return false
 
 static func rests_on_ground(p: Piece) -> bool:
+	if p.K.fam == "U": return false
 	if _slot(p) >= 0: return true
 	for q in p.K.s:
 		var w := p.X * q
@@ -376,7 +382,7 @@ static func hold(p: Piece) -> float:
 		return 60.0 if _on_deck(p) else 0.0
 	var m := 0.0
 	for q in near(p.x, p.z, p.K.r + 3.2):
-		if q.K.thing == "" and q != p and q.h - p.K.loss > m and touches(p, q): m = q.h - p.K.loss
+		if q.K.thing == "" and q.K.fam != "U" and q != p and q.h - p.K.loss > m and touches(p, q): m = q.h - p.K.loss
 	return m
 
 ## Whether a thing stands on a floor, or on a table.
@@ -594,6 +600,7 @@ static func _put(p: Piece) -> void:
 	if p.K.fam == "B" and p.v != Timbers.UNDER:
 		p.K = Timbers.kind(p.K, p.v)
 		_fit_boxes(p)
+	if p.K.fam == "U": Skirts.settle(p)
 	p.slot = _slot(p)
 	p.rests = rests_on_ground(p)
 	if p.rests and p.slot < 0:
@@ -623,8 +630,9 @@ static func _put(p: Piece) -> void:
 	if p.k in ON_GROUND:
 		_ground_new = true
 		_bare.append(p.at)
+	if p.K.fam == "U": _cover_next = true
 	if _reading: return
-	p.ends = Joinery.meets(p, near(p.x, p.z, 1.6))
+	p.ends = _ends(p)
 	_draw(p)
 	_round(p)
 	if p.K.thing == "": _spread(p)
@@ -779,7 +787,9 @@ static func load_saved(a: Array) -> void:
 	_reading = false
 	Looks.agree(old)
 	Timbers.settle(beams)
-	for p in parts: p.ends = Joinery.meets(p, near(p.x, p.z, 1.6))
+	for p in parts:
+		if p.K.fam == "U": _hang_anew(p)      # the floors under it stand now, and the stairs before it
+		p.ends = _ends(p)
 	for p in parts: if not p.rid.is_valid(): _draw(p)
 	for p in parts: if p.k == "floorP" or p.K.fam == "R": _round(p)
 	for p in parts: p.h = 100.0 if p.rests else 0.0
@@ -807,6 +817,10 @@ static func _wall(p: Piece, a: Vector3, b: Vector3, thick: float, foot: float, t
 
 static func _solid(p: Piece) -> void:
 	Perch.learn(p)
+	if p.K.fam == "U":
+		var z := 0.0 if Skirts.stone(p.k) else 0.035
+		for w: Array in Skirts.walls(p): _wall(p, p.X * Vector3(w[0], 0, z), p.X * Vector3(w[1], 0, z), 0.25 if Skirts.stone(p.k) else 0.05, w[2], w[3])
+		return
 	for w: Array in p.K.w:
 		_wall(p, p.X * Vector3(w[0], 0, w[5]), p.X * Vector3(w[1], 0, w[6]), w[4], w[2], w[3])
 	if p.K.leaf: _wall(p, p.X * Vector3(-0.5, 0, 0), p.X * _leaf_end(p), 0.05, 0.0, 2.2)
@@ -1125,7 +1139,10 @@ static func _round(p: Piece) -> void:
 			q.mesh = mesh_of(q)
 			RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
 	if p.K.thing == "":
-		for q in near(p.x, p.z, 3.4): if q != p and Timbers.knows(q.k): _lie_anew(q)
+		for q in near(p.x, p.z, 3.4):
+			if q == p: continue
+			if Timbers.knows(q.k): _lie_anew(q)
+			elif q.K.fam == "U" and p.K.fam in ["U", "F", "f", "S"]: _hang_anew(q)
 
 ## A round timber, when something beside it has been laid or taken: how it ends and how long it is now.
 static func _lie_anew(q: Piece) -> void:
@@ -1133,6 +1150,23 @@ static func _lie_anew(q: Piece) -> void:
 	var l := Timbers.lie(q)
 	if l == q.lie: return
 	q.lie = l
+	q.mesh = mesh_of(q)
+	RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
+
+## How a piece ends on its left and its right, by what stands there.
+static func _ends(p: Piece) -> Vector2i: return Skirts.meets(p, near(p.x, p.z, 2.4)) if p.K.fam == "U" else Joinery.meets(p, near(p.x, p.z, 1.6))
+
+## A panel under a floor, when another, a stair or a floor beside it or under it has been laid or taken: how deep it goes, how it ends, where he comes up over it.
+static func _hang_anew(q: Piece) -> void:
+	var was := q.deep.duplicate()
+	Skirts.settle(q)
+	var l := Skirts.walls(q)
+	if l.size() != q.walls.size() or was != q.deep:
+		_unsolid(q)
+		_solid(q)
+	var e := _ends(q)
+	if not q.rid.is_valid() or e == q.ends and was == q.deep: return
+	q.ends = e
 	q.mesh = mesh_of(q)
 	RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
 
@@ -1232,6 +1266,7 @@ static func start(main: Node3D = null) -> void:
 		if not OURS.has(k) and not Timbers.knows(k): for v in KIND[k].vars: _warm.append("%s.%s.%d" % ["joined" if Joinery.knows(k) else "piece", k, v])
 	_warm.append("piece.leaf.0")
 	for i in 3: _warm.append_array(["roundA%d" % i, "roundB%d" % i])
+	_warm.append_array(Skirts.names())
 
 func _exit_tree() -> void:
 	TheirGround.start()
