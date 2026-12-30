@@ -399,7 +399,9 @@ func _mark(c: Control, m: Dictionary) -> void:
 	if d > 80.0 or q == null: return
 	var k := clampf(9.0 / d, 0.42, 1.0)
 	var a := clampf((80.0 - d) / 15.0, 0.0, 1.0)
-	UiLook.write(c, m.w, q + Vector2(0, sin(UI.clock * 2.6) * 3.0 * k), int(56 * k), Color("f4c94e", a), UiLook.bold, 0.5, 3.6 * k, Color("2a180c"))
+	var t := UiLook.small("ask_new" if m.w == "!" else "ask_done")      # drawn, not written: as a letter it was thin, and on the maps cut flat on top (Robin, 2026-12-30: "like they are cut off")
+	var s := Vector2(t.get_size()) * k
+	c.draw_texture_rect(t, Rect2(q + Vector2(-s.x / 2.0, 8.0 * k - s.y + sin(UI.clock * 2.6) * 3.0 * k), s), false, Color(1, 1, 1, a))
 
 ## Neither he nor the eye sees them: a man's name does not stand on the outside of the house he is in.
 func _behind_a_wall(b: Foe) -> bool:
@@ -744,7 +746,7 @@ func _ribbon(c: Control, q: Dictionary, at: Vector2, mid: bool, over: String, ti
 	if its: pass
 	elif q.has("feat"): UiFeat.sign_on(c, q.feat if q.feat else "high", m, 38.0, Color(1, 1, 1, a))
 	elif q.done: UiLook.put(c, "seal", m, 0.92 * (1.0 + 0.5 * maxf(0.0, 1.0 - q.age * 4.0)), 0.0, Color(1, 1, 1, a))
-	else: UiLook.write(c, "!", m + Vector2(0, 10.0), 30, Color("f4c94e", a), UiLook.bold, 0.5)
+	else: c.draw_texture_rect(UiLook.small("ask_new"), Rect2(m - UiLook.measure("ask_new") * 0.29 + Vector2(-0.3, -0.5), UiLook.measure("ask_new") * 0.58), false, Color(1, 1, 1, a))
 	UiLook.spaced(c, over, Vector2(r.position.x + left + UiLook.spaced_width(over, 13, 1.4) / 2.0, r.position.y + 23.0), 13, 1.4, Color("e8c060", a))
 	UiLook.write(c, title, Vector2(r.position.x + left, r.position.y + 44.0), 23, Color(UiLook.BRIGHT, a), UiLook.medium)
 

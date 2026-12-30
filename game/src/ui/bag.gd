@@ -30,17 +30,17 @@ const SHEET := Rect2(444, 28, 172, 540)      ## on it: his numbers
 const NECK := Vector2(40, 478)      ## the place round his neck, and the four pegs a bag hangs on
 const PEG := Vector2(152, 478)
 const STRIP := Vector2(98, 372)     ## the same on a narrow board of its own, the old way
-## The second bag: from its edge to its heads and its pockets, a bag's head (its picture and the signs of what it is for), over its first row, under its last, between two bags, between two rows of them side by side.
-## With four pouches it is as large as his own bag, its first row in line with the belt's, its last with the last there.
+## The second bag: from its edge to its pockets, a bag's narrow corner before them (HEAD: its cogwheel, and small under it the signs of what it is for), over its first row, under its last, between two bags, between
+## two rows of them side by side. With four pouches it is as high as his own bag, its first row in line with the belt's, its last with the last there.
 const SIDE := 35.5
-const HEAD := 126.0
+const HEAD := 41.0
 const TOP := 34.0
 const FOOT := 72.0
 const SEAM := 23.0 / 3.0
 const POST := 40.0
 const FOUR := 4                     ## pockets across: every bag holds a multiple of four, so no row is ever short
 const DEEP := 8                     ## with more rows than this the bags stand side by side in two, where there is room
-const PIC := 48.0                   ## how large a bag's picture is in its head
+const COG := 25.0                   ## how large the cogwheel in a bag's corner is
 const GAP := 8.0                    ## between two boards that belong together
 const AIR := 14.0                   ## and between a chest and the bags
 const SIDES := {"hood": [0, 0, "head"], "tunic": [0, 1, "chest"], "trousers": [0, 2, "legs"], "shoes": [0, 3, "feet"], "cloak": [1, 0, "cloak"], "shield": [1, 1, "shield"], "quiver": [1, 2, "quiver"], "hands": [1, 3, "hands"]}
@@ -55,7 +55,7 @@ var _from := Vector2.ZERO
 var _moved := false
 var over: Variant = null    ## the cell under the pointer
 var making: UiMaking
-var asks: UiPurpose         ## what a hung bag is for: the small board that asks it
+var asks: UiPurpose         ## what a hung bag is for: the small board its cogwheel opens
 var man: UiFigure
 var _show: UiSlate
 var _hand: UiSlate
@@ -191,8 +191,11 @@ static func shared(hung: Array) -> Array:
 		if second_size(l).y < second_size(best).y: best = l
 	return best
 
-## A bag's head: there a press asks what it is for, a bag is taken off or another hung in its stead, and what is laid down goes into it.
-func head(k: int) -> Rect2: return Rect2(wins[k].position, Vector2(HEAD - 7.0, wins[k].size.y))
+## A bag's corner, left of its pockets: what is laid down there goes into it, and at its top is its cogwheel.
+func head(k: int) -> Rect2: return Rect2(wins[k].position, Vector2(HEAD - 6.0, wins[k].size.y))
+
+## The cogwheel (Robin, 2026-12-30: "a small cogwheel in the left corner of the bag (so it doesnt take up much space). click on that to choose what setting to have for the bag"): a press asks what it is for.
+func cog(k: int) -> Rect2: return Rect2(wins[k].position + Vector2(HEAD - 7.0 - COG, 0) / 2.0 + Vector2(-1.0, 0.5), Vector2(COG, COG))
 
 var _laying := false
 
@@ -348,13 +351,15 @@ func cells() -> Array:
 func cell_at(p: Vector2) -> Variant:
 	for c in cells():
 		if c.r.grow(2.5).has_point(p): return c
-	for k: int in wins:      # a bag's head is as its peg on the board where he stands
-		if head(k).has_point(p): return {"k": "peg", "i": k, "r": head(k)}
+	for k: int in wins:
+		if cog(k).grow(4.0).has_point(p): return {"k": "cog", "i": k, "r": head(k)}
+		if held and head(k).has_point(p): return {"k": "cog", "i": k, "r": head(k)}      # with something in his hand all of the corner takes it
 	return null
 
 func _list(k: String) -> Array: return Play.chest(chest) if k == "chest" else Play.S.slots
 
 func _at(k: String, i: Variant) -> Variant:
+	if k == "cog": return null
 	if k == "gear": return {"it": Play.S.gear[i], "n": 1} if Play.S.gear.get(i) else null
 	if k == "peg": return {"it": Play.S.bags[i], "n": 1} if Play.S.bags[i] else null
 	return _list(k)[i]
@@ -395,9 +400,10 @@ func _down(e: InputEventMouseButton) -> void:
 	if held:                                   # the second press lays it down
 		_lay(e.position)
 		return
-	if asks.visible and not (over and over.k == "peg" and Play.S.bags[over.i]):         # a press beside the small board shuts it, one on another bag's head brings it there
-		asks.shut()
+	if over and over.k == "cog":              # what the bag is for; a press on another bag's brings the small board there, one more shuts it
+		asks.about(over.i, over.r)
 		return
+	if asks.visible: return asks.shut()
 	if over == null: return
 	var s = _at(over.k, over.i)
 	if s == null: return
@@ -414,16 +420,12 @@ func _up(e: InputEventMouseButton) -> void:
 	if not _pressed: return
 	_pressed = false
 	if held and _moved: _lay(e.position, true)
-	elif held and held.k == "peg":             # pressed and let go, on its peg or its head: what the bag is for
-		var k: int = held.i
-		held = {}
-		if over: asks.about(k, over.r, wins.has(k) and over.r == head(k))
 
 ## Laid down where the pointer is. Beside the boards it is thrown down at his feet, but only by a press of its own, never by letting go of the button there.
 func _lay(p: Vector2, let_go := false) -> void:
 	if asks.visible: asks.shut()
 	if over:
-		put(held.k, held.i, over.k, over.i, held.n)
+		put(held.k, held.i, "peg" if over.k == "cog" else over.k, over.i, held.n)      # on a bag's corner is as on its peg: into it
 		held = {}
 	elif making.breaking and right.has_point(p):
 		Play.apart(held.i)
@@ -740,7 +742,8 @@ func step(dt: float) -> void:
 		making.tick(dt)
 	var s: Variant = _at(over.k, over.i) if over else null
 	if asks.visible: pass
-	elif s != null and held.is_empty(): UI.it.tip.show_for(_told(over.i) if over.k == "peg" else about(s.it))
+	elif over and held.is_empty() and over.k == "cog": UI.it.tip.show_for(_told(over.i))
+	elif s != null and held.is_empty(): UI.it.tip.show_for(about(s.it))
 	elif over and held.is_empty() and (over.k == "peg" or str(over.i) == "neck"): UI.it.tip.show_for({"name": "Round your neck" if over.k == "gear" else "A bag can hang here", "sub": "" if over.k == "gear" else "It gives you more places."})
 	elif _himself() and left.has_area() and held.is_empty():
 		var p := point() - left.position - SHELF.position
@@ -761,7 +764,7 @@ func _paint(c: Control) -> void:
 		_lay_board(c, "chest", right)
 	for q in cells(): _cell(c, q)
 
-## The card of a bag hung on: what it is, how many places, what he has set it aside for.
+## The card at a bag's cogwheel: which bag it is, how many places, what he has set it aside for.
 func _told(k: int) -> Dictionary:
 	var it: String = Play.S.bags[k]
 	var l := Satchels.meant(k)
@@ -778,21 +781,25 @@ func _paint_second(c: Control) -> void:
 		if i: UiLook.sewn(c, "bags_seam_up", Rect2(x - POST / 2.0 - 8.0, second.position.y + 16.0, 16.0, second.size.y - FOOT - 8.0))
 		for k: int in _posts[i].slice(1):
 			UiLook.sewn(c, "bags_seam", Rect2(x - 18.0, wins[k].position.y - (SEAM + STEP - CELL) / 2.0 - 8.0, WIDE + 36.0, 16.0))
-	for k: int in wins: _paint_head(c, k)
+	for k: int in wins: _paint_corner(c, k)
 	for q in cells(): if q.k == "bag" and q.i >= Play.SLOTS: UiLook.put(c, "bags_pocket", q.r.get_center())
 
-## A bag's head: its picture, and beside it the signs of what it is for, two in a row, three when there are many.
-func _paint_head(c: Control, k: int) -> void:
-	var at: Vector2 = wins[k].position + Vector2(0, CELL / 2.0)
-	var away: bool = held and held.k == "peg" and held.i == k
-	UiLook.draw_icon(c, Play.S.bags[k], at + Vector2(PIC / 2.0, 0), PIC, Color(1, 1, 1, 0.35) if away else Color.WHITE)
+## A bag's corner: the cogwheel, and under it the signs of what the bag is for: one, or two abreast; those there is no room for are told as a number.
+func _paint_corner(c: Control, k: int) -> void:
+	var r := cog(k)
+	var hot: bool = over != null and over.k == "cog" and over.i == k or asks.visible and asks.peg == k
+	var into: bool = hot and not held.is_empty()
+	if into: UiLook.nine(c, "bag_over", head(k).grow_individual(4.0, 2.0, 0.0, 2.0))
+	UiLook.put(c, "cog_over" if hot else "cog", r.get_center(), COG / 22.0 * (1.06 if hot else 1.0))
 	var l := Satchels.meant(k)
-	var n := 3 if l.size() > 4 else 2
-	var one := 24.0 if n == 2 else 21.0 if l.size() < 7 else 19.0
-	var rows := ceili(l.size() / float(n))
-	for i in l.size(): UiLook.put(c, "for_" + l[i], at + Vector2(PIC + 5.0 + (i % n + 0.5) * one, (i / n - (rows - 1) / 2.0) * one), one / 24.0)
-	var hot: bool = over != null and over.k == "peg" and over.i == k and (held.is_empty() or not away)
-	if hot or asks.visible and asks.peg == k: UiLook.nine(c, "bag_over", head(k).grow_individual(6.0, 3.0, 0.0, 3.0))
+	if l.is_empty(): return
+	var one := 25.0 if l.size() == 1 else 17.5
+	var most := 1 if l.size() == 1 else 2 * int((wins[k].size.y - COG - 2.0) / one)
+	var shown := l if l.size() <= most else l.slice(0, most - 1)
+	for i in shown.size():
+		var x := 0.0 if l.size() == 1 or i == l.size() - 1 and i % 2 == 0 else (i % 2 - 0.5) * one
+		UiLook.put(c, "for_" + shown[i], Vector2(r.get_center().x + x, r.end.y + 3.0 + (i / 2 + 0.5) * one), one / 24.0)
+	if shown.size() < l.size(): UiLook.write(c, "+%d" % (l.size() - shown.size()), Vector2(r.get_center().x + 0.5 * one, r.end.y + 3.0 + ((most - 1) / 2 + 0.5) * one + 5.0), 14, UiLook.CREAM, UiLook.bold, 0.5, 1.5)
 
 func _paint_him(c: Control) -> void:
 	for on in [false, true]:      # the flaps hang from under the board: the one in force last

@@ -10,7 +10,7 @@ const ITEM := {      # holds: how many places, a multiple of four (the pouch fou
 	"clothSack": {"n": "Sailcloth sack", "max": 1, "holds": 12, "model": "clothSack"},
 	"handleBag": {"n": "Merchant's bag", "max": 1, "holds": 20, "model": "handleBag"}}
 const ONCE := {"beltPouch": 6, "handleBag": 18}      ## how many places a bag had until 2026-12-29: a save from then has so many (take_over)
-const RECIPES := [{"it": "beltPouch", "c": {"leather": 2, "sinew": 1}, "key": "leather"},
+const RECIPES := [{"it": "beltPouch", "c": {"leather": Goods.LEATHER, "sinew": 1}, "key": "leather"},
 	{"it": "clothSack", "c": {"sailcloth": 2, "rope": 1}, "at": "loom", "key": "sailcloth"}]
 
 # ---- what a bag is for (Robin, 2026-12-29: "you mouse1 the puch when it is equipped and you get a select menu where you can choose different kinds of items ... so you can make the sort button automatically

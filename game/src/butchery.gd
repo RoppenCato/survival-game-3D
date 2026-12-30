@@ -8,7 +8,7 @@ const KNIFE := "butcherKnife"
 const LIES := Vector3(0.70, 0.915, 0.23)      ## where on a table, by its own middle (Borne.board), clear of the beast; and how it is turned there
 const FAR := 45.0
 const CUTS := 4                               ## at a table; three out in the field
-const FIELD := {"boar": {"boarMeat": 2, "leather": 1, "sinew": 1}, "deer": {"venison": 2, "leather": 1}, "wolf": {"wolfPelt": 1},
+const FIELD := {"boar": {"boarMeat": 2, "leather": 2, "sinew": 1}, "deer": {"venison": 2, "leather": 2}, "wolf": {"wolfPelt": 1},
 	"reindeer": {"venison": 2, "reindeerHide": 1}}
 const HOLD := 0.32                            ## E held so long by a body is the knife; let go before, it is taken up
 

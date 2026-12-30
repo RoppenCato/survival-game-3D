@@ -443,7 +443,7 @@ func see_craft() -> void:
 	var l := Play.count("leather")
 	await craft_it()
 	await secs(1.2)
-	want(not Crafting.job.is_empty() and Play.count("leather") == l - 3, "a tunic takes a second and a half")
+	want(not Crafting.job.is_empty() and Play.count("leather") == l - 4, "a tunic takes a second and a half")
 	tap(KEY_TAB)
 	await secs(0.2)
 	want(Crafting.job.is_empty() and Play.count("leather") == l, "the board shut, the work is off and the leather his")

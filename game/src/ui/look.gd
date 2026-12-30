@@ -34,6 +34,7 @@ static func start() -> void:
 	_spec.merge(JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/runes.json")))       # tools/ui/runeart.py
 	_spec.merge(JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/chart.json")))       # tools/ui/chart.js
 	_spec.merge(JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/book.json")))        # tools/ui/bookart.py
+	_spec.merge(JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/asks.json")))        # tools/ui/asks.py
 	var up := FontFile.new()
 	up.data = FileAccess.get_file_as_bytes(Data.DIR + "alegreya-latin.woff2")
 	var slant := FontFile.new()

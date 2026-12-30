@@ -20,10 +20,10 @@ Angus, GD, 2026-12-30. **Built, not Checked.** Code: `game/src/meals.gd` (every 
 | Smoked fish | 3 fish, 2 wood, 1 salt | +20, 25 minutes | 1 health in 5 s | Saltvik's pot |
 | Fish soup | 2 fish, 2 berries | +26 | 1 health in 5 s | the fisherman |
 | Venison in leaves | 1 venison, 2 angelica | +30 | a sprint takes 10% less | a small quest |
-| Venison skewers | 2 venison, 4 berries, 1 salt | +32 | runs 3% faster | Dagnysnes' pot |
+| Venison skewers | 1 venison, 4 berries, 1 salt | +32 | runs 3% faster | Dagnysnes' pot |
 | Boar stew | 1 boar, 1 mushroom, 2 berries, 1 salt | +34 | 2 health in 5 s | Brynjasmark's pot |
-| Reindeer stew | 2 venison, 2 mushrooms | +40 | 1 health in 5 s, against the cold | a small quest in the north |
-| Boar with apples | 2 boar, 2 apples, 1 salt | +44 | a sprint takes 8% less | a pot in the south |
+| Reindeer stew | 1 venison, 2 mushrooms | +40 | 1 health in 5 s, against the cold | a small quest in the north |
+| Boar with apples | 1 boar, 2 apples, 1 salt | +44 | a sprint takes 8% less | a pot in the south |
 
 | Drink | Made of | Breath | Besides | Learnt |
 | --- | --- | --- | --- | --- |

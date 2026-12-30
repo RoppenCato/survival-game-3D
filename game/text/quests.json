@@ -77,7 +77,7 @@
       "done": "gave:roastVenison:arnor",
       "main": true,
       "more": "He ate every bite, and said he'd see to his boat.",
-      "gift": { "it": {"leather": 2}, "what": ["Arnor mends his boat by morning"], "by": "arnor", "line": "Keep the hide. You'll want shoes, where you're going." },
+      "gift": { "it": {"leather": 4}, "what": ["Arnor mends his boat by morning"], "by": "arnor", "line": "Keep the hide. You'll want shoes, where you're going." },
       "mark": "arnor",
       "past": ["held:venison", "held:venison", null]
     },

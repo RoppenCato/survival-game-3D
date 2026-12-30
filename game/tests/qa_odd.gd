@@ -405,7 +405,7 @@ func _won() -> void:
 	await secs(0.3)
 	await use("Butcher it")
 	await secs(5.0)
-	want(_all("boarMeat") == 3 and _all("leather") == 2 and _all("sinew") == 2, "a boar cut up with a full bag lies at his feet whole: %s" % [Play.S.lying.map(func(q): return q.its)])
+	want(_all("boarMeat") == 4 and _all("leather") == 4 and _all("sinew") == 2, "a boar cut up with a full bag lies at his feet whole: %s" % [Play.S.lying.map(func(q): return q.its)])
 	Fish._st = {"s": "play", "big": 1.0}
 	Fish._land(h().p)
 	await secs(2.0)
@@ -416,7 +416,7 @@ func _won() -> void:
 		if heap.is_empty(): break
 		await tp(heap[0].x, heap[0].z + 0.6, heap[0].x, heap[0].z)
 		if not await use("Pick up"): say("   by the heap: " + label())
-	want(Play.S.lying.is_empty() and Play.count("boarMeat") == 3 and Play.count("fish") > 0, "and is taken up when there is room: " + bag())
+	want(Play.S.lying.is_empty() and Play.count("boarMeat") == 4 and Play.count("fish") > 0, "and is taken up when there is room: " + bag())
 
 # ---- for others' files: still so, or mended? ----
 

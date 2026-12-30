@@ -127,7 +127,7 @@ func _to_roasting() -> void:
 	await secs(0.4)
 	await use("Butcher")
 	await secs(4.0)
-	want(Play.count("boarMeat") == 3 and Play.S.seen.has("boar"), "cut up: " + bag())
+	want(Play.count("boarMeat") == 4 and Play.S.seen.has("boar"), "cut up: " + bag())
 	var f: Dictionary = Things.fire
 	await tp(f.x + 1.5, f.z, f.x, f.z)
 	Play.give("boarMeat", 2, true)

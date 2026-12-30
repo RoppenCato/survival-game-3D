@@ -107,7 +107,7 @@ const RECIPES := [
 	# clothes: sewn at the bench, ringed and beaten at the anvil
 	{"it": "paddedCoat", "c": {"sailcloth": 3, "flax": 8, "leather": 1}, "key": "sailcloth", "need": "copperOre", "at": "bench"},
 	{"it": "lamellarCoat", "c": {"leather": 8, "antler": 2, "sinew": 3, "copperBar": 1}, "key": "copperBar", "at": "bench"},
-	{"it": "bracers", "c": {"leather": 3, "copperBar": 1}, "key": "copperBar", "at": "bench"},
+	{"it": "bracers", "c": {"leather": 4, "copperBar": 1}, "key": "copperBar", "at": "bench"},
 	{"it": "highBoots", "c": {"leather": 4, "sinew": 1, "fiber": 2}, "key": "copperBar", "at": "bench"},
 	{"it": "woolHood", "c": {"cloth": 2}, "key": "cloth", "at": "bench"},
 	{"it": "boundLegs", "c": {"cloth": 3, "leather": 1}, "key": "cloth", "at": "bench"},
@@ -127,14 +127,22 @@ const RECIPES := [
 const ARROWS := ["bodkinArrow", "ironArrow", "flintArrow", "arrow"]
 const FLINT := {"m": 1.25}
 
+## What a beast gives at a table, in the stead of what the browser version has. The boar's is Robin's (2026-12-30: "Butcher one boar should give 4 leather, 4 meat, 2 sinew"), the deer's and the reindeer's meat after it are
+## mine; in place it is half (Butchery.FIELD).
+const CUTS := {"boar": {"boarMeat": 4, "leather": 4, "sinew": 2}, "deer": {"venison": 4, "leather": 4, "antler": 1}, "reindeer": {"venison": 4, "reindeerHide": 2, "antler": 1}}
+## "Making one piece of leather gear should cost about one kill, so 4 leather" (the same day): what he wears that is of leather and nothing else to speak of. Which these are: mine.
+const LEATHER := 4
+const OF_LEATHER := ["shoes", "trousers", "tunic", "quiver", "bracers", "highBoots"]      ## and the belt pouch (Satchels)
+
 static func lay_over(all: Dictionary) -> void:
 	for k: String in ITEM: all.ITEM[k] = ITEM[k].duplicate(true)
 	for k: String in MORE: all.ITEM[k].merge(MORE[k].duplicate(true), true)
-	all.CUTS.reindeer = {"venison": 3, "reindeerHide": 2, "antler": 1}      # the north's own (Butchery.kind)
+	all.CUTS.merge(CUTS.duplicate(true), true)      # the reindeer is the north's own (Butchery.kind)
 	all.ITEM.arrow.arrow = {"m": 1.0}
 	all.ITEM.flintArrow.arrow = FLINT
 	for k: String in ["ironSword", "raidAxe", "raidSpear"]: all.ITEM[k].t = ""
 	all.RECIPES.append_array(RECIPES.duplicate(true))
+	for r: Dictionary in all.RECIPES: if r.it in OF_LEATHER: r.c.leather = LEATHER
 
 # ---- the pattern on his shield ----
 

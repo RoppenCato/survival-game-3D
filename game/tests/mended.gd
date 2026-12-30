@@ -167,7 +167,7 @@ func try_cut() -> void:
 			await secs(0.12)
 	await until(func(): return not Fight._table, 6.0)
 	await secs(1.2)
-	want(bag_n("boarMeat") == 3 and bag_n("leather") >= 2 and bag_n("sinew") == 2, "a table gives all of it: %s" % bag())
+	want(bag_n("boarMeat") == 4 and bag_n("leather") >= 4 and bag_n("sinew") == 2, "a table gives all of it: %s" % bag())
 	want(h.in_hand.get("R") != "butcherKnife" and Butchery._knives[Butchery._key(t)].visible, "the knife lies on the table again")
 	# the field
 	Play.S.hand = -1

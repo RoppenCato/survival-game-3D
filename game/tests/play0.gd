@@ -8,7 +8,7 @@ const PARTS := ["shore", "house", "boar", "deer", "night", "row"]
 const GIVEN := {
 	"house": {"q": "shore", "bag": {"stoneAxe": 1, "stonePick": 1, "woodSword": 1}},
 	"boar": {"q": "meat", "whole": true, "bag": {"stoneAxe": 1, "woodSword": 1}},
-	"deer": {"q": "deer", "whole": true, "bag": {"stoneAxe": 1, "woodSword": 1, "leather": 2, "sinew": 2, "wood": 14}},
+	"deer": {"q": "deer", "whole": true, "bag": {"stoneAxe": 1, "woodSword": 1, "leather": 4, "sinew": 2, "wood": 14}},
 	"night": {"q": "deer", "whole": true, "bag": {"stoneAxe": 1, "roastVenison": 1}},
 	"row": {"q": "boat", "whole": true, "bag": {"stoneAxe": 1, "roastBoar": 2}},
 }
@@ -231,7 +231,7 @@ func _bow() -> void:
 	if Play.count("wood") < 8: await wood(14)
 	await gather("fiber", 6, ["grass", "bush"])
 	await go(w.x, w.z, 1.8, 60.0)
-	for it in ["bow", "quiver", "arrow", "arrow", "shoes"]: await make(it)
+	for it in ["bow", "quiver", "arrow", "arrow"]: await make(it)
 	tap(KEY_TAB)
 	await step(3)
 	await pic("bag")

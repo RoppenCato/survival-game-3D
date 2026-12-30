@@ -8,7 +8,7 @@ Last updated: 2026-12-30.
 
 ## Now (Angus, GD)
 
-**Robin's two lists of 2026-12-30 are built** (`docs/list-2026-12-30.md`). The second: Arnor's house whole but for one wall he asks wood for; food and drink as two small buffs, health slowly back by a fire; the hung bags as one second bag, the chest in the middle, a plain portrait; at most three quests at a time, in a tree;
+**Robin's three lists of 2026-12-30 are built** (`docs/list-2026-12-30.md`). The third, short: ! and ? drawn anew, a cogwheel in each bag's corner, what a beast gives and what leather gear costs. The second: Arnor's house whole but for one wall he asks wood for; food and drink as two small buffs, health slowly back by a fire; the hung bags as one second bag, the chest in the middle, a plain portrait; at most three quests at a time, in a tree;
 Old Aslak's yard by the shore with a store of his own; the far trees at the first village, dead and carried beasts' legs, the cave's roof closed but for the way out, breath for a leap at a run; and a trailer of a minute (`tools/film/`).
 The first: health and breath beside him or over the toolbar, building after the village's blót with a camp of six before it, his movements in Baldr, and the numbers beside those he strikes.
 
@@ -40,7 +40,7 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 ## Known and small
 
 - **The shield wall lets two shots by at times:** in one of six runs of `raid_crew` (2026-12-30) an archer and one with an axe took 18 of his 100 in nine seconds as he stood behind four fellows; in the others nothing came through. Not looked into: past the wall's end a shot may come, two in a row was not meant.
-- **Two more that Baldr's copy found and cured:** a swimmer can stick over a steep bottom (`hero.gd`, `_go`), and a dead boar's bristles stretch.
+- **One more that Baldr's copy found and cured:** a swimmer can stick over a steep bottom (`hero.gd`, `_go`).
 - **Before the first alpha:** a game built with Godot's own export would be silent, for `game/sounds/.gdignore` keeps the sounds out of it. The cure (Doug, SD): lay `game/sounds/` beside the program and change one path.
 - Swimming in the winter water costs health for as long as he is in it, in the north as at home (Robin, 2026-11-10); if the north feels harsh for it, that is where to look.
 - No children in the towns yet (T52).

@@ -47,17 +47,17 @@ const ITEM := {
 	"hotBerry": {"n": "Hot berry drink", "max": 10, "model": "cup"}, "boarApples": {"n": "Boar with apples", "max": 10, "model": "leafRoast"}}
 const NAME := {"venisonBerries": "Venison skewers"}      ## a roast has berries with it now, so that name says nothing any more
 
-## All that is made over a fire. `key`: what he must have held for it to be known: the raw thing itself, or the lesson of it (d_...: a pot, a quest, a fisherman).
+## All that is made over a fire: one piece of meat to a dish, whichever it is (Robin, 2026-12-30: "Food is still one meat per food, cause you will need a lot"). `key`: what he must have held for it to be known: the raw thing itself, or the lesson of it (d_...: a pot, a quest, a fisherman).
 const RECIPES := [
 	{"it": "roastBoar", "c": {"boarMeat": 1, "berries": 4}, "key": "boarMeat"}, {"it": "roastVenison", "c": {"venison": 1, "berries": 4}, "key": "venison"},      # Robin, 2026-12-30: "4 berries 1 meat"
 	{"it": "berryDrink", "c": {"berries": 4}, "key": "berries"},
 	{"it": "grilledFish", "c": {"fish": 1}, "key": "fish"}, {"it": "cookedMeat", "c": {"meat": 1, "berries": 4}, "key": "meat"},
 	{"it": "fishSoup", "c": {"fish": 2, "berries": 2}, "key": "l_fish"}, {"it": "smokedFish", "c": {"fish": 3, "wood": 2, "salt": 1}, "key": "d_smokedFish"},
-	{"it": "boarStew", "c": {"boarMeat": 1, "mushroom": 1, "berries": 2, "salt": 1}, "key": "d_boarStew"}, {"it": "venisonBerries", "c": {"venison": 2, "berries": 4, "salt": 1}, "key": "d_venisonBerries"},
+	{"it": "boarStew", "c": {"boarMeat": 1, "mushroom": 1, "berries": 2, "salt": 1}, "key": "d_boarStew"}, {"it": "venisonBerries", "c": {"venison": 1, "berries": 4, "salt": 1}, "key": "d_venisonBerries"},
 	{"it": "angelicaBroth", "c": {"angelica": 2, "mushroom": 1}, "key": "d_angelicaBroth"}, {"it": "leafRoast", "c": {"venison": 1, "angelica": 2}, "key": "d_leafRoast"},
 	{"it": "roseTea", "c": {"roseroot": 1, "berries": 3}, "key": "d_roseTea"}, {"it": "healingDrink", "c": {"roseroot": 2, "berries": 2}, "key": "roseroot"},
-	{"it": "reindeerStew", "c": {"venison": 2, "mushroom": 2}, "key": "d_reindeerStew"}, {"it": "hotBerry", "c": {"berries": 4, "angelica": 1}, "key": "d_hotBerry"},
-	{"it": "boarApples", "c": {"boarMeat": 2, "apple": 2, "salt": 1}, "key": "d_boarApples"}, {"it": "cider", "c": {"apple": 4}, "key": "d_cider"}]
+	{"it": "reindeerStew", "c": {"venison": 1, "mushroom": 2}, "key": "d_reindeerStew"}, {"it": "hotBerry", "c": {"berries": 4, "angelica": 1}, "key": "d_hotBerry"},
+	{"it": "boarApples", "c": {"boarMeat": 1, "apple": 2, "salt": 1}, "key": "d_boarApples"}, {"it": "cider", "c": {"apple": 4}, "key": "d_cider"}]
 
 ## What is in a village's pot, by whose fire it stands over: he learns it by a taste (Ch1._pot). By the place's name in home water; in the south and the north by its key.
 const POTS := {"Brynjasmark": ["boarStew", "angelicaBroth"], "Dagnysnes": ["venisonBerries"], "Saltvik": ["smokedFish"], "Torstensdal": ["angelicaBroth", "boarStew"],
