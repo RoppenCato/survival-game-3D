@@ -63,14 +63,14 @@ func shot_village() -> void:
 func shot_skuggaby() -> void:
 	Play.S.did["seen:kaldey"] = true
 	dressed({"hood": "wolfHood", "cloak": "wolfCloak"})
-	sky(23.2)
+	sky(float(main.args.get("hour", "19.5")))
 	Aurora.own = 1.0
 	await tp(-26.0, 14.0, 5.0, -40.0)
 	await ready_(26.0)
 	eye([[0.0, Vector3(10.0, 5.0, 92.0), Vector3(-8.0, 26.0, 0.0), 58.0], [8.0, Vector3(4.0, 4.0, 72.0), Vector3(-6.0, 22.0, 0.0), 58.0]])
 	UI.choices.nights = 1.0
 	begin()
-	await run(8.0)
+	await run(float(main.args.get("long", "8.0")))
 	over()
 
 ## He stands small before the rime-thurs, who gets up and comes.
@@ -84,10 +84,11 @@ func shot_thurs() -> void:
 	await ready_(22.0)
 	var L: Array = Beasts.list.filter(func(b): return b.k == "thurs")
 	var t_: Foe = L[0]
-	tp(t_.p.x - 27.0, t_.p.z + 9.0, t_.p.x, t_.p.z)
+	var far := float(main.args.get("far", "42"))
+	tp(t_.p.x - far * 0.95, t_.p.z + far * 0.32, t_.p.x, t_.p.z)
 	await ready_(float(main.args.get("wait", "1.5")))
 	print("thurs %s %.0f m" % [t_.st, t_.d])
-	eye([[0.0, him(2.6, 1.1, -7.5), func() -> Vector3: return t_.p + Vector3(0, 4.4, 0), 56.0], [6.0, him(2.0, 0.7, -8.5), func() -> Vector3: return t_.p + Vector3(0, 5.6, 0), 66.0]])
+	eye([[0.0, him(2.2, 0.8, -7.0), func() -> Vector3: return t_.p + Vector3(0, 4.0, 0), 50.0], [1.0, him(2.2, 0.8, -7.2), func() -> Vector3: return t_.p + Vector3(0, 5.0, 0), 50.0], [3.4, him(2.0, 0.5, -7.6), func() -> Vector3: return t_.p + Vector3(0, 13.0, 0), 58.0], [6.0, him(1.8, 0.5, -7.8), func() -> Vector3: return t_.p + Vector3(0, 14.0, 0), 58.0]])
 	begin()
 	await run(6.0, func(_s: float) -> void: Play.S.hp = Play.max_hp())
 	over()

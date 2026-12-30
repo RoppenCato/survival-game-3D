@@ -113,27 +113,32 @@ func shot_rope() -> void:
 	await run(7.0, func(_s: float) -> void: _hold({KEY_W: not Hook.on.is_empty() and Hook.on.how == "hang"}))
 	over()
 
-## The shield wall in the castle's street.
+## They storm the castle's gate: the eye stands low beside the road and lets them run past it.
 func shot_line() -> void:
 	for m: RaidMen in men(): m.rouse_him(false)
 	Raid.roused = Raid.clock
 	var mid: Vector2 = (Raid.line[0].at + Raid.line[-1].at) / 2.0
 	var out_ := Vector2(sin(Raid.line_face), cos(Raid.line_face))
+	var side := Vector2(-out_.y, out_.x)
 	Fellow.tell("hold")
-	tp(mid.x + out_.x * 12.0, mid.y + out_.y * 12.0, mid.x, mid.y)
-	for i in Fellow.crew.size():
-		var f: Fellow = Fellow.crew[i]
-		var q := hp() + out_ * (1.6 + 1.3 * (i % 3)) + Vector2(-out_.y, out_.x) * ((i / 3) - 1.5) * 1.6
-		f.b.p = Vector3(q.x, Land.height(q.x, q.y), q.y)
-	for i in 30:
+	var far := float(main.args.get("far", "27"))
+	var all := func() -> void:
+		for i in Fellow.crew.size():
+			var f: Fellow = Fellow.crew[i]
+			var q := hp() + out_ * (0.3 + 1.5 * (i % 3)) + side * ((i / 3) - 1.5) * 1.5
+			if f.mood != "down": f.b.p = Vector3(q.x, Land.height(q.x, q.y), q.y)
+	tp(mid.x + out_.x * far, mid.y + out_.y * far, mid.x, mid.y)
+	for i in 14:
 		hale()
+		all.call()
 		await secs(1.0)
-		if Raid.line_state == "holds" and i > 12: break
-	for i in Fellow.crew.size():
-		var f: Fellow = Fellow.crew[i]
-		var q := hp() + out_ * (0.4 + 1.3 * (i % 3)) + Vector2(-out_.y, out_.x) * ((i / 3) - 1.5) * 1.6
-		if f.mood != "down": f.b.p = Vector3(q.x, Land.height(q.x, q.y), q.y)
 	print("line ", Raid.line_state)
 	Fellow.tell("charge")
-	eye([[0.0, him(2.4, 1.5, -5.0), him(0.0, 1.4, 6.0), 52.0], [7.0, him(-2.6, 1.3, -3.6), him(0.0, 1.2, 4.0), 54.0]])
-	await _fights(7.0, func(_s: float) -> void: pass)
+	var e := mid + out_ * (far - 7.0) + side * float(main.args.get("side", "3.4"))
+	var y := Land.height(e.x, e.y)
+	var on := func() -> Vector3:
+		var c := Vector3.ZERO
+		for f: Fellow in Fellow.crew: c += f.b.p
+		return h().p.lerp(c / maxf(1.0, Fellow.crew.size()), 0.55) + Vector3(0, 1.6, 0)
+	eye([[0.0, Vector3(e.x, y + 0.7, e.y), on, 56.0], [5.0, Vector3(e.x - out_.x * 2.0, y + 1.6, e.y - out_.y * 2.0), on, 56.0]])
+	await _fights(5.0, func(_s: float) -> void: pass)
