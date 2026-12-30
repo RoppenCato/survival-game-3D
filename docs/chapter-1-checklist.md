@@ -17,7 +17,7 @@ yes), **Checked** (Robin played it and said yes), **Open** (a choice that waits 
 | --- | --- | --- |
 | 1.1 | **Landing on the big island**: its name in the map's lettering, the quest East done, the first village found by its road or smoke. | Built |
 | 1.2 | **The first village**: people at their work, their lines, the animals, the butcher's table, the palisade as a polygon. | Built |
-| 1.3 | **Old Aslak**: his story of Hogni gives the quest Old Aslak's brother. | Built |
+| 1.3 | **Old Aslak** lives and works at his yard by the shore below Brynjasmark, a ship half built on the slip (Robin, 2026-12-30: "obvious "Ship builder person""): his story of Hogni gives the quest Old Aslak's brother, and its reward is said: his store, with all that a ship asks. | Built |
 | 1.4 | **Night on the big island**: a wolf pack of three or four; a held torch keeps them off; they give up when you get away. | Built |
 | 1.5 | **The cave**: wolves one or two at a time, mushrooms, the troll's traces each with a line, Hogni in the depths and his adze. | Built |
 | 1.6 | **The adze brought back**: the quest closes, Old Aslak's craft opens (lessons paid in things). | Built |
@@ -39,13 +39,13 @@ yes), **Checked** (Robin played it and said yes), **Open** (a choice that waits 
 | --- | --- | --- |
 | 2.1 | **The spear** of wood and stone: its reach and thrust, good against wolves. | Built |
 | 2.2 | **The torch in the shield's hand**; the bash with it sets fire and frightens a beast. | Built |
-| 2.3 | **A meat for each beast**; dishes learnt by E at a village's pot; mushrooms and angelica. | Built (pictures stand in) |
+| 2.3 | **A meat for each beast**; dishes and drinks (one of each at a time since 2026-12-30, the better ones with a small thing more) learnt by E at a village's pot or from a quest; mushrooms and angelica. | Built (pictures stand in) |
 | 2.4 | **Fishing**, taught by Gamli the fisherman on his own island, Tangholm: the rod, the cast, the bite, the fish dishes. | Built (his island by script; the lesson not played there) |
 | 2.5 | **The runes**: the first one from the blót; in 3D a flap of the Tab screen, three active at a time (2026-12-30). | Built |
 | 2.6 | **Your own altar and blót**: taught after the village's; seasons are independent of the chapter (Robin, 2026-11-10). | Built as a system; not played in the chapter |
 | 2.7 | **The year**: the first summer four days, autumn's look, what a season gives. | Built |
 | 2.8 | **Piers and the shipyard**: built from the beach, the boat launched into free water, taken down safely. | Built |
-| 2.9 | **Ship looks** from Old Aslak's lessons: sail colours and patterns, shield paints, stem heads; Refit. | Built |
+| 2.9 | **Ship looks** from Old Aslak's store (a board of its own since 2026-12-30): sail colours and patterns, shield paints, stem heads; Refit. | Built |
 | 2.12 | **Flint tools**: a flint axe and pick (and knife), a step over the stone ones (chop 1.9 against 1.7). Made by hand from wood, flint and fibre. | Built (made and held in the pane; Colin, AD's layers and icons) |
 | 2.13 | **Flint weapons**: the flint sword (at a bench) and knife beside the spear, and a flint spear. | Built (the sword not tried in a fight) |
 | 2.14 | **Flint arrows** in the quiver, beside wooden ones: five for a flint, a wood and a fibre, a quarter more damage; the bow takes the best arrows first; each sticks and is picked up again as its own kind. | Built (made by script; not shot in the pane) |

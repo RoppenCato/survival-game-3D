@@ -8,7 +8,9 @@ Last updated: 2026-12-30.
 
 ## Now (Angus, GD)
 
-**Robin's list of 2026-12-30 is built** (`docs/list-2026-12-30.md`): health and breath beside him or over the toolbar, building after the village's blót with a camp of six before it, his movements in Baldr, and the numbers beside those he strikes.
+**Robin's two lists of 2026-12-30 are built** (`docs/list-2026-12-30.md`). The second: Arnor's house whole but for one wall he asks wood for; food and drink as two small buffs, health slowly back by a fire; the hung bags as one second bag, the chest in the middle, a plain portrait; at most three quests at a time, in a tree;
+Old Aslak's yard by the shore with a store of his own; the far trees at the first village, dead and carried beasts' legs, the cave's roof closed but for the way out, breath for a leap at a run; and a trailer of a minute (`tools/film/`).
+The first: health and breath beside him or over the toolbar, building after the village's blót with a camp of six before it, his movements in Baldr, and the numbers beside those he strikes.
 
 **Robin's list of the night of 2026-12-29, after playing, is built** (`docs/list-2026-12-29-night.md`, all 33 points with the words): his arms, Craft and the pouches, building, the book with its achievements, plain runes three at a time, the blót's scene, livelier spiders,
 beasts that are a match for him, the raids (a fight of one to three, the rope up on the wall, friend and foe told apart, drums). Before that, the same day: thirteen reports (`docs/list-2026-12-29.md`) and the whole of chapter 2 (`docs/chapter-2-list.md`, `docs/chapter-2-checklist.md`).
@@ -21,9 +23,10 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 ## Waiting on Robin
 
 - **N in the game** (`docs/state/reports.md`): "read my reports" in the chat, and I begin. Mended ones are cleared out of their folder.
-- **To play**, in whatever order: the numbers in a fight (too many, too large?), the bars beside him in a fight, and the same over the toolbar (settings); a new game from the shore to the first house of his own; the storm on Vesterborg from the start screen again (is it a fight now, is it smooth, who is who, the rope); the runes' flap (Tab) and three of them in the arena; the blót from chapter 1; a boar in rags, then three wolves; the pouches and what each takes; building, with 1 to 6 over the pieces, the
+- **To play first**: a new game from the shore, for the new beginning with Arnor's wall, the food (is it hard enough without, are the small things felt?), three quests at a time and which leads to which, and Old Aslak's yard and store.
+- **Then**, in whatever order: the numbers in a fight (too many, too large?), the bars beside him in a fight, and the same over the toolbar (settings); a new game from the shore to the first house of his own; the storm on Vesterborg from the start screen again (is it a fight now, is it smooth, who is who, the rope); the runes' flap (Tab) and three of them in the arena; the blót from chapter 1; a boar in rags, then three wolves; the pouches and what each takes; building, with 1 to 6 over the pieces, the
   wall's two faces, F's mark, standing on a wall; the book and its achievements.
-- The choices in `docs/decisions.md`, T2 to T72, when there is something to say about them. The new ones are T64 to T72.
+- The choices in `docs/decisions.md`, T2 to T76, when there is something to say about them. The new ones are T64 to T76.
 - **By ear:** the raid's music, three versions (T64); every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio

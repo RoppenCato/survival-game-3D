@@ -68,7 +68,7 @@ wrong with the rest.
 | 2d.1 | The prompts over the hero, and E's rule: the right thing at each place. | Checked (Robin, 2026-10-31) |
 | 2d.2 | The book (O, the Quests tab; L, the Lore Book): the quests page and its plaque, which now waits until a talk window is closed. | Checked (Robin, 2026-10-31) |
 | 2d.3 | The map (M): what has been seen, the lettering's big turns. | Checked (Robin, 2026-11-13) |
-| 2d.4 | Health, stamina, the food buffs, the comfort buff by the fire. | Checked (Robin, 2026-10-31) |
+| 2d.4 | Health, stamina, the comfort buff by the fire. **Anew 2026-12-30 (Robin): one buff of food and one of drink, the latest counts; four berries go into every roast; health comes back by a fire, and very slowly in the wild** (`docs/state/meals.md`). | Built |
 | 2d.5 | Esc: the menu, the music and world-sound bars, Save to a file, Load from a file. | Checked (Robin, 2026-10-31) |
 | 2d.6 | **The "Building" board** still announces building. Robin, 2026-11-10: keep the board for now. | Checked (Robin, 2026-11-11): keep the board for now |
 | **2e** | **Music, sound and effects** | |
