@@ -54,6 +54,8 @@ func play() -> void:
 				await until(func(): return Cave.inside() and UI.fading == null, 12.0)
 				continue
 			var left := Cave._wide_at(h().p.x, h().p.z)
+			# on top of a wide slab he is nowhere near the rock, though the floor's plan has a hole there
+			if Cave.it.dress.solids.any(func(o: Array) -> bool: return Vector2(o[0] - h().p.x, o[1] - h().p.z).length() < o[2] + 0.1 and h().p.y > o[3] - 0.15) and not Cave.rock(h().p.x, h().p.y + 1.0, h().p.z): continue
 			if left < -0.8 and Cave.deck(h().p.x, h().p.z) == -INF and not h().swim and Cave._read(Cave._high, h().p.x, h().p.z) > Cave.ABYSS:
 				say("   he stands on %s at %.2f, the floor there %.2f" % [h().on.name if h().on else "the floor", h().p.y - Cave.AT.y, Cave.height(h().p.x, h().p.z) - Cave.AT.y])
 				if str(main.args.get("out", "")) != "": await pic("in_the_rock")

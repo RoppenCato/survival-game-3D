@@ -1,4 +1,4 @@
-/* Trees, plants, rocks, wood: vertex colours (CUSTOM0: sRGB, and how much it sways). LEAF, SWAY, FADE (thins out right before the eye), THIN, ROCK, SLIM (posts, lanterns, roofed lanes: they go whole and early), GRAIN, INK (how much of the line it takes), SHADOWS (only throws a shadow), GLOW (the faint rim of light round what he can use, so many points of the picture broad at 1440 high; 0. marks out the thing itself, which stays free of it: src/glow.gd) */
+/* Trees, plants, rocks, wood: vertex colours (CUSTOM0: sRGB, and how much it sways). CROWN (a tree far off: its lumps broken into leaves), LEAF, SWAY, FADE (thins out right before the eye), THIN, ROCK, SLIM (posts, lanterns, roofed lanes: they go whole and early), GRAIN, INK (how much of the line it takes), SHADOWS (only throws a shadow), GLOW (the faint rim of light round what he can use, so many points of the picture broad at 1440 high; 0. marks out the thing itself, which stays free of it: src/glow.gd) */
 #include "res://shaders/common.gdshaderinc"
 #if defined(ROCK) || !defined(MULTI)
 #include "res://shaders/land.gdshaderinc"
@@ -47,6 +47,9 @@ varying float vLit; /* a pane of horn or gut with a light behind it: how much it
 #endif
 #ifdef MULTI
 varying float vBare; /* a crown far off without its leaves: ragged, a haze of twigs */
+#endif
+#ifdef CROWN
+varying float vCrown; /* a lump or a spray of leaves of a tree far off: no wood, no snow */
 #endif
 #ifdef SPRING
 varying float vTw; /* a bush's bare twig: how much of the wood shows through the snow */
@@ -107,6 +110,14 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
   vC=lin(CUSTOM0.rgb)*(vInk>.5?inks[int(vInk)]:vec3(1.));
 #endif
   vC*=tint.rgb; vC=mix(vC,vec3(.60,.42,.24),cutf);
+#endif
+#ifdef CROWN
+  vCrown=step(.12,CUSTOM0.a)*step(max(CUSTOM0.r,CUSTOM0.b)*1.02,CUSTOM0.g);
+#ifdef MULTI
+  vCrown*=1.-vBare;
+#elif defined(TWIG)
+  vCrown*=1.-bare;
+#endif
 #endif
   vLf=0.;
 #ifdef LIT
@@ -177,10 +188,17 @@ void fragment(){
 #endif
     if(al>0.&&al<cl-.35) keep=min(keep,max(hid,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10)); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
 #endif
+#ifdef CROWN
+  /* the lumps a far crown is made of, light and dark as leaves are; what is finer than a point of the picture evens itself out in the noise's smaller sheets. One look into the noise and nothing cut away: with two and with chinks it cost the card 0.7 ms wherever trees stand */
+  float lf=vCrown>.5?texture(uN,vec2(vW.x+vW.z,vW.y*1.15+vW.x*.3)*.190).b:.5;
+#endif
 #ifdef MULTI
   if(vBare>.01){ float tw=texture(uN,vec2(vW.x+vW.z,vW.y*.55)*.37).r*.55+texture(uN,vec2(vW.x-vW.z,vW.y*.6)*1.3).r*.45; if(tw<vBare*.6) discard; }
 #endif
   vec3 c=vC, wn=normalize(vWN); /* no moss in the north's cave: the great stones there are bare (home water's has an oak in it) */ if(uFellT>-.5&&vW.x<4000.) c=mix(c,dot(c,vec3(.33,.45,.22))*vec3(1.20,.98,.84),smoothstep(-.01,.03,c.g-c.r*.94)*smoothstep(.02,.07,min(c.r,c.g)-c.b));
+#ifdef CROWN
+  c*=mix(1.,.40+1.15*lf,step(.5,vCrown));
+#endif
 #ifndef LEAF
   if(!FRONT_FACING) wn=-wn;
 #endif

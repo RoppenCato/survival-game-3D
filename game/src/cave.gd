@@ -2,17 +2,20 @@ class_name Cave
 extends Node3D
 ## The old cave under the mountain, the wolves' now (Robin, 2026-10-26 and 29: no trolls in chapter 1, but their traces; the wolves one or two at a time; Hogni and his adze deep in).
 ## Big and scary is the aim (Robin, 2026-12-28: "the cave didnt feel big and scary"): some 300 m of it, tight before it is great, and darker than his torch can fill.
-## One piece of rock, carved and lit beforehand (assets/world/cave.json says how, tools/world/cave.sh makes it): the way in, a crack where he goes bent, a hall under a hole in the roof, a second
+## One piece of rock, carved and lit beforehand (assets/world/cave.json says how, tools/world/cave.sh makes it): the way in, a crack where he goes bent, a dark hall, a second
 ## crack, a great hall of pillars about a still pool with the old bed off it, the deep with its fall and an old rope bridge over an abyss, a last long crack, and the hall where the crooked oak
-## grows in the light. It lies by itself far to the east (Land.UNDER) and is entered through a dark moment. The lay-out and every number are mine. What moves in it (water, mist, bats) is
+## grows in the light: the one place where the mountain is open (Robin, 2026-12-30), and the way out. It lies by itself far to the east (Land.UNDER) and is entered through a dark moment. The lay-out and every number are mine. What moves in it (water, mist, bats) is
 ## src/cave_life.gd; the bridge, the black water and what draws back before his light are src/cave_deep.gd; what lies, hangs and grows in it src/cave_dress.gd; its small beasts src/cave_small.gd.
 
 static var AT := Vector3(2700, 42, 0)     ## where the place one comes in lies in the world: so high that the black water at the bottom of the abyss (42 m down; in the north 62) lies as the sea does, and he swims in it
+const SKY := 0.065                        ## so much nearer the sky stands while he is under there, or it lay beyond what the eye sees of it (FAR) and was black in the opening over the oak
 const FAR := 170.0                        ## how far the eye sees in it: what is above ground is drawn no more
 const ROCK_EDGE := -3.9                   ## the mouth, seen from within: the eye goes no further
 ## Who holds it: one in the first hall, two by the pool, one on the old bed, two over the bridge; in the oak's hall it is still.
 const HOLD := [[10.0, 51.5], [70.0, 46.0], [63.5, 49.5], [63.5, 24.5], [8.5, 92.5], [5.5, 100.0]]
 const ELSEWHERE := 1 << 17                ## and of the rock that is nowhere near the pool: its mirror does without
+const SHORE := Vector2(29.0, 119.0)       ## where he comes out of the black water: the water plays on the pale rock over it, and he sees from where he fell which way to swim
+const SHORE_WIDE := 9.0
 const HIS := 2                            ## the layer of what is on him
 const PACKS := [[1, 2], [4, 5]]
 const BACK := 4                           ## days until another wolf has taken a dead one's place
@@ -23,7 +26,7 @@ static var ABYSS := -20.0                 ## under this it is the bottom of the 
 
 static var it: Cave
 static var MOUTH: Dictionary = {}
-static var SUN := Vector3.UP              ## the sun falls in at a slant that suits the holes
+static var SUN := Vector3.UP              ## the sun falls in at a slant that suits the hole
 static var day := 1.0                     ## how bright the day outside is, 0.1 to 1
 
 static var _on := false
@@ -60,6 +63,8 @@ var mushrooms := []                       ## {i, x, z, m}
 var wolves := []                          ## {b, i, told}
 var walls := []
 var oak_solid := []
+var _leaves: Array[MeshInstance3D] = []   ## the oak and what grows round the opening over it
+var _leaf := Color.WHITE
 var man: Fig                              ## Hogni
 var adze: MeshInstance3D
 var beads: MeshInstance3D                 ## the amber necklace, till he has it
@@ -327,6 +332,9 @@ func _go(on: bool) -> void:
 	main.sea.visible = not on
 	main.cam.far = FAR if on else 2600.0
 	main.ink.far = main.cam.far
+	if not on: main.sky.dome.transform = Transform3D.IDENTITY
+	if _open_air():      # the pool's picture leaves out the rock far from it, and through those gaps a cloud shone up out of the water
+		for m: GeometryInstance3D in [main.sky.dome] + main.sky.clouds.find_children("*", "GeometryInstance3D", true, false): m.layers = ELSEWHERE if on else 1
 	Snd.place("cave", on)
 	for w: Array in walls:
 		if on: Things.add_wall(w)
@@ -376,7 +384,7 @@ func _lamp(h: Hero, on: bool) -> void:
 func _his_own(h: Hero, on: bool) -> void:
 	for m: GeometryInstance3D in h.fig.find_children("*", "GeometryInstance3D", true, false): m.layers = HIS if on else 1
 
-## The light of the hour as it is under the rock (src/sky.gd asks for it before it hands it on): the sun only where it falls in at the holes, all else out of the picture worked out beforehand.
+## The light of the hour as it is under the rock (src/sky.gd asks for it before it hands it on): the sun only where it falls in by the oak, all else out of the picture worked out beforehand.
 static func shade(now: Dictionary) -> void:
 	var n: float = now.night
 	day = 0.10 + 0.90 * (1.0 - n)
@@ -390,6 +398,7 @@ static func shade(now: Dictionary) -> void:
 	now.hg = Vector3(down.r, down.g, down.b) * 0.03
 	var air := Color("070a0e").srgb_to_linear()
 	now.fogC = Vector3(air.r, air.g, air.b)
+	for k: String in ["skyTop", "skyHor", "cloud", "belt"]: now[k] *= lerpf(1.0, Sky3.DARK.far, n)      # the sky over the opening is as dark as it is outside (Sky3._darken)
 	now.fogD = 0.011
 	now.bounce = Vector3.ZERO
 	now.rays = 0.0
@@ -411,6 +420,8 @@ func _make() -> void:
 	for k in ["kinds", "lies"]: rock_mat.set_shader_parameter(k, ImageTexture.create_from_image(_res.get_meta(k)))
 	rock_mat.set_shader_parameter("plan", Vector4(AT.x + _corner.x, AT.z + _corner.z, _n.x * _cell, _n.z * _cell))
 	rock_mat.set_shader_parameter("under", AT.y)
+	rock_mat.set_shader_parameter("open", open(1))
+	if Waters.at_home(): rock_mat.set_shader_parameter("ashore", ashore())
 	var by := AABB(Vector3(_plain.pool.x - 21.0, _plain.pool.y - 1.0, _plain.pool.z - 21.0), Vector3(42, 30, 38))
 	for m: ArrayMesh in _res.get_meta("rock"):
 		var mi := _part(m, rock_mat, true)
@@ -435,9 +446,21 @@ func _make() -> void:
 	small = CaveSmall.new()
 	small.make(room, _plain, _res, life)
 
+## Where the ice shines on the rock beside it (x, z, how wide): only in the north (stair.gd).
+func ice() -> Vector4: return Vector4.ZERO
+
+## Whether the sky is seen from in there: over the oak at home, nowhere in the north (stair.gd).
+func _open_air() -> bool: return Waters.at_home()
+
+## Whether day comes in at one of the four places where it may (cave.json): 1 the pool, 2 the black water. The mountain is whole over both; what the water throws up on the rock is his torch's.
+static func open(i: int) -> float: return 0.0 if _plain.holes[i].n == "none" else 1.0
+
+static func ashore() -> Vector4: return Vector4(AT.x + SHORE.x, AT.y + _plain.water.y + 1.0, AT.z + SHORE.y, SHORE_WIDE)
+
 ## What is this cave's own; the other waters' put their own in its place (stair.gd).
 func _fill() -> void:
 	_green()
+	_over_him()
 	_bent_oak()
 	_dead_man()
 	_beads()
@@ -498,6 +521,15 @@ func _green() -> void:
 		var n := "flower_%d" % (i % 3) if i % 7 == 3 else "tallGrass_%d" % (1 + i % 3) if i % 5 == 1 else "fern_%d" % (1 + i % 3)
 		_one(n, q[0], q[2], q[3] * (1.05 if n.begins_with("fern") else 0.9), i * 2.4, q[1] - 0.05)
 
+## And round the opening over the oak, where he sees them from below against the sky.
+func _over_him() -> void:
+	for q: Array in _plain.get("rim", []):
+		var m := _one(["tallGrass_%d", "fern_%d", "birch_%d"][int(q[5])] % (1 + absi(int(q[0] * 7.0)) % 3), q[0], q[2], q[4], q[3] * 3.0, q[1] - 0.06)
+		if m and q[5] < 2: m.basis = Basis(Vector3(-sin(q[3]), 0, cos(q[3])), 0.45) * m.basis      # they lean in over it
+		if not m: continue
+		m.layers = ELSEWHERE
+		_leaves.append(m)
+
 ## The great bones by the old bed and along the way.
 func _bones() -> void:
 	var b: Dictionary = _plain.bed
@@ -506,7 +538,14 @@ func _bones() -> void:
 		_one(q[0], q[1], q[2], q[3], q[1] * 3.0)
 	traces = [[b.x, b.z, 5.0], [69.1, 78.6, 3.2], [b.x, b.z, 4.8], [67.6, 63.4, 2.4], [-4.9, 90.5, 3.0], [-2.8, 54.4, 3.5]]      # the last two: the red figures, and Hogni's fire while nobody has found him
 
-## An oak of the woods bent twice, as it felt its way up to the hole.
+## By night the leaves up there are blue-grey as those of the woods are, not the green they have by day.
+func _by_night() -> void:
+	var c := Color.WHITE.lerp(Color(0.40, 0.55, 0.86), clampf((1.0 - day) / 0.9, 0.0, 1.0))
+	if c.is_equal_approx(_leaf): return
+	_leaf = c
+	for m in _leaves: m.set_instance_shader_parameter("tint", Vector4(c.r, c.g, c.b, 1.0))
+
+## An oak of the woods bent twice, as it felt its way up to the day.
 func _bent_oak() -> void:
 	const TALL := 10.6
 	var o: Dictionary = _plain.oak
@@ -524,7 +563,9 @@ func _bent_oak() -> void:
 	a[Mesh.ARRAY_VERTEX] = V
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.mesh("oak_2").surface_get_format(0) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
-	_part(m, Main.it.things.mats.tree, true).position = Vector3(o.x, o.y - 0.35, o.z)
+	var tree := _part(m, Main.it.things.mats.tree, true)
+	tree.position = Vector3(o.x, o.y - 0.35, o.z)
+	_leaves.append(tree)
 	oak_solid = [AT.x + o.x, AT.z + o.z, 0.62, AT.y + o.y + 6.0, -99.0, "cave", 0]
 
 ## Hogni, sitting with his back to the rock, his face to what he had come for.
@@ -695,6 +736,8 @@ func _tick(dt: float) -> void:
 	for m in marks: m.set_shader_parameter("torch", torch)
 	for m in dress.mats: m.set_shader_parameter("torch", torch)
 	Snd.around({"cave": "troll", "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": h.torch_on, "wind": 0.0, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0})
+	_by_night()
+	if _open_air(): Main.it.sky.dome.transform = Transform3D(Basis.from_scale(Vector3.ONE * SKY), Main.it.cam.global_position * (1.0 - SKY))
 	_ways.clear()
 	_look_him -= dt
 	if _look_him < 0.0:

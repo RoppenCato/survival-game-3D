@@ -1,11 +1,12 @@
 class_name CaveLife
 extends RefCounted
-## What moves in the cave: the still pool with the hall standing on its head in it, the fall and its mist, the drops from the roof, the bats, the light and the dust under the holes.
+## What moves in the cave: the still pool with the hall standing on its head in it, the fall and its mist, the drops from the roof, the bats, the light and the dust under the hole.
 ## Made by src/cave.gd when he first goes in. After src/cave.js of the browser version.
 
 var _bat: ShaderMaterial
 const BATS := 56
 const ROOST := Vector3(46.0, -4.0, 97.0)  ## where they wheel: over the near end of the bridge
+const AWAY := Vector3(18.0, 7.5, 104.0)   ## and where they go: in under the roof on the far side
 const NEAR_POOL := 30.0                   ## how near the eye must be for the pool to be a mirror
 const MIRROR := 1024                      ## how wide its picture is
 
@@ -79,6 +80,7 @@ func _pool(room: Node3D) -> void:
 	mirror.add_child(eye_in)
 	room.add_child(mirror)
 	pool_mat.set_shader_parameter("mirror", mirror.get_texture())
+	pool_mat.set_shader_parameter("open", Cave.open(1))
 
 ## The eye under the water, turned so that its picture is the hall's own, left for right.
 func _mirror() -> void:
@@ -115,6 +117,7 @@ func _fall(room: Node3D) -> void:
 		var m := _mat("cave_fall")
 		m.set_shader_parameter("speed", q[2])
 		m.set_shader_parameter("thick", q[3])
+		m.set_shader_parameter("open", Cave.open(2))
 		m.render_priority = 4
 		falls.append(m)
 		_put(room, _strip(q[0], high, q[1]), m, Vector3(f.x, f.top + 0.3 - high / 2.0, f.z))
@@ -160,6 +163,7 @@ func _mist(room: Node3D) -> void:
 	var mat := _mat("cave_mist")
 	mat.render_priority = 5
 	mat.set_shader_parameter("at", Cave.AT + Vector3(f.x, f.y, f.z + 1.4))
+	mat.set_shader_parameter("open", Cave.open(2))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = M
 	mi.material_override = mat
@@ -167,10 +171,11 @@ func _mist(room: Node3D) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	room.add_child(mi)
 
-# ---------------------------------------------------------------- under the holes: the light coming down, and dust in it
+# ---------------------------------------------------------------- where the day comes in: the light coming down, and dust in it
 
 func _beams(room: Node3D) -> void:
 	for h: Dictionary in plain.holes:
+		if h.n == "none": continue
 		var cone := CylinderMesh.new()
 		cone.top_radius = h.r * 0.95
 		cone.bottom_radius = h.r * 1.25
@@ -193,7 +198,7 @@ func _beams(room: Node3D) -> void:
 
 # ---------------------------------------------------------------- the bats
 
-## Under the roof of the deep: they drop when he comes, wheel about and go out through the hole.
+## Under the roof of the deep: they drop when he comes, wheel about and go off over the abyss, up into the dark under the roof.
 func _wings(room: Node3D) -> void:
 	var V := PackedVector3Array([Vector3(0, .03, .09), Vector3(0, .01, -.10), Vector3(.03, 0, 0), Vector3(.13, .03, .05), Vector3(.27, 0, -.04), Vector3(.12, -.01, -.09), Vector3(-.03, 0, 0),
 		Vector3(-.13, .03, .05), Vector3(-.27, 0, -.04), Vector3(-.12, -.01, -.09), Vector3(.035, .07, .10), Vector3(-.035, .07, .10)])
@@ -234,15 +239,12 @@ func _where(b: Bat, i: int, t: float, out: Vector3) -> Vector3:
 
 func _fly(dt: float, p: Vector3) -> void:
 	if fly_t < 0.0:
-		if flown or plain.holes[2].n == "none" or Vector2(p.x - Cave.AT.x - ROOST.x, p.z - Cave.AT.z - ROOST.z).length() > 9.0: return
+		if flown or not Waters.at_home() or Vector2(p.x - Cave.AT.x - ROOST.x, p.z - Cave.AT.z - ROOST.z).length() > 9.0: return
 		fly_t = 0.0
 		flown = true
 		bats.visible_instance_count = BATS
 		Snd.at("bats_burst", Cave.AT + ROOST)
 	fly_t += dt
-	var h: Dictionary = plain.holes[2]
-	var u: float = (h.top - h.y) / Cave.SUN.y
-	var out := Vector3(h.x + Cave.SUN.x * u, h.top + 1.0, h.z + Cave.SUN.z * u)
 	var any := false
 	for i in BATS:
 		var b := flock[i]
@@ -252,8 +254,8 @@ func _fly(dt: float, p: Vector3) -> void:
 			any = any or t < 0.0
 			continue
 		any = true
-		var at := _where(b, i, t, out)
-		var ahead := _where(b, i, t + 0.06, out) - at
+		var at := _where(b, i, t, AWAY)
+		var ahead := _where(b, i, t + 0.06, AWAY) - at
 		bats.set_instance_transform(i, Transform3D(Basis.looking_at(-ahead if ahead.length() > 0.001 and absf(ahead.y) < 0.98 * ahead.length() else Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * b.size * 1.35), at))
 	if any: return
 	fly_t = -1.0
@@ -300,7 +302,12 @@ func _drops(dt: float, p: Vector3) -> void:
 		var lies := NAN if wet else Cave.it.small.puddle(at.x, at.z)
 		if not is_nan(lies): g = lies
 		if at.y > g:
-			if randf() < 0.6: Bits.burst("drop", at, 1, 0.0, 0.02)
+			if randf() < 0.6:
+				Bits.burst("drop", at, 1, 0.0, 0.02)
+				if Bits.it and Bits.it.live:      # a drop, not a splinter of glass, and no brighter than what falls on it
+					var b := Bits.it.live[-1]
+					b.s *= 0.45
+					b.c *= 0.22 + (0.7 * smoothstep(12.0, 2.0, at.distance_to(p)) if Main.it.hero.torch_on else 0.0)
 			continue
 		_falling.erase(d)
 		if g < Cave.AT.y - 30.0: continue   # into the abyss, unheard
