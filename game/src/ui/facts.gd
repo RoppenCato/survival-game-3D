@@ -95,6 +95,7 @@ static func numbers(it: String) -> Dictionary:
 		o["Bare arms stop"] = "%d in 100" % roundi(100.0 - Fight.THROUGH.bare * 100.0)
 	if I.has("wear"): o["Off every blow"] = "%d in 100" % roundi(I.wear * 100.0)
 	if I.get("gear") == "neck" and I.has("hp"): o["Health"] = "+%s, always" % _n(I.hp)
+	if I.get("gear") == "neck" and I.has("st"): o["Breath"] = "+%s, always" % _n(I.st)
 	if Garb.PIECE.get(it, {}).has("helm"): o["Turns aside"] = "one blow in %d" % roundi(1.0 / Garb.TURNS)
 	if I.has("firm"): o["Light blows"] = "do not stop you"
 	if I.has("warm"): o["Warmth"] = "a little" if I.warm < 0.7 else "good" if I.warm < 1.2 else "very good"

@@ -10,9 +10,9 @@ const W := 1180.0
 const H := 812.0
 const LEAVES := [["foes", "The others"], ["trolls", "Trolls"], ["arms", "Weapons"], ["wear", "Clothes"]]
 ## What lies there by its kind: [its name, the things, the row, how far in].
-const HEAPS := [["Blades", ["woodSword", "ironSword", "plainSword", "waveSword", "jarlSword", "longSword", "shortSeax", "seax"], 0, 0.0], ["Clubs", ["cudgel", "ironMace", "morningStar", "maul"], 0, 700.0],
-	["Axes", ["stoneAxe", "flintAxe", "copperAxe", "raidAxe", "beardedAxe", "daneAxe", "throwAxe"], 1, 0.0], ["Bows", ["bow", "elmBow", "hornBow", "crossbow"], 1, 700.0],
-	["Spears", ["stoneSpear", "flintSpear", "raidSpear", "broadSpear", "longSpear", "javelin"], 2, 0.0], ["In the quiver", ["arrow", "flintArrow", "ironArrow", "bodkinArrow"], 2, 700.0],
+const HEAPS := [["Blades", ["woodSword", "tuskDagger", "ironSword", "plainSword", "waveSword", "jarlSword", "longSword", "shortSeax", "seax"], 0, 0.0], ["Clubs", ["cudgel", "ironMace", "morningStar", "maul"], 0, 740.0],
+	["Axes", ["stoneAxe", "flintAxe", "copperAxe", "raidAxe", "beardedAxe", "daneAxe", "throwAxe"], 1, 0.0], ["Bows", ["bow", "elmBow", "hornBow", "crossbow"], 1, 740.0],
+	["Spears", ["stoneSpear", "flintSpear", "raidSpear", "broadSpear", "longSpear", "javelin"], 2, 0.0], ["In the quiver", ["arrow", "flintArrow", "ironArrow", "bodkinArrow"], 2, 740.0],
 	["In the other hand", ["torch", "shield", "paintShield", "ironShield", "hideShield"], 3, 0.0], ["Its paint", ["paint_whirl", "paint_spokes", "paint_halves", "paint_waves", "paint_cross", "paint_star", "paint_raven", "paint_knot", "paint_serpents", "paint_rays"], 4, 0.0]]
 const CLOTHES := [["On his head", ["wolfHood", "woolHood", "reindeerHood", "ironCap", "nasalHelm", "spectacleHelm", "crestedHelm", "jarlHelm"], 0, 0.0],
 	["On his body", ["tunic", "wolfTunic", "paddedCoat", "lamellarCoat", "mailShirt", "mailCoat", "jarlCoat", "reindeerCoat", "trollCoat"], 1, 0.0],
