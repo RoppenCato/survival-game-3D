@@ -91,7 +91,7 @@ func _crew() -> void:
 	var wide := 0.0
 	for f: Fellow in L: wide = maxf(wide, UiLook.wide(f.name_ if f.name_ else f.b.K.n, 19, UiLook.bold))
 	var w := wide + 126.0
-	var o := Vector2(18, 106)
+	var o := Vector2(18, 106 if UiVitals.in_corner() else 16)
 	UiLook.box_on(get_canvas_item(), Rect2(o, Vector2(w * ceilf(L.size() / 6.0) + 26.0, rows * 28.0 + 26.0)), "wood", "board", false)
 	for n in L.size():
 		var f: Fellow = L[n]
@@ -107,7 +107,7 @@ func _crew() -> void:
 func _orders() -> void:
 	var L := Fellow.words()
 	var n := L.size()
-	var o := Vector2(size.x / 2.0 - n * (TILE.x + 8.0) / 2.0 + 4.0, size.y - 214.0)
+	var o := Vector2(size.x / 2.0 - n * (TILE.x + 8.0) / 2.0 + 4.0, size.y - 214.0 - UiVitals.lift())
 	var a := smoothstep(0.0, 0.12, up) * smoothstep(0.0, 0.10, 4.0 - up)
 	for i in n:
 		var k: String = L[i]

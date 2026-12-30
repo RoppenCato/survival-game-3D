@@ -10,6 +10,7 @@ var ms := 0.0
 
 var mini: UiMini
 var bars: UiSlate
+var vitals: UiVitals         ## his health and breath low on the glass, where they do not stand in the corner
 var belt: UiSlate
 var stones: UiSlate          ## the runes of his moves (src/ui/charge.gd)
 var world: UiSlate
@@ -26,6 +27,7 @@ var _hp := 100.0
 var _st := 100.0
 var _lost := 100.0              ## what was his before the blow, running after
 var _drawn := Vector4()
+var _placed := true
 var _fills := {}
 var _pill: StyleBoxFlat
 var _soft: GradientTexture2D    ## a dark breath behind small letters over the world
@@ -73,6 +75,8 @@ func _ready() -> void:
 	slips = UiSlate.on(self, UiSlips.paint)
 	tracker = UiSlate.on(self, UiTracker.paint)
 	bars = UiSlate.on(self, _draw_bars)
+	vitals = UiVitals.new()
+	add_child(vitals)
 	belt = UiSlate.on(self, _draw_belt)
 	stones = UiSlate.on(self, UiCharge.paint)
 	words = UiSlate.on(self, _draw_words)
@@ -105,14 +109,16 @@ func tick(dt: float) -> void:
 	bars.visible = panel in ["", "bag", "shop"] and back > 0.0 and not Builder.board_open()
 	belt.visible = playing and back > 0.0 and UI.said.is_empty() and not Builder.board_open()
 	stones.visible = belt.visible
+	if not UiVitals.in_corner() and not UI.said.is_empty(): bars.visible = false      # what a meal gave him stands low then, where he is spoken to
 	if stones.visible: UiCharge.tick(dt, stones)
 	world.visible = playing
 	words.visible = panel in ["", "shop"]
 	news.visible = panel in ["", "bag", "shop"]
 	_health(dt)
+	vitals.tick(dt, self)
 	_ask(dt)
 	mini.tick(dt)
-	for c: Control in [bars, belt, stones, mini, tracker, slips]: c.modulate.a = back
+	for c: Control in [bars, vitals, belt, stones, mini, tracker, slips]: c.modulate.a = back
 	if world.visible: world.queue_redraw()
 	if UI.moving or fps or Crafting.job or _worked: news.queue_redraw()
 	_worked = not Crafting.job.is_empty()
@@ -138,8 +144,10 @@ func _health(dt: float) -> void:
 	_st = lerpf(_st, st(), 1.0 - exp(-18.0 * dt))
 	_lost = maxf(_hp, _lost - dt * 26.0) if _lost > _hp + 0.2 else _hp
 	var now := Vector4(roundf(_hp * 4.0), roundf(_st * 4.0), roundf(_lost * 4.0), Play.max_hp() + Play.max_st())
-	if now != _drawn or not Play.S.buffs.is_empty():
+	var place := UiVitals.in_corner()
+	if now != _drawn or place != _placed or not Play.S.buffs.is_empty():
 		_drawn = now
+		_placed = place
 		bars.queue_redraw()
 	var f: Dictionary = UI.flashes
 	var part := hp() / Play.max_hp()
@@ -161,6 +169,10 @@ const BREATH := Rect2(86, 55, 69, 13)
 func _long() -> float: return 306.0 + clampf((Play.max_hp() - 100.0) * 1.3, 0.0, STAVES.x - 306.0)
 
 func _draw_bars(c: Control) -> void:
+	if UiVitals.in_corner(): _draw_staves(c)
+	_draw_buffs(c)
+
+func _draw_staves(c: Control) -> void:
 	var at := _bars_at()
 	var w := _long()
 	var cap := 74.0      # their two ends with the knots, laid on after the rest
@@ -173,6 +185,8 @@ func _draw_bars(c: Control) -> void:
 	UiLook.write(c, str(roundi(maxf(0.0, st()))), at + Vector2(w - BREATH.size.x - 7.0, 66.8), 16, UiLook.BRIGHT, UiLook.bold, 1.0, 1.8)
 	for i in 4: c.draw_circle(at + SHIELD + Vector2(0, 2.5), 45.0 - i * 1.0, Color(0, 0, 0, 0.09), true, -1.0, true)
 	UiLook.picture(c, UiLook.icon("paint_" + str(Play.S.get("paint", "whirl"))), at + SHIELD, 84.0)
+
+func _draw_buffs(c: Control) -> void:
 	var on := over_buff(UI.at) if UI.pointing() else ""
 	for q: Array in buffs_at():
 		var k: String = q[0]
@@ -206,12 +220,13 @@ func _bars_at() -> Vector2:
 ## What is at work in him, and where each stands under his health: [its name, its middle]. What has nothing left to give is not shown.
 func buffs_at() -> Array:
 	var o := []
-	var p := _bars_at() + Vector2(26.0, 112.0)
+	var low := not UiVitals.in_corner()
+	var p := Vector2(UiCharge.free_from(self) - 30.0, belt_at(0).y - 8.0) if low else _bars_at() + Vector2(26.0, 112.0)      # low: at the left of the bar of six and of his runes, as the arrows stand at its right
 	for k: String in Play.S.buffs:
 		var b: Dictionary = Play.S.buffs[k]
 		if not (b.get("hp") or b.get("st") or b.get("run")): continue
 		o.append([k, p])
-		p.x += 50.0
+		p.x += -50.0 if low else 50.0
 	return o
 
 ## The one the pointer is on, or "". Its card: UiFacts.buff.
@@ -433,6 +448,7 @@ func _bodies() -> Array:
 	for q in who:
 		var sits: bool = q.sits if q is Folk.Soul else q.at == "fire"
 		o.append(_taken(Vector3(q.x, q.y, q.z), 1.4 if sits else 1.85))
+	if vitals.visible and UiVitals.how() == "side": o.append(Rect2(vitals.position, vitals.size).grow_individual(-6.0, -14.0, -20.0, 0.0))      # nor on his health beside him
 	return o.filter(func(r): return r != null and r.size.y > 60.0)
 
 ## The middle of the first line for a prompt that would stand at q and takes up box about that point.
@@ -441,8 +457,8 @@ func _place_for(q: Vector2, box: Rect2) -> Vector2:
 	_asked_at = UI.clock
 	var it_ := "%s %s" % [hint.label, hint.who.get_instance_id() if hint.get("who") is Object else ""]
 	var new_: bool = _whose != it_
-	var glass := Rect2(12.0, 40.0, size.x - 24.0, size.y - 40.0 - 112.0)
-	var low := Vector2(size.x / 2.0, size.y - LOW - maxf(0.0, box.end.y - 19.0))
+	var glass := Rect2(12.0, 40.0, size.x - 24.0, size.y - 40.0 - 112.0 - UiVitals.lift())
+	var low := Vector2(size.x / 2.0, size.y - LOW - UiVitals.lift() - maxf(0.0, box.end.y - 19.0))
 	var in_way := _bodies()
 	var to = null
 	var h = Main.it.hero
@@ -525,7 +541,7 @@ static func price(c: CanvasItem, cost: Dictionary, at: Vector2, only_measure := 
 var _reel_test := []      ## for looking at it: [tight, near]
 
 func _reel(c: Control, tight: float, near: float) -> void:
-	var a := Vector2(size.x / 2.0 - 190.0, size.y - 176.0)
+	var a := Vector2(size.x / 2.0 - 190.0, size.y - 176.0 - UiVitals.lift())
 	c.draw_style_box(_pill, Rect2(a.x - 26.0, a.y - 34.0, 432.0, 68.0))
 	var tip_ := a + Vector2(20, -20)
 	var end := a + Vector2(lerpf(372.0, 62.0, near), 6.0)
@@ -663,7 +679,7 @@ func _toasts(c: Control) -> void:
 func _note(c: Control) -> void:
 	if UI.noted.is_empty(): return
 	var a := clampf(minf(UI.noted.age * 10.0, (UI.noted.long - UI.noted.age) * 3.0), 0.0, 1.0)
-	var y := size.y - (128.0 if UI.is_open() == "" and UI.said.is_empty() else 60.0 if UI.said.is_empty() else 236.0)
+	var y := size.y - (128.0 + UiVitals.lift() if UI.is_open() == "" and UI.said.is_empty() else 60.0 if UI.said.is_empty() else 236.0)
 	if world.visible and _low > 0.0 and _whose: y = minf(y, stood.position.y - 26.0)      # over a prompt that stands low
 	if UI.noted.get("c"):
 		price(c, UI.noted.c, Vector2(size.x / 2.0, y - 8.0))
@@ -693,6 +709,8 @@ const NEWS := "NEW TO CRAFT"
 func _news_at() -> Vector2:
 	var m: Dictionary = UI.made_news[0]
 	var room := size.x / 2.0 - (380.0 if Play.S.get("rune_on", []).size() else 212.0 if Crafting.job.is_empty() else 276.0)
+	var food := buffs_at()
+	if food and not UiVitals.in_corner(): room = minf(room, food[-1][1].x - 40.0)
 	return Vector2(24.0, size.y - (60.0 if UI.is_open() != "" or 24.0 + _ribbon_wide(m, m.get("over", NEWS), m.title) < room else 142.0))
 
 func _ribbon_wide(q: Dictionary, over: String, title: String) -> float:

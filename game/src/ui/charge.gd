@@ -26,6 +26,13 @@ static func tick(dt: float, on: UiSlate) -> void:
 	_last = sig
 	on.queue_redraw()
 
+## Where the glass is free at the left of the bar of six and of what stands beside it.
+static func free_from(hud: Hud) -> float:
+	if Builder.on: return UiPieces.belt_at(hud.size, 0).x - UiPieces.CELL / 2.0 - Hud.STRAP.x - (118.0 if not Builder.k in Builder.six() else 12.0)
+	var x := hud.belt_at(0).x - Hud.CELL / 2.0 - Hud.STRAP.x - 9.0
+	for id: String in Play.S.rune_on: x -= (TILE if Runes.DEF[id].has("wait") else SMALL) + 6.0
+	return x
+
 static func paint(c: Control) -> void:
 	if Builder.on: return
 	var hud: Hud = Main.it.hud

@@ -166,6 +166,17 @@ func see_glass() -> void:
 		await secs(0.35)
 		await snap("glass_" + q[0])
 	var all := Rect2(Vector2.ZERO, hud.size)
+	for how in ["side", "belt"]:      # low on the glass (Robin, 2026-12-30)
+		UI.choices.bars = how
+		Play.S.hp = 40.0
+		Play.S.st = 30.0
+		await secs(0.4)
+		var six := Rect2(hud.belt_at(0) - Vector2.ONE * Hud.CELL / 2.0 - Hud.STRAP, UiLook.measure("belt6"))
+		var low := Rect2(hud.vitals.position, hud.vitals.size)
+		want(hud.vitals.visible and all.encloses(low) and not low.grow(-6.0).intersects(six), "%s: his health is whole on the glass and clear of the bar of six" % how)
+		for b: Array in hud.buffs_at(): want(all.has_point(b[1] + Vector2(-26, 36)) and not six.has_point(b[1] + Vector2(26, 0)) and not low.has_point(b[1]), "%s: what is at work in him stands low, beside the bar of six" % how)
+	UI.choices.bars = "corner"
+	await secs(0.1)
 	var staves := Rect2(hud._bars_at(), Vector2(hud._long(), Hud.STAVES.y))
 	var strap := Rect2(hud.belt_at(0) - Vector2.ONE * Hud.CELL / 2.0 - Hud.STRAP, UiLook.measure("belt6"))
 	want(all.encloses(staves) and all.encloses(strap), "the staves and the belt are whole on the glass")

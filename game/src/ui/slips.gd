@@ -9,7 +9,7 @@ static func shown() -> bool:
 	return UI.is_open() == "" and not Builder.on and UI.said.is_empty() and Main.it.hud.back > 0.0 and not Fight.hunted(15.0)
 
 static func paint(c: Control) -> void:
-	var at := Vector2(18.0, 178.0)
+	var at := Vector2(18.0, 178.0 if UiVitals.in_corner() else 18.0)
 	for it: String in Play.S.slips:
 		var r: Variant = null
 		for q: Dictionary in Play.known(): if q.it == it: r = q
@@ -39,7 +39,7 @@ static func _slip(c: Control, at: Vector2, r: Dictionary) -> void:
 ## What he makes by hand as he walks: its picture in a ring that fills, beside the bar of six; over his runes, if he has any there.
 static func work(c: Control) -> void:
 	if Crafting.job.is_empty() or UI.is_open() != "": return
-	var p := Vector2(c.size.x / 2.0 - 236.0, c.size.y - (122.0 if Play.S.get("rune_on", []).size() else 56.0))
+	var p := Vector2(c.size.x / 2.0 - 236.0, c.size.y - (122.0 if Play.S.get("rune_on", []).size() or not UiVitals.in_corner() and Main.it.hud.buffs_at() else 56.0))
 	UiLook.put(c, "badge", p, 1.12)
 	UiLook.draw_icon(c, Crafting.job.r.it, p, 34.0)
 	c.draw_arc(p, 23.1, -PI / 2.0, -PI / 2.0 + TAU * Crafting.far(), 48, UiLook.GOLD, 3.2, true)

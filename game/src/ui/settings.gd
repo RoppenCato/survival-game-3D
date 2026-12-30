@@ -184,6 +184,10 @@ func _picture() -> Control:
 	UiPanel.chips(_line(g, "Size"), [[0.85, "Small"], [1.0, "Medium"], [1.15, "Large"]], func(): return C.size, func(x):
 		C.size = x
 		UI.fit())
+	# Robin, 2026-12-30: "down in the middle left next to the character ... Or maybe it should be in the bottom above the toolbar?", "Keep the old option if i dont like it"
+	UiPanel.chips(_line(g, "Health and breath"), [["side", "Beside you"], ["belt", "Over the toolbar"], ["corner", "As before, in the corner"]], func(): return C.bars, func(x):
+		C.bars = x
+		UI.dirty())
 	UiPanel.chips(_line(g, "The bag"), [["right", "At the right, craft at the left"], ["left", "As before, at the left"]], func(): return C.bags, func(x): C.bags = x)
 	return v
 
