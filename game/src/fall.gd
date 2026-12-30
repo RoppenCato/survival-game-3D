@@ -614,7 +614,8 @@ func _beast_step() -> void:
 		_place()
 		var d := p[q[0]] - foot_
 		var l := maxf(0.01, d.length())
-		if l < q[2]: _shove(p[q[0]], d / l * (float(q[2]) - l) * 0.5 * much)
+		# it bears as long as it stands under the body; one that lies on the ground pushes nothing (it shot the body along the ground)
+		if l < q[2] and d.y > l * 0.6: _shove(p[q[0]], d / l * minf((float(q[2]) - l) * 0.5, 0.012) * much)
 	var blow := 0.0
 	for round_ in 2:
 		for k in 3:
