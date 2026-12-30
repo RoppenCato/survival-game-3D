@@ -11,7 +11,7 @@ const ITEM := {
 	"longSword": {"n": "Two-handed sword", "max": 1, "hand": "long", "model": "longSword", "pw": 1.7},
 	"morningStar": {"n": "Morning star", "max": 1, "hand": "club", "model": "morningStar", "pw": 2.1, "arm": {"cost": 7.0, "bal": 1.6}},
 	"seax": {"n": "Seax", "max": 1, "hand": "sword", "model": "seax", "pw": 1.6, "arm": {"d": 6.5, "reach": 1.2, "k": 0.7, "cost": 3.5, "quick": 1.3, "open": 2.2}},
-	"tuskDagger": {"n": "Tusk dagger", "max": 1, "hand": "sword", "model": "tuskDagger", "arm": {"d": 7.0, "reach": 1.1, "k": 0.5, "cost": 3.0, "quick": 1.5, "open": 2.0, "back": 2.0}},      # the first knife there is (Robin, 2026-12-30: "Tusk can make a dagger thats better than the wooden sword, faster")
+	"tuskDagger": {"n": "Tusk dagger", "max": 1, "hand": "sword", "model": "tuskDagger", "arm": {"d": 6.6, "reach": 1.1, "k": 0.5, "cost": 3.0, "quick": 1.5, "free": 0.04, "open": 2.0, "back": 2.0}},      # the first knife there is (Robin, 2026-12-30: "Tusk can make a dagger thats better than the wooden sword, faster")
 	"crossbow": {"n": "Crossbow", "max": 1, "hand": "cross", "model": "crossbow"},
 	"bolt": {"n": "Bolts", "max": 40, "model": "bolt"}}
 
