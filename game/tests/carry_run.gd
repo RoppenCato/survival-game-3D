@@ -1,5 +1,5 @@
 extends "res://tests/play1.gd"
-## Running with a beast on his shoulders: how fast, and what it costs him:   sh tools/run.sh bot=carry_run
+## Running with a beast on his shoulders: how fast, and what it costs him, and that one of a kind he has cut up twenty-five of costs him nothing more, nor two of them:   sh tools/run.sh bot=carry_run
 
 func play() -> void:
 	Play.chapter_one()
@@ -12,6 +12,14 @@ func play() -> void:
 	var b := await _length("with a boar")
 	want(b[0] > 4.8 and b[0] < 5.6, "he runs with it: %.1f m a second" % b[0])
 	want(absf(b[1] - 14.0) < 0.5, "at twice the breath of a sprint (7): %.1f a second" % b[1])
+	Play.S.did["butchered:deer"] = 25
+	Play.S.did["butchered:boar"] = 24
+	var c := await _length("with a boar, 24 cut up")
+	want(absf(c[0] - b[0]) < 0.1 and absf(c[1] - b[1]) < 0.3, "twenty-four boars and as many deer as he likes are not enough")
+	Play.S.did["field:boar"] = 1
+	c = await _length("with a boar, 25 cut up")
+	want(absf(c[0] - a[0]) < 0.1 and absf(c[1] - 7.0) < 0.3, "at the twenty-fifth it slows him no more: %.1f m a second, breath %.1f (without it %.1f, 7)" % [c[0], c[1], a[0]])
+	Play.S.did["field:boar"] = 0
 	Play.S.st = 0.5
 	key(KEY_SHIFT)
 	key(KEY_W)

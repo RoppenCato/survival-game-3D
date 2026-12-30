@@ -62,7 +62,7 @@ It costs 0.2 ms each time, so above 90 frames a second it is reckoned every othe
 | `hold` | `{}` or `{name, rate, at, full, k}`: a movement his body stays in (`carry`, `bow_draw`) |
 | `twist`, `pitch` | the chest turned and bent back for a blow, in radians |
 | `look`, `alert` | what he looks at (`Vector3` or `null`); something near means him harm |
-| `heavy` | he carries something big and goes at 4.2 m/s; with the Old Man's rune (`Ch1.holds("strong")`) it does not slow him |
+| `heavy` | he carries something big and goes at 5.2 m/s at the most; with the rune Bear strength, and with a beast of a kind he has cut up twenty-five of (`Fight.light`), it does not slow him |
 
 **What others call and read:** `act(name, {track: Strokes.TRACK.cut1, dur, hit, on, done, blow, face, slow, root, kin, ...})` (without `track` the movement of that name plays its stretch `from` to
 `to`); `one` (`{}` when he does nothing); `want_dash = true`, `dash` (`{}` when none); `step = {x, z, t}`; `shove = Vector3`; `body.knock(x, z, k)`; `fig.flash(0.24)`; `down`; `fixed = {x, y, z, yaw, clip, tilt,
@@ -136,7 +136,11 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   the hands went over the shoulder; now 2.3 cm at the most, in the leap. The spear and the felling axe have it too.
 - **The bow drawn on the move** (Robin, 2026-12-29: "it should have the same animation as standing still, just leaning slightly. Right now it bends weird"): his hips had turned 45 degrees under his chest as he set off, and the waist took the
   twist. Now the hips stay side on (`Hero.SIDE_ON`, 72 degrees; standing 91) and the legs go every way from there: the stride turns by up to 72 degrees under them, the feet and knees by less than half of that (`Body.toes`), one foot passing before the
-  other (`apart`), the hips gliding (`level`). He leans 5 degrees the way he goes (`tip`), the lower back most. Chest, head and both hands are within 3 degrees and 4 cm of the standing draw in all eight ways, looking up and down; the bow rises and falls 1 to 3 cm.
+  other (`apart`), the hips gliding (`level`). He leans 5 degrees the way he goes (`tip`), the lower back most.
+  **Whatever he wears and carries** (2026-12-30; Robin: "he's now changing weird when moving and aiming, he should be pulling the same when moving"): the shield that hangs on his back while the bow is out quiets his arms as he walks (`Man.quiet`, his elbows would go through it), and it
+  quieted the drawn bow with them: both hands sank 27 to 33 cm at the first step and sprang back at the last. Only arms that swing with his steps are quieted now (`_hush`). The same day: while the bow is up his hips keep one height (`Hero.bow_high`, `Body.sits`), sneaking a hand lower,
+  standing as going (`CREPT`), and do not lag after his planted feet as he sets off (`bides`); in a leap only his legs leap; by Arnor he looks along his arrow and not at him.
+  Chest, head and bow are within 4 degrees of the standing draw, hands and elbows exactly where they were against his chest, the bow's height within 5 cm (sneaking 6, on a slope 7): `bot=draw_test` lays every move beside its standing twin, frame by frame.
 - **The crossbow** (`game/src/crossbow.gd`, poses in `greats.gd`): `aimCross` is the first moment of `looseCross` with the eye's tilt, `loadCross` the loading: nose down, the left foot in the stirrup, both hands on the string, up with it
   until the nut holds, a bolt from the belt. String and bolt are pieces of their own on it: the string follows his hands, the bolt lies there when it is loaded. **It lies across his right fist** (`LIES`), which stands nearly upright under the stock
   about the long iron: along the fist, as a haft lies, no arm can hold a stock at the shoulder (the forearm would be turned right round). `askew` in a pose says so, and then the left hand is where the pose has it, seen from the right.
@@ -318,7 +322,7 @@ A chest and haunches are held in shape by distances alone, and a hard crash coul
 A wolf, a boar or a deer he takes up goes on as the joints it was when it fell (`Borne`, on its `Fall`), so there is no jump between the ground, his shoulders and the table.
 
 - **Taking it up** (track `heave`, 1.15 s): he steps in to it (1.3 m at most), takes it by the shanks, swings it up before him and over his head onto his nape.
-- **On him:** the back bent over his nape, belly to it, the forelegs' shanks in one fist and the hind legs' in the other; neck, head, hooves and tail hang. The neck is stiff and slow (`STIFF`), the nose hangs and the crown is out from him (`_head_hangs`).
+- **On him, one:** the back bent over his nape, belly to it, the forelegs' shanks in one fist and the hind legs' in the other; neck, head, hooves and tail hang. The neck is stiff and slow (`STIFF`), the nose hangs and the crown is out from him (`_head_hangs`).
   Its head hangs on the side it lay (`side`). No leg goes through his head, and antlers keep off his thigh and the ground. A fist is asked for no nearer his own shoulder than an arm folds (`FOLDS`; the boar's was, and jumped). `HOW` has the numbers of each kind.
 - **It hangs still when he stands still** (2026-12-30; Robin: "Legs of animals move around weirdly when hanging on the shoulders, even when standing still"). Two things moved them. It was reckoned in the world, with the pull of his back once a picture and the ties between the joints once a step:
   at 190 uneven pictures a second each had another balance, and the legs trembled at up to 2.4 m a second. And his own standing about, which turns his shoulders 9 degrees and leans them 5 every four seconds, went into it whole. Now it is reckoned **from his shoulders** (`_rim`, `_p`, `_o`), in even steps, drawn between two of them;
@@ -329,10 +333,19 @@ A wolf, a boar or a deer he takes up goes on as the joints it was when it fell (
   | standing: a hoof's quickest, m a second, before and now | 0.88; 0.04 | 2.42; 0.03 | 2.07; 0.04 |
   | standing five seconds: how far a hoof goes from his nape, cm, now | 0.2 to 0.8 | 0.6 to 2.5 (the hind ones most) | 0.4 to 1.2 |
   | going, at an even 60: the biggest jump of its speed from one picture to the next, m a second, before and now | not noted; 0.19 | 8; 0.11 | 6.4; 0.05 |
+- **Two of a kind** (Robin, 2026-12-30: at a hundred cut up "You can carry two of that animal on your shoulders"; how they hang is mine): one over each shoulder (`place`, `OVER`), head and forelegs down his back, the shanks of the hind legs in the fist before it, his head free between them.
+  As he bends for the second the first goes from his nape over to the left (`put`, 0.5 s), and the second is swung over his head onto the right. One that is left alone stays over the left while his right hand is busy at the table and goes back across his nape as he walks off (`Fight._over_which`).
+  What hangs goes clear of his thighs and shins, which push it out to its own side (`_off_his_legs`), of his hips and of the shield on his back. Stooping in the cave, swimming, with shield, quiver, sword and cloak, and with a torch (held farther out, `BRAND_OUT`) they hang the same.
+
+  | `bot=two_haul`, a hoof, paw or nose, at 190 uneven pictures a second | deer | boar | wolf |
+  | --- | --- | --- | --- |
+  | standing five seconds: how far, cm; how quick, m a second | 1.7; 0.05 | 2.0 to 2.4; 0.12 | 1.9 to 2.8; 0.08 |
+  | going: the biggest jump of its speed from one picture to the next, m a second | 0.18 to 0.28 | 0.34 to 0.37 | 0.16 to 0.21 |
+  | how deep any skin of theirs goes into him, the other or the ground, cm: standing and going; at a sprint; in a sharp turn on the spot | 1.2; 0.8; 3.1 | 0; 2.6 (a hoof against his shorts, not in every run); 1.9 | 1.2; 1.2; 5.2 (a paw against his thigh) |
 - **With a torch** (one he had lit, in either hand) it burns in his left, held out from him, and the right has all four shanks; the boar's legs are too short for that, so it has the pair on that side and the other two hang.
-  T puts it away and takes it out. When he sets the beast down it goes back to the hand it was in.
+  Under a low roof it goes down before him as it does without a beast (`Stance.BRAND_L_LOW`; until 2026-12-30 the flame was in the rock). T puts it away and takes it out. When he sets the beast down it goes back to the hand it was in.
 - **What he wears:** the shield hangs low on his back (`shieldLow`), the quiver at his hip.
-- **Setting it down** (track `shed`): he throws it off behind him and `Fall` takes over. **On a table or an altar's slab** (`Fight.lay_on`, `Borne.board`, `Borne.slab`; track `lay`, 0.8 s) it goes back over his head and lies on its side
+- **Setting it down** (track `shed`): he throws it off behind him and `Fall` takes over; of two one after the other, 0.3 s between, each to its own side. **On a table or an altar's slab** (`Fight.lay_on`, `Borne.board`, `Borne.slab`; track `lay`, 0.8 s) it goes back over his head and lies on its side
   with legs and head over the edge, the legs on his side (`Fall.legs_out`); a hoof that hangs beside the boards is never lifted onto them (`_board`), or a dead leg would kick. E is heard meanwhile: "Butcher it" begins when his hands are free.
 - **Out of a save** it hangs or lies there at once (`Borne.take(b, true)`, `Borne.on_table`).
 - **A table is taken only by the beast that lies on it.** If he lays another on another table, the forgotten one is set down on the ground beside its own (`Fight.lay`).
@@ -345,6 +358,7 @@ A wolf, a boar or a deer he takes up goes on as the joints it was when it fell (
 | twelve men far off; out of sight | 0.4; 0.25 |
 | twelve beasts near him | 0.8 to 0.9 |
 | one body falling | a man 0.14, at most 0.30; a wolf 0.15 to 0.21, at most 0.31 (2026-12-30, another game beside it) |
+| two on his shoulders, both together | 0.95 to 1.00, at most 2.4 (2026-12-30, another game beside it) |
 | the beast on his shoulders | 0.33 to 0.47, at most 0.63 going; 2.8 once as he has it (2026-12-30, another game beside it) |
 | the hero, all of him | 0.19 to 0.27 since his hands sit as hands do (it was 0.14 to 0.21); his living back about 0.05 more |
 
@@ -370,6 +384,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |
 | `carcass` (`W=3440 H=1440` for pictures; `kinds=wolf,deer,reindeer,boar,bear n=3 say=1`) | `falls`: twelve deaths of each kind, its faults counted; `ends`: set upright, none may stay so; `look` how they lie, from above and from his eye; `film` the fall along time; `carry` how much each hoof moves on his shoulders (`hz=190 uneven=1`); `worn` him standing and running with it |
 | `haul` (`W=1200 H=900`; `kinds=deer,boar,wolf`; `at=x,z` another place, `water=north` the reindeer) | the beast on his shoulders: `stand`, `jog`, `gear`, `run` (with the Old Man's rune), `stop`, `slope`, `wade`, `take`, `down`, `table`, `altar`, `torch`, `cave`, `cost` |
+| `two_haul` (`kinds=`; how each is run stands at its top) | two on him, and the one that slows him no more: `rules` (what may be, by E; the table, the altar, a blow, the water, death, the ice), `still`, `through`, `cost` (counted); `stand`, `take`, `jog`, `down`, `table`, `cut`, `gear`, `torch`, `swim`, `cave`, `eye` (pictures) |
 | `eye_moves`, `talk_eye` (`W=3440 H=1440`) | the eye: `spruce`, `chop`, `first` (the first blow), `back` (a wall behind him), `up`, `cost`; in a talk (a villager's name, or `inside`) |
 
 A cost is only worth something if the figures are seen: the tests set the eye anew before each frame and tell how many it saw.
