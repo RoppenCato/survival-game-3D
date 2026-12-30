@@ -13,7 +13,7 @@ import tidy
 DEEP, SHELF, SLOPE = 2.4, .4, .62        # as tidy.py's lakes: how deep in the middle, how broad the shallow edge, how steep it falls from there
 
 # Every river that is laid. pts: x, z, half breadth: the middle of the water, from its spring to the sea. gone: the old beds, filled up from their rims first: a line, and how far to either side.
-# pin: where the water stands at a height of its own (x, z, how high). top: no higher than this there and in between (it has cut its way through what rises before it). pond: the piece of it that is a pond, from (x, z) to (x, z), and its deepest. bank: how broad the slope beside it is, for each metre of its height.
+# pin: where the water stands at a height of its own (x, z, how high). top: no higher than this there and in between (it has cut its way through what rises before it). berth: where a boat lies, kept clear. pond: the piece of it that is a pond, from (x, z) to (x, z), and its deepest. bank: how broad the slope beside it is, for each metre of its height.
 HOME = [dict(
     isle=1, seed=4100, w=2.4,
     pts=[(599.5, 97, .7), (601.2, 101, .85), (605.4, 103.4, .95), (607.6, 106.6, 1.05), (610, 109.4, 1.3), (613, 113, 6), (615.6, 116.4, 9.2), (618.6, 121, 9.6), (620.4, 126, 6.6), (620.8, 131, 4.4), (620.2, 137, 2.9), (617.6, 146, 2.3), (618.8, 158, 2.1), (626, 169, 2.4),
@@ -21,7 +21,7 @@ HOME = [dict(
          (641.6, 338, 1.8), (646.4, 350, 2.4), (644.6, 363, 2.7), (642.6, 374, 2.5), (645.4, 385, 2.9), (653.4, 393.5, 3.6), (662, 400.5, 5.), (671, 407, 7.)],
     gone=[([(620.5, 125.7), (622.4, 145), (626, 170), (631.4, 192), (633, 214), (632, 240), (632.6, 262), (634.2, 290), (635.4, 312), (640, 330), (643.4, 343)], 21.), ([(620.2, 123)], 20.), ([(643.4, 343), (645, 360), (646.6, 380), (647.1, 393.6)], 9.)],
     pin=[(609.6, 109, 9.5), (621, 133, 9.5)], under=.75, top=[(628.6, 248, 4.6), (641.6, 274, 3.8), (631.4, 301, 2.95), (634, 327, 2.05), (646.4, 350, 1.25), (642.6, 374, .55), (653.4, 393.5, .12)], pond=((610.2, 109.6), (621, 131)), bank=2.6,
-    path=[(624, 662, 121, 136)], stays=[(613, 628.5, 128, 131.5)]),
+    path=[(624, 662, 121, 136)], stays=[(613, 628.5, 128, 131.5)], berth=[(619.2, 127.4), (621.3, 127.4), (623.4, 127.4)]),
         dict(isle=1, seed=4200, w=12., still=1, pts=[(723, -16, 11.6), (728, -14.6, 13), (732, -13.6, 12.6), (736, -13, 11.4)], gone=[([(728.7, -14)], 25.)], pin=[(728, -14, 6.15)], pond=((723, -16), (736, -13)), bank=3.4, as_=2),
         dict(isle=9, seed=4900, w=.95, pts=[(529.6, 881.4, 1.6), (531.4, 880.4, 3.), (533.2, 877.6, 2.2), (534.2, 874.4, 1.), (533.4, 870.4, .85), (535.6, 866.6, .9), (537.2, 862.6, 1.1), (536.6, 858.6, 1.6), (537.4, 853, 2.4)],
              gone=[([(531.5, 880.7)], 6.), ([(531.7, 879.5), (534.5, 874.7), (529.4, 868.3), (534.7, 864.1)], 3.4)], pin=[], pond=((529.6, 881.4), (533.6, 876.4)), bank=2.2, reach=16., under=.35, lush=.6)]
@@ -30,12 +30,12 @@ SOUTH = [
     dict(isle=0, seed=5100, w=2.2, as_=0, reach=20., bank=2.4,
          pts=[(-374, 301.5, 2.), (-371.6, 298, 3.2), (-368.4, 292.5, 2.2), (-363.4, 285, 1.6), (-363, 275, 1.9), (-357.6, 264, 2.1), (-353, 253, 2.2), (-352.6, 242, 2.3), (-353, 231, 2.2), (-349.6, 219, 2.3), (-354.4, 206, 2.5),
               (-353.4, 194, 2.2), (-346.6, 182, 2.2), (-346.4, 169, 2.5), (-339.6, 157, 2.1), (-332, 146, 2.3), (-332, 134, 2.5), (-327, 124, 3.2), (-326, 115, 4.6), (-327, 105, 6.4)],
-         gone=[([(-376, 306), (-362, 276), (-352, 246), (-354, 214), (-342, 176), (-330, 140), (-327, 124)], 7.2)], pin=[(-352.6, 242, 4.95)], pond=((-374, 301.5), (-368.4, 292.5)), level=7.9, deep=1.5, stays=[(-362, -344, 236, 246.5)], path=[(-364, -342, 234, 248)]),
+         gone=[([(-376, 306), (-362, 276), (-352, 246), (-354, 214), (-342, 176), (-330, 140), (-327, 124)], 7.2)], pin=[(-352.6, 242, 4.95)], pond=((-374, 301.5), (-368.4, 292.5)), level=7.9, deep=1.5, stays=[(-362, -344, 236, 246.5)], path=[(-364, -342, 234, 248)], road=1),
     dict(isle=0, seed=5200, w=2.3, as_=1, drop=2, reach=24., bank=2.6,
          pts=[(363, 90, 6.), (367.4, 94, 10.6), (373, 99, 12.), (379.4, 105.4, 8.4), (384.6, 112.4, 3.8), (388, 121, 2.3), (394.6, 131, 2.3), (403.4, 141, 2.6), (405.4, 153, 2.4), (412, 165.6, 2.2), (423.5, 180, 2.3), (432, 189.6, 2.3),
               (441.6, 194.4, 2.6), (448, 204, 2.4), (457.6, 212, 2.3), (463, 222, 2.7), (473, 229.6, 3.1), (484, 233.6, 4.4), (495, 238.6, 6.4)],
          gone=[([(382, 116), (404, 152), (424, 181), (446, 204), (472, 228)], 10.4), ([(361, 92.5), (346, 82), (342, 79)], 8.)], pin=[(373, 99, 4.5), (384.6, 112.4, 4.5)], top=[(388, 121, 4.1), (403.4, 141, 3.1), (423.5, 180, 2.35), (448, 204, 1.6), (473, 229.6, .35)],
-         pond=((363, 90), (384.6, 112.4)), stays=[(414, 433, 169, 191)], path=[(412, 435, 167, 193)]),
+         pond=((363, 90), (384.6, 112.4)), stays=[(414, 433, 169, 191)], path=[(412, 435, 167, 193)], road=1),
     dict(isle=0, seed=5300, w=12., still=1, pts=[(-5, -363, 13.6), (-1, -362.4, 15.6), (3, -361.6, 15.8), (7, -360.6, 14.2)], pin=[(2, -362, 2.95)], pond=((-5, -363), (7, -360.6)), bank=3.4, reach=26., lush=.8)]
 
 
@@ -363,6 +363,9 @@ def things(l, w, c, s, a, g):
         X, Z = float(x[j, i] + rng.uniform(-.4, .4) * cs), float(z[j, i] + rng.uniform(-.4, .4) * cs)
         S.take(X, Z, r)
         return X, Z
+    boards = np.zeros(out.shape, bool)
+    for q in c.get('stays', ()): boards |= (x > q[0] - 1.5) & (x < q[1] + 1.5) & (z > q[2] - 1.5) & (z < q[3] + 1.5)
+    for q in c.get('berth', ()): S.take(*q, 2.1)          # a boat lies there: no lilies through her
     reedy = river & slow & (y - H > .05) & (y - H < .42) & (out > -1.1) & (out < .2)
     shelves = [q for q in w.home['solids'] if len(q) < 6 and here(np.array([q[0]]), np.array([q[1]]))[0] and not any(o[0] < q[0] < o[1] and o[2] < q[1] < o[3] for o in c.get('stays', ()))]      # what stops a man at a shelf of rock bears no name: it goes where its shelf goes
     for n, i in L:
@@ -388,7 +391,7 @@ def things(l, w, c, s, a, g):
             else: hide(n, i)
             continue
         if n.startswith('lily'):
-            p = spot(wide & (y - H > .4) & (out > -6.5) & (out < 0), 1.3)
+            p = spot(wide & (y - H > .4) & (out > -6.5) & (out < 0) & ~boards, 1.3)
             if p: w.move(n, i, p[0], f(y, *p) + .01, p[1], float(rng.uniform(0, 6))); tell('lilies on the pond')
             else: hide(n, i)
             continue
@@ -423,7 +426,7 @@ def things(l, w, c, s, a, g):
             if n not in w.rows: w.rows[n] = []
             many = 5 if n[0] == 'r' else 3 if s.wide.any() else 0
             for _ in range(many):
-                p = spot(reedy if n[0] == 'r' else wide & (y - H > .4) & (out > -6.5), .9)
+                p = spot(reedy if n[0] == 'r' else wide & (y - H > .4) & (out > -6.5) & ~boards, .9)
                 if p is None: break
                 w.rows[n].append(have.rows[n][0].copy())
                 w.move(n, len(w.rows[n]) - 1, p[0], f(H, *p) if n[0] == 'r' else f(y, *p) + .01, p[1], float(rng.uniform(0, 6)), float(rng.uniform(.9, 1.1)))
@@ -483,7 +486,7 @@ def paint(l, w, c, s, W, put, g):
     mud = wet * still * (K <= s.sea)
     foot = ss(1.1, .2, out + noise(x, z, 2.3, n + 43) * .6) * ss(.0, .3, noise(x, z, 6, n + 44)) * .55 * (1 - gravel) * (1 - mud) * (K <= s.sea)      # bare earth here and there at the edge
     moss = 255 * np.clip(.34 + .5 * noise(x, z, 24, 304) + .3 * noise(x, z, 9, 305) + .25 * ss(6, 1, out), 0, 1)
-    was = S[..., 0] * path, S[..., 1] * path
+    was = S[..., 0] * path, S[..., 1] * path * c.get('road', 0)          # a road of gravel keeps it; what lay round an old shore does not stay
     for ch, v in enumerate((np.maximum(240 * mud, 235 * foot), 240 * gravel, 0 * h, moss * (1 - np.maximum(gravel, mud)))): S[..., ch] = S[..., ch] * (1 - k) + v * k
     for ch in (0, 1): S[..., ch] = np.maximum(S[..., ch], was[ch] * (1 - wet))
     l.S[b] = np.clip(np.round(S), 0, 255).astype(np.uint8)

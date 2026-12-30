@@ -34,6 +34,7 @@ mountain and the starter island, which are shaped here ("How the land is made");
 | `tools/world/mountain.py` | the big island's mountain: 140 m high on a foot of some 270 by 420 m, sheer towards home, on the other side in ledges with a path of 565 m; what stands on it; the cairns |
 | `tools/world/start.py` | the starter island: 365 by 310 m. **Within `CORE` (the steading's ground, the knoll) things keep their places**; the wreck and what lies round it turned half round on the west shore; the bog with its four pools, the bay; paths `WAY` (wreck to farm) and `WAYS` |
 | `tools/world/tidy.py` | what holds for every island (below): still ponds, paths with a purpose, loose stones |
+| `tools/world/rivers.py` | every river, beck and pond with a stream through it, and the lakes that lay in pits (below, "Rivers"): the bed, the valley, the banks, what grows and lies along them, the water's own course |
 | `tools/world/make.py` | runs them and writes all, the coarse map of the sea with it |
 
 **The starter island is flat** (Robin, 2026-12-28: "too many hills. It kinda looks like 'hilly island'. It needs to be more flat"): one hill to look out from (the knoll), one crag by the bog, open ground with low swells else.
@@ -46,6 +47,22 @@ Its highest point is 13 m (it was 26), and 7 % of the ground is steeper than 15 
 that is cut off from the sea, fills its floor up and gives it a pond of its own (`land.water`, kind `lake`; `fresh.gdshader`: small ripples with the wind, no swell, no foam).
 **They are deep enough to swim in** (Robin, the same day: "when going into a lake i dont sem to be swimming, i just walk in it"): the ponds were 0.4 to 0.9 m deep, and in a lake that lies high up he walked on the bottom. `beds()` gives every lake a
 shallow edge of half a metre and a floor that falls to 2.4 m; the reeds stand in the shallows. `Sea.over(x, z, ground)` is the water over a place, a lake's, the river's or the sea's. `bot=lakes` measures them all and swims across.
+
+### Rivers (Robin, 2026-12-30: "this looks weird. It shouldnt generate like that", "the river flows weird")
+
+**What was wrong:** the bed was dug at the sea's height straight through a plateau ten metres up, so the pond was a pit and the river a trench; pond and river were two waters, one over the other; and the current's streaks were moved over the ground by their speed,
+which differs from place to place, so that they were sheared more the longer the game had gone on. How it is done now is mine but for what Robin asked.
+
+- **A river is a course:** `HOME` and `SOUTH` in `tools/world/rivers.py` are lists of points (x, z, half breadth) from the spring to the sea, with the old beds that are filled up first (`gone`), where the water stands at a height of its own (`pin`), no higher than (`top`), and which piece is a pond (`pond`).
+  All the rest is reckoned: the water falls with the land and never rises (`Course._level`), it runs faster where it is narrow or steep and dies away in the pond (`run`), the bed is deepest under the outer bank, a bank is a lip and then a slope the broader the higher it goes, steeper outside a bend (`lay`).
+  Trees, stones, reeds, lilies and shelves of rock that stood in the way go where they belong beside it, and some more grow along it (`things`); gravel in the bed, sand by the sea, earth round a pond (`paint`). Nobody's house is dug under, a road keeps its gravel to the water.
+- **One water from spring to sea:** a point in `lands[i].water` is `[x, z, height, half breadth, speed]`, and `Land._river` draws one ribbon through beck, pond and river. The pond is also in the list as a lake with `in`, for whoever asks for lakes; it has no surface of its own.
+  `Land.fresh` is the height of the water at a place, `Land.stream` which way and how fast it runs there.
+- **Home's three:** the river from its spring at 600, 97 through Torstensdal's pond (618, 120; its water at 9.5 m) under the footbridge and in bends to the sea at 657, 397, 337 m; the lake at 729, -14, whose water lies 5 m higher than it did; the beck on the little island in the south (531, 880).
+  **The south's three:** Humleby's brook out of a pool at -371, 298; the mill's pond at 373, 99 with the river out of it under the bridge to the sea in the south-east (it was a canal with two dead ends, and the pond a dry hollow); the anchor's eye at 1, -362 (a dry hollow). The north has seven frozen lakes and no river.
+- **Torstensdal's footbridge** lies at 9.8 m, with a rowing boat on the pond beside it (it was laid as a jetty with a great boat, far from the sea); **the path goes on from its far end to Dagnysnes** (mine: a bridge to nowhere is no bridge).
+- **Outside the strip along a river nothing changes:** the ground, the paint and all things there are the same to the centimetre as without it (measured 2026-12-30; Robin's ground by Brynjasmark, x 300 to 420, is more than 120 m from the nearest change). `Play.ISLE` is 4 since: what an old save has beside a river (`Land.by_new_river`) goes up or down with the ground, each house as a whole.
+- **To lay a new one:** a course in the list, then `world.sh` (home) or `water.sh south`; look with `bot=eyes`, measure with `bot=lakes` and `bot=world` (no dry place in it).
 
 **A path has a purpose** (Robin, 2026-12-28: "They should only be in the wild if they lead a village to another village, some spot, some scenic place, a cave"). `paths()` wipes the trodden ground that
 led nowhere and lays only these (`LAID`; which ones is mine): the wreck to the farm, the farm to the boat's bay, to the pond and to the top of the knoll; Dagnysnes to the foot of the mountain's path, that path
