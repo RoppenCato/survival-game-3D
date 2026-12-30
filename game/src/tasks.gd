@@ -306,7 +306,7 @@ static func _teach(w: Dictionary) -> void:
 ## A save from when other things were asked: what is asked no more is let go.
 static func take_over(F: Dictionary) -> void:
 	for k: String in F.quests.keys(): if of(k) and text(of(k)).is_empty(): F.quests.erase(k)
-	for id: String in F.tasks.keys(): if text(id).is_empty() or IN.has(id) and not F.quests.has("task." + id): F.tasks.erase(id)      # who asks it is dealt anew
+	for id: String in F.tasks.keys(): if text(id).is_empty() or IN.has(id) and not F.quests.has("task." + id) and not IN[id].any(func(v: int) -> bool: return Folk.WHO[v].any(func(w: Array) -> bool: return w[0] == F.tasks[id])): F.tasks.erase(id)      # asked in another village now: who asks it is dealt anew
 	if of(str(F.get("follow", ""))) and not F.quests.has(F.follow): F.follow = ""
 
 ## Given up: it can be asked again, and counts from nothing then.

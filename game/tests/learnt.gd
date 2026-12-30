@@ -109,6 +109,9 @@ func _beads() -> void:
 	Tasks._take("necklace", "Gunnhild")
 	want(not Tasks.ready("necklace"), "not found yet")
 	want(Tasks._fit("necklace").all(func(w: Array) -> bool: return w[1] == 0) and Tasks._fit("angelica4").all(func(w: Array) -> bool: return w[1] == 3), "asked in the first village, and the broth at Saltvik")
+	var F := {"quests": {}, "tasks": {"necklace": "Gorm", "angelica4": "Gorm", "boars3": "Gorm"}, "follow": ""}
+	Tasks.take_over(F)
+	want(F.tasks == {"necklace": "Gorm", "boars3": "Gorm"}, "an older save: who asks where it is asked still keeps it, the broth is dealt anew: %s" % [F.tasks])
 	want(not Whither.of("task.necklace").is_empty(), "the map points to the cave")
 	tp(Cave.MOUTH.out.x, Cave.MOUTH.out.z)
 	await secs(1.0)
