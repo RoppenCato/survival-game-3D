@@ -11,7 +11,7 @@ const TROLLS := [["brute", "The brute"], ["crawler", "The crawler"], ["jutul", "
 const SETS := [["One man", {"axeman": 1}], ["Two farmers", {"farmer": 2}], ["Axe and spear", {"axeman": 1, "spearman": 1}], ["Two and a bow", {"sword": 1, "axeman": 1, "archer": 1}],
 	["A ship's crew", {"captain": 1, "axeman": 2, "spearman": 1, "archer": 1}], ["The pack", {"wolf": 4}]]
 const ROUNDS := [{"farmer": 1}, {"wolf": 2}, {"farmer": 2}, {"axeman": 1}, {"wolf": 3}, {"spearman": 1, "farmer": 1}, {"sword": 1}, {"axeman": 1, "archer": 1}, {"berserk": 1}, {"wolf": 4}, {"sword": 1, "spearman": 1, "farmer": 1}, {"bear": 1}, {"captain": 1, "axeman": 1, "archer": 1}]
-const ARMS := ["woodSword", "ironSword", "plainSword", "waveSword", "jarlSword", "longSword", "shortSeax", "seax", "stoneAxe", "flintAxe", "copperAxe", "raidAxe", "beardedAxe", "daneAxe", "throwAxe", "stoneSpear", "flintSpear", "raidSpear", "broadSpear", "longSpear", "javelin",
+const ARMS := ["woodSword", "tuskDagger", "ironSword", "plainSword", "waveSword", "jarlSword", "longSword", "shortSeax", "seax", "stoneAxe", "flintAxe", "copperAxe", "raidAxe", "beardedAxe", "daneAxe", "throwAxe", "stoneSpear", "flintSpear", "raidSpear", "broadSpear", "longSpear", "javelin",
 	"cudgel", "ironMace", "morningStar", "maul", "bow", "elmBow", "hornBow", "crossbow", "torch"]
 const WEAR := {"rags": {}, "leather": {"tunic": "tunic", "trousers": "trousers", "shoes": "shoes"}, "wolf": {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "wolfCloak"},
 	"bear": {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "bearCape"},

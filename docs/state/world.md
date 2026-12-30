@@ -174,7 +174,7 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
   - **The rock** (`cave_rock.gdshader`): beds aslant, some of a hundred thin leaves, straight joints two ways, a seldom vein of quartz, dark wet streaks, lichen where the day falls, clay up the foot of the
     walls; the floor is trodden earth, clay, sand, leaves or droppings as `cave_lay.js` says (`kinds`, `lies` in `cave.res`), and each part's rock is paler or darker. Near the eye the painted sheet of stone lies over it.
   - Its light in the shaders is `uCv...`. `Cave.shade` dims the
-    sky's for all others while he is inside. Six wolves, one or two at a time (a dead one is replaced after four days). At 3440 by 1440 120 to 175 frames a second, by the pool 103 to 116, measured on a free card before it was dressed; the dressing and the new rock add about 0.5 to 1 ms (measured on a shared card only; the pool's mirror: 2.2 ms;
+    sky's for all others while he is inside. Six wolves, one or two at a time (those he killed are there again every morning, none within 30 m of him if he is inside; Robin, 2026-12-30: "Wolves need to respawn inside the cave every morning"; `Cave.BACK`). At 3440 by 1440 120 to 175 frames a second, by the pool 103 to 116, measured on a free card before it was dressed; the dressing and the new rock add about 0.5 to 1 ms (measured on a shared card only; the pool's mirror: 2.2 ms;
     rock far from it is left out by its layer, `Cave.ELSEWHERE`). Both maps show it as he walks it (`Cave.chart`), the abyss as nothing.
 
 ## Old Aslak's yard

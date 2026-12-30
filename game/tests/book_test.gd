@@ -150,7 +150,7 @@ func _small() -> void:
 func _empty() -> void:
 	_forget()
 	var had: Dictionary = Play.S.feats
-	Play.S.feats = {"begun": {}, "won": {}}
+	Play.S.feats = {"begun": {}, "won": {}, "steps": {}}
 	for t: Array in UiBook.TABS:
 		await _open(t[0])
 		if t[0] != "quests": want(B._entries(t[0]).is_empty() and B._tiles.is_empty(), "%s: nothing there, and no fault: %s" % [t[0], B._entries(t[0]).map(func(p: Dictionary) -> String: return p.id)])

@@ -136,7 +136,8 @@ static func _feat(c: Control, r: Rect2, q: Dictionary) -> void:
 	var end := r.end.x - LEFT
 	var mid := (x + end) / 2.0
 	var won := Feats.won(q.id)
-	var low: float = 1.0 if q.has("ticks") else 0.0      # a list takes more room: its medal is smaller
+	var L_ := Feats.steps(q.id)
+	var low: float = 1.0 if q.has("ticks") or L_ else 0.0      # a list takes more room: its medal is smaller
 	UiFeat.medal(c, q.id, Vector2(mid, r.position.y + 132.0 - low * 30.0), 1.36 - low * 0.36)
 	var y := title(c, q.name, x, r.position.y + 268.0 - low * 60.0, end - x, 35, true)
 	y += 26.0
@@ -163,6 +164,18 @@ static func _feat(c: Control, r: Rect2, q: Dictionary) -> void:
 		UiLook.write(c, "%d/%d" % [Feats.have(q.id), Feats.need(q.id)], Vector2(end, y + 21.0), 22, UiLook.INK, UiLook.bold, 1.0)
 		UiFeat.bar(c, Rect2(x, y + 33.0, end - x, 14.0), float(Feats.have(q.id)) / Feats.need(q.id))
 		y += 62.0
+	# one that goes on: every step with what it gives, ticked off (Robin, 2026-12-30)
+	if L_:
+		y = UiLog._head(c, "What you get", x, y, end)
+		for i in L_.size():
+			var has: bool = won or i < Feats.at(q.id)
+			var next: bool = not won and i == Feats.at(q.id)
+			var ink := UiLook.INK if has or next else UiLook.SOFT
+			UiLook.write(c, str(int(L_[i].n)), Vector2(x + 38.0, y + 19.0), 20, UiLook.RUBRIC if next else ink, UiLook.bold, 1.0)
+			if has: c.draw_polyline(PackedVector2Array([Vector2(x + 50, y + 11), Vector2(x + 55, y + 17), Vector2(x + 66, y + 2)]), UiLook.RUBRIC, 2.6, true)
+			UiLook.write(c, L_[i].t, Vector2(x + 78.0, y + 19.0), 19, ink, UiLook.bold if next else UiLook.medium)
+			y += 28.0
+		return
 	# and what it gives
 	y = UiLog._head(c, "What you got" if won else "What you get", x, y, end)
 	var shown := UiPlates.of(UiFeat.SIGNS % ("gift_" + q.piece)) if q.has("piece") else UiLook.lit(q.shows) if q.has("shows") else null

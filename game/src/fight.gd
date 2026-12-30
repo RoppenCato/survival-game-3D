@@ -291,7 +291,7 @@ static func at_him(near := 7.0) -> bool:
 
 ## A blow that has done its work no longer holds him.
 static func _free(o: Dictionary) -> bool:
-	return o.is_empty() or o.has("blow") and o.t > o.dur * o.hit + FEEL.free
+	return o.is_empty() or o.has("blow") and o.t > o.dur * o.hit + float(o.get("arm", {}).get("free", FEEL.free))      # a weapon may be ready sooner (free: Arms.ITEM.tuskDagger)
 
 # ---------------------------------------------------------------- what he strikes at
 
@@ -659,7 +659,7 @@ static func _told_of_shields() -> void:
 	UI.note("His shield holds. Right button and then left beats it aside")
 
 ## What bites with a sound of its own.
-const HITS := {"daneAxe": "hit_great", "maul": "hit_maul", "morningStar": "hit_spikes", "ironMace": "arms.mace", "beardedAxe": "arms.axe", "copperAxe": "arms.axe", "shortSeax": "arms.knife", "seax": "arms.knife"}
+const HITS := {"daneAxe": "hit_great", "maul": "hit_maul", "morningStar": "hit_spikes", "ironMace": "arms.mace", "beardedAxe": "arms.axe", "copperAxe": "arms.axe", "shortSeax": "arms.knife", "seax": "arms.knife", "tuskDagger": "arms.knife"}
 
 ## What is seen, heard and felt of a blow that bites.
 static func _land(how: String, at: Vector3, big: bool, again: bool) -> void:
@@ -1576,7 +1576,7 @@ static func butcher(t: Variant = null) -> void:
 	else: _one_cut(t, n)
 
 static func _one_cut(t: Dictionary, n: int) -> void:
-	Main.it.hero.act("overhead", {"track": "slice", "dur": 0.56, "hit": 0.62, "root": true, "k": 15.0, "on": func() -> void:
+	Main.it.hero.act("overhead", {"track": "slice", "dur": 0.56 * Butchery.pace(Butchery.kind(t.b)), "hit": 0.62, "root": true, "k": 15.0, "on": func() -> void:
 		Snd.say("cut", 0.8, randf_range(0.95, 1.06))
 		Bits.burst("blood", Vector3(t.x + (randf() - 0.5) * 0.5, t.y + 1.12, t.z + (randf() - 0.5) * 0.4), 7)
 		t.cut = n
@@ -1588,7 +1588,9 @@ static var _next_cut := []
 static func _cut_up(t: Dictionary) -> void:
 	var b: Foe = t.b
 	var kind := Butchery.kind(b)
-	var gives: Dictionary = Data.items().CUTS[kind]
+	var gives := Butchery.gives(kind, true)
+	var more := Butchery.rare(kind, true)
+	if more: gives[more] = 1
 	Beasts.spent(b)
 	_table = {}
 	_cutting = false

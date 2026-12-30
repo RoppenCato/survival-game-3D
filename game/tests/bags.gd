@@ -25,7 +25,7 @@ func try_hang() -> void:
 	Play.use(at.call("beltPouch"))
 	want(Play.S.slots.size() == 28 and Play.S.bags[0] == "beltPouch" and Play.count("beltPouch") == 2, "a pouch hung on: %d places" % Play.S.slots.size())
 	Play.use(at.call("clothSack"))
-	want(Play.S.slots.size() == 40 and Satchels.from(1) == 28, "and a sack: %d" % Play.S.slots.size())
+	want(Play.S.slots.size() == 34 and Satchels.from(1) == 28, "and a sack: %d" % Play.S.slots.size())
 	# filled to the brim
 	var has := {"wood": 5, "beltPouch": 2}
 	for it: String in ["stone", "leather", "sinew", "flint", "antler", "salt", "rope", "fiber", "fish", "apple", "copperOre", "ironBar", "charcoal", "flax", "elmWood", "timber", "sailcloth", "wolfPelt", "copperBar", "cloth", "reindeerHide", "mushroom", "angelica", "roseroot", "boarMeat", "venison", "meat", "tar", "rivet", "wolfBlood", "berries", "trollTooth", "trollHide", "bearHeart", "roastBoar", "roastVenison", "cookedMeat", "grilledFish", "smokedFish"]:
@@ -35,13 +35,13 @@ func try_hang() -> void:
 	want(not Play.S.slots.has(null) and all_in(has), "full: %d things in %d places" % [has.size(), Play.S.slots.size()])
 	want(not Satchels.off(1) and Play.S.bags[1] == "clothSack" and all_in(has), "a full sack is not taken off")
 	Satchels.change(0, 1)
-	want(Play.S.bags[0] == "clothSack" and Play.S.bags[1] == "beltPouch" and all_in(has) and Play.S.slots.size() == 40, "two pegs changed about, all still there")
+	want(Play.S.bags[0] == "clothSack" and Play.S.bags[1] == "beltPouch" and all_in(has) and Play.S.slots.size() == 34, "two pegs changed about, all still there")
 	# a bigger one in a small one's stead: hung from the bag where the small one is
 	var k := -1
 	for i in range(23, 5, -1): if Play.S.slots[i].it != "beltPouch": k = i
 	has.erase(Play.S.slots[k].it)
 	Play.S.slots[k] = {"it": "handleBag", "n": 1}
-	want(Satchels.hang(k, 1) and Play.S.bags[1] == "handleBag" and Play.S.slots.size() == 56, "a merchant's bag in the pouch's stead: %d places" % Play.S.slots.size())
+	want(Satchels.hang(k, 1) and Play.S.bags[1] == "handleBag" and Play.S.slots.size() == 50, "a merchant's bag in the pouch's stead: %d places" % Play.S.slots.size())
 	has.beltPouch = 3
 	want(all_in(has), "and all of it is there, the pouch too")
 	# one that lies in the bag it is to be changed for
@@ -230,7 +230,7 @@ func try_heads() -> void:
 	await secs(0.1)
 	_drag(_at("bag", 9), on.call(0))
 	await secs(0.2)
-	want(Play.S.bags[0] == "handleBag" and Play.S.slots.size() == 24 + 20 + 12 + 4 and Play.count("beltPouch") == 1 and Play.count("stone") == 28, "a merchant's bag laid on a pouch's corner hangs in its stead: %s" % [Play.S.bags])
+	want(Play.S.bags[0] == "handleBag" and Play.S.slots.size() == 24 + 20 + 6 + 4 and Play.count("beltPouch") == 1 and Play.count("stone") == 28, "a merchant's bag laid on a pouch's corner hangs in its stead: %s" % [Play.S.bags])
 	_mouse(peg.call(2), MOUSE_BUTTON_RIGHT)
 	await secs(0.2)
 	want(Play.S.bags[2] == null and Play.count("beltPouch") == 2 and Play.count("antler") == 1, "the right button takes it off its peg")
@@ -373,14 +373,14 @@ func try_kinds() -> void:
 			if s: want(Satchels.kind(s.it) in Play.S.bag_for[k], "%s lies in the bag for %s" % [s.it, Play.S.bag_for[k]])
 	for i in range(6, 24): if Play.S.slots[i]:
 		var k := Satchels.kind(Play.S.slots[i].it)
-		if k in Play.S.bag_for[sack]: want(range(Satchels.from(sack), Satchels.from(sack) + 12).all(func(j: int) -> bool: return Play.S.slots[j] != null), "%s lies outside only because the sack is full" % Play.S.slots[i].it)
+		if k in Play.S.bag_for[sack]: want(range(Satchels.from(sack), Satchels.from(sack) + Satchels.size(sack)).all(func(j: int) -> bool: return Play.S.slots[j] != null), "%s lies outside only because the sack is full" % Play.S.slots[i].it)
 	if main.args.has("pic"): await pic("kinds_sorted")
 	# what he picks up goes where it is meant to
 	Play.spend("elmWood", Play.count("elmWood"))
 	for i in Satchels.size(pouch): Play.S.slots[Satchels.from(pouch) + i] = null
 	Play.give("elmWood", 3)
 	want(Play.S.slots[Satchels.from(pouch)] and Play.S.slots[Satchels.from(pouch)].it == "elmWood", "elm picked up goes into the pouch by itself")
-	for i in Play.S.slots.size(): if Play.S.slots[i] == null and i >= Satchels.from(sack) and i < Satchels.from(sack) + 12: Play.S.slots[i] = {"it": "stone", "n": 1}
+	for i in Play.S.slots.size(): if Play.S.slots[i] == null and i >= Satchels.from(sack) and i < Satchels.from(sack) + Satchels.size(sack): Play.S.slots[i] = {"it": "stone", "n": 1}
 	Play.S.slots[23] = null
 	want(Play.stow("roseroot", 1) == 0 and Play.stow("trollTooth", 1) == 0, "and with its own bag full it goes elsewhere")
 	# the pegs changed about, a larger one in its stead, taken off
@@ -450,7 +450,7 @@ func try_save() -> void:
 	fill()
 	var was: String = var_to_str(Play.S.slots)
 	Play.take_over(str_to_var(var_to_str(Play.S)))
-	want(var_to_str(Play.S.slots) == was and Play.S.slots.size() == 60, "with three bags hung on all of it comes back: %d places" % Play.S.slots.size())
+	want(var_to_str(Play.S.slots) == was and Play.S.slots.size() == 54, "with three bags hung on all of it comes back: %d places" % Play.S.slots.size())
 	want(Play.S.bag_for[1] == ["food"], "and what each is for: %s" % [Play.S.bag_for])
 	# one from when a pouch had six places and a merchant's bag eighteen, full to the brim
 	d = str_to_var(var_to_str(Play.fresh()))
@@ -467,6 +467,21 @@ func try_save() -> void:
 	for i in d.slots.size(): if d.slots[i] and Play.count(its[i]) + _at_his_feet(its[i]) != 1: lost.append(its[i])
 	want(lost.is_empty(), "and what the pouches have no place for is his, in the bag or at his feet: lost %s" % [lost])
 	Play.take_over(str_to_var(var_to_str(Play.S)))
+	# one from when a sack had twelve, full to the brim: nothing of it is lost, and it is the same the next time it is opened
+	d = str_to_var(var_to_str(Play.fresh()))
+	d.bags = ["beltPouch", "clothSack", null, "clothSack"]
+	d.slots.resize(24 + 4 + 12 + 12)
+	for i in d.slots.size(): d.slots[i] = {"it": its[i], "n": 1}
+	d.slots[11] = null
+	Play.take_over(str_to_var(var_to_str(d)))
+	want(Play.S.slots.size() == 24 + 4 + 6 + 6 and Play.S.slots[28].it == its[28] and Play.S.slots[34].it == its[40], "two sacks of twelve are of six: %d places" % Play.S.slots.size())
+	Crafting.start()
+	lost = []
+	for i in d.slots.size(): if d.slots[i] and Play.count(its[i]) + _at_his_feet(its[i]) != 1: lost.append(its[i])
+	want(lost.is_empty(), "and all that lay in them is his: lost %s" % [lost])
+	var twice: String = var_to_str(Play.S.slots)
+	Play.take_over(str_to_var(var_to_str(Play.S)))
+	want(var_to_str(Play.S.slots) == twice, "opened again it is as it was")
 	d = str_to_var(var_to_str(Play.S))
 	d.bags[1] = "nothing"
 	Play.take_over(d)

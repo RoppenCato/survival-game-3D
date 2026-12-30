@@ -169,7 +169,8 @@ static func edges(K: Build.Kind, i: int, eye: Vector3) -> Array:
 		"R", "r", "H", "V": n = Vector3(0, 0.07, 0)
 		"P", "B", "I", "K":
 			var along := (L[L.size() - 1] - L[0]).normalized()
-			var u := along.cross(Vector3.UP if absf(along.y) < 0.8 else Vector3.BACK).normalized() * 0.11
+			var u := along.cross(Vector3.UP if absf(along.y) < 0.8 else Vector3.BACK).normalized() * (0.11 if K.fam == "I" else K.box_half[0].z * 0.96)
+			if K.fam == "B" or K.fam == "K": p += K.box_inv[0].affine_inverse().origin - (L[0] + L[L.size() - 1]) / 2.0      # on the log, not on its line
 			var w := along.cross(u)
 			if i == 1:
 				var near := _nearest([u, -u], eye - p) + _nearest([w, -w], eye - p)

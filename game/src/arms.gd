@@ -11,10 +11,11 @@ const ITEM := {
 	"longSword": {"n": "Two-handed sword", "max": 1, "hand": "long", "model": "longSword", "pw": 1.7},
 	"morningStar": {"n": "Morning star", "max": 1, "hand": "club", "model": "morningStar", "pw": 2.1, "arm": {"cost": 7.0, "bal": 1.6}},
 	"seax": {"n": "Seax", "max": 1, "hand": "sword", "model": "seax", "pw": 1.6, "arm": {"d": 6.5, "reach": 1.2, "k": 0.7, "cost": 3.5, "quick": 1.3, "open": 2.2}},
+	"tuskDagger": {"n": "Tusk dagger", "max": 1, "hand": "sword", "model": "tuskDagger", "arm": {"d": 6.6, "reach": 1.1, "k": 0.5, "cost": 3.0, "quick": 1.5, "free": 0.04, "open": 2.0, "back": 2.0}},      # the first knife there is (Robin, 2026-12-30: "Tusk can make a dagger thats better than the wooden sword, faster")
 	"crossbow": {"n": "Crossbow", "max": 1, "hand": "cross", "model": "crossbow"},
 	"bolt": {"n": "Bolts", "max": 40, "model": "bolt"}}
 
-const RECIPES := [{"it": "throwAxe", "c": {"wood": 2, "stone": 1}, "key": "stone"}]
+const RECIPES := [{"it": "throwAxe", "c": {"wood": 2, "stone": 1}, "key": "stone"}, {"it": "tuskDagger", "c": {"tusk": 1, "leather": 1, "sinew": 1, "wood": 1}, "key": "tusk", "at": "bench"}]
 
 ## What takes both his hands: no shield on the arm, no torch in the other hand.
 const TWO := ["great", "long", "cross"]
@@ -22,7 +23,7 @@ const TWO := ["great", "long", "cross"]
 const SHOOTS := ["bow", "cross"]
 
 ## Until the Art Director's shapes are there an older one stands in for them.
-const STAND_IN := {"throwAxe": "stoneAxe", "daneAxe": "raidAxe", "maul": "cudgel", "longSword": "ironSword", "morningStar": "cudgel", "seax": "ironSword", "crossbow": "cudgel", "bolt": "arrow"}
+const STAND_IN := {"throwAxe": "stoneAxe", "daneAxe": "raidAxe", "maul": "cudgel", "longSword": "ironSword", "morningStar": "cudgel", "seax": "ironSword", "tuskDagger": "woodSword", "crossbow": "cudgel", "bolt": "arrow"}
 
 static func lay_over(all: Dictionary) -> void:
 	for k: String in ITEM:

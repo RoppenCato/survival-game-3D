@@ -15,8 +15,8 @@ func play() -> void:
 		await call("_" + p)
 
 func _none() -> void:
-	Play.S.feats = {"begun": {}, "won": {}}
-	for k: String in Play.S.did.keys(): for q: String in ["butchered:", "learnt:", "cooked:", "caught:", "went:", "high:", "isle:", "felled:", "turned:", "built:", "task:"]: if k.begins_with(q): Play.S.did.erase(k)
+	Play.S.feats = {"begun": {}, "won": {}, "steps": {}}
+	for k: String in Play.S.did.keys(): for q: String in ["butchered:", "field:", "dry:", "learnt:", "cooked:", "caught:", "went:", "high:", "isle:", "felled:", "turned:", "built:", "task:"]: if k.begins_with(q): Play.S.did.erase(k)
 	Feats.start()
 	UI.made_news = []
 	UI.quest_news = []
@@ -42,7 +42,7 @@ func _count() -> void:
 	await step(3)
 	want(Feats.shown().is_empty(), "nothing of any before he has begun: %s" % [Feats.shown().map(func(q: Dictionary) -> String: return q.id)])
 	# counted one by one: a sign at the first, a word at each, a plaque at the last, and never twice
-	for q: Array in [["fish", "caught:fish", 12], ["boar", "butchered:boar", 5], ["parry", "felled:parry", 10], ["pier", "built:pier", 4], ["year", "turned:season", 2]]:
+	for q: Array in [["fish", "caught:fish", 12], ["parry", "felled:parry", 10], ["pier", "built:pier", 4], ["year", "turned:season", 2]]:
 		UI.made_news = []
 		UI.quest_news = []
 		Play.did(q[1])
@@ -81,12 +81,12 @@ func _count() -> void:
 ## Five of each at a table; then where it fell, for half; and with the rune for all of it.
 func _cut() -> void:
 	_none()
-	for q: Array in [["boar", 5], ["deer", 5], ["wolf", 5], ["reindeer", 4]]:
+	for q: Array in [["boar", 5], ["deer", 5], ["wolf", 5], ["reindeer", 5]]:
 		want(not Butchery.knows(q[0]), "he cannot cut up a %s in the field" % q[0])
 		Play.did("butchered:" + q[0], q[1] - 1)
 		want(not Butchery.knows(q[0]), "nor after %d" % (q[1] - 1))
 		Play.did("butchered:" + q[0])
-		want(Feats.won(q[0]) and Butchery.knows(q[0]), "and now he can: " + q[0])
+		want(Feats.at(q[0]) == 1 and not Feats.won(q[0]) and Feats.need(q[0]) == 25 and Butchery.knows(q[0]), "and now he can, and the next step is at %d: %s" % [Feats.need(q[0]), q[0]])
 	tp(60.0, 4.0, 60.0, 14.0)
 	for b: Foe in Beasts.list: b.held = true
 	await secs(0.5)
@@ -111,6 +111,43 @@ func _cut() -> void:
 	say("   meat of a boar where it fell: %s, a table gives %s" % [got, Data.items().CUTS.boar])
 	want(got.get(false, 0) == ceili(int(Data.items().CUTS.boar.boarMeat) / 2.0) or got.get(false, 0) == int(Data.items().CUTS.boar.boarMeat) / 2, "half without the rune: %s" % [got])
 	if got.has(true): want(got[true] == int(Data.items().CUTS.boar.boarMeat), "all with it: %s" % [got])
+
+## The steps of each beast (Robin, 2026-12-30): what a table and the field give, what he carries, how quick the knife is; and the rare thing, never too seldom.
+func _ladder() -> void:
+	_none()
+	var full: Dictionary = Data.items().CUTS.boar
+	for q: Array in [[4, 0, 1.0, 0.5, false, false], [5, 1, 1.0, 0.5, false, false], [24, 1, 1.0, 0.5, false, false], [25, 2, 1.0, 0.5, true, false], [50, 3, 1.0, 1.0, true, false], [75, 4, 2.0, 1.0, true, false],
+			[100, 5, 2.0, 1.0, true, true], [249, 5, 2.0, 1.0, true, true], [250, 6, 2.0, 2.0, true, true]]:
+		UI.quest_news = []
+		var had := Feats.at("boar")
+		var n: int = q[0] - Butchery.count("boar")
+		Play.did("butchered:boar" if n % 2 else "field:boar", n)      # at a table or where it fell, both count
+		var t := Butchery.gives("boar", true)
+		var f := Butchery.gives("boar", false)
+		want(Feats.at("boar") == q[1] and t.boarMeat == int(full.boarMeat * q[2]) and f.boarMeat == int(full.boarMeat * q[3]) and t.leather == int(full.leather * q[2]) and f.leather == int(full.leather * q[3]),
+			"%d boars: step %d, a table %s, the field %s" % [q[0], Feats.at("boar"), t, f])
+		want(Butchery.light("boar") == q[4] and Butchery.two("boar") == q[5], "%d: light on him %s, two of them %s" % [q[0], Butchery.light("boar"), Butchery.two("boar")])
+		want(_plaques() == (["boar"] if q[1] > had else []), "%d: told once: %s" % [q[0], _plaques()])
+	want(Feats.won("boar") and not Feats.some("deer") and Butchery.count("deer") == 0, "at the top it is won, and the deer knows nothing of it")
+	want(Butchery.pace("boar") < Butchery.pace("deer"), "the knife goes quicker: %.2f" % Butchery.pace("boar"))
+	want(Data.items().CUTS.boar.boarMeat == full.boarMeat, "and what the table says stays as it is")
+	# rare
+	for k: String in Butchery.RARE:
+		want(Play.ITEM.has(Butchery.RARE[k]) and Play.ITEM[Butchery.RARE[k]].get("rare", false), "%s has a rare thing in it: %s" % [k, Butchery.RARE[k]])
+		for at_table in [true, false]:
+			Play.S.did.erase("dry:" + k)
+			Play.S.did.erase("field:" + k)
+			Play.S.did.erase("butchered:" + k)
+			var got := 0
+			var dry := 0
+			var longest := 0
+			for i in 4000:
+				if Butchery.rare(k, at_table):
+					got += 1
+					dry = 0
+				else: dry += 1
+				longest = maxi(longest, dry)
+			want(longest < Butchery.DRY and got > (800 if at_table else 550) and got < (1100 if at_table else 850), "%s %s: %d in 4000, at the most %d without" % [k, "at a table" if at_table else "where it fell", got, longest])
 
 func _place(k: String, x: float, y: float, z: float, a := 0.0) -> Build.Piece:
 	var p := Build.place(k, x, y, z, a)
@@ -317,9 +354,9 @@ func _lantern() -> void:
 func _old() -> void:
 	var was: Dictionary = Play.S
 	for q: Array in [
-			[{"learnt:field:boar": 1, "butchered:boar": 9, "caught:fish": 30, "butchered:deer": 2, "butchered:wolf": 7}, ["boar", "fish", "wolf"], {"deer": 2}, "one that had learnt it"],
-			[{"learnt:field:deer": 1}, ["deer"], {}, "one that knew the deer"],
-			[{"butchered:boar": 3}, [], {"boar": 3}, "one that was at it"]]:
+			[{"learnt:field:boar": 1, "butchered:boar": 9, "caught:fish": 30, "butchered:deer": 2, "butchered:wolf": 7}, ["fish"], {"boar": 9, "deer": 2, "wolf": 7}, "one that had learnt it", {"boar": 1, "wolf": 1}, 1],
+			[{"learnt:field:deer": 1}, [], {}, "one that knew the deer", {"deer": 1, "reindeer": 1}, 0],
+			[{"butchered:boar": 3}, [], {"boar": 3}, "one that was at it", {}, 0]]:
 		var d: Dictionary = was.duplicate(true)
 		d.erase("feats")
 		d.did = {"slept": 1}
@@ -337,13 +374,14 @@ func _old() -> void:
 		won.sort()
 		want(won == q[1], "%s: won %s, for %s" % [q[3], won, q[1]])
 		for id: String in q[2]: want(Feats.have(id) == q[2][id] and Feats.begun(id), "%s: %s stands at %d" % [q[3], id, Feats.have(id)])
+		want(Play.S.feats.steps == q[4], "%s: its steps: %s" % [q[3], Play.S.feats.steps])
 		want(_plaques().is_empty(), "no heap of plaques: %s" % [_plaques()])
 		want(not Play.S.quests.has("task.cutBoar5") and not "task.cutBoar5" in Play.S.track, "the old quest is gone, and from what he follows: %s" % [Play.S.track])
 		if q[0].has("learnt:field:deer"): want(Butchery.knows("reindeer") and Butchery.knows("deer"), "whoever knew the deer knows the reindeer")
 		if q[0].has("learnt:field:boar"): want(Butchery.knows("boar") and Butchery.knows("wolf"), "he can still, and the wolf, of which he had cut up seven")
 		Quests._t = 0.0
 		await secs(4.6)
-		want(_signs() + _seen_signs == (1 if q[1] else 0), "told in one word: %d" % _signs())
+		want(_signs() + _seen_signs == q[5], "told in one word: %d" % _signs())
 		await secs(0.5)
 	# a save of today, opened again: nothing told a second time, nothing lost
 	var now: Dictionary = Play.S.duplicate(true)
