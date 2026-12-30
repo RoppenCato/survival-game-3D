@@ -185,10 +185,10 @@ static func _strip(L: Look, m: Mesh, F: Transform3D, edge: float, s: float, lean
 		Vector4(1.0 - OUT, 99, z.x, z.y) if s > 0.0 else Vector4(-99, OUT - 1.0, z.x, z.y)])
 
 static func _pole(L: Look, F: Transform3D, a: float, b: float, pitch: float) -> void:
-	L.more.append([Data.mesh("eavePole"), F * Transform3D(Basis.from_scale(Vector3((b - a) / 2.0, 1, 1)), Vector3((a + b) / 2.0, -0.305 if pitch > 0.8 else -0.205, 1.33)), Vector4.ZERO, NO_CUT])
+	L.more.append([Shades.mesh("eavePole"), F * Transform3D(Basis.from_scale(Vector3((b - a) / 2.0, 1, 1)), Vector3((a + b) / 2.0, -0.305 if pitch > 0.8 else -0.205, 1.33)), Vector4.ZERO, NO_CUT])
 
 static func _arm(L: Look, F: Transform3D, x: float, pitch: float) -> void:
-	L.more.append([Data.mesh("eaveArm"), F * Transform3D(Basis.IDENTITY, Vector3(x, 0.09 if pitch > 0.8 else 0.19, 1.0)), Vector4.ZERO, NO_CUT])
+	L.more.append([Shades.mesh("eaveArm"), F * Transform3D(Basis.IDENTITY, Vector3(x, 0.09 if pitch > 0.8 else 0.19, 1.0)), Vector4.ZERO, NO_CUT])
 
 ## Of two slopes that meet, the one whose boards cross before the other's.
 static func _second(p: Build.Piece) -> bool:
@@ -198,9 +198,9 @@ static func _second(p: Build.Piece) -> bool:
 ## A board that looks the other way: the same in a mirror.
 static var _mirror := {}
 static func _facing(n: String, s: float) -> ArrayMesh:
-	if s > 0.0: return Data.mesh(n)
+	if s > 0.0: return Shades.mesh(n)
 	if _mirror.has(n): return _mirror[n]
-	var a := Data.mesh(n).surface_get_arrays(0)
+	var a := Shades.mesh(n).surface_get_arrays(0)
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]

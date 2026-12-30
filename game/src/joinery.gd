@@ -54,8 +54,8 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN) -> A
 	if posts[0] or posts[1]: key += " %s %.2f %.2f" % [posts, c.high(x0) if c else 9.0, c.high(x1) if c else 9.0]
 	var m: ArrayMesh = _made.get(key)
 	if m != null: return m
-	var src := Data.mesh(name_)
-	if src == null: return Data.mesh("piece.%s.%d" % [k, v])
+	var src := Shades.mesh(name_)
+	if src == null: return Shades.mesh("piece.%s.%d" % [k, v])
 	if _made.size() > KEPT: _made.erase(_made.keys()[0])
 	var logs := []
 	for i in 2: if posts[i]: logs.append(_round_post(k, c, x0 if i == 0 else x1, posts[i]))

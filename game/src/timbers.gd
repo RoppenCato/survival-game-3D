@@ -336,7 +336,7 @@ static func log_into(o: Array, X: Transform3D, L: PackedFloat32Array, no: int) -
 ## A log's length and its two ends, each with corners, normals, colours and faces of its own.
 static func _apart(name_: String, half: float) -> Array:
 	if _logs.has(name_): return _logs[name_]
-	var a := Data.mesh(name_).surface_get_arrays(0)
+	var a := Shades.mesh(name_).surface_get_arrays(0)
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var o := []
 	for part in 3: o.append([PackedVector3Array(), PackedVector3Array(), PackedByteArray(), PackedInt32Array()])

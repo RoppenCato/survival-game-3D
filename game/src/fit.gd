@@ -427,13 +427,13 @@ static func crest(K: Build.Kind) -> Transform3D:
 
 static func crest_shape(K: Build.Kind, id: int) -> ArrayMesh:
 	var n := "piece.ridgeL.0" if _pitch(K.k) < 1.0 else "piece.ridge.%d" % (id % 2)
-	return _in_turf(n) if K.k.begins_with("roofT") else Data.mesh(n)
+	return _in_turf(n) if K.k.begins_with("roofT") else Shades.mesh(n)
 
 ## The same of sod, for a roof of turf: what is straw in it is grass, the poles stay as they are.
 static var _sods := {}
 static func _in_turf(n: String) -> ArrayMesh:
 	if _sods.has(n): return _sods[n]
-	var a := Data.mesh(n).surface_get_arrays(0)
+	var a := Shades.mesh(n).surface_get_arrays(0)
 	var c: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
 	for i in range(0, c.size(), 4):
 		if c[i] > c[i + 1] * 1.27: continue      # wood is redder than straw
@@ -452,12 +452,12 @@ static func _in_turf(n: String) -> ArrayMesh:
 static var _posts := {}
 static func on_posts(v: int) -> ArrayMesh:
 	if _posts.has(v): return _posts[v]
-	var L := [[Data.mesh("piece.floor.%d" % v), Transform3D.IDENTITY, false]]
+	var L := [[Shades.mesh("piece.floor.%d" % v), Transform3D.IDENTITY, false]]
 	for x: float in [-1.0, 1.0]:
-		L.append([Data.mesh("piece.beam.%d" % (v % 2)), Transform3D(Basis(Vector3.UP, PI / 2.0).scaled(Vector3(0.85, 0.85, 0.99)), Vector3(x * 0.90, -0.22, 0)), false])
+		L.append([Shades.mesh("piece.beam.%d" % (v % 2)), Transform3D(Basis(Vector3.UP, PI / 2.0).scaled(Vector3(0.85, 0.85, 0.99)), Vector3(x * 0.90, -0.22, 0)), false])
 		for z: float in [-1.0, 1.0]:
-			L.append([Data.mesh("piece.post.%d" % (0 if x * z > 0.0 else 1)), Transform3D(Basis.from_scale(Vector3(1, 1.14 / 2.8, 1)), Vector3(x, -1.20, z)), true])
-			L.append([Data.mesh("piece.beam.0"), Transform3D(Basis(Vector3.RIGHT, -z * PI / 4.0) * Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(0.36, 0.5, 0.5)), Vector3(x * 0.95, -0.50, z * 0.72)), true])
+			L.append([Shades.mesh("piece.post.%d" % (0 if x * z > 0.0 else 1)), Transform3D(Basis.from_scale(Vector3(1, 1.14 / 2.8, 1)), Vector3(x, -1.20, z)), true])
+			L.append([Shades.mesh("piece.beam.0"), Transform3D(Basis(Vector3.RIGHT, -z * PI / 4.0) * Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(0.36, 0.5, 0.5)), Vector3(x * 0.95, -0.50, z * 0.72)), true])
 	_posts[v] = _join(L)
 	return _posts[v]
 

@@ -11,6 +11,7 @@ var bare := false
 
 func play() -> void:
 	bare = main.args.has("bare")
+	if main.args.has("shades"): Shades.use(str(main.args.shades))
 	main.building(false)
 	if main.args.has("his"):
 		await _his(str(main.args.his))
