@@ -79,6 +79,7 @@ class Kind:
 	var ox := 0.0                    ## the middle of its deck, aside,
 	var oz := 0.0                    ## and along (corner 3: where its top is),
 	var rz := 1.0                    ## and how far each slope runs
+	var oy := 0.0                    ## how much higher or lower a small roof sits (faces.gd)
 	var cut: Fit.Cut                 ## how much of it is left, if not all
 	var fam := ""
 	var alike := 1
@@ -104,6 +105,10 @@ class Kind:
 class Piece:
 	var k := ""
 	var K: Kind
+	var K0: Kind                     ## a wall: the kind it is where it is not pushed out or in,
+	var out := 0                     ## how far it is pushed along its own z, in steps of Dress.STEP,
+	var bay: Dress.Bay               ## and how it is closed then (dress.gd)
+	var dressed := 0                 ## what was last drawn round it, as a number
 	var x := 0.0
 	var y := 0.0
 	var z := 0.0
@@ -139,6 +144,9 @@ class Piece:
 	var trim: Array[RID] = []
 	var deep := PackedFloat32Array() ## how far down each of its posts goes; 0: another floor's post stands there
 	var d := {}                      ## how the others know it: {id, k, x, y, z, a, open, h}
+
+	## Where its body stands: on its line of the grid, or aside from it.
+	func face() -> Transform3D: return X if out == 0 else X.translated_local(Vector3(0, 0, out * Dress.STEP))
 
 	func show_as() -> void:
 		d.merge({"id": id, "k": k, "x": x, "y": y, "z": z, "a": a, "open": open, "h": h}, true)
@@ -296,6 +304,7 @@ static func make(k: String, x: float, y: float, z: float, a: float, cut: Fit.Cut
 	var p := Piece.new()
 	p.k = k
 	p.K = Fit.kind(k, cut) if cut != null else KIND[k]
+	p.K0 = p.K
 	p.x = x
 	p.y = y
 	p.z = z
@@ -589,9 +598,10 @@ static func fill(only := Callable()) -> int:
 # ---------------------------------------------------------------- laying and taking
 
 ## Lays a piece; null when nothing would hold it.
-static func place(k: String, x: float, y: float, z: float, a := 0.0, open := 0, cut: Fit.Cut = null, v := -1) -> Piece:
+static func place(k: String, x: float, y: float, z: float, a := 0.0, open := 0, cut: Fit.Cut = null, v := -1, out := 0) -> Piece:
 	if not KIND.has(k): return null
 	var p := make(k, x, y, z, a, cut)
+	p.out = out
 	p.v = v
 	p.open = open
 	p.h = hold(p)
@@ -613,6 +623,7 @@ static func _put(p: Piece) -> void:
 		_fit_boxes(p)
 	if p.K.fam == "U": Skirts.settle(p)
 	elif p.K.fam == "N": Faces.settle(p)
+	if p.out: _aside(p)
 	p.slot = _slot(p)
 	p.rests = rests_on_ground(p)
 	if p.rests and p.slot < 0:
@@ -644,12 +655,14 @@ static func _put(p: Piece) -> void:
 		_bare.append(p.at)
 	if p.K.fam == "U": _cover_next = true
 	if p.k == "hood": Faces.turn_leaf(p)
+	if p.out: _bare.append(p.at)
 	if _reading: return
 	p.ends = _ends(p)
 	_draw(p)
 	_round(p)
 	if p.K.thing == "": _spread(p)
 
+static var _all_go := false      ## nothing is looked at anew while everything is taken
 static func _drop(p: Piece) -> void:
 	version += 1
 	var i := parts.find(p)
@@ -664,11 +677,12 @@ static func _drop(p: Piece) -> void:
 	if p.k == "hood": Faces.turn_leaf(p)
 	_unsolid(p)
 	_undraw(p)
-	_round(p)
+	if not _all_go: _round(p)
 	if p.k in ON_GROUND:
 		_ground_new = true
 		_bare.append(p.at)
 	if p.K.fam == "U": _cover_next = true
+	if p.out: _bare.append(p.at)
 
 ## Takes a piece away; what hung on it alone comes down.
 static func take(q: Variant) -> void:
@@ -699,13 +713,15 @@ static func swing(one: Variant) -> void:
 	p.d.open = p.open
 	# the same row with new numbers: whoever has kept the walls near him sees it open
 	var w: Array = p.walls[-1]
-	var e := p.X * _leaf_end(p)
+	var e := p.face() * _leaf_end(p)
 	w[2] = e.x
 	w[3] = e.z
 	if not _swings.has(p): _swings.append(p)
 
 static func clear() -> void:
+	_all_go = true
 	for p: Piece in parts.duplicate(): _drop(p)
+	_all_go = false
 	for f in _falls:
 		if f.has("rid"): RenderingServer.free_rid(f.rid)
 	_falls.clear()
@@ -731,8 +747,10 @@ static func save() -> Array: return parts.map(row)
 ## One piece as a save has it.
 static func row(p: Piece) -> Array:
 	var o := [p.k, snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001), snappedf(p.a, 0.0001), p.open]
-	o.append(p.K.cut.row() if p.K.cut != null else 0)
+	var K := p.K0 if p.out else p.K
+	o.append(K.cut.row() if K.cut != null else 0)
 	o.append(p.v if p.K.fam != "B" else p.v + ROUND)
+	if p.out: o.append(p.out)
 	return o
 
 const ROUND := 10      ## added to how a beam lies, in a save: one from before they were round says nothing of it
@@ -741,6 +759,7 @@ static func _read(r: Array) -> Piece:
 	var p := make(r[0], r[1], r[2], r[3], r[4], Fit.read(r[6]) if r.size() > 6 and r[6] is Array else null)
 	p.open = int(r[5]) if r.size() > 5 else 0
 	if r.size() > 7: p.v = int(r[7]) - (ROUND if p.K.fam == "B" else 0)
+	if r.size() > 8 and Dress.can(p.k): p.out = clampi(int(r[8]), -Dress.MOST, Dress.MOST)
 	return p
 
 ## Whether a piece is on its way down.
@@ -807,7 +826,9 @@ static func load_saved(a: Array) -> void:
 		p.ends = _ends(p)
 	for p in parts: if not p.rid.is_valid(): _draw(p)
 	for p in parts: if p.k == "floorP" or p.K.fam in ["R", "r"]: _round_there(p)
+	for p in parts: if p.out: _dress(p)
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
+	for p in parts: if p.K.fam == "W": _dress(p)
 	for p in parts: if p.K.fam == "N": Faces.anew(p)      # the walls it hangs on and the eaves over them stand now
 	for p in parts: p.h = 100.0 if p.rests else 0.0
 	for p in parts:
@@ -822,6 +843,7 @@ static func _part(p: Piece) -> void:
 	var c := Fit.at(p.K, p.at, p.a, near(p.x, p.z, 3.2), true)
 	if c == null or c == Fit.NO: return
 	p.K = Fit.kind(p.k, c)
+	p.K0 = p.K
 	_fit_boxes(p)
 
 # ---------------------------------------------------------------- what stops him, what he stands on
@@ -843,7 +865,7 @@ static func _solid(p: Piece) -> void:
 		return
 	for w: Array in (Shipyard.stops(p) if p.k == "slip" else p.K.w):
 		_wall(p, p.X * Vector3(w[0], 0, w[5]), p.X * Vector3(w[1], 0, w[6]), w[4], w[2], w[3])
-	if p.K.leaf: _wall(p, p.X * Vector3(-0.5, 0, 0), p.X * _leaf_end(p), 0.05, 0.0, 2.2)
+	if p.K.leaf: _wall(p, p.face() * Vector3(-0.5, 0, 0), p.face() * _leaf_end(p), 0.05, 0.0, 2.2)
 	for i in p.deep.size():
 		if p.k == "found":
 			if p.deep[i] > 1.0:
@@ -951,6 +973,9 @@ static func bars(x: float, z: float, y: float) -> Piece:
 ## Whether no grass stands there: a floor, a hearth or a rug lies on the ground.
 static func covers(x: float, z: float) -> bool:
 	for p in near(x, z, 1.6):
+		if p.bay != null and p.bay.sill and p.y - Land.height(x, z) < 0.7:      # what a wall pushed out has made of floor
+			var q := p.inv * Vector3(x, p.y, z)
+			if absf(q.x - p.K.ox) < p.K.dx + 0.1 and q.z > p.K.dz0 - 0.1 and q.z < p.K.dz1 + 0.1: return true
 		if not p.k in NO_GRASS or absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6 or p.y - Land.height(x, z) > 0.7: continue
 		var l := p.bi[0] * Vector3(x, p.y, z)
 		var b := p.K.box_half[0]
@@ -1014,12 +1039,13 @@ static func ray(p: Piece, o: Vector3, d: Vector3, t0: float, t1: float, r: float
 ## The same on what is drawn of it, and not on its boxes: between two rails of a fence the look goes on. For what he takes down (Builder.wreck): what glows is what lies under the cross (Robin, 2026-12-29).
 static func touch(p: Piece, o: Vector3, d: Vector3, most: float) -> float:
 	if p.mesh == null: return ray(p, o, d, 0.0, most, 0.0)
-	var t := _touch(p.mesh, p.X * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k), o, d, most)
+	var t := _touch(p.mesh, p.face() * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k), o, d, most)
 	if p.K.corner == 3: t = minf(t, _touch(p.mesh, p.X * Fit.other_half(p.K), p.K.cut, false, o, d, most))
 	if p.leaf_rid.is_valid(): t = minf(t, _touch(shape_of("leaf"), _leaf_at(p), null, false, o, d, most))
 	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id), p.X * Fit.crest(p.K), null, false, o, d, most))
 	if p.k == "found": for i in p.more.size(): t = minf(t, _touch(shape_of(p.k, (p.v + i + 1) % p.K.vars), p.X.translated(Vector3(0, -1.0 - i, 0)), null, false, o, d, most))
 	if p.k == "floorP": t = minf(t, ray(p, o, d, 0.0, most, 0.0))
+	if p.bay != null: for q: Array in p.lean.more: t = minf(t, _touch(q[0], p.X * (q[1] as Transform3D), null, false, o, d, most))
 	return t
 
 static func _touch(m: Mesh, X: Transform3D, c: Fit.Cut, only_top: bool, o: Vector3, d: Vector3, most: float) -> float:
@@ -1039,7 +1065,7 @@ static func _touch(m: Mesh, X: Transform3D, c: Fit.Cut, only_top: bool, o: Vecto
 		from = q + way * 0.004
 	return 1e9
 
-static func _leaf_at(p: Piece) -> Transform3D: return Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52 * _leaf_side(p)), p.X * Vector3(-0.51, 0, 0.03))
+static func _leaf_at(p: Piece) -> Transform3D: return Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52 * _leaf_side(p)), p.face() * Vector3(-0.51, 0, 0.03))
 
 static func fire_id(p: Piece) -> String: return "h%.1f%.1f" % [p.x, p.z]
 
@@ -1182,8 +1208,84 @@ static func _eaves(p: Piece) -> void:
 ## A piece laid or gone: whose posts stand at the shared corners, and where two slopes meet at the top now.
 static func _round(p: Piece) -> void:
 	_round_there(p)
-	for q in near(p.x, p.z, 3.6): if Eaves.knows(q.K): _eaves(q)
-	Faces.refresh(p)
+	var R := near(p.x, p.z, 3.6)
+	for q in R: if q.out and q.K.fam == "W": _dress(q)      # how a pushed wall is closed, before the eaves over it
+	for q in R: if Eaves.knows(q.K) and Eaves.sees(q, p): _eaves(q)
+	for q in R: if q.K.fam == "W": _dress(q)
+	if p.K.fam == "W": for s: float in [-1.0, 1.0]: for q in Dress.row(p, s): if not q in R: _dress(q)      # the posts of a long side
+	Faces.refresh(p)      # last: it asks how far a wall stands out, and where its posts are
+
+# ---- walls: what is round them, and how far they are pushed (dress.gd) ----
+
+## A wall's kind for how far it is pushed, by what is round it now.
+static func _aside(p: Piece) -> void:
+	p.bay = Dress.bay(p, near(p.x, p.z, 3.6)) if p.out else null
+	p.K = Dress.kind(p.K0, p.bay) if p.out else p.K0
+	_fit_boxes(p)
+
+## The same for one that stands: what stops him at it, what he stands on in it and what is drawn go with it.
+static func _aside_anew(p: Piece) -> void:
+	_unsolid(p)
+	if p.K.deck: _out_of(_decks, p)
+	_aside(p)
+	if p.K.deck: _into(_decks, p)
+	_solid(p)
+	_ground_new = true
+	_bare.append(p.at)
+	var was := p.pop
+	_undraw(p)
+	_draw(p)
+	p.pop = was
+
+## Stones at its foot, posts, and what closes it where it is pushed: anew if anything beside it has changed.
+static func _dress(p: Piece) -> void:
+	var R := near(p.x, p.z, 3.6)
+	if p.out and (p.bay == null or Dress.bay(p, R).key() != p.bay.key()): _aside_anew(p)
+	if it == null or not p.rid.is_valid(): return
+	var L := Dress.look(p, p.bay, R)
+	var say := hash(L.more.map(func(q: Array) -> Array: return [q[0].get_instance_id(), q[1]]))
+	if say == p.dressed and p.trim.size() == L.more.size(): return
+	p.dressed = say
+	p.lean = L
+	for r in p.trim: RenderingServer.free_rid(r)
+	p.trim = []
+	for q: Array in L.more: p.trim.append(_instance(q[0]))
+	_pose(p)
+
+## One that stands is pushed a step along its own z (by: 1 or -1). Gives why not, or nothing.
+static func push(one: Variant, by: int) -> String:
+	var p := of(one)
+	if p == null or not Dress.can(p.k): return "That cannot be pushed"
+	var was := p.out
+	p.out = clampi(p.out + by, -Dress.MOST, Dress.MOST)
+	if p.out == was: return "No farther"
+	var no := Dress.why(p, near(p.x, p.z, 3.6))
+	if no != "":
+		p.out = was
+		return no
+	version += 1
+	p.ends = _ends(p)
+	_aside_anew(p)
+	no = Faces.hinders(p)      # what hangs on it has no room as it stands now: back again
+	if no != "":
+		p.out = was
+		p.ends = _ends(p)
+		_aside_anew(p)
+		_dress(p)
+		_pose(p)
+		return no
+	for q in near(p.x, p.z, 1.6):      # what hangs on it goes with it
+		if not q.k in HUNG: continue
+		var l := p.inv * q.at
+		if absf(l.x) > 1.0 or l.y < 0.0 or l.y > 2.9 or absf(l.z - was * Dress.STEP) > 0.3: continue
+		_drop(q)
+		var w := q.at + p.X.basis.z * (p.out - was) * Dress.STEP
+		var r := make(q.k, w.x, w.y, w.z, q.a)
+		r.h = q.h
+		_put(r)
+	_round(p)
+	_pose(p)
+	return ""
 
 static func _round_there(p: Piece) -> void:
 	if p.k == "floorP" or p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "B":
@@ -1265,7 +1367,7 @@ static func _pose(p: Piece) -> void:
 	var t := p.tone * (1.0 + 0.55 * (1.0 - u) * (1.0 - u))
 	var tint := Vector4(t, t * 0.995, t * 0.985, 1.0)
 	var X := Transform3D(p.X.basis * Basis.from_scale(Vector3(s, 1.0 + (s - 1.0) * 1.5, s)), p.at)
-	RenderingServer.instance_set_transform(p.rid, X * Fit.stretch(p.K))
+	RenderingServer.instance_set_transform(p.rid, X * Fit.stretch(p.K) if p.out == 0 else X.translated_local(Vector3(0, 0, Dress.out(p))))
 	RenderingServer.instance_geometry_set_shader_parameter(p.rid, "tint", tint)
 	for i in p.more.size():
 		RenderingServer.instance_set_transform(p.more[i], X * Fit.other_half(p.K) if p.K.corner == 3 else X.translated(Vector3(0, -1.0 - i, 0)))
@@ -1333,11 +1435,13 @@ static func start(main: Node3D = null) -> void:
 	it.add_child(it.ghost)
 	_warm = []
 	_coming = ""
+	_come = null
 	for k in LIST:
 		if not OURS.has(k) and not Timbers.knows(k): for v in KIND[k].vars: _warm.append("%s.%s.%d" % ["joined" if Joinery.knows(k) else "piece", k, v])
 	_warm.append("piece.leaf.0")
 	for i in 3: _warm.append_array(["roundA%d" % i, "roundB%d" % i])
 	_warm.append_array(Skirts.names())
+	_warm.append_array(Dress.NAMES)
 
 func _exit_tree() -> void:
 	TheirGround.start()
@@ -1421,16 +1525,19 @@ static func _ask_rocks() -> void:
 
 ## The shapes are read beside the game once he may build, one after another, so that the first of a kind costs him nothing (4 to 16 ms each if read when it is wanted).
 static var _coming := ""
+static var _come: Resource = null
 static func warm() -> void:
 	if _coming == "":
 		if Builder.may("wall"):
 			_coming = _warm.back()
 			ResourceLoader.load_threaded_request("res://shapes/%s.0.res" % _coming)
 		return
-	var f := "res://shapes/%s.0.res" % _coming
-	if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
-	var kept := ResourceLoader.load_threaded_get(f)
-	if kept: Data.mesh(_coming)
+	if _come == null:
+		var f := "res://shapes/%s.0.res" % _coming
+		if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+		_come = ResourceLoader.load_threaded_get(f)
+	if _come != null and not Shades.beside(_coming): return
+	_come = null
 	_warm.pop_back()
 	_coming = ""
 

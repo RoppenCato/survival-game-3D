@@ -121,7 +121,7 @@ static func _lay_heights() -> void:
 				if a.size() >= 96: break
 				var on: Array = q.pts[mini(i + step, q.pts.size() - 1)]
 				a.append(Vector4(q.pts[i][0], q.pts[i][1], on[0], on[1]))
-				w.append((q.pts[i][3] + on[3]) * 0.5)
+				w.append((q.pts[i][3] + on[3]) * 0.5 if on.size() > 3 and q.pts[i].size() > 3 else 2.7)      # the trial water's river is of the older kind
 				y.append(1e3)
 		m.set_shader_parameter("waters", a.size())
 		a.resize(96)

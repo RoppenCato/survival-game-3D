@@ -154,6 +154,7 @@ static func choose(q: String) -> void:
 ## The piece finds its own place again: not turned, not raised, held by no point of his choosing.
 static func _anew() -> void:
 	turned = null
+	out = 0
 	Snap.lift = 0.0
 	Snap.level = null
 	Points.auto()
@@ -234,6 +235,7 @@ static func _mouse(e: InputEventMouseButton) -> bool:
 	match e.button_index:
 		MOUSE_BUTTON_LEFT:
 			_down = e.pressed and not wreck
+			if not e.pressed and _row != null: out = 0      # a row is laid as far out as its first; the next wall stands on its line again
 			if wreck:
 				if e.pressed: _tear()
 			elif e.pressed: _press()
@@ -243,9 +245,9 @@ static func _mouse(e: InputEventMouseButton) -> bool:
 		MOUSE_BUTTON_RIGHT:
 			if e.pressed: open_board()
 		MOUSE_BUTTON_WHEEL_UP:
-			if e.pressed: _wheel(-1.0, e.ctrl_pressed, e.alt_pressed)
+			if e.pressed: _wheel(-1.0, e.ctrl_pressed, e.alt_pressed, e.shift_pressed)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			if e.pressed: _wheel(1.0, e.ctrl_pressed, e.alt_pressed)
+			if e.pressed: _wheel(1.0, e.ctrl_pressed, e.alt_pressed, e.shift_pressed)
 		_: return false
 	return true
 
@@ -349,12 +351,13 @@ static func goes() -> String:
 const NOTCH := 0.1         ## with Ctrl held a piece goes up or down so much for each notch of the wheel; twice as much when the notches come fast
 
 ## The wheel turns the piece in his hand; one with looks of its own (a wall, a door) shows the next of them where it stands beside others, and turns only with Alt.
-static func _wheel(s: float, ctrl := false, alt := false) -> void:
+static func _wheel(s: float, ctrl := false, alt := false, shift := false) -> void:
 	if wreck: return
 	if is_brush(k):
 		Paint.wider(-s)
 		return
 	if ghost == null: return
+	if shift and _push(int(-s)): return
 	if Faces.knows(k):      # its place is its own: the wheel has only its looks
 		Looks.turn(ghost, int(s))
 		_wait = 1
@@ -373,6 +376,36 @@ static func _wheel(s: float, ctrl := false, alt := false) -> void:
 	turned = ghost.a + s * (PI / 4.0 if ghost.held and Points.pick < 0 else PI / 8.0)
 	_wait = 1
 	Snd.say("swish", 0.12, 1.8)
+
+static var out := 0          ## how far the wall in his hand is pushed, away from him (dress.gd)
+
+## Shift and the wheel: a wall is pushed away from him or drawn toward him, a foot at a time (Robin, 2026-12-30, of a wall pushed out or in: "Yeah 1,6 and the best of 2 sounds good"): the one in his hand, or with
+## anything else in it the one he looks at. False: there is none.
+static func _push(by: int) -> bool:
+	if Dress.can(k):
+		var was := out
+		out = clampi(out + by, -Dress.MOST, Dress.MOST)
+		_wait = 1
+		Snd.say("swish" if out != was else "tap", 0.14, 1.4 + 0.1 * absi(out))
+		return true
+	var p: Build.Piece = sight.p if sight != null else null
+	if p == null or not Dress.can(p.k): return false
+	var was := p.out
+	var no := Build.push(p.d, by * _away(p.X))
+	if no != "":
+		Snd.say("block", 0.2)
+		if p.out == was and no != "No farther": UI.note(no)
+		return true
+	_note({"pushed": p.id, "was": was})
+	Play.S.seen.pushes = 1
+	knock(p.k, 0.7)
+	_puff(p, "dust", 2)
+	ghost = null
+	_dirty()
+	return true
+
+## Which way of a wall's own is away from him.
+static func _away(X: Transform3D) -> int: return 1 if (X.affine_inverse() * Main.it.hero.p).z < 0.0 else -1
 
 ## Ctrl (or Alt) and the wheel: any piece higher or lower than it would lie of itself (Robin, 2026-12-28 and 29: "raised and lowered with holding in ctrl and scrolling, so that you can decide the
 ## height, within reason"; "Maybe ctrl+scrolling can help"). A floor remembers the height itself, so that a whole floor comes out level; anything else how much, until it is laid.
@@ -430,8 +463,9 @@ static func aim(dt: float) -> void:
 	_wait = 0 if ghost == null or _wait > 0 or _shapes < 1.5 else 1
 	if _wait == 0:
 		var t := Time.get_ticks_usec()
-		ghost = Build.aim(k, sight, o, d, h.p, turned, (shift or free) and Points.pick < 0, ghost, _row if _down and _row != null and _in_hand(_row.k) else null)
+		ghost = Build.aim(k, sight, o, d, h.p, turned, (shift and not Dress.can(k) or free) and Points.pick < 0, ghost, _row if _down and _row != null and _in_hand(_row.k) else null)
 		_shapes = lerpf(_shapes, (Time.get_ticks_usec() - t) / 1000.0, 0.2)
+	ghost.out = out * _away(Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())) if out and Dress.can(k) and (ghost.cut == null or ghost.cut.top.x > 98.0 and ghost.cut.top.z > 98.0) else 0
 	_judge()
 	var spot := "%s %.1f %.1f %.1f %.1f" % [ghost.k, ghost.x, ghost.y, ghost.z, cos(ghost.a)]
 	_still = _still + dt if spot == _spot else 0.0
@@ -477,6 +511,10 @@ static func _judge() -> void:
 		elif Faces.knows(k): why = Faces.why(k)
 		elif Build.KIND[k].thing != "": why = "It needs a floor or the ground to stand on"
 		else: why = "Nothing would hold it there"
+	if why == "" and ghost.out:
+		var p := Build.make(ghost.k, ghost.x, ghost.y, ghost.z, ghost.a, ghost.cut)
+		p.out = ghost.out
+		why = Dress.why(p, Build.near(p.x, p.z, 3.6))
 	if why == "" and _drowned(): why = "Not through the ice" if Ice.at(ghost.x, ghost.z) > 0.0 else "Not under water"
 	state = "bad" if why else "good" if Play.can(price(k)) else "dear"
 
@@ -515,7 +553,7 @@ static func lay() -> void:
 		_down = false
 		return
 	var g := ghost
-	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut, g.v)
+	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut, g.v, g.out)
 	if p == null: return
 	Play.pay(c)
 	knock(k, 1.3)
@@ -607,6 +645,15 @@ static func undo() -> void:
 			_deeds.pop_back()
 			if p != null: return
 			continue
+		if d.has("pushed"):
+			_deeds.pop_back()
+			var p := Build.of({"id": d.pushed})
+			if p == null or p.out == d.was: continue
+			Build.push(p.d, d.was - p.out)
+			knock(p.k, 0.7)
+			ghost = null
+			_dirty()
+			return
 		var c := {}
 		for q: Array in d.gone:
 			if Build.falling(q[0]): continue      # it has not come down yet: he has had nothing back for it
@@ -618,7 +665,7 @@ static func undo() -> void:
 		Play.pay(c)
 		_deeds.pop_back()
 		var ids := Build.put_back(d.gone)
-		for e in _deeds: if e.has("laid") and ids.has(e.laid): e.laid = ids[e.laid]
+		for e in _deeds: for how: String in ["laid", "pushed"]: if e.has(how) and ids.has(e[how]): e[how] = ids[e[how]]
 		if ids.is_empty(): continue
 		knock(d.gone[0][1][0], 1.0)
 		ghost = null
@@ -646,6 +693,7 @@ static func same() -> void:
 	if p == null or not may(p.k): return
 	choose("rake" if p.k == "rakeL" else p.k)
 	Looks.like(p)
+	out = p.out * _away(p.X)
 	Snd.say("take", 0.5)
 
 # ---------------------------------------------------------------- what it sounds like, what flies

@@ -296,6 +296,9 @@ func _to_the_wait() -> bool:
 	await secs(0.5)
 	await _run_to(a.x, a.z, 3.0)
 	await _go(0.4)
+	if not label().begins_with("Lay it"):
+		for one in Folk.list: if one.d < 6.0: say("   %s at %.1f, %.1f, %.1f m off" % [one.who.n, one.x, one.z, one.d])
+		await pic("altar")
 	if not label().begins_with("Lay it"): return want(false, "he may lay it on the altar: %s, %.1f m from it, he stands at %.1v" % [label(), dist(a.x, a.z), h().p])
 	await _press(KEY_E)
 	while Play.talk:

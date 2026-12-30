@@ -555,7 +555,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 		elif Smithy.WORK.has(s.k) and _dist(s, p) < 2.4 and (s.k != "anvil" or Smithy.hearth(s) != null): add.call(Smithy.WORK[s.k], s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "at:" + s.k.replace("charClamp", "clamp")))
 	for f in Village.fires:
 		if f.get("big") and int(f.get("l", 0)) != 3 and _dist(f, p) < 2.6:
-			if pot_has_more(f): add.call("Taste what is in the pot", f.x, f.y + 1.4, f.z, 0.9, _pot.bind(f))
+			if pot_has_more(f): add.call("Taste what is in the pot", f.x, f.y + 1.4, f.z, 1.3, _pot.bind(f))
 	if _old and not _old.alive and not c().has("oldman") and _dist(_old, p) < 3.2: add.call("Skin the Old Man", _old.x, _old.y + 1.6, _old.z, -1.0, _skin)
 	if _old_stone and _dist(_old_stone.position, p) < 2.6: add.call("Take up the stone", _old_stone.position.x, _old_stone.position.y + 1.05, _old_stone.position.z, -1.1, _strong)
 	Ship.what(add, p)

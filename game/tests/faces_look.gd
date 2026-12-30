@@ -1,10 +1,9 @@
 extends "res://tests/panels_look.gd"
 ## What stands and hangs on the face of a wall (faces.gd), looked at on the houses of beams_look and on his own: props at the joints of the long walls and round the corners, small roofs over doors and windows, a shield, antlers, a net and fish.
-##   GODOT="--fixed-fps 60" W=3440 H=1440 T=170 sh tools/run.sh ground=build bot=faces_look out=C:/folder [only=plank,log,low,two,stone] [place=flat,slope] [up=0.25] [with=props,hoods,hung] [prop=0..2] [hood=0..2] [view=around,close,door,hung,hand] [none=1] [shades=b] [his=C:/a/copy/of/building_ground.json]
+##   GODOT="--fixed-fps 60" W=3440 H=1440 T=170 sh tools/run.sh ground=build bot=faces_look out=C:/folder [only=plank,log,low,two,stone] [place=flat,slope] [up=0.25] [with=props,hoods,hung] [prop=0..2] [hood=0..2] [view=around,close,door,hung,hand] [none=1] [push=1,2,-1] [his=C:/a/copy/of/building_ground.json]
 
 func play() -> void:
 	bare = main.args.has("bare")
-	if main.args.has("shades"): Shades.use(str(main.args.shades))
 	main.building(false)
 	if main.args.has("his"):
 		await _on_his(str(main.args.his))
@@ -15,9 +14,22 @@ func play() -> void:
 			_stand(where, float(main.args.get("up", "0.25")))
 			call("_" + part)
 			dress()
+			if main.args.has("push"): pushed(int(main.args.push))
 			for p in Build.parts: p.pop = 1.0
 			await step(12)
 			for v: String in str(main.args.get("view", "around,close")).split(","): await call("_see_" + v, "%s_%s" % [part, where], DOOR[part] as Vector3)
+
+## The walls of the ground floor pushed out so far, those that can be; what hangs on them goes with them.
+func pushed(n: int) -> void:
+	for q: Build.Piece in Build.parts.duplicate():
+		if q.K.fam != "W" or q.y > O.y + 1.0 or not Dress.can(q.k): continue
+		var side := Faces.side_of(q, q.at)
+		if side == 0.0: continue
+		for i in absi(n):
+			var no := Build.push(q.d, int(side) * signi(n))
+			if no != "":
+				say("   %s at %s, step %d: %s" % [q.k, (q.at - O).snapped(Vector3.ONE * 0.1), i + 1, no])
+				break
 
 func dress() -> void:
 	if main.args.has("none"): return

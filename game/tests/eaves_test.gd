@@ -30,7 +30,7 @@ func _rules() -> void:
 	want(b.eaves & (Eaves.LEFT | Eaves.RIGHT) == 0 and b.eaves & Eaves.LOW, "the one between goes on at both sides: " + out_of(b))
 	want(c.eaves & (Eaves.LEFT | Eaves.RIGHT) not in [0, a.eaves & (Eaves.LEFT | Eaves.RIGHT)], "the one at the other end leans out the other way: " + out_of(c))
 	var arms := 0
-	for p in Build.parts: for q: Array in p.lean.more: if q[0] == Data.mesh("eaveArm"): arms += 1
+	for p in Build.parts: for q: Array in p.lean.more: if q[0] == Shades.mesh("eaveArm"): arms += 1
 	want(arms == 8, "a beam's end over every post of the two long sides: %d" % arms)
 	# how far he can stand on it
 	var g := O + Vector3(1, 0, 3)

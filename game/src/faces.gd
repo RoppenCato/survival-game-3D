@@ -15,6 +15,7 @@ const SIZE: Array[Rect2] = [Rect2(-0.44, -0.44, 0.88, 0.94), Rect2(-0.46, -0.30,
 const DEEP := [0.13, 0.32, 0.12, 0.18]           ## and how far it stands out
 const HOOD := Rect2(-0.86, 1.62, 1.72, 1.0)
 const GRID := 0.25
+const POST := 0.13                               ## half a round post of the wall's own, with a little room
 const EVEN := 0.13                               ## a wall whose face goes in and out more than this under a thing is no place for it: an opening, a post, a beam's end
 const HIGH := 2.6                                ## a prop stands against walls at least so high
 const HEAD := 2.30                               ## and its head comes up under a beam's end at this height over the wall's foot,
@@ -23,6 +24,9 @@ const LEAN := 0.32                               ## so much farther out for each
 const THICK := 0.095
 const DOWN := 3.4                                ## the farthest it goes down past the foot of its wall
 const KEPT := 160
+const HOOD_TOP := 2.60                         ## a small roof where it meets the wall; where a pushed wall is lower than that it sits so much lower,
+const HOOD_IN := 0.24                            ## and so much over one set back: under the beam on its line
+const HOOD_DOWN := [0.24, 0.40]                 ## at most, over a door and over a window
 enum {OWN, ARM, BEAM}                            ## what bears down on a prop: a beam's end of its own, the one under the eaves (eaves.gd), the round beam that crosses at the corner
 
 static var _made := {}
@@ -35,7 +39,12 @@ static var _face := {}                           ## a wall's shape -> how far ou
 static func knows(k: String) -> bool: return k in KINDS
 
 ## How far a wall has been pushed out from its line, along its own +z.
-static func out(_wall: Build.Piece) -> float: return 0.0
+static func out(wall: Build.Piece) -> float: return Dress.out(wall)
+
+## The carved boards before a small roof of boards or a small gable (tools/sculpt/faces.py), by where they are in the shape.
+static func carved(n: String, at: Vector3) -> bool:
+	if n.begins_with("hoodB"): return (2.42 - at.y) * 0.4543 + (at.z - 0.05) * 0.8908 > 0.926
+	return at.z > 0.742 or at.z > 0.70 and at.y > 2.56
 
 static func cost(v: int) -> Dictionary: return COST[clampi(v, 0, 3)]
 
@@ -57,10 +66,11 @@ static func which(k: String, R: Array[Build.Piece], but: Build.Piece = null) -> 
 static func _way(a: float) -> Vector3: return Vector3(cos(a), 0, -sin(a))
 static func _out(a: float) -> Vector3: return Vector3(sin(a), 0, cos(a))
 
-## The upper edge of a wall or a gable at a place along it.
-static func _top(q: Build.Piece, x: float) -> float:
-	var y: float = q.K.s[2].y if q.K.fam == "W" else Build.KIND[q.k].s[2].y * (1.0 - x) / 2.0
-	return y if q.K.cut == null else minf(y, q.K.cut.high(x))
+## The upper edge of a wall or a gable at a place along it, on its line; body: of what stands there, which is lower where it is pushed out under the eaves.
+static func _top(q: Build.Piece, x: float, body := false) -> float:
+	var K := q.K if body or q.K0 == null else q.K0
+	var y: float = K.s[2].y if K.fam == "W" else Build.KIND[q.k].s[2].y * (1.0 - x) / 2.0
+	return y if K.cut == null else minf(y, K.cut.high(x))
 
 static func hangs(p: Build.Piece, q: Build.Piece) -> bool:
 	if q.K.fam != "W" and (q.K.fam != "G" or p.k != "hung"): return false
@@ -111,11 +121,19 @@ static func settle(p: Build.Piece) -> void:
 		o = maxf(o, out(q) * signf(cos(q.a - p.a))) if some else out(q) * signf(cos(q.a - p.a))
 		some = true
 	match p.k:
-		"prop": p.deep = _prop_lies(p.X, o, R)
-		"hood": p.deep = PackedFloat32Array([o, float(R.any(func(q: Build.Piece) -> bool: return q.k == "window" and hangs(p, q)))])
+		"prop":      # beside walls set back it stands where the beams end, as before, and what goes in to them is longer
+			p.deep = _prop_lies(p.X, maxf(o, 0.0), R)
+			p.deep.append(minf(o, 0.0))
+		"hood":
+			p.deep = PackedFloat32Array([o, 0.0, 0.0])
+			for q in R:
+				if not hangs(p, q): continue
+				p.deep[1] = float(q.k == "window")
+				if o < -0.05: p.deep[2] = HOOD_IN
+				elif o > 0.05: p.deep[2] = snappedf(maxf(0.0, HOOD_TOP - Dress.bay(q, Build.near(q.x, q.z, 3.6)).high), 0.01)
 		_:
 			var e := _under(p.X, p.v, _plane(p.X, R))
-			p.deep = PackedFloat32Array([maxf(e.y, 0.0) if e.y > -1.0 else o + 0.08])
+			p.deep = PackedFloat32Array([e.y if e.y > -5.0 else o + 0.08])
 	p.K = kind(p.k, p.v, p.deep[0], p.deep)
 	Build._fit_boxes(p)
 
@@ -135,7 +153,8 @@ static func anew(q: Build.Piece) -> void:
 	Build._pose(q)
 
 static func kind(k: String, v: int, o: float, deep := PackedFloat32Array()) -> Build.Kind:
-	var key := "%s %d %.3f" % [k, v, o]
+	var low := deep[2] if k == "hood" and deep.size() > 2 else 0.0
+	var key := "%s %d %.3f %.2f" % [k, v, o, low]
 	if k == "prop": for q in deep: key += " %.2f" % q
 	if _kinds.has(key): return _kinds[key]
 	var O: Build.Kind = Build.KIND[k]
@@ -153,8 +172,9 @@ static func kind(k: String, v: int, o: float, deep := PackedFloat32Array()) -> B
 			K.r = maxf(head.length(), foot.length()) + 0.2
 		"hood":
 			K.oz = o
-			if v == GABLE: Fit._box(K, Vector3(0, 2.18, o + 0.39), Vector3(HOOD.size.x / 2.0, 0.28, 0.42))
-			else: Fit._box(K, Vector3(0, 2.23, o + 0.50), Vector3(HOOD.size.x / 2.0, 0.10, 0.55), atan(0.51))
+			K.oy = -low
+			if v == GABLE: Fit._box(K, Vector3(0, 2.18 - low, o + 0.39), Vector3(HOOD.size.x / 2.0, 0.28, 0.42))
+			else: Fit._box(K, Vector3(0, 2.23 - low, o + 0.50), Vector3(HOOD.size.x / 2.0, 0.10, 0.55), atan(0.51))
 			K.r = 2.9
 		_:
 			K.oz = o
@@ -226,7 +246,7 @@ static func _plane(X: Transform3D, R: Array[Build.Piece]) -> Array:
 
 ## How far out from its line the face of a wall is at a place on it (in its own measure), by what is drawn of it; under 0: nothing of it is there.
 static func face(q: Build.Piece, x: float, y: float, side: float) -> float:
-	if x < q.K.s[0].x - 0.01 or x > q.K.s[1].x + 0.01 or y < 0.0 or y > _top(q, x) - 0.02: return -1.0
+	if x < q.K.s[0].x - 0.01 or x > q.K.s[1].x + 0.01 or y < 0.0 or y > _top(q, x, true) - 0.02: return -1.0
 	var i := clampi(roundi((x + 1.0) * 8.0), 0, 16) * 64 + roundi(y * 8.0)
 	var m := q.mesh if q.mesh != null else Build.mesh_of(q)
 	if _face.size() > 200: _face = {}
@@ -246,12 +266,12 @@ static func _under(X: Transform3D, v: int, P: Array) -> Vector2:
 		for j in ny + 1:
 			if v == SHIELD and i % nx == 0 and j % ny == 0: continue      # it is round
 			var at := Vector3(lerpf(r.position.x + 0.05, r.end.x - 0.05, i / float(nx)), lerpf(r.position.y + 0.05, r.end.y - 0.05, j / float(ny)), 0)
-			var d := -1.0
+			var d := -9.0
 			for q: Array in P:
 				var l: Vector3 = (q[2] as Transform3D) * at
 				var e := face(q[0], l.x, l.y, q[1])
 				if e >= 0.0: d = maxf(d, e + out(q[0]) * float(q[1]))
-			if d < 0.0: return Vector2(-9, -9)
+			if d < -5.0: return Vector2(-9, -9)
 			o = Vector2(minf(o.x, d), maxf(o.y, d))
 	return o
 
@@ -371,13 +391,17 @@ static func _no_room(g: Snap.Ghost, R: Array[Build.Piece]) -> String:
 	if not _by.has(key): _by[key] = _look_for_room(g, R)
 	return _by[key]
 
-static func _look_for_room(g: Snap.Ghost, R: Array[Build.Piece]) -> String:
+static func _look_for_room(g: Snap.Ghost, R: Array[Build.Piece], but: Build.Piece = null) -> String:
 	var X := Transform3D(Basis(Vector3.UP, g.a), g.at())
-	if _there(g.k, g.v, X, R) != null: return "Something hangs there already"
+	if _there(g.k, g.v, X, R, but) != null: return "Something hangs there already"
 	if g.k == "hood":
+		var h := Build.make(g.k, g.x, g.y, g.z, g.a)
+		h.v = g.v
+		settle(h)
+		if h.deep[2] > HOOD_DOWN[int(h.deep[1])]: return "No room for it there"
 		for q in R:
-			if q.k in ["door", "window"] and q.at.distance_squared_to(g.at()) < 0.01 and q.K.cut != null and (q.K.cut.x0 > -HOOD.size.x / 2.0 or q.K.cut.x1 < HOOD.size.x / 2.0 or minf(_top(q, -0.84), _top(q, 0.84)) < 2.5): return "No room for it there"
-		for x: float in [-0.7, 0.0, 0.7]: for z: float in [0.35, 0.8]: if _full(X * Vector3(x, 2.55 - z * 0.5, z), R): return "Something stands in the way"
+			if q.k in ["door", "window"] and q.at.distance_squared_to(g.at()) < 0.01 and q.K0.cut != null and (q.K0.cut.x0 > -HOOD.size.x / 2.0 or q.K0.cut.x1 < HOOD.size.x / 2.0 or minf(_top(q, -0.84), _top(q, 0.84)) < 2.5): return "No room for it there"
+		for x: float in [-0.7, 0.0, 0.7]: for z: float in [0.35, 0.8]: if _full(X * Vector3(x, 2.55 - h.deep[2] - z * 0.5, h.deep[0] + z), R, h): return "Something stands in the way"
 		return ""
 	var p := Build.make(g.k, g.x, g.y, g.z, g.a)
 	p.v = g.v
@@ -386,12 +410,37 @@ static func _look_for_room(g: Snap.Ghost, R: Array[Build.Piece]) -> String:
 	if p.deep[4] < -DOWN - 0.1: return "Too far down to the ground"
 	var foot := Vector3(0, p.deep[4], p.deep[5])
 	var head := Vector3(0, p.deep[1], p.deep[0] + HEAD_Z)
-	for i in 5: if _full(X * head.lerp(foot, 0.10 + 0.19 * i), R): return "Something stands in the way"
+	for i in 5: if _full(X * head.lerp(foot, 0.10 + 0.19 * i), R, p): return "Something stands in the way"
 	return ""
 
-## Something of his stands there that is not in the wall's own plane or hangs on it.
-static func _full(w: Vector3, R: Array[Build.Piece]) -> bool:
-	for q in R: if q.K.fam != "N" and Build._by(q, w, 0.05): return true
+## Why a wall cannot be pushed as it is to be (its `out` says how far already) for what stands and hangs on it, or "".
+static func hinders(q: Build.Piece) -> String:
+	for p in Build.near(q.x, q.z, 3.4):
+		if p.K.fam != "N" or not hangs(p, q): continue
+		var R := Build.near(p.x, p.z, 4.4)
+		if p.k == "hung":
+			var e := _under(p.X, p.v, _plane(p.X, R))
+			if e.y < -5.0: return "What hangs there has no room then"
+			if e.y - e.x > EVEN: return "What hangs there hangs on the wall beside it too"
+			continue
+		var g := Snap._ghost(p.k, p.at, p.a, 0.0)
+		g.v = p.v
+		var no := _look_for_room(g, R, p)
+		if no != "": return "The %s there has no room then" % ("small roof" if p.k == "hood" else "prop")
+	return ""
+
+## Whether something hangs against a wall where a post of the wall's own would stand (dress.gd): its foot, and which way is out.
+static func on_joint(foot: Vector3, n: Vector3, R: Array[Build.Piece]) -> bool:
+	for p in R:
+		if p.k != "hung" or p.X.basis.z.dot(n) < 0.9: continue
+		var l := p.X.basis.inverse() * (foot - p.at)
+		var r: Rect2 = SIZE[p.v]
+		if absf(l.z) < 0.4 and l.y < r.end.y and l.y + Build.WALL > r.position.y and l.x > r.position.x - POST and l.x < r.end.x + POST: return true
+	return false
+
+## Something of his stands there that is not the wall it hangs on, or hangs itself.
+static func _full(w: Vector3, R: Array[Build.Piece], p: Build.Piece) -> bool:
+	for q in R: if q.K.fam != "N" and Build._by(q, w, 0.05) and not hangs(p, q): return true
 	return false
 
 ## What hangs on a wall: the free place of the grid nearest to where he looks.
@@ -447,11 +496,18 @@ static func _fits(w: Vector3, a: float, v: int, P: Array, R: Array[Build.Piece])
 	var Q := []
 	for q: Array in P: Q.append([q[0], q[1], (q[0] as Build.Piece).inv * X])
 	var d := _under(X, v, Q)
-	if d.x < 0.0 or d.y - d.x > EVEN: return 1
+	if d.x < -5.0 or d.y - d.x > EVEN: return 1
 	if _there("hung", v, X, R) != null: return 2
 	for arm in _arms(R):
 		var l := X.affine_inverse() * arm.origin
 		if arm.basis.z.dot(X.basis.z) > 0.9 and absf(l.z) < 0.2 and r.grow(0.06).intersects(Rect2(l.x - 0.05, l.y - 1.02, 0.10, 0.60)): return 1
+	for q in R:      # the round posts a long side has of itself
+		if q.K.fam != "W" or q.lean == null or absf(q.y - w.y) > 4.0: continue
+		for e: Array in q.lean.more:
+			if e[0] != Shades.mesh("wallPost"): continue
+			var post := q.X * (e[1] as Transform3D)
+			var l := X.basis.inverse() * (post.origin - w)
+			if post.basis.z.dot(X.basis.z) > 0.9 and absf(l.z) < 0.8 and l.x > r.position.x - POST and l.x < r.end.x + POST and r.position.y < l.y + Build.WALL and r.end.y > l.y: return 1
 	var own := P.map(func(q: Array) -> Build.Piece: return q[0])
 	var some: Array[Build.Piece] = []
 	for q in R: if q.K.fam != "N" and not own.has(q) and q.at.distance_squared_to(w) < (q.K.r + 1.0) * (q.K.r + 1.0): some.append(q)
@@ -513,13 +569,14 @@ static func _prop(v: int, L: PackedFloat32Array, no: int) -> ArrayMesh:
 	else: Timbers.log_into(o, X, PackedFloat32Array([THICK, -0.05, long + 0.02, Timbers.CUT, Timbers.CUT, 0.0, LEAN]), no)
 	if L[6] > 0.5: _add(o, "propStone%d" % (no % 2), Transform3D(Basis(Vector3.UP, no * 1.1), foot))
 	var way := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)      # straight out from the wall
+	var wall := L[0] + (L[7] if L.size() > 7 else 0.0)
 	var end := L[0] + 0.52
-	if int(L[2]) == OWN: Timbers.log_into(o, Transform3D(way, Vector3(0, L[1] + L[3], 0)), PackedFloat32Array([L[3], L[0], end, Timbers.GOES_ON, Timbers.CUT, 0.0, 0.0]), no + 1)
+	if int(L[2]) == OWN: Timbers.log_into(o, Transform3D(way, Vector3(0, L[1] + L[3], 0)), PackedFloat32Array([L[3], wall, end, Timbers.GOES_ON, Timbers.CUT, 0.0, 0.0]), no + 1)
 	elif int(L[2]) == BEAM: Timbers.log_into(o, Transform3D(way, Vector3(0, L[1] + L[3], 0)), PackedFloat32Array([L[3] - 0.004, L[0] + 0.12, end, Timbers.GOES_ON, Timbers.CUT, 0.0, 0.0]), no + 1)
 	if v == TIED and L[4] < 0.8:
 		var y := 1.28
 		var at := z + (L[1] - y) * LEAN
-		Timbers.log_into(o, Transform3D(way, Vector3(0, y, 0)), PackedFloat32Array([0.058, L[0], at + 0.24, Timbers.GOES_ON, Timbers.CUT, 0.0, 0.0]), no + 2)
+		Timbers.log_into(o, Transform3D(way, Vector3(0, y, 0)), PackedFloat32Array([0.058, wall, at + 0.24, Timbers.GOES_ON, Timbers.CUT, 0.0, 0.0]), no + 2)
 		Timbers.log_into(o, Transform3D(Timbers.UPRIGHT, Vector3(0, y, at + 0.165)), PackedFloat32Array([0.017, -0.13, 0.12, Timbers.CUT, Timbers.CUT, 0.0, 0.0]), no)
 	_made[key] = _mesh(o)
 	return _made[key]

@@ -80,9 +80,9 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		hint_mat.set_shader_parameter("tone", hue(0.0).srgb_to_linear())
 	elif p != null:
 		hint.mesh = p.mesh if p.mesh else Build.shape_of(p.k, p.v)
-		hint.transform = p.X * Fit.stretch(p.K)
+		hint.transform = p.face() * Fit.stretch(p.K)
 		_cut(hint, p.K.cut, p.k)
-		_eaves(hint, p.lean if p.eaves > 0 or p.lean_crest else null, hint_mat, Fit.stretch(p.K))
+		_eaves(hint, p.lean if p.eaves > 0 or p.lean_crest or p.K.fam == "W" else null, hint_mat, _own(p))
 		hint.set_instance_shader_parameter("reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]) if p.k == "floorP" else Vector4(-1, -1, -1, -1))
 		hint_mat.set_shader_parameter("tone", hue(0.0 if g.block != null else 100.0 if p.K.thing != "" else p.h).srgb_to_linear())
 	Shipyard.show_where(g if g != null and g.k == "slip" else null, how, mat)
@@ -101,6 +101,10 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		q = Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
 		q.v = g.v
 		q.id = 1 << 40      # whatever stands is older
+		if g.out and g.h > 0.0:
+			q.out = g.out
+			q.bay = Dress.bay(q, Build.near(g.x, g.z, 3.6))
+			q.K = Dress.kind(q.K0, q.bay)
 		if face:
 			Faces.settle(q)
 			K = q.K
@@ -122,7 +126,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		if on != _slip: ghost.mesh = Shipyard.shape(g)
 		_slip = on
 	else:
-		ghost.mesh = Joinery.shape(g.k, g.v, g.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Skirts.mesh_of(q) if panel else Faces.mesh_of(q) if face else Build.shape_of(g.k, g.v)
+		ghost.mesh = Joinery.shape(g.k, g.v, q.K.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Skirts.mesh_of(q) if panel else Faces.mesh_of(q) if face else Build.shape_of(g.k, g.v)
 		_slip = ""
 	to = g
 	ghost.visible = true
@@ -132,9 +136,10 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		m.set_shader_parameter("tone", c.srgb_to_linear())
 		m.set_shader_parameter("much", much if much > 0.0 else 0.16)
 		m.set_shader_parameter("pale", 1.0 if how == "dear" else 0.0)
-	ghost.material_override = mat_cut if Build.to_cut(g.k, g.cut) or g.k == "floorP" else mat
-	_cut(ghost, g.cut, g.k)
-	stretch = Fit.stretch(K)
+	var cut: Fit.Cut = q.K.cut if q != null and q.out else g.cut
+	ghost.material_override = mat_cut if Build.to_cut(g.k, cut) or g.k == "floorP" else mat
+	_cut(ghost, cut, g.k)
+	stretch = Fit.stretch(K) if q == null or q.out == 0 else _own(q)
 	half.visible = K.corner == 3
 	if half.visible:
 		half.mesh = ghost.mesh
@@ -152,11 +157,15 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		_roof = on
 		L = _look
 		if L.own != Vector4.ZERO: ghost.material_override = mat_cut
+	if q != null and q.out: L = Dress.look(q, q.bay, [], true)
 	_eaves(ghost, L, mat_cut, stretch)
 	half.set_instance_shader_parameter("lean", L.half if L != null else Vector4.ZERO)
 	if g.k == "floorP":
 		var deep := Build.depths(Transform3D(Basis(Vector3.UP, g.a), g.at()), g.k)
 		ghost.set_instance_shader_parameter("reach", Vector4(deep[0], deep[1], deep[2], deep[3]))
+
+## From a piece's own place to where its shape stands: drawn out over a gap, or a wall pushed aside.
+static func _own(p: Build.Piece) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 0, Dress.out(p))) if p.out else Fit.stretch(p.K)
 
 var gone: Array[MeshInstance3D] = []          ## what he would take down (Builder.wreck), the piece itself first
 var gone_mat: Array[ShaderMaterial] = []
@@ -174,9 +183,9 @@ func show_gone(p: Build.Piece, with: Array[Build.Piece]) -> void:
 		var g := gone[i]
 		g.material_override = gone_mat[mini(i, 1)]
 		g.mesh = q.mesh if q.mesh else Build.shape_of(q.k, q.v)
-		g.transform = q.X * Fit.stretch(q.K)
+		g.transform = q.face() * Fit.stretch(q.K)
 		_cut(g, q.K.cut, q.k)
-		_eaves(g, q.lean if q.eaves > 0 or q.lean_crest else null, g.material_override, Fit.stretch(q.K))
+		_eaves(g, q.lean if q.eaves > 0 or q.lean_crest or q.K.fam == "W" else null, g.material_override, _own(q))
 		g.set_instance_shader_parameter("reach", Vector4(q.deep[0], q.deep[1], q.deep[2], q.deep[3]) if q.k == "floorP" else Vector4(-1, -1, -1, -1))
 	for i in gone.size(): gone[i].visible = i < L.size()
 

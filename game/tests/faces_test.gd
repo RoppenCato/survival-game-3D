@@ -1,9 +1,9 @@
 extends "res://tests/panels_test.gd"
 ## What stands and hangs on the face of a wall (faces.gd), laid by looking and pressing as he would who goes round the house: how many come right at the first look, that the wheel has their looks and what hangs its own price,
 ## that they lie where they should (a prop's foot on the ground and its head under the beam), fall with their wall, say so under F, follow the roof over them, block nobody at a door, and are kept in a save.
-##   T=290 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=faces_test most=270 [part=lay,hung,wheel,lie,fall,change,walk,kept,cost] [place=flat,slope,rough] [only=plank,two,log,low] [with=prop,hood]          part=price without ground=build
+##   T=290 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=faces_test most=270 [part=lay,hung,wheel,pushed,posts,fall,change,walk,kept,cost] [place=flat,slope,rough] [only=plank,two,log,low] [with=prop,hood]          part=price without ground=build
 
-const MINE := ["lay", "hung", "wheel", "lie", "fall", "change", "walk", "kept", "cost"]
+const MINE := ["lay", "hung", "wheel", "pushed", "posts", "fall", "change", "walk", "kept", "cost"]
 
 func play() -> void:
 	for part: String in str(main.args.get("part", ",".join(MINE))).split(","):
@@ -302,6 +302,161 @@ func _on_kept() -> void:
 			if now.any(func(q: Array) -> bool: return q[0].distance_to(r[0]) < 0.02 and str(q[2]) == str(r[2]) and range(r[1].size()).all(func(i: int) -> bool: return absf(q[1][i] - r[1][i]) < 0.03)): same += 1
 			else: say("   not so any more: %s" % [r])
 		want(Build.parts.size() == n and same == was.size() and same > 8, "%s: after a save and a load %d of %d pieces, %d of %d of these as they were" % [part, Build.parts.size(), n, same, was.size()])
+
+# ---- walls that are pushed, and the posts a long side has of itself (dress.gd)
+
+func snug(a: Array, b: Array) -> int:
+	return a.filter(func(r: Array) -> bool: return b.any(func(q: Array) -> bool: return q[0].distance_to(r[0]) < 0.02 and str(q[2]) == str(r[2]) and range(r[1].size()).all(func(i: int) -> bool: return absf(q[1][i] - r[1][i]) < 0.03))).size()
+
+## A prop has its foot on something and its head under a beam's end; what hangs lies on what is drawn of its wall.
+func floats(p: Build.Piece) -> String:
+	if p.k == "prop":
+		var foot := p.X * Vector3(0, p.deep[4], p.deep[5])
+		var g := maxf(Build.bed_at(foot.x, foot.z), Build.deck(foot.x, foot.z, foot.y + 0.3))
+		return "" if absf(foot.y - g - (0.05 if p.deep[6] > 0.5 else 0.0)) < 0.08 else "its foot is %.2f off the ground" % (foot.y - g)
+	var R := Build.near(p.x, p.z, 4.4)
+	if p.k == "hung":
+		var e := Faces._under(p.X, p.v, Faces._plane(p.X, R))
+		return "" if absf(e.y - p.K.oz) < 0.02 and e.y - e.x < Faces.EVEN + 0.01 else "it hangs %.2f out, its wall is at %.2f to %.2f" % [p.K.oz, e.x, e.y]
+	for q in R: if Faces.hangs(p, q): return "" if absf(p.K.oz - maxf(Dress.out(q) * signf(cos(q.a - p.a)), -9.0)) < 0.02 else "it is %.2f out, its wall %.2f" % [p.K.oz, Dress.out(q)]
+	return "no wall"
+
+## What hangs on a wall goes out and in with it, or the push is refused with a reason; it is all there again when the wall is back.
+func _on_pushed() -> void:
+	for part: String in ["plank", "low", "log"]:
+		await dressed(part)
+		var was := _rows()
+		for n: int in [1, 2, -1]:
+			var went := {}
+			var no_ := {}
+			for q: Build.Piece in Build.parts.duplicate():
+				if q.K.fam != "W" or q.y > O.y + 1.0 or not Dress.can(q.k): continue
+				var side := Faces.side_of(q, q.at)
+				var on: Array = faces().filter(func(p: Build.Piece) -> bool: return Faces.hangs(p, q))
+				var no := ""
+				for i in absi(n): if no == "": no = Build.push(q.d, int(side) * signi(n))
+				if no != "": no_[no] = no_.get(no, 0) + 1
+				for p: Build.Piece in on:
+					if not Build.parts.has(p): want(false, "%s is gone from a pushed wall" % p.k)
+					elif floats(p) != "": want(false, "%s, %s pushed %d, %s at %s: %s" % [part, q.k, q.out * int(side), p.k, (p.at - O).snapped(Vector3.ONE * 0.1), floats(p)])
+					elif q.out: went[p.k] = went.get(p.k, 0) + 1
+				while q.out: if Build.push(q.d, -signi(q.out)) != "":
+					want(false, "it cannot be pushed back")
+					break
+			want(not went.is_empty(), "%s: pushed %d, these went with their walls: %s; refused: %s" % [part, n, went, no_])
+		var now := _rows()
+		want(snug(was, now) == was.size() and now.size() == was.size(), "%s: and back again all of it is as it was: %d of %d" % [part, snug(was, now), was.size()])
+	await _by_hand()
+
+func shift_wheel(n: int) -> void:
+	for i in absi(n):
+		for on: bool in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_WHEEL_UP if n > 0 else MOUSE_BUTTON_WHEEL_DOWN
+			e.pressed = on
+			e.shift_pressed = true
+			e.position = get_viewport().get_visible_rect().size / 2.0
+			get_viewport().push_input(e, true)
+		await step(4)
+
+## One wall as he does it: a window with a small roof, a shield beside it, a prop at a joint; Shift and the wheel, Z, a save.
+func _by_hand() -> void:
+	Build.clear()
+	_stand("flat", 0.25)
+	floors("floorP", -3, 3, -3, 1)
+	room("wall", -3, 3, -3, 1, {Vector2i(0, 1): "window"})
+	var w: Build.Piece
+	var next: Build.Piece
+	for p in Build.parts:
+		if p.k == "window": w = p
+		if p.K.fam == "W" and p.at.distance_to(O + Vector3(2, 0, 1)) < 0.1: next = p
+	Build.place("hood", w.x, w.y, w.z, 0.0, 0, null, 1)
+	Build.place("prop", w.x - 1.0, w.y, w.z, 0.0)
+	Build.place("hung", next.x, next.y + 1.5, next.z, 0.0, 0, null, 0)
+	await step(4)
+	want(faces().size() == 3, "a window with a small roof, a prop at its joint, a shield on the next wall")
+	for place_: Vector3 in [w.at, next.at]:
+		var q: Build.Piece
+		for p in Build.parts: if p.K.fam == "W" and p.at.distance_to(place_) < 0.05: q = p      # (a load has made them anew)
+		var was := _rows()
+		take_hold("wall")
+		before([q.at, 0.0], 4.0, 0.0)
+		await see(q.at + Vector3(0.3, 0.7, 0))
+		for n: int in [1, 2, 1, 0, -1]:
+			var by := n - q.out * roundi(signf(q.X.basis.z.z))
+			Builder.k = "prop"      # a piece that is not pushed itself: the wheel pushes the one he looks at
+			await see(q.at + Vector3(0.3, 0.7, 0))
+			await shift_wheel(-by)      # away from him is into the house
+			await step(6)
+			var out := q.out * roundi(signf(q.X.basis.z.z))
+			var bad: Array = faces().filter(func(p: Build.Piece) -> bool: return floats(p) != "").map(func(p: Build.Piece) -> String: return p.k + ": " + floats(p))
+			want(out == n and bad.is_empty() and faces().size() == 3, "   %s, Shift and the wheel to %d: it stands at %d, its small roof, prop and shield with it %s" % [q.k, n, out, bad])
+			if n == 2 or n == -1:
+				var rows_ := _rows()
+				var L: Array = JSON.parse_string(JSON.stringify(Build.save()))
+				var at := q.at
+				Build.clear()
+				Build.load_saved(L)
+				await step(4)
+				want(snug(rows_, _rows()) == 3 and faces().size() == 3, "   a save and a load give the same: %d of 3" % snug(rows_, _rows()))
+				for p in Build.parts: if p.K.fam == "W" and p.at.distance_to(at) < 0.05: q = p
+				Builder._deeds = []
+				if n == -1: Build.push(q.d, roundi(signf(q.X.basis.z.z)))
+		want(snug(was, _rows()) == 3, "   back on its line all is as it was: %d of 3" % snug(was, _rows()))
+		before([q.at, 0.0], 4.0, 0.0)
+		take_hold("prop")
+		await see(q.at + Vector3(0.3, 0.7, 0))
+		await shift_wheel(1)
+		await step(4)
+		var there := q.out
+		tap(KEY_Z)
+		await step(6)
+		want(there != 0 and q.out == 0 and snug(was, _rows()) == 3, "   Z takes the push back: %d, then %d, %d of 3 as they were" % [there, q.out, snug(was, _rows())])
+
+func _posts_at() -> Array:
+	var o := []
+	for q in Build.parts: if q.K.fam == "W" and q.lean != null: for e: Array in q.lean.more: if e[0] == Shades.mesh("wallPost"): o.append(q.X * (e[1] as Transform3D))
+	return o
+
+func _clashes() -> int:
+	var n := 0
+	for p: Build.Piece in faces("hung"):
+		var r: Rect2 = Faces.SIZE[p.v]
+		for post: Transform3D in _posts_at():
+			var l := p.inv * post.origin
+			if absf(l.z) < 0.8 and l.x > r.position.x - 0.06 and l.x < r.end.x + 0.06 and l.y < r.end.y and l.y + 2.7 > r.position.y and post.basis.z.dot(p.X.basis.z) > 0.9: n += 1
+	return n
+
+## A long side has round posts at every second joint: nothing hangs in one, and where something hangs no post comes.
+func _on_posts() -> void:
+	await house("flat", "log", 0.25)
+	want(not _posts_at().is_empty(), "the long house has posts of itself: %d" % _posts_at().size())
+	take_hold("hung")
+	for v in 4:
+		Looks.chosen["hung"] = [v, 0]
+		for p: Build.Piece in faces(): Build.take(p)
+		await step(4)
+		var some := 0
+		for post: Transform3D in _posts_at():
+			before([Vector3(post.origin.x, O.y, post.origin.z), atan2(post.basis.z.x, post.basis.z.z)], 3.4, 0.1)
+			await see(post.origin + Vector3(0, 1.5, 0))
+			click()
+			await step(5)
+			if Build.parts[-1].k == "hung": some += 1
+		want(_clashes() == 0, "%s: looked for at the posts, %d hang, none of them in a post" % [Faces.NAME[v], some])
+	# hung at every joint of a side before it is long enough to have posts
+	main.building(false)
+	Build.clear()
+	_stand("flat", 0.25)
+	floors("floorP", -4, 4, -2, 2)
+	for x: int in [-3, -1, 1]: put("wall", x, 0, 2)
+	for x: int in [-2, 0]: Build.place("hung", O.x + x, O.y + 1.5, O.z + 2, 0.0, 0, null, 0)
+	put("wall", 3, 0, 2)
+	await step(6)
+	want(faces("hung").size() == 2 and _clashes() == 0, "a side grown long after shields were hung on it: %d of 2, %d posts, none through a shield" % [faces("hung").size(), _posts_at().size()])
+	for p: Build.Piece in faces("hung"): Build.take(p)
+	await step(6)
+	want(not _posts_at().is_empty(), "and the posts come when they are gone: %d" % _posts_at().size())
 
 # ---- he goes about there
 

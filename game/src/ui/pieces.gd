@@ -179,7 +179,9 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	var rows := [["Right mouse", "Pieces"], ["Wheel", "Wider" if brush else "Turn"], ["Z", "Undo"], ["V", "The same"], ["F", "Take down"], ["B", "Done"]]
 	if Builder.wreck: rows = [["Left mouse", "Take it down"], ["Z", "Undo"], ["F", "Build again"], ["Right mouse", "Pieces"], ["B", "Done"]]
 	elif Builder.is_open: rows = [["Left mouse", "Take it"], ["1 to 6", "Put it there"], ["Right mouse", "Shut"]]
-	elif not brush: rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"]])
+	elif not brush:
+		rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"]])
+		if Dress.can(Builder.k): rows.append(["Shift + wheel", "Out, in"])
 	var side := plate.end.x + 34.0
 	var most := 0.0
 	for i in rows.size():

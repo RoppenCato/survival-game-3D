@@ -30,6 +30,7 @@ class Ghost:
 	var cut: Fit.Cut                       ## how much of it there is room for, if not for all (fit.gd)
 	var v := 0                             ## which of its kind it is, and whether its better face looks in (looks.gd)
 	var inward := 0
+	var out := 0                           ## a wall: how far it is pushed along its own z (dress.gd)
 	var block: Variant = null              ## what it would stand in: a Bed.Lump or a Build.Piece
 
 	func at() -> Vector3:
@@ -419,10 +420,10 @@ static func _on_the_wall(K: Build.Kind, at: Sight, him: Vector3) -> Ghost:
 	if w == null or w.K.fam != "W" or w.K.box_half.is_empty():
 		return _ghost(K.k, Vector3(at.x, at.y + lift, at.z), atan2(him.x - at.x, him.z - at.z), 0.0)
 	var l := w.inv * Vector3(at.x, at.y, at.z)
-	var side := 1.0 if (w.inv * (him + Vector3.UP)).z >= 0.0 else -1.0
+	var side := 1.0 if (w.inv * (him + Vector3.UP)).z >= Dress.out(w) else -1.0
 	var thick := 0.0
 	for i in w.K.box_half.size(): thick = maxf(thick, w.K.box_half[i].z)
-	var g := _ghost(K.k, w.X * Vector3(clampf(l.x, -0.9, 0.9), clampf(l.y + lift, 1.25, 2.35), side * thick), w.a + (0.0 if side > 0.0 else PI), 0.0)
+	var g := _ghost(K.k, w.X * Vector3(clampf(l.x, -0.9, 0.9), clampf(l.y + lift, 1.25, 2.35), side * thick + Dress.out(w)), w.a + (0.0 if side > 0.0 else PI), 0.0)
 	for q in Build.near(g.x, g.z, 0.5): if q.k == K.k and q.at.distance_to(g.at()) < 0.34: g.taken = true
 	if not g.taken: g.h = Build.hold(Build.make(g.k, g.x, g.y, g.z, g.a))
 	g.held = true
@@ -801,14 +802,14 @@ static func _out_of_walls(K: Build.Kind, g: Ghost, him: Vector3) -> void:
 	for go in 2:
 		for p in Build.near(g.x, g.z, 2.6):
 			if p.K.fam != "W" or p.y > g.y + h.y * 2.0 - 0.1 or p.y + p.K.s[2].y < g.y + 0.1: continue
-			var l := p.inv * Vector3(g.x, p.y, g.z)
+			var l := p.face().affine_inverse() * Vector3(g.x, p.y, g.z)
 			var c := absf(cos(g.a - p.a))
 			var s := absf(sin(g.a - p.a))
 			if absf(l.x) > 0.95 + (h.x * c + h.z * s) * 0.6: continue
 			var out := h.x * s + h.z * c + p.K.box_half[0].z + 0.03
 			if absf(l.z) >= out: continue
-			var side := -1.0 if (p.inv * him).z < 0.0 else 1.0
-			var w := p.X * Vector3(l.x, 0, side * out)
+			var side := -1.0 if (p.inv * him).z < Dress.out(p) else 1.0
+			var w := p.face() * Vector3(l.x, 0, side * out)
 			g.x = w.x
 			g.z = w.z
 
@@ -816,11 +817,11 @@ static func _against_wall(K: Build.Kind, g: Ghost, at: Sight, him: Vector3) -> v
 	var deep := K.box_half[0].z
 	for p in Build.near(at.x, at.z, 2.5):
 		if p.K.fam != "W" or absf(p.y - g.y) > 1.0: continue
-		var l := p.inv * Vector3(at.x, p.y, at.z)
+		var l := p.face().affine_inverse() * Vector3(at.x, p.y, at.z)
 		if absf(l.x) >= 1.0 or absf(l.z) >= deep + 0.55: continue
-		var side := -1.0 if (p.inv * him).z < 0.0 else 1.0
+		var side := -1.0 if (p.inv * him).z < Dress.out(p) else 1.0
 		g.a = p.a if side > 0.0 else p.a + PI
-		var w := p.X * Vector3(l.x, 0, side * (deep + 0.13))
+		var w := p.face() * Vector3(l.x, 0, side * (deep + 0.13))
 		g.x = w.x
 		g.z = w.z
 		return
