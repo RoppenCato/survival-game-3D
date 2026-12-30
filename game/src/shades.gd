@@ -48,6 +48,8 @@ static func _of_shape(n: String) -> String:
 	if n.begins_with("piece.floor"): return "floor"
 	if n.begins_with("piece.found"): return "stone"
 	if n.contains("leaf"): return "door"
+	if n.begins_with("propStone"): return "stone"      # what is on a wall's face (faces.gd)
+	if n.begins_with("hung") or n.begins_with("roundShield"): return ""
 	return "timber"
 
 ## A shape of the building pieces in its shade.
@@ -105,7 +107,7 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 			var f: Vector3 = _to.get(g, Vector3.ONE)
 			if f != Vector3.ONE: _some(c, int(P[i * 10]), int(P[i * 10 + 1]), f)
 		return c
-	if n.begins_with("piece.roof") or n.begins_with("piece.ridge"):
+	if n.begins_with("piece.roof") or n.begins_with("piece.ridge") or n.begins_with("hoodA"):
 		var straw: Vector3 = _to.straw
 		var sod: Vector3 = _to.sod
 		var wood: Vector3 = _to.timber
@@ -117,7 +119,11 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 			c[i + 1] = mini(255, roundi(c[i + 1] * f.y))
 			c[i + 2] = mini(255, roundi(c[i + 2] * f.z))
 		return c
-	_some(c, 0, c.size() / 4, _to[_of_shape(n)])
+	if n.begins_with("hoodB") or n.begins_with("hoodC"):      # a small roof of boards: only what is carved is as the wind boards are
+		var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for i in V.size(): _some(c, i, i + 1, _to["board" if Faces.carved(n, V[i]) else "timber"])
+		return c
+	_some(c, 0, c.size() / 4, _to.get(_of_shape(n), Vector3.ONE))
 	if n.begins_with("wind"):      # the carving stands out from the red
 		var pale: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
 		for i in range(0, c.size(), 4):

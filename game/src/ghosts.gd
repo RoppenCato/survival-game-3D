@@ -96,7 +96,8 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 	var timber := Timbers.knows(g.k)
 	var q: Build.Piece
 	var panel := Skirts.knows(g.k)
-	if Joinery.knows(g.k) or timber or panel:
+	var face := Faces.knows(g.k)
+	if Joinery.knows(g.k) or timber or panel or face:
 		q = Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
 		q.v = g.v
 		q.id = 1 << 40      # whatever stands is older
@@ -104,7 +105,10 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 			q.out = g.out
 			q.bay = Dress.bay(q, Build.near(g.x, g.z, 3.6))
 			q.K = Dress.kind(q.K0, q.bay)
-		if panel:
+		if face:
+			Faces.settle(q)
+			K = q.K
+		elif panel:
 			if g.held: Skirts.settle(q)
 			else: q.deep = [1.25]
 			q.ends = Skirts.meets(q, Build.near(g.x, g.z, 2.4))
@@ -122,7 +126,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		if on != _slip: ghost.mesh = Shipyard.shape(g)
 		_slip = on
 	else:
-		ghost.mesh = Joinery.shape(g.k, g.v, q.K.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Skirts.mesh_of(q) if panel else Build.shape_of(g.k, g.v)
+		ghost.mesh = Joinery.shape(g.k, g.v, q.K.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Skirts.mesh_of(q) if panel else Faces.mesh_of(q) if face else Build.shape_of(g.k, g.v)
 		_slip = ""
 	to = g
 	ghost.visible = true

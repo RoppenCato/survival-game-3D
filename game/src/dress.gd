@@ -319,6 +319,7 @@ static func _posts(L: Eaves.Look, p: Build.Piece, R: Array[Build.Piece]) -> void
 		if N.is_empty() or N[0].id < p.id: continue
 		var j := N.size()      # so many walls lie past this joint
 		if mini(j, n - j) % 2 == 1: continue
+		if Faces.on_joint(p.X * Vector3(p.K0.s[1].x if i else p.K0.s[0].x, 0, 0), p.X.basis.z * side, R): continue      # not through a shield that hangs there
 		_add(L, Shades.mesh("wallPost"), Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(p.K0.s[1].x if i else p.K0.s[0].x, 0, side * (OUTSIDE + 0.045))))
 
 static func _bears(p: Build.Piece) -> bool: return p.k in CAN and p.out == 0 and p.K0.cut == null

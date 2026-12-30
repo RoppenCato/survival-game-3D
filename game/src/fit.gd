@@ -411,6 +411,7 @@ static func _cut_roof(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 
 ## A ridge over a gap is broader and higher.
 static func stretch(K: Build.Kind) -> Transform3D:
+	if K.fam == "N": return Transform3D(Basis.IDENTITY, Vector3(0, K.oy, K.oz))      # so far out is the face of its wall (faces.gd)
 	if K.cut == null or K.cut.wide == 0.0: return Transform3D.IDENTITY
 	var s := maxf(1.0, (K.cut.wide / 2.0 + 0.24) / 0.45)
 	return Transform3D(Basis.from_scale(Vector3(1.0, s, s)), Vector3.ZERO)
