@@ -1001,11 +1001,13 @@ func see_cave() -> void:
 	await snap("cave5")
 	tap(KEY_M)
 
-## The karve's looks: she lies off a slip of his own, and he dresses her there.
+## The looks of a ship: she lies off a slip of his own, and he dresses her there with what he has bought. The karve is Rane's in the south; here he has learnt her.
 func see_ship() -> void:
 	Play.S.held.l_ship = 1
 	Play.S.held.l_sail = 1
-	Play.S.held.l_dyes = 1
+	Play.S.held.x_blue = 1
+	Play.S.held.x_stripes = 1
+	Play.S.did["talk:rane:yard"] = 1
 	while not h().one.is_empty(): await secs(0.2)      # he still gets up on the shore
 	var g := {}
 	for i in 113:   # the nearest beach that will have a slip
@@ -1013,10 +1015,11 @@ func see_ship() -> void:
 			var x := 378.0 + sin(1.6 + i * 0.03) * r
 			var z := 107.0 + cos(1.6 + i * 0.03) * r
 			var c := Land.coast(x, z)
-			if c < 4.5 or c > 10.0 or g and r >= g.r: continue
-			if Ship.refuse({"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}) == "": g = {"r": r, "k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}
+			if c < 3.0 or c > 9.0 or g and r >= g.r: continue
+			var n := {"r": r, "k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}
+			Ship.settle(n)
+			if TheirGround.why(n.x, n.z) == "" and Ship.refuse(n) == "": g = n
 	if not want(not g.is_empty(), "a beach for the slip"): return
-	Ship.settle(g)
 	Build.place("slip", g.x, g.y, g.z, g.a)
 	var d := Shipyard.desk(Shipyard.yards()[0])
 	await tp(d.x - cos(g.a) * 1.2, d.z + sin(g.a) * 1.2, d.x, d.z)
@@ -1054,22 +1057,23 @@ func see_ship() -> void:
 	await click_at(on.call("sail_a_blue"))
 	await secs(0.2)
 	want(Ship.look().sail_a == "blue", "a press keeps it")
-	await click_at(on.call("pattern_lozenge"))
-	want(Ship.look().pattern == "stripes", "what he has not learnt is not kept")
+	var there := func(n: String) -> bool:
+		var t: Control = P.find_child(n, true, false)
+		return t != null and t.is_visible_in_tree()
+	want(not there.call("pattern_lozenge") and not there.call("sail_a_red") and not there.call("head_dragon") and not there.call("rail_shields"), "what he has not bought is not on the board")
+	await click_at(on.call("pattern_stripes"))
+	await secs(0.2)
+	want(Ship.look().pattern == "stripes" and there.call("sail_b_brown"), "stripes, with a second colour")
 	await secs(0.1)
 	await snap("ship4")
 	await click_at(on.call("pattern_plain"))
 	await secs(0.2)
-	want(not P.find_child("sail_b_bone", true, false).visible, "a plain sail has no second colour")
-	await click_at(on.call("rail_bare"))
-	await mouse(on.call("head_dragon"))
-	await secs(0.3)
+	want(not there.call("sail_b_brown"), "a plain sail has no second colour")
 	await snap("ship5")
-	await click_at(on.call("rail_shields"))
-	for q in ["l_patterns", "l_paints", "l_heads"]: Play.S.held[q] = 1
+	for x: Dictionary in Keels.EXTRA: Play.S.held[x.id] = 1
 	UI.dirty()
 	await secs(0.2)
-	for q in ["pattern_checks", "sail_b_yellow", "paint_a_blue", "paint_b_yellow", "head_dragon", "tar_black", "trim_red"]: await click_at(on.call(q))
+	for q in ["pattern_checks", "sail_b_yellow", "rail_shields", "paint_a_blue", "paint_b_yellow", "head_dragon", "tar_black", "trim_red"]: await click_at(on.call(q))
 	await mouse(Vector2(300, 300))
 	await secs(0.3)
 	want(Ship.look() == {"sail_a": "blue", "pattern": "checks", "sail_b": "yellow", "rail": "shields", "paint_a": "blue", "paint_b": "yellow", "head": "dragon", "tar": "black", "trim": "red"}, "all of it is kept (%s)" % worn.call())

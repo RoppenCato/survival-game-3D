@@ -280,7 +280,7 @@ def dress(h, near):
     for s in (-1, 1):
         for e in (-1, 1):
             t0 = .60 if n != 'faering' else .55; T = np.linspace(t0, .955, 34); k = (T - t0) / (.955 - t0); amp = .28 / h.strakes * np.linspace(1, .4, 34)
-            for ph in (0, math.pi): q = h.P(T * e, us + amp * np.sin(k * 5.2 * math.pi + ph), h.th * 1.75 + .003, s); L.append(mark(ribbon(list(B_(q)), .024 * h.stem_k ** .5, .008, OCHRE, V(s, 0, 0)), PAINT + .30 + .1 * (e > 0)))
+            for ph in (0, math.pi): q = h.P(T * e, us + amp * np.sin(k * 5.2 * math.pi + ph), h.th * 1.75 + .003, s); L.append(mark(ribbon(list(B_(q)), .024 * h.stem_k ** .5, .008, OCHRE, V(s, 0, 0)), PAINT + .30 + .1 * (e > 0), TRIM if n == 'faering' else OWN))      # the first ship is plain: hers is carved, not gilt
     # what lies about
     for a, s, z0, up in h.stairs:          # two broad steps up out of the hold
         for i in (1, 2):

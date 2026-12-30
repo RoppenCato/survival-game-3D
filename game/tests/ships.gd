@@ -52,10 +52,10 @@ func beach(from: float, kind: String) -> Variant:
 			var x := 378.0 + sin(from + i * 0.052) * r
 			var z := 107.0 + cos(from + i * 0.052) * r
 			var c := Land.coast(x, z)
-			if c < 4.5 or c > 10.0 or Ship.refuse({"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}) != "": continue
+			if c < 3.0 or c > 9.0 or Land.height(x, z) < 0.2: continue
 			var g := {"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}
 			Ship.settle(g)
-			if Shipyard.no_room(g, kind) == "": return Build.place("slip", g.x, g.y, g.z, g.a)
+			if TheirGround.why(g.x, g.z) == "" and Ship.refuse(g) == "" and Shipyard.no_room(g, kind) == "": return Build.place("slip", g.x, g.y, g.z, g.a)
 	return null
 
 func _give_all(kind: String, fit := "none") -> void:
@@ -407,7 +407,7 @@ func _fleet_after() -> void:
 	var id := int(far.rec.id)
 	Shipyard.wrecked(far.rec)
 	await secs(0.5)
-	want(Fleet.of(id) != null and int(Fleet.of(id).laid) == 3 and Fleet.at_yard(y) == Fleet.of(id), "wrecked, she is at his yard with her ribs whole")
+	want(Fleet.of(id) != null and int(Fleet.of(id).laid) == (4 if far.rec.kind == "faering" else 3) and Fleet.at_yard(y) == Fleet.of(id), "wrecked, she is at his yard with her ribs whole")
 	want(Ship.all.size() == 2 and Shipyard.it.stands.size() == 1, "and floats no longer: %d, %d" % [Ship.all.size(), Shipyard.it.stands.size()])
 	Shipyard.wrecked(Ship.all[0].rec)
 	await secs(0.5)
@@ -471,9 +471,10 @@ func _free() -> void:
 	for i in 200:
 		for r in range(4, 260, 4):
 			var p := Vector2(h().p.x, h().p.z) + Vector2(sin(i * 0.0314), cos(i * 0.0314)) * r
-			if g or Ship.refuse({"k": "slip", "x": p.x, "z": p.y, "y": 0.0, "a": 0.0}) != "": continue
-			g = {"k": "slip", "x": p.x, "z": p.y, "y": 0.0, "a": 0.0}
-			Ship.settle(g)
+			if g or absf(Land.coast(p.x, p.y) - 5.0) > 2.0: continue
+			var n := {"k": "slip", "x": p.x, "z": p.y, "y": 0.0, "a": 0.0}
+			Ship.settle(n)
+			if Ship.refuse(n) == "": g = n
 	if not want(not g.is_empty(), "a shore for the yard"): return
 	for kind: String in kinds():
 		var y := Build.place("slip", g.x, g.y, g.z, g.a)

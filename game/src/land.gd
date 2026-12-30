@@ -138,19 +138,47 @@ static func fresh(x: float, z: float) -> Variant:
 		if q.k == "lake":
 			if Vector2(x - q.x, z - q.z).length() < _wide(q, x - q.x, z - q.z): return q.y
 			continue
-		var m: float = q.w * 1.6
+		var m := EDGE
 		var y := -INF
 		var P: Array = q.pts
 		for i in P.size() - 1:
 			var a := Vector2(P[i][0], P[i][1])
 			var e := Vector2(P[i + 1][0], P[i + 1][1]) - a
 			var u := clampf((Vector2(x, z) - a).dot(e) / maxf(1e-4, e.length_squared()), 0.0, 1.0)
-			var d := (a + e * u).distance_to(Vector2(x, z))
+			var d := (a + e * u).distance_to(Vector2(x, z)) - lerpf(P[i][3], P[i + 1][3], u)
 			if d < m:
 				m = d
 				y = lerpf(P[i][2], P[i + 1][2], u)
 		if y > 0.12: return y
 	return null
+
+const EDGE := 0.9            ## how far beyond its edge a river's own water still counts: its banks wind a little
+
+## Beside the running water and the high ponds of a water, where the ground was laid anew on 2026-12-30: what a save has there goes up or down with it (Play._moved).
+static func by_new_river(x: float, z: float) -> bool:
+	for q: Dictionary in _water:
+		if x < q.x0 - 20.0 or x > q.x1 + 20.0 or z < q.z0 - 20.0 or z > q.z1 + 20.0: continue
+		if q.k == "lake" and Vector2(q.x - x, q.z - z).length() < q.r + 14.0 and q.y > 0.3: return true
+		if q.k == "river" and (q.pts as Array).any(func(p: Array) -> bool: return Vector2(p[0] - x, p[1] - z).length() < p[3] + 16.0): return true
+	return false
+
+## Which way and how fast a river runs there, metres a second; nought where there is none, and next to nought in the pond it goes through.
+static func stream(x: float, z: float) -> Vector2:
+	for q: Dictionary in _water:
+		if q.k == "lake" or x < q.x0 or x > q.x1 or z < q.z0 or z > q.z1: continue
+		var m := EDGE
+		var v := Vector2.ZERO
+		var P: Array = q.pts
+		for i in P.size() - 1:
+			var a := Vector2(P[i][0], P[i][1])
+			var e := Vector2(P[i + 1][0], P[i + 1][1]) - a
+			var u := clampf((Vector2(x, z) - a).dot(e) / maxf(1e-4, e.length_squared()), 0.0, 1.0)
+			var d := (a + e * u).distance_to(Vector2(x, z)) - lerpf(P[i][3], P[i + 1][3], u)
+			if d < m:
+				m = d
+				v = e.normalized() * lerpf(P[i][4], P[i + 1][4], u)
+		if v != Vector2.ZERO: return v
+	return Vector2.ZERO
 
 ## How far from its middle a lake goes that way: round, or with an outline of its own (rs, a way every seven and a half degrees; tools/world/tidy.py).
 static func _wide(q: Dictionary, dx: float, dz: float) -> float:
@@ -169,6 +197,7 @@ static func _waters(into: Node3D) -> void:
 			var P := PackedVector3Array()
 			var F := PackedVector2Array()
 			var D := PackedVector2Array()
+			var R := PackedFloat32Array()
 			var I := PackedInt32Array()
 			var deep := func(x: float, z: float) -> float: return high_on(l, x, z)
 			if q.k == "lake":
@@ -176,6 +205,7 @@ static func _waters(into: Node3D) -> void:
 				P.append(Vector3(q.x, q.y, q.z))
 				F.append(Vector2.ZERO)
 				D.append(Vector2(maxf(0.05, q.y - deep.call(q.x, q.z)), 0))
+				if q.has("in"): continue      # a pond in a river: its water is the river's
 				var A := 48
 				for r in range(1, 9):
 					for a in A:
@@ -189,43 +219,78 @@ static func _waters(into: Node3D) -> void:
 						if r == 1: I.append_array([0, 1 + b, 1 + a])
 						else: I.append_array([n - A + a, n - A + b, n + a, n - A + b, n + b, n + a])
 			else:
-				var pts := PackedVector3Array()   # x, z, height
-				for i in q.pts.size() - 1:
-					for k in 4:
-						pts.append(Vector3(q.pts[i][0], q.pts[i][1], q.pts[i][2]).lerp(Vector3(q.pts[i + 1][0], q.pts[i + 1][1], q.pts[i + 1][2]), k / 4.0))
-				pts.append(Vector3(q.pts[-1][0], q.pts[-1][1], q.pts[-1][2]))
-				var box := Rect2(pts[0].x, pts[0].y, 0, 0)
-				for i in pts.size():
-					box = box.expand(Vector2(pts[i].x, pts[i].y))
-					var a := pts[maxi(0, i - 2)]
-					var b := pts[mini(pts.size() - 1, i + 2)]
-					var long := maxf(1e-4, Vector2(b.x - a.x, b.y - a.y).length())
-					var e := Vector2(b.x - a.x, b.y - a.y) / long
-					var quick := 0.5 + clampf((a.z - b.z) / long * 14.0, 0.0, 1.2)
-					for c in 5:
-						var o: float = (c / 4.0 - 0.5) * 2.0 * q.w * 1.55
-						var p := Vector3(pts[i].x - e.y * o, pts[i].z, pts[i].y + e.x * o)
-						P.append(p)
-						F.append(e * quick)
-						D.append(Vector2(maxf(0.0, p.y - deep.call(p.x, p.z)), 0))
-						if i and c < 4:
-							var v := i * 5 + c
-							I.append_array([v - 5, v - 4, v, v - 4, v + 1, v])
-				_water.append(q.merged({"x0": box.position.x - 4, "x1": box.end.x + 4, "z0": box.position.y - 4, "z1": box.end.y + 4}))
+				q = q.merged({"pts": q.pts.map(func(o: Array) -> Array: return o if o.size() > 4 else [o[0], o[1], o[2], q.w * 1.3, 0.6])}, true)
+				var box := _river(l, q, P, F, D, R, I)
+				_water.append(q.merged({"x0": box.position.x - 1, "x1": box.end.x + 1, "z0": box.position.y - 1, "z1": box.end.y + 1}))
 			var arr := []
 			arr.resize(Mesh.ARRAY_MAX)
 			arr[Mesh.ARRAY_VERTEX] = P
 			arr[Mesh.ARRAY_TEX_UV] = F
 			arr[Mesh.ARRAY_TEX_UV2] = D
 			arr[Mesh.ARRAY_INDEX] = I
+			if R.size(): arr[Mesh.ARRAY_CUSTOM0] = R
 			var m := ArrayMesh.new()
-			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if R.size() else 0)
 			var mi := MeshInstance3D.new()
 			mi.mesh = m
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.visibility_range_end = 700.0
 			into.add_child(mi)
+
+const ACROSS := 13           ## so many points from bank to bank
+
+## A river's water in one piece from its spring to the sea, through its ponds: a row of points across it for every metre of its way, reaching in under the banks.
+## For the shader each point knows which way and how fast it runs (F), how deep it is there and how much of it is left where it ends (D), and its place in the stream (R): how long the water has been on its way
+## to here, in seconds, how far it is from the middle, how steep it falls. What drifts on the water is drawn in that measure, so it follows every bend, is drawn out where the river hurries, and never shears.
+static func _river(l: Isle, q: Dictionary, P: PackedVector3Array, F: PackedVector2Array, D: PackedVector2Array, R: PackedFloat32Array, I: PackedInt32Array) -> Rect2:
+	var pts: Array = q.pts
+	var rows := []                 # x, z, height, half breadth, how fast
+	for i in pts.size() - 1:
+		var a: Array = pts[i]
+		var b: Array = pts[i + 1]
+		var o: Array = pts[maxi(0, i - 1)]
+		var e: Array = pts[mini(pts.size() - 1, i + 2)]
+		var many := maxi(1, roundi(Vector2(b[0] - a[0], b[1] - a[1]).length()))
+		for k in many:
+			var u := k / float(many)
+			rows.append([cubic_interpolate(a[0], b[0], o[0], e[0], u), cubic_interpolate(a[1], b[1], o[1], e[1], u), lerpf(a[2], b[2], u), lerpf(a[3], b[3], u), lerpf(a[4], b[4], u)])
+	rows.append(pts[-1].slice(0, 5))
+	var spring: bool = rows[0][3] < 1.5
+	if not spring:                 # it begins as a pond: that has a shore behind its first point too
+		var back: Vector2 = (Vector2(rows[0][0], rows[0][1]) - Vector2(rows[1][0], rows[1][1])).normalized() * (float(rows[0][3]) + 2.0)
+		rows.push_front([rows[0][0] + back.x, rows[0][1] + back.y, rows[0][2], rows[0][3], rows[0][4]])
+	var n := rows.size()
+	var box := Rect2(rows[0][0], rows[0][1], 0, 0)
+	var way := 0.0
+	var gone := 0.0
+	var long := 0.0
+	for i in n - 1: long += Vector2(rows[i + 1][0] - rows[i][0], rows[i + 1][1] - rows[i][1]).length()
+	for i in n:
+		var c: Array = rows[i]
+		var a: Array = rows[maxi(0, i - 2)]
+		var b: Array = rows[mini(n - 1, i + 2)]
+		var to := Vector2(b[0] - a[0], b[1] - a[1])
+		var e := to.normalized()
+		if i:
+			var s := Vector2(c[0] - rows[i - 1][0], c[1] - rows[i - 1][1]).length()
+			gone += s
+			way += s / maxf(0.05, (c[4] + rows[i - 1][4]) * 0.5)
+		var fall := maxf(0.0, (a[2] - b[2]) / maxf(0.01, to.length()))
+		var half: float = c[3] + minf(0.25 + c[3] * 0.45, 0.9) + 1.5 * smoothstep(3.0, 7.0, c[3])
+		var left := (smoothstep(0.0, 1.5, gone) if spring else 1.0) * smoothstep(0.0, 9.0, long - gone)
+		for k in ACROSS:
+			var o := (k / (ACROSS - 1.0) - 0.5) * 2.0 * half
+			var p := Vector3(c[0] - e.y * o, c[2], c[1] + e.x * o)
+			P.append(p)
+			box = box.expand(Vector2(p.x, p.z))
+			F.append(e * c[4])
+			D.append(Vector2(maxf(0.0, p.y - high_on(l, p.x, p.z)), left))
+			R.append_array([way, o * q.w / maxf(0.4, c[3]), fall, o / c[3]])
+			if i and k:
+				var v := i * ACROSS + k
+				I.append_array([v - ACROSS - 1, v - ACROSS, v - 1, v - ACROSS, v, v - 1])
+	return box
 
 # ---------------------------------------------------------------- paths, trodden and painted
 

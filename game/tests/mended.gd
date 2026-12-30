@@ -72,11 +72,11 @@ func try_leads() -> void:
 			continue
 		var o := []
 		for w: Array in L:
-			var g := Whither._spot(w[1])
+			var g := Whither._ground(Whither._all_of(w[1]), {}, []) if w[1].begins_with("beast:") else Whither._spot(w[1])
 			o.append("%s %s" % [w[1], "%.0f,%.0f%s" % [g.x, g.z, "" if g.known else " unseen"] if g else "nowhere"])
-			if g.is_empty() and not w[1] in ["ship", "home", "boat"]: want(false, "%s: %s leads nowhere" % [q.id, w[1]])
+			if g.is_empty() and not w[1] in ["ship", "home", "boat", "out", ""]: want(false, "%s: %s leads nowhere" % [q.id, w[1]])
 		say("%s: %s" % [q.id, "; ".join(o)])
-	want(none == ["quest.bow", "quest.home"], "without a place: %s" % ", ".join(none))
+	want(none == ["quest.pot"], "without a place: %s" % ", ".join(none))
 	for w: String in ["south", "north"]:
 		if w == Waters.now: continue
 		var g := Whither._way(w)

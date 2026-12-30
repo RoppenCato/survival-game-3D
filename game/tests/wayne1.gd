@@ -993,9 +993,9 @@ func _slipway(s: Vector2) -> Variant:
 		for i in 24:
 			var x := s.x + sin(i * 0.262) * r
 			var z := s.y + cos(i * 0.262) * r
-			for a in 12:
-				var g := {"k": "slip", "x": x, "y": Land.height(x, z), "z": z, "a": a * PI / 6.0}
-				if Ship.refuse(g) == "": return g
+			var g := {"k": "slip", "x": x, "y": Land.height(x, z), "z": z, "a": 0.0}
+			Shipyard.settle(g)
+			if Shipyard.refuse(g) == "" and TheirGround.why(g.x, g.z) == "": return g
 	return null
 
 ## The smallest home: one room, a bed, a fire, two chests and a bench.

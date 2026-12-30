@@ -53,7 +53,7 @@ Metres; x east, z south, y up, the sea at 0. **A turn is in degrees and says whi
 | `swell(high, size, where)`, `bluff(where, high, back)` | rolling ground; the shore as a wall of rock |
 | `level(where, y, edge)`, `terrace(where, y, edge, face='stone')` | level ground that runs out into the land; one that ends at once, its edge faced with stone |
 | `slope(a, b, wide, ya, yb)` | an even ramp |
-| `lake(x, z, r, y, deep)`, `river(points, wide, deep)`, `dig(where, y)` | still and running water; the bottom of a harbour |
+| `lake(x, z, r, y, deep)`, `river(points, wide, deep)`, `dig(where, y)` | still and running water; the bottom of a harbour. **A river as it is to look** is a course in `tools/world/rivers.py` (`SOUTH`), laid over what `river()` dug when the water is done (`water.sh` does it); `docs/state/world.md`, "Rivers" |
 | `road(points, wide, kind, steep, ya, yb)`, `path(points)` | level across, never steeper than `steep` (.17 is 17 in a hundred), cut in and banked up; `earth, gravel, cobble, flags, planks`. **Roads before houses; a road ends at a river's bank and a `bridge` goes over** |
 | `paint(kind, where, edge)`, `snow(over)` | the ground: `earth, gravel, ash, moss, snow, heath, cobble, flags`; snow for good above a height |
 | `wood(where, mix, thick)`, `wild(mix, thick, where)`, `clear(where, all_)` | a wood of its own; all land nothing else has taken; where none grows. Mixes: `mixed, leaf, needle, birch, meadow, heath, north, bare, ground` |
@@ -112,7 +112,7 @@ A `kind` is looked for in three places, in this order:
 
 ## The start from chapter 2
 
-`Starts.chapter_two` and, when the world stands, `Starts.home` (`src/starts.gd`): the spring after, day 26. His home stands on the big island's south bay (bed, fire, chest with goods, bench, loom, claim stone, his altar with two runes woken, a fence), Arnor by the bench, the karve in the bay; flint arms, the elm bow, wolf clothes.
+`Starts.chapter_two` and, when the world stands, `Starts.home` (`src/starts.gd`): the spring after, day 26. His home stands on the big island's south bay (bed, fire, chest with goods, bench, loom, claim stone, his altar with two runes woken, a fence), Arnor by the bench, his faering in the bay; flint arms, the elm bow, wolf clothes.
 What chapters 0 and 1 asked of him is done and the way south is followed. The numbers are mine.
 
 ## Not done

@@ -734,7 +734,7 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 		g.y = maxf(Build.ground_at(g.x, g.z), Build.deck(g.x, g.z, at.y + 0.3))
 		if at.rock != null: g.y = maxf(g.y, _over_rock(K, g, at))
 		elif at.p != null and at.p.k in Build.SHELVES and K.k != "slip": g.y = maxf(g.y, Build.shelf(g.x, g.z, at.y + 0.6))
-		if K.k == "slip": Ship.settle(g)
+		if K.k == "slip": Shipyard.settle(g, a, free)
 	elif K.y > 0.0:
 		if at.ground:
 			var top := -1e9
