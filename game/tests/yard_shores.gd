@@ -148,6 +148,39 @@ func _walk() -> void:
 		await until(func(): return label().begins_with("The yard"), 1.0)
 		want(label().begins_with("The yard"), "   and at the lean-to the board is his to open: " + label())
 
+## She on the stocks at each of her steps, and the run down to the sea, in pictures: from beside.
+func _launch() -> void:
+	for n in str(main.args.get("at", "0")).split(","):
+		var e: Vector2 = shores()[int(n)]
+		Build.clear()
+		for r in Fleet.list().duplicate(): Fleet.forget(r)
+		Ship.it._afloat()
+		for k in ["l_ship", "l_sail"]: Play.S.held[k] = 1
+		var o := Shipyard.down(e.x, e.y, 6.0)
+		var g := {"k": "slip", "x": e.x - o.x * 7.0, "z": e.y - o.y * 7.0, "y": 0.0, "a": 0.0}
+		Shipyard.settle(g)
+		var y := Build.place("slip", g.x, g.y, g.z, g.a)
+		for p in Build.parts: p.pop = 1.0
+		var r := Shipyard.choose(y, "faering")
+		var out_ := Shipyard.out(y)
+		var side := Vector2(-out_.y, out_.x)
+		var at: Vector2 = Vector2(y.x, y.z) + side * 12.0 + out_ * 5.0
+		await tp(at.x, at.y, y.x + out_.x * 4.0, y.z + out_.y * 4.0)
+		var see := func(name_: String) -> void:
+			main.view.yaw = atan2(y.x + out_.x * 4.0 - h().p.x, y.z + out_.y * 4.0 - h().p.z)
+			main.view.pitch = 0.16
+			main.view.want = 6.0
+			await pic(name_)
+		for laid: int in [2, 4, 6]:
+			r.laid = laid
+			Shipyard.it.show_all()
+			await secs(1.0)
+			await see.call("stocks_%s_%d" % [n, laid])
+		Shipyard.done(r)
+		for i in 7:
+			await secs(0.7)
+			await see.call("run_%s_%d" % [n, i])
+
 ## Ctrl and the wheel: the yard higher and lower than it would lie of itself, and she launched from it all the same.
 func _lift() -> void:
 	for n in str(main.args.get("at", "0,2")).split(","):

@@ -662,7 +662,7 @@ func _ship() -> void:
 	var g := a_shore(Vector2(378, 107), 60, 260, 1.6)
 	if not want(not g.is_empty(), "a beach for the slip"): return
 	Build.place("slip", g.x, g.y, g.z, g.a)
-	_give({"timber": 30, "wood": 50, "rope": 10, "salt": 12, "sailcloth": 8, "fish": 10, "leather": 8})
+	_give({"timber": 30, "wood": 50, "rope": 10, "salt": 12, "sailcloth": 8, "fish": 10, "leather": 8, "tar": 4})
 	await tp(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, g.x, g.z)
 	for i in 3:
 		want(await shipwright(i + 1), "stage %d" % (i + 1))
@@ -692,7 +692,7 @@ func _ship() -> void:
 		if Play.S.c1.get("sailed"): break
 		if t % 15 == 0:
 			goal = _open_way(b, goal)
-			if not b.sail: tap(KEY_W)
+			if b.sail < 2: tap(KEY_W)
 		var d := wrapf(goal - b.yaw, -PI, PI)
 		key(KEY_A, d > 0.15)
 		key(KEY_D, d < -0.15)

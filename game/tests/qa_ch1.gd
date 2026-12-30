@@ -145,7 +145,7 @@ func _to_keel() -> void:
 	await talk("Take up the stone")
 	want(Play.S.runes.has("strong"), "Bear strength")
 	# the slip on a beach of the big island
-	_give({"timber": 18, "sailcloth": 6, "rope": 12, "wood": 60, "salt": 10, "smokedFish": 12, "fish": 12, "nails": 1} if Play.ITEM.has("nails") else {"timber": 18, "sailcloth": 6, "rope": 12, "wood": 60, "salt": 10, "fish": 12})
+	_give({"timber": 18, "sailcloth": 6, "rope": 12, "wood": 60, "salt": 10, "smokedFish": 12, "fish": 12, "tar": 4, "nails": 1} if Play.ITEM.has("nails") else {"timber": 18, "sailcloth": 6, "rope": 12, "wood": 60, "salt": 10, "fish": 12})
 	var g := a_shore(Vector2(378, 110))
 	if not want(not g.is_empty(), "a beach for the slip"): return
 	await tp(g.x, g.z)
@@ -162,7 +162,7 @@ func _to_keel() -> void:
 
 func _to_floats() -> void:
 	want(Fleet.list().size() == 1, "the keel he had chosen is still his: %s" % [Fleet.list()])
-	_give({"timber": 18, "wood": 30, "rope": 6, "sailcloth": 6, "salt": 8, "fish": 10, "leather": 4})
+	_give({"timber": 18, "wood": 30, "rope": 6, "sailcloth": 6, "tar": 4})
 	await shipwright()
 	want(Ship.stage() == 3 and Ship.at() != null, "she floats")
 	await secs(1.0)

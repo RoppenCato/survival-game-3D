@@ -351,9 +351,9 @@ static func _bed(W: Transform3D, x: float, z: float, over: float, low := -99.0) 
 	return maxf(g, W.origin.y + TOP + 0.02 + along * W.basis.z.y)
 
 ## The closest water out from there with her bow that way, where no part of her keel is on the ground, or null.
-static func water(x: float, z: float, o: Vector2, kind := "karve", most := 78) -> Variant:
+static func water(x: float, z: float, o: Vector2, kind := "karve", most := 78, past := 0.0) -> Variant:
 	var M := Keels.marks(kind)
-	for r in range(ceili(WAYS + 0.6 + M.L * 0.48), most):      # and clear of the slipway's end
+	for r in range(ceili(WAYS + 0.6 + past + M.L * 0.48), most):      # and clear of the slipway's end, and of the poles beyond it
 		var q := Vector2(x, z) + o * r
 		if Land.height(q.x, q.y) > -M.draft: continue
 		if bears(q, o, M): return q
@@ -515,10 +515,11 @@ static func berth(y: Variant, kind: String) -> Dictionary:
 	var p: Variant = y if y != null else Boat.place()
 	var o := down(p.x, p.z) if y == null else out(y)
 	var w: Variant = null
+	var past: float = skids(y).get("long", 0.0) if y != null else 0.0
 	for side: float in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0]:
 		var at: Vector2 = Vector2(p.x, p.z) + Vector2(o.y, -o.x) * side * (M.B * 0.5 + 3.4)
 		var way := o if side == 0.0 else down(at.x, at.y)
-		var q: Variant = water(at.x, at.y, way, kind)
+		var q: Variant = water(at.x, at.y, way, kind, 78, past if side == 0.0 else 0.0)
 		if q != null and _free(q, M): return {"x": q.x, "z": q.y, "yaw": atan2(way.x, way.y)}
 		if w == null: w = q
 	if w == null: w = Vector2(p.x, p.z) + o * 22.0
@@ -564,7 +565,7 @@ static func show_where(g: Variant, how: String, mat: Material) -> void:
 		return
 	_where_at = now
 	var o := out(g)
-	var w: Variant = water(g.x, g.z, o, "faering", int(SEA) + 3)
+	var w: Variant = water(g.x, g.z, o, "faering", int(SEA) + 13, skids(g).get("long", 0.0))
 	_hull.visible = w != null
 	_where.visible = w != null
 	if w == null: return
@@ -938,8 +939,8 @@ func _run(dt: float) -> void:
 		var hd := lerp_angle(G.yaw0, G.to.yaw, smoothstep(0.1, 0.8, u))
 		var o := Vector2(sin(hd), cos(hd))
 		var e: float = M.L * 0.36
-		var y0 := _rides(at - o * e, M, -e, G.skids)
-		var y1 := _rides(at + o * e, M, e, G.skids)
+		var y0 := maxf(_rides(at - o * e, M, -e, G.skids), _bed(G.ways, at.x - o.x * e, at.y - o.y * e, 0.2) - Keels.side(M, -e)[4])
+		var y1 := maxf(_rides(at + o * e, M, e, G.skids), _bed(G.ways, at.x + o.x * e, at.y + o.y * e, 0.2) - Keels.side(M, e)[4])
 		# never through the slipway: her bow stands out over its end, and as her middle passes it she tips and lifts her stern
 		var W: Transform3D = G.ways
 		var f := Vector2(W.basis.z.x, W.basis.z.z)

@@ -241,6 +241,29 @@ func _cave() -> void:
 	want(Play.S.held.has("l_ship"), "and is learnt")
 	UI.shut()
 
+## One more wolf out of the cave, cut up at a table. They are back in it every morning.
+func _a_pelt() -> bool:
+	if not await _in_the_cave(): return false
+	var l: Array = Cave.it.wolves.filter(func(q): return q.b.alive)
+	if l.is_empty():
+		Cave.leave()
+		await secs(2.5)
+		say("!! no wolf in the cave")
+		return false
+	var b: Foe = l[0].b
+	await _under(b.p.x + 1.5, b.p.z)
+	b.hurt(999.0, h().p, 0.3)
+	await secs(2.6)
+	await _under(b.p.x + 0.7, b.p.z + 0.4)
+	await use("Take it up")
+	await idle()
+	Cave.leave()
+	await secs(2.5)
+	Fight.set_down()
+	await secs(0.8)
+	await _cut(b)
+	return true
+
 ## Out of the cave with a wolf on his back, five times: four are cut up, one is for the stones.
 func _wolves() -> void:
 	await _day()
@@ -416,6 +439,8 @@ func _pines() -> void:
 func _loom() -> void:
 	await _day()
 	for k in ["flint", "leather", "wolfPelt", "flax"]: _fetch(k)
+	while Play.count("wolfPelt") < 3:      # the first ones became timber at Old Aslak's
+		if not await _a_pelt(): break
 	await _pick("flint", 8, ["flint"], [2, 3, 4, 5])
 	while Play.count("leather") < 8:
 		await tp(378, 122)
@@ -556,7 +581,7 @@ func _out() -> void:
 			await secs(6.0)
 		if t % 15 == 0:
 			goal = _open_way(b, goal)
-			if not b.sail: tap(KEY_W)
+			if b.sail < 2: tap(KEY_W)
 		var d := wrapf(goal - b.yaw, -PI, PI)
 		key(KEY_A, d > 0.15)
 		key(KEY_D, d < -0.15)
@@ -569,13 +594,19 @@ func _out() -> void:
 	key(KEY_D, false)
 	want(true, "she ran on the sand %d times and came off again" % ran)
 	want(Play.S.did.has("sailed"), "past the last island: the chapter is at its end")
+	await secs(1.5)
+	want(Quests._state("quest.aslak.boat") == "done" and Quests._state("quest.sail-out") == "done" and Quests._state("quest.south") == "open", "the ship's quest is %s, the way out %s, and the south %s" % ["quest.aslak.boat", "quest.sail-out", "quest.south"].map(func(q: String) -> String: return Quests._state(q)))
 	await secs(3.0)
 	say("   on the glass: %s; quests %s" % [UI.is_open(), Quests.open_list().map(func(q): return q.title)])
 	UI.shut(true)
 	var s: Dictionary = Ch1.land()      # home again, for what the other islands have
 	var to := Shipyard.berth(Shipyard.first(), "faering")
-	Ship.put(to.x, to.z, to.yaw)
-	await secs(1.0)
+	var y: Build.Piece = Shipyard.first()
+	for i in 20:      # so near his shore that he can step out
+		var q := Vector2(to.x, to.z).lerp(Vector2(y.x, y.z), i * 0.05)
+		Ship.put(q.x, q.y, to.yaw)
+		await secs(0.4)
+		if Ship.ashore() != null: break
 	Ship.leave()
 	await secs(3.0)
 	await tp(s.x + 2.0, s.z + 2.0)
