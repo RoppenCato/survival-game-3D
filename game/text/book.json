@@ -43,7 +43,7 @@
       "text": "By day it keeps away. After dark it brings its brothers. The law calls an outlaw a wolf. Fire keeps both off." },
     { "id": "beast.old-man", "tab": "beasts", "title": "The Old Man", "under": "An old bear", "opens": "seen:oldman",
       "text": "An old bear, grey to the ears and scarred. Folk will not say \"bear\" of him, in case he hears. He is slower than he was. He is still a bear." },
-    { "id": "beast.reindeer", "tab": "beasts", "of": "north", "title": "Reindeer", "under": "On the fells", "lore": "LORE?", "opens": { "any": ["butchered:reindeer", "met:reindeer"] },
-      "text": "They smell the moss under a man's depth of snow, and dig for it with their feet. Does and bucks both have antlers, so folk up north greet them all politely." }
+    { "id": "beast.reindeer", "tab": "beasts", "of": "north", "title": "Reindeer", "under": "On the fells", "opens": { "any": ["butchered:reindeer", "met:reindeer"] },
+      "text": "They find moss under deep snow by the smell of it, and dig it out with their feet. Nobody owns them, say folk in the north. They only let themselves be followed." }
   ]
 }
