@@ -88,6 +88,9 @@ func play() -> void:
 		_still()
 		return
 	main.hud.visible = false
+	if main.args.has("only") and on("cave"):
+		await _cave()
+		return
 	if main.args.has("at"):
 		var q: PackedStringArray = str(main.args.at).split(",")
 		yard = Vector3(float(q[0]), float(q[1]), -1.4)
@@ -365,6 +368,75 @@ func _rules() -> void:
 		want(b[1 - n].fig.fall.on_him.place == "", "across his nape")
 		away()
 	want(not he.heavy, "nothing on him")
+
+## In the cave: two wolves on him and the torch lit, along the path until he has to stoop, there and out of it again.
+func _cave() -> void:
+	cell = 560
+	var m: Dictionary = Cave.MOUTH
+	he.one = {}
+	he.fixed = null
+	he.place(Vector3(m.out.x, Land.height(m.out.x, m.out.z), m.out.z), 0.0)
+	ticks(10)
+	Cave.enter()
+	for i in 400:
+		if Cave.inside() and UI.fading == null: break
+		ticks(1)
+		await get_tree().process_frame
+	Cave.it.wolves = []      # its own are not what is looked at here
+	for q: Foe in Beasts.list.duplicate(): if q.alive: Beasts.gone(q)
+	var W: Array = Cave.path()
+	up("wolf", W[2].x, W[2].z, atan2(W[3].x - W[2].x, W[3].z - W[2].z))
+	Play.give("torch", 1, true)
+	Play.S.torch_on = true
+	Play.wear()
+	ticks(60)
+	want(Fight.loads().size() == 2 and he.torch_on, "two wolves on him in the cave, and the torch lit")
+	await sides("cave_two")
+	var n := 0
+	var bent := 0
+	for k in range(3, W.size() - 1):
+		var here := Vector3(W[k].x, 0, W[k].z)
+		var yaw := atan2(W[k + 1].x - W[k].x, W[k + 1].z - W[k].z)
+		here.y = Cave.height(here.x, here.z)
+		if not Cave.low(here, yaw): continue
+		bent += 1
+		he.place(here, yaw)
+		main.view.yaw = yaw
+		ticks(60)
+		if not he.stoops: continue
+		hold("w")
+		ticks(24)
+		if n < 3: await sides("cave_low%d" % n, [["behind", [PI, 2.2, 1.3, 0.8]], ["side", [1.57, 1.6, 1.1, 0.8]], ["front", [0.3, 2.0, 1.1, 0.8]], ["left", [-0.9, 1.8, 1.2, 0.8]]])
+		n += 1
+		hold("w", 0.0)
+		want(Fight.loads().size() == 2, "both on him still where he has to stoop (%d)" % k)
+		var over := _in_rock()
+		want(over < 0.15, "how deep any of them is in the rock there (%d): %.2f m" % [k, over])
+		var fire: Vector3 = he.flame.global_position + Vector3(0, 0.15, 0)
+		want(not Cave.rock(fire.x, fire.y, fire.z), "his torch is not in the rock (%d)" % k)
+	say("he has to stoop at %d places of the path" % bent)
+	Cave.leave(true)
+	ticks(20)
+	want(Fight.loads().size() == 2, "and out of the cave he has both")
+	away()
+
+## How far any joint of theirs is inside the rock.
+func _in_rock() -> float:
+	var most := 0.0
+	for q: Foe in Fight.loads():
+		for n: String in ["hL_ft", "hR_ft", "fL_ft", "fR_ft", "head", "chest", "hips"]:
+			var at: Vector3 = (q.fig as Fig).bone(n).origin
+			if not Cave.rock(at.x, at.y, at.z): continue
+			var d := 0.05
+			while d < 0.6:
+				var free := false
+				for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK]:
+					var p: Vector3 = at + way * d
+					if not Cave.rock(p.x, p.y, p.z): free = true
+				if free: break
+				d += 0.05
+			most = maxf(most, d)
+	return most
 
 func _snap(n: String) -> void:
 	if DisplayServer.get_name() != "headless": await sides(n)

@@ -622,7 +622,7 @@ func hands() -> Dictionary:
 		if not table and u < 0.45: p = _within(at * (_was.affine_inverse() * (mid / n)), at.origin + Vector3(0.18 if s == "L" else -0.18, 0, 0)).lerp(p, smoothstep(0.05, 0.45, u))
 		way = Basis(Vector3.UP, -h.yaw) * way.normalized()
 		o[s] = {"p": p, "y": way if way.y > 0.0 else -way, "k": lerpf(18.0, 160.0, smoothstep(0.75, 1.0, u)) if not table else 18.0, "e": Vector3(0.75 if s == "L" else -0.75, -0.8, -0.1)}
-	if _torch: o.L = BRAND if place != "L" else BRAND.merged(BRAND_OUT, true)
+	if _torch: o.L = Stance.BRAND_L_LOW if h.stoops else BRAND.merged(BRAND_OUT, true) if place == "L" else BRAND      # low before him under a low roof, or the flame is in the rock
 	return o
 
 # ---------------------------------------------------------------- there at once, and away
