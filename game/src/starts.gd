@@ -10,7 +10,7 @@ const RUNES := ["height", "seal", "cleanCut", "ar"]      ## his own altar has be
 const KNOWN := ["wood", "stone", "fiber", "leather", "sinew", "antler", "berries", "boarMeat", "venison", "roastBoar", "roastVenison", "berryDrink", "stoneAxe", "stonePick", "woodSword", "bow", "arrow", "flint", "flax",
 	"elmWood", "timber", "rope", "salt", "sailcloth", "wolfPelt", "wolfBlood", "loomParts", "mushroom", "angelica", "roseroot", "fish", "healingDrink", "cudgel", "rod", "flintArrow", "throwAxe", "l_ship", "l_sail", "stoneTold"]
 
-## Chapter 2 from its start: home water is behind him, his home stands on the big island, and the karve lies off its shore, ready to sail south or north. It is the spring after.
+## Chapter 2 from its start: home water is behind him, his home stands on the big island, and his faering lies off its shore, ready to sail south or north. It is the spring after.
 static func chapter_two() -> void:
 	Play.chapter_one()
 	var S := Play.S
@@ -24,14 +24,17 @@ static func chapter_two() -> void:
 	S.turned = 24
 	S.q = "done"
 	S.c1.merge({"sailed": 1, "blot": 4, "aslak": 3, "arnor": 3, "arnor_loom": 1, "arnor_altar": 1, "loom": 1, "autumn": 1}, true)
-	S.c1.ship = {"n": 3}
+	var r := Fleet.add("faering")
+	r.merge({"first": true, "laid": Keels.DONE}, true)
+	S.fleet.at = r.id
+	S.c1.ship = {"n": 3, "id": r.id}
 	S.runes = {}
 	S.rune_on = []
 	for id: String in RUNES: Runes.learn(id)
 	for k: String in KNOWN + BAG.map(func(q): return q[0]) + GEAR.values() + ["d_boarStew", "d_angelicaBroth", "d_venisonBerries", "d_smokedFish", "l_fish"]: S.held[k] = maxi(1, S.held.get(k, 0))
 	S.seen.steading = 1
 	S.seen.builds = 1
-	for k: String in ["sailed", "claimed", "talk:arnor:steading"]: S.did[k] = 1
+	for k: String in ["sailed", "claimed", "talk:arnor:steading", "launched", "launched:faering"]: S.did[k] = 1
 	Quests.behind(2)
 
 ## The first of a list that there are, into the bag or a chest.
@@ -43,7 +46,7 @@ const W := 2.8
 const H := PI / 2
 
 ## His home by then: a claim stone, a house with a bed and a chest of goods, a fire, a workbench, a loom and his altar on open ground by the big island's shore, room for a yard on the beach before it,
-## Arnor by the bench and the karve afloat. Laid when the world stands, by the rules he builds by himself (Build.place).
+## Arnor by the bench and the faering afloat. Laid when the world stands, by the rules he builds by himself (Build.place).
 static func home() -> void:
 	if Ship.at() == null: Ship.it._afloat()
 	var X := HOME.x

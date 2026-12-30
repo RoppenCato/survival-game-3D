@@ -48,19 +48,12 @@ func _load_now(leg: String, slot := 73) -> void:
 func _slip_ready() -> bool:
 	Play.S.held.l_ship = 1
 	Play.S.held.l_sail = 1
-	for i in 60:
-		for r in range(0, 60, 4):
-			var x: float = Boat.b.x + sin(i * TAU / 60.0) * r
-			var z: float = Boat.b.z + cos(i * TAU / 60.0) * r
-			var g := {"k": "slip", "x": x, "y": 0.0, "z": z, "a": 0.0}
-			if Ship.refuse(g) != "" and Ship.refuse(g) != "That is their beach": continue
-			if Land.coast(x, z) < 3.6 or Ship._water(x, z, Ship._down(x, z)) == null: continue
-			Ship.settle(g)
-			var y = Build.place("slip", x, g.y, z, g.a)
-			if y == null: continue
-			Shipyard.choose(y, "karve").laid = 6
-			Shipyard.it.show_all()
-			return true
+	var g := a_shore(Vector2(Boat.b.x, Boat.b.z), 0, 90, 0.0, "faering", true)
+	var y: Variant = Build.place("slip", g.x, g.y, g.z, g.a) if g else null
+	if y != null:
+		Shipyard.choose(y, "faering").laid = 6
+		Shipyard.it.show_all()
+		return true
 	say("!! nowhere for a slip")
 	return false
 

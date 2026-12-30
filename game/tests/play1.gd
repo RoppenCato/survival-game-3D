@@ -659,20 +659,10 @@ func _ship() -> void:
 	Play.S.c1.aslak = 4
 	Play.S.held.l_ship = 1
 	Play.S.held.l_sail = 1
-	var best := {}
-	for i in 113:
-		var a := 1.6 + i * 0.03
-		for r in range(60, 260, 2):
-			var x := 378.0 + sin(a) * r
-			var z := 107.0 + cos(a) * r
-			var c := Land.coast(x, z)
-			if c < 4.5 or c > 10.0 or best and r >= best.r: continue
-			if not Ship.refuse({"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}): best = {"r": r, "x": x, "z": z}
-	if not want(not best.is_empty(), "a beach for the slip"): return
-	var g := {"k": "slip", "x": best.x, "z": best.z, "y": 0.0, "a": 0.0}
-	Ship.settle(g)
+	var g := a_shore(Vector2(378, 107), 60, 260, 1.6)
+	if not want(not g.is_empty(), "a beach for the slip"): return
 	Build.place("slip", g.x, g.y, g.z, g.a)
-	_give({"timber": 30, "wood": 50, "rope": 10, "salt": 12, "sailcloth": 8, "fish": 10, "leather": 8})
+	_give({"timber": 30, "wood": 50, "rope": 10, "salt": 12, "sailcloth": 8, "fish": 10, "leather": 8, "tar": 4})
 	await tp(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, g.x, g.z)
 	for i in 3:
 		want(await shipwright(i + 1), "stage %d" % (i + 1))
@@ -698,11 +688,11 @@ func _ship() -> void:
 		b.z = float(q[1])
 		b.yaw = float(q[2])
 	var goal: float = b.yaw
-	for t in 6000:
+	for t in 9000:      # straight into the wind the faering makes some 4 m a second
 		if Play.S.c1.get("sailed"): break
 		if t % 15 == 0:
 			goal = _open_way(b, goal)
-			if not b.sail: tap(KEY_W)
+			if b.sail < 2: tap(KEY_W)
 		var d := wrapf(goal - b.yaw, -PI, PI)
 		key(KEY_A, d > 0.15)
 		key(KEY_D, d < -0.15)

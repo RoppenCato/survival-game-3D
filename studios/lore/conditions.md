@@ -44,12 +44,13 @@ code. `node studios/lore/check.js` fails when a condition is used that is not on
 | `house:part` | on that stone's ground he has laid a floor, or raised walls with a door in them | |
 | `home` | on that stone's ground a bed under a roof, and a fire | |
 | `met:beast`, `spoke:who` | he has seen that beast near enough to know it; he has had a first word with that one (Angus, GD's, for the book) | |
-| `stage:karve:n` | so many of the ship's three stages are built | |
+| `yard` | he has laid a slip, or has a ship already | |
+| `stage:ship:n` | so many of the first ship's three stages are built, whichever kind she is (it was `stage:karve:n`) | |
 | `sailed` | past the last island with the ship | |
 | `raided:place`, `raided:any` | **NEW.** he has sailed from it with something taken there; `any`: from the first such place | |
 | `hird:n` | **NEW.** so many fellows are his now (asked now, as `has`) | |
 | `forged` | **NEW.** he has made his first thing at an anvil | |
-| `launched:great` | **NEW.** one of the greater ships from a yard of his own floats; the first karve does not count | |
+| `launched:great` | **NEW.** one of the greater ships from a yard of his own floats; the first ship does not count | |
 | `showed:who:what` | **NEW.** he has shown somebody something (Skuli the sun at noon) | |
 | `rune:world` | **NEW.** he has taken the rune of the cairn on Vardey | |
 | `start` | always: a new game | |
@@ -94,7 +95,7 @@ Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 | `learnt:ship` | `S.held.l_ship`; held back until `c.aslak === 3` |
 | `talk:aslak:sail-land` | `aslak()`: `sailWhy() === 'land'`, `c.sl` |
 | `talk:aslak:sail-open` | `aslak()`: `sailWhy() === null`, `c.so`; it may first be said when `learnt:ship`, `rite` and `home` are true |
-| `learnt:sail` | `S.held.l_sail`; held back by `sailWhy()` |
+| `learnt:sail` | `S.held.l_sail`: Old Aslak shows it for nothing, once `Ch1.sail_why()` has nothing against it |
 | `talk:hallveig:wait` | `hallveig()`: `s === 0`, then `c.blot = 1` |
 | `offered:wolf` | `offer()`, `c.blot = 2` |
 | `rite` | `takeRune()`, `c.blot = 3` |
@@ -119,8 +120,9 @@ Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 | `talk:jorunn:greet` | `jorunn()`: `c.jor = 1` |
 | `swapped:salt` | `swaps()`, a row that gives salt |
 | `swapped:loomParts` | `S.c1.loom` |
-| `has:sailcloth:6` | `count('sailcloth') >= 6`: as many as `KARVE[2].c.sailcloth` asks; if that number changes, change it here too |
-| `stage:karve:3` | `S.c1.ship.n === 3` |
+| `made:sailcloth` | `make`, `sailcloth`: woven at a loom, not bought of Old Aslak |
+| `yard` | `Shipyard.first()`, or `Ship.stage() > 0` |
+| `stage:ship:3` | `Ship.stage() >= 3` |
 | `sailed` | `S.c1.sailed` |
 | `talk:gamli:meet` | `gamli()`: `c.gamli = 1` |
 | `made:rod` | `make`, `rod` |
@@ -179,7 +181,7 @@ None of these is made yet. Which lines belong to which talk: `studios/lore/chapt
 | `talk:skuli:noon` | Skuli, once he has joined. Lines `line.skuli.noon` |
 | `showed:skuli:noon` | Skuli beside him ashore in the south or at home, between eleven and one, the sky clear. Lines `line.skuli.sun` |
 | `talk:rane:yard` | Rane in Tarwick, the first talk. Lines `line.rane.yard` |
-| `launched:great` | one of the greater ships from a yard of his own floats (`Shipyard.great`); the first karve does not count |
+| `launched:great` | one of the greater ships from a yard of his own floats (`Shipyard.great`); the first ship does not count |
 | `talk:rane:launched` | Rane in Tarwick, once she floats. Lines `line.rane.launched` |
 | `heard:cairn` | a clue told in Skuggaby, as in home water. Lines `rumour.vardey.cairn` |
 | `seen:vardey` | he has come up to the cairn |

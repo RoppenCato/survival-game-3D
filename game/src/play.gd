@@ -611,6 +611,8 @@ static func what() -> Variant:
 		if o: return o
 		var t = near((Things.tables + pieces("butch")).filter(func(q): return not Fight.lies_on(q)), 2.6)
 		if t: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
+		var more = Fight.besides(p)
+		if more: return more
 		return {"label": "Set it down", "x": p.x, "y": p.y + 1.9, "z": p.z, "go": Fight.set_down, "soft": true, "who": h}
 	var all := []
 	var fx := sin(h.yaw)

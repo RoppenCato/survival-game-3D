@@ -39,9 +39,10 @@ static func place(kind: String, pier := false, from := 1.6) -> Build.Piece:
 			var x := 378.0 + sin(from + i * 0.031) * r
 			var z := 107.0 + cos(from + i * 0.031) * r
 			var c := Land.coast(x, z)
-			if c < 4.5 or c > 10.0 or Ship.refuse({"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}) != "": continue
+			if c < 3.0 or c > 9.0 or Land.height(x, z) < 0.2: continue
 			var g := {"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}
 			Ship.settle(g)
+			if TheirGround.why(g.x, g.z) != "" or Ship.refuse(g) != "": continue
 			if not pier:
 				if Shipyard.no_room(g, kind) == "": return Build.place("slip", g.x, g.y, g.z, g.a)
 				continue
@@ -81,8 +82,8 @@ func build(s: Node, m: Main, y: Build.Piece, kind: String) -> void:
 	eye(e, T.origin + Vector3(0, M.D * 0.4, 0))
 	await s.wait(20)
 	await s.act("snap", "yard_%s_0" % kind, "")
-	for i in 7:
-		var c := Shipyard.cost(r, i)
+	for i in range(0, Keels.DONE, 2 if kind == "faering" else 1):
+		var c := Shipyard.due(r)
 		for k: String in c: Play.give(k, int(c[k]), true)
 		var w = Play.what()
 		if i < 2: print("E says: ", w.label if w else null)

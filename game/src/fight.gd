@@ -126,6 +126,8 @@ static var _spoke := false
 static var _cut := {}              ## the stroke whose blade is on its way: {o, kind, m, big, foe, thing, met}
 static var _eye := 0.0
 static var _arrows := []
+static var _other: Foe = null      ## of two on his shoulders the one he took up first, and lays down last
+static var _sheds := 0.0           ## so long until that one comes off him too
 static var _load: Foe = null
 static var _table := {}
 static var _cutting := false
@@ -887,6 +889,7 @@ static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
 	set_down()
 	if not h.one.has("root"): h.one = {}
 	_cut = {}
+	_next_cut = []      # at the table too: struck between two cuts he went on by himself
 	if (charge or A.get("go", 0.0) > 8.0 and b.K.has("boss") or A.has("ring")) and h.ground:   # it takes him off his feet
 		var w := u
 		if charge:   # to the side of its way that he stands on: thrown straight ahead he rode in the middle of the beast that came on after him
@@ -1445,27 +1448,59 @@ static func _strung() -> void:
 ## The beasts he can take up. How they hang and lie is in src/borne.gd.
 const LOADS := ["wolf", "boar", "deer"]
 
+## The beast on his shoulders; of two the one he lays down first.
 static func carrying() -> Variant:
-	return _load if is_instance_valid(_load) else null
+	return _load if _is_there(_load) else _other if _is_there(_other) else null
+
+## All of them, that one first.
+static func loads() -> Array:
+	var l := []
+	if _is_there(_load): l.append(_load)
+	if _is_there(_other): l.append(_other)
+	return l
+
+static func _is_there(b: Variant) -> bool: return is_instance_valid(b) and not b.is_queued_for_deletion()
+
+## Whether it does not slow him: a kind he has cut up so many of (Butchery.light).
+static func light() -> bool:
+	var b: Variant = carrying()
+	return b != null and Butchery.light(Butchery.kind(b))
 
 static func on_table() -> Variant:
 	return _table if _table and not _cutting else null
 
-## The nearest body he could take up.
-static func body() -> Variant:
+## The nearest body he could take up, or the nearest of one kind.
+static func body(of := "") -> Variant:
 	var h: Hero = Main.it.hero
 	var best: Foe = null
 	var m := 2.1
 	for q: Foe in Beasts.list:
-		if q.alive or not q.k in LOADS or q.held or q.wait > 0.0 or q.gone < 0.7: continue
+		if q.alive or not q.k in LOADS or q.held or q.wait > 0.0 or q.gone < 0.7 or of != "" and Butchery.kind(q) != of: continue
 		var d := Vector2(q.p.x - h.p.x, q.p.z - h.p.z).length()
 		if d < m:
 			m = d
 			best = q
 	return best
 
+## One more he can have on his shoulders: it lies by him, is of the kind he carries, and he has cut up so many of them (Butchery.two).
+static func another() -> Variant:
+	var l := loads()
+	if l.size() != 1: return null
+	var kind := Butchery.kind(l[0])
+	return body(kind) if Butchery.two(kind) else null
+
+## What else E does with a beast on him, before it sets it down (Play.what): cuts up the one that lies on the table by him, takes up another.
+static func besides(p: Vector3) -> Variant:
+	var t: Variant = on_table()
+	if t and Vector2(t.x - p.x, t.z - p.z).length() < 2.5 and Butchery.two(Butchery.kind(carrying())): return {"label": "Butcher it", "x": t.x, "y": t.y + 1.3, "z": t.z, "go": butcher.bind(t)}
+	var b: Variant = another()
+	if b: return {"label": "Take this one too", "x": b.p.x, "y": b.p.y + 0.7, "z": b.p.z, "go": take_up.bind(b), "who": b}
+	if loads().size() > 1: return {"label": "Set them down", "x": p.x, "y": p.y + 1.9, "z": p.z, "go": set_down, "soft": true, "who": Main.it.hero}
+	return null
+
 static func take_up(b: Foe) -> void:
-	if b == null or carrying(): return
+	var first: Variant = carrying()
+	if b == null or first and (loads().size() > 1 or not Butchery.two(Butchery.kind(b)) or Butchery.kind(b) != Butchery.kind(first)): return
 	if Main.it.hero.torch_on: Play.S.torch_on = true      # the torch in his right hand goes over into his left (Wayne, QA: the way out of the cave was dark)
 	# he steps in to it while he bends
 	var h: Hero = Main.it.hero
@@ -1476,11 +1511,12 @@ static func take_up(b: Foe) -> void:
 	if gap > 0.05:
 		way = way.normalized() * gap / 0.36
 		h.step = {"x": way.x, "z": way.y, "t": 0.36}
-	h.act("pickup", {"track": "heave", "dur": 1.15, "hit": 0.36, "root": true, "k": 14.0, "grab": b, "on": func() -> void:
+	h.act("pickup", {"track": "heave", "dur": 1.15, "hit": 0.36, "root": true, "k": 14.0, "grab": b, "second": first != null, "on": func() -> void:
 		if not is_instance_valid(b): return
+		_other = carrying()
 		_load = b
 		b.held = true
-		Borne.take(b)
+		Borne.take(b, false, "R" if _other else "")
 		arrows_back(b)
 		_burden(true)
 		Snd.say("lay", 0.8, 0.8)})
@@ -1505,27 +1541,37 @@ static func _burden(on: bool) -> void:
 		Play.S.torch_on = false
 	Play.wear()
 
+## All he carries comes off him, of two the second a moment after the first; at once when he falls, swims or goes through the ice.
 static func set_down(at: Variant = null) -> void:
 	if carrying() == null: return
 	var h: Hero = Main.it.hero
-	var b := _load
-	_load = null
+	var free: bool = not at is Vector2 and h.fixed == null and not h.down and not h.swim
+	var two := loads().size() > 1
+	_let_fall(at)
+	if two and free: _sheds = 0.30
+	elif two: _let_fall(at + Vector2(cos(h.yaw), -sin(h.yaw)) * 1.1 if at is Vector2 else null)
+	if free: h.act("pickup", {"track": "shed", "dur": 0.75 if two else 0.55, "hit": 0.2, "k": 14.0})
+
+static func _let_fall(at: Variant = null) -> void:
+	var h: Hero = Main.it.hero
+	var b: Variant = hand_over()
+	_sheds = 0.0
+	if b == null: return
 	b.held = false
 	b.gone = 0.0
 	b.p = Vector3(at.x, 0, at.y) if at is Vector2 else h.p
 	b.p.y = Frost.bed(b.p.x, b.p.z)
 	b.yaw = h.yaw + PI / 2.0
 	b.fig.fall.on_him.let_go(at)
-	_burden(false)
-	if not at is Vector2 and h.fixed == null and not h.down and not h.swim: h.act("pickup", {"track": "shed", "dur": 0.55, "hit": 0.2, "k": 14.0})
 	Snd.say("lay", 0.7, 0.8)
 
-## What he carries, given out of his hands.
+## What he carries, given out of his hands; of two the one he took up last, and the other stays on him.
 static func hand_over() -> Variant:
 	var b: Variant = carrying()
 	if b == null: return null
-	_load = null
-	_burden(false)
+	_load = _other if _is_there(_other) and b != _other else null
+	_other = null
+	if _load == null: _burden(false)
 	return b
 
 ## Whether a beast lies on this table.
@@ -1611,7 +1657,9 @@ static func keep() -> Array:
 	for b: Foe in Beasts.list:
 		if b.alive or not b.k in LOADS: continue
 		var q := {"k": b.k, "on": "ground", "at": [b.p.x, b.p.z, b.yaw], "home": [b.hx, b.hz], "once": b.once, "gone": b.gone}
-		if b == carrying(): q.on = "back"
+		if b in loads():
+			q.on = "back"
+			if b == _other: q.first = true
 		elif _table and b == _table.b: q.merge({"on": "table", "table": [_table.x, _table.y, _table.z, _table.a], "cut": _table.get("cut", 0)}, true)
 		elif b.held or b.wait > 0.0: continue
 		elif b.fig and b.fig.fall and b.fig.fall.asleep: q.lies = b.fig.fall.p      # one still falling comes to rest when the game is opened
@@ -1623,7 +1671,7 @@ static func put_back(l: Array) -> void:
 	for q: Variant in l:
 		if not (q is Dictionary and q.get("k") in LOADS and q.get("at") is Array and q.at.size() == 3 and q.get("home") is Array and q.home.size() == 2): continue
 		var on: String = q.get("on", "ground")
-		if on == "back" and carrying() or on == "table" and (_table or not q.get("table") is Array or q.table.size() != 4): on = "ground"
+		if on == "back" and loads().size() > 1 or on == "table" and (_table or not q.get("table") is Array or q.table.size() != 4): on = "ground"
 		var b: Foe = null
 		if not q.get("once", true): b = _living(q.k, Vector2(q.home[0], q.home[1]))
 		if b == null: b = Beasts.make(q.k, q.home[0], q.home[1], {"once": true})
@@ -1643,9 +1691,13 @@ static func put_back(l: Array) -> void:
 			_table = {"x": q.table[0], "y": q.table[1], "z": q.table[2], "a": q.table[3], "b": b, "cut": clampi(q.get("cut", 0), 0, 3)}
 			Borne.lay(b, Borne.board(_table))
 		else:
-			_load = b
+			if q.get("first") and carrying(): _other = b
+			else:
+				_other = carrying()
+				_load = b
 			Borne.take(b, true)
 			_burden(true)
+	_over_which()
 
 ## The one of its kind alive that lives nearest a place, and that others come after.
 static func _living(kind: String, home: Vector2) -> Foe:
@@ -1655,11 +1707,27 @@ static func _living(kind: String, home: Vector2) -> Foe:
 		if best == null or home.distance_to(Vector2(b.hx, b.hz)) < home.distance_to(Vector2(best.hx, best.hz)): best = b
 	return best
 
-## What he carries goes with him, what is on the table is there; how they hang and lie: src/borne.gd.
-static func _bodies() -> void:
+## One lies across his nape, of two each over a shoulder. The one he keeps while his right hand has another to take, to lay down or to cut up is over his left, and stays there until he walks off.
+static func _over_which() -> void:
 	var h: Hero = Main.it.hero
-	var b: Variant = carrying()
-	if b:
+	var l := loads()
+	for b: Foe in l:
+		var L: Borne = b.fig.fall.on_him if b.fig and b.fig.fall else null
+		if L == null: continue
+		if l.size() > 1: L.put("R" if b == _load else "L")
+		elif h.one.get("second", false) or laying() or _cutting: L.put("L")
+		elif h.speed > 1.0: L.put("")
+
+## What he carries goes with him, what is on the table is there; how they hang and lie: src/borne.gd.
+static func _bodies(dt: float) -> void:
+	var h: Hero = Main.it.hero
+	var b: Variant = null
+	if _sheds > 0.0:
+		_sheds -= dt
+		if _sheds <= 0.0: _let_fall()
+	_over_which()
+	for q: Foe in loads():
+		b = q
 		b.p = h.p
 		b.position = h.p
 		b.d = 0.0
@@ -1694,6 +1762,8 @@ static func start(_scene: Variant = null) -> void:
 	_arrows = []
 	_trails = []      # they went with the world they flew in
 	_load = null
+	_other = null
+	_sheds = 0.0
 	_table = {}
 	_cutting = false
 	_next_cut = []
@@ -1844,7 +1914,7 @@ static func _watch(h: Hero, k: String, dt: float) -> void:
 	h.alert = aware > 0.0
 	h.look = foe.p + Vector3(0, foe.K.tall * 0.75, 0) if foe and not Main.it.hands.aim else null
 	var arnor: Variant = Main.it.smith
-	if foe == null and not Arena.here and arnor and arnor.d < 4.2: h.look = Vector3(arnor.x, arnor.y + (1.1 if arnor.at == "fire" else 1.6), arnor.z)
+	if foe == null and not Arena.here and arnor and arnor.d < 4.2 and not Main.it.hands.aim: h.look = Vector3(arnor.x, arnor.y + (1.1 if arnor.at == "fire" else 1.6), arnor.z)
 
 ## The guard, the draw and the heavy blow wound up.
 static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:
@@ -1925,7 +1995,7 @@ static func after(dt: float, real: float) -> void:
 		Snd.say("tell", 1.1, 1.5)
 		Snd.say("parry", 0.16, 1.9)
 	_strung()
-	_bodies()
+	_bodies(dt)
 	var on: Variant = null
 	var far := 0.0
 	var g: Node3D = h.fig.grip.get("R")

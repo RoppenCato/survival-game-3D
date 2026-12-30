@@ -257,8 +257,8 @@ func steps() -> void:
 		var r: Variant = Fleet.at_yard(y)
 		if r == null: break
 		await eye("step_%d" % int(r.laid))
-		var c := Shipyard.cost(r, int(r.laid))
-		say("   %d of 7 after %.0f s; next %s for %s: '%s'" % [int(r.laid), secs_played - t, Keels.STEPS[int(r.laid)][0], c, label()])
+		var c := Shipyard.due(r)
+		say("   %d of 7 after %.0f s; next %s for %s: '%s'" % [int(r.laid), secs_played - t, Shipyard.next(y).n, c, label()])
 		if not Shipyard.can(c, y):
 			say("   he lacks %s" % Shipyard.rest(c, y))
 			tap(KEY_E)
@@ -266,7 +266,7 @@ func steps() -> void:
 			await eye("lacks")
 			if UI.is_open(): tap(KEY_E)
 			return
-		if label() != Keels.STEPS[int(r.laid)][0]:
+		if label() != Shipyard.next(y).n:
 			look(y.x, y.z)
 			await step(6)
 		tap(KEY_E)
