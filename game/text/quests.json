@@ -117,7 +117,7 @@
       "done": "gave:adze:aslak",
       "main": true,
       "more": "Hogni found his oak. He never came down with it.",
-      "gift": { "it": {"leather": 4, "healingDrink": 2}, "what": ["Aslak's store, and shipbuilding with it"], "by": "aslak", "line": "These were for him, when he came down. You have them." },
+      "gift": { "it": {"leather": 4, "healingDrink": 2}, "what": ["Old Aslak's store: his craft and his goods"], "by": "aslak", "line": "These were for him, when he came down. You have them." },
       "mark": "aslak",
       "past": ["seen:cave", "held:adze", null]
     },
@@ -145,10 +145,10 @@
       "id": "quest.aslak.craft",
       "chapter": 1,
       "title": "The shipwright's craft",
-      "line": "Old Aslak's store is open to me. What I want is what he knows.",
+      "line": "Old Aslak has nobody left to build with. He says I could learn.",
       "hints": [
-        "Speak to him at his yard by the shore, and his store opens.",
-        "He asks wood, fibre, leather and sinew for it."
+        "He's at his yard by the shore. Speak to him, and his store opens.",
+        "Wood, fibre, leather and sinew, he wants for what he knows."
       ],
       "from": "aslak",
       "needs": ["quest.aslak.brother"],
@@ -156,7 +156,7 @@
       "done": "learnt:ship",
       "main": true,
       "more": "Two brothers' worth of it, in one man's hands.",
-      "gift": { "what": ["A slip on any beach, and a ship on it"], "by": "aslak", "line": "Now you know as much as Hogni did. Do better." },
+      "gift": { "what": ["How to build a ship"], "by": "aslak", "line": "That's all Hogni knew. He'd want it used." },
       "mark": "aslak"
     },
     {
@@ -198,7 +198,7 @@
       "done": { "any": ["made:boarStew", "made:venisonBerries", "made:angelicaBroth", "made:fishSoup", "made:smokedFish"] },
       "main": false,
       "more": "Better than roast. I won't tell Arnor.",
-      "gift": { "it": {"salt": 3, "mushroom": 3}, "what": ["A meal and a drink, each with its own good"], "line": "Somebody left these by my fire. For the next one." },
+      "gift": { "it": {"salt": 3, "mushroom": 3}, "what": ["One meal and one drink work side by side"], "line": "Somebody left these by my fire. For the next one." },
       "mark": null
     },
     {
@@ -209,7 +209,7 @@
       "hints": [
         "Old pines stand far out east. Only flint bites them; it lies on the outer beaches.",
         "Lay a slip on a beach, and build her on it from the keel up.",
-        "She'll want rope, a sail, salt and fish. Aslak's store has some of it."
+        "She'll want rope, a sail, salt and fish. Old Aslak trades for the rope."
       ],
       "from": "aslak",
       "needs": ["quest.aslak.craft", "quest.home"],
@@ -225,7 +225,7 @@
       "id": "quest.saltvik",
       "chapter": 1,
       "title": "Salt from Saltvik",
-      "line": "A ship wants salt aboard. Jorunn boils it, and wants flint or pelts.",
+      "line": "A ship needs salt aboard. Jorunn boils it, for flint or pelts.",
       "hints": [
         "Saltvik lies north-west, on an island of its own.",
         "Her own beach was picked clean of flint long ago. The beaches round weren't."
@@ -236,7 +236,7 @@
       "done": { "all": ["talk:jorunn:greet", "swapped:salt"] },
       "main": true,
       "more": "She weighed it twice. So did I.",
-      "gift": { "it": {"salt": 2}, "what": ["Jorunn trades with you, her loom too"], "by": "jorunn", "line": "A little extra. Don't tell anybody I can be kind." },
+      "gift": { "it": {"salt": 2}, "what": ["Jorunn trades with you, even her loom"], "by": "jorunn", "line": "A little extra. Don't tell anybody I can be kind." },
       "mark": "jorunn",
       "past": ["talk:jorunn:greet", "held:flint"]
     },
@@ -248,7 +248,7 @@
       "hints": [
         "Jorunn at Saltvik has her mother's loom. She trades.",
         "Flax runs wild in Ulfar's old fields. So does an old bear.",
-        "How a sail is cut and sewn, Old Aslak has in his store.",
+        "Old Aslak teaches how a sail is cut and sewn, at his yard.",
         "Raise the loom at home and weave till there's enough for a mast."
       ],
       "from": "aslak",
