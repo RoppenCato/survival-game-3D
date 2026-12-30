@@ -593,9 +593,9 @@ func _dead_man() -> void:
 		adze.position.y += 0.05
 		adze.rotation.z = 1.5
 
-## The necklace somebody's mother threw here (the small quest "Lost on purpose"; Robin, 2026-12-29: "Find the lost necklace in the cave * You keep the necklace"): on the shore of the black water, under the rope
-## bridge, where nobody goes who has not fallen or gone down to look. Asked for or not, it lies there.
-const BEADS := Vector2(30.4, 125.2)
+## The necklace somebody's mother threw here (the small quest "Lost on purpose"; Robin, 2026-12-29: "Find the lost necklace in the cave * You keep the necklace"): at the edge of the pool in the second hall, a few
+## steps off the way to Hogni, by the prints of bare feet. Until 2026-12-30 it lay on the shore of the black water under the rope bridge (Robin: "I couldnt find the necklace in the cave"). Asked for or not, it lies there.
+const BEADS := Vector2(66.3, 62.4)
 
 func _beads() -> void:
 	if not Waters.at_home() or Play.S.did.has("seen:necklace"): return
@@ -605,7 +605,7 @@ func _beads() -> void:
 	beads.position.y += 0.025
 	_glint = MeshInstance3D.new()
 	var m := QuadMesh.new()
-	m.size = Vector2(0.26, 0.26)
+	m.size = Vector2(0.36, 0.36)
 	_glint.mesh = m
 	var g := GradientTexture2D.new()      # a small star, only as light catches metal
 	g.fill = GradientTexture2D.FILL_RADIAL
@@ -627,10 +627,10 @@ func _beads() -> void:
 	_glint.position = beads.position + Vector3(0.06, 0.05, 0.10)
 	_glint.visible = false
 
-## Every fifth second or so, for the third of one.
+## Every fifth second or so, for the third of one; for him who has been asked to find it, every other.
 func _gleam(torch: Vector4) -> void:
 	if beads == null or not beads.visible: return
-	var u := fmod(Main.it.sky.time, 4.7) / 0.36
+	var u := fmod(Main.it.sky.time, 2.1 if Tasks.state("necklace") == "open" else 4.7) / 0.42
 	var near := torch.w > 0.0 and Vector2(torch.x - AT.x - BEADS.x, torch.z - AT.z - BEADS.y).length() < 22.0
 	_glint.visible = near and u < 1.0
 	if _glint.visible: _glint.scale = Vector3.ONE * maxf(0.05, sin(PI * u))
@@ -756,7 +756,7 @@ func _tick(dt: float) -> void:
 		if not q.told and not q.b.alive:
 			q.told = true
 			_slain(q)
-	if int(Play.S.day.n) != _day: _settle()      # morning has come while he is in there
+	if _day >= 0 and int(Play.S.day.n) != _day: _settle()      # morning has come while he is in there
 	_traces(dt, p)
 	_gleam(torch)
 	_more(dt, p, torch)

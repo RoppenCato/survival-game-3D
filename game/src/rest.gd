@@ -4,14 +4,14 @@ extends RefCounted
 ## regenerate hp until you choose to move."): the three stand together in the prompt by the bed (Hud._rows), the wheel goes through them and E does the one that is lit. The first is lit when he comes to a bed.
 ## Sleep and a night waited for want a roof, a rest does not; none of it with something hunting him. The numbers are mine.
 
-const NIGHT := 21.8           ## the hour he waits for: it is dark then in every season
+const NIGHT := 22.5           ## the hour he waits for: dark in every season, folk are in their beds and the wolves are out
 const DUSK := 18.6            ## from here on, until DAWN, it is night enough
 const DAWN := 4.4
 const MEND := 4.0             ## health a second as he lies there; by a fire it is 1
 
 static var pick := 0
 static var _at := ""
-static var _seen := 0
+static var _seen := -9.0
 static var _lies := -1.0      ## how long he has lain there
 static var _from := Vector3.ZERO
 static var _bed := {}
@@ -19,6 +19,7 @@ static var _bed := {}
 static func start() -> void:
 	pick = 0
 	_at = ""
+	_seen = -9.0
 	_lies = -1.0
 	_bed = {}
 
@@ -35,9 +36,9 @@ static func rows(b: Dictionary, roofed: bool) -> Array:
 ## The prompt by a bed.
 static func hint(b: Dictionary, roofed: bool) -> Dictionary:
 	var k := "%.1f %.1f" % [b.x, b.z]
-	if k != _at or Time.get_ticks_msec() - _seen > 1500: pick = 0
+	if k != _at or Play.now - _seen > 1.5: pick = 0
 	_at = k
-	_seen = Time.get_ticks_msec()
+	_seen = Play.now
 	return {"rows": rows(b, roofed)}
 
 static func turn(n: int) -> void:

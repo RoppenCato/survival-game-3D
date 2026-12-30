@@ -64,7 +64,7 @@ func _places() -> void:
 	_none()
 	for i in 24: Play.S.slots[i] = {"it": "stone", "n": int(Play.ITEM.stone.max)}
 	Play.S.slots[8] = {"it": "bow", "n": 1}
-	want(Crafting.apart("bag", 8, "bow") and Play.count("wood") + _feet("wood") == 2, "with a full bag nothing is lost: wood %d, at his feet %d" % [Play.count("wood"), _feet("wood")])
+	want(Crafting.apart("bag", 8, "bow") and Play.count("wood") + _feet("wood") == 1 and Play.count("sinew") + _feet("sinew") == 1, "with a full bag nothing is lost: %s, at his feet %d wood and %d sinew" % [_all(), _feet("wood"), _feet("sinew")])
 
 func _feet(it: String) -> int: return Play.S.get("lying", []).reduce(func(n: int, q: Dictionary) -> int: return n + int(q.its.get(it, 0)), 0)
 

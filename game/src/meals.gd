@@ -60,8 +60,10 @@ const RECIPES := [
 	{"it": "boarApples", "c": {"boarMeat": 1, "apple": 2, "salt": 1}, "key": "d_boarApples"}, {"it": "cider", "c": {"apple": 4}, "key": "d_cider"}]
 
 ## What is in a village's pot, by whose fire it stands over: he learns it by a taste (Ch1._pot). By the place's name in home water; in the south and the north by its key.
-const POTS := {"Brynjasmark": ["boarStew", "angelicaBroth"], "Dagnysnes": ["venisonBerries"], "Saltvik": ["smokedFish"], "Torstensdal": ["angelicaBroth", "boarStew"],
-	"epleton": ["cider"], "humleby": ["boarApples"], "torgnes": ["cider", "boarApples"], "skuggaby": ["hotBerry"]}
+## One dish to an island's pots, the same in each, and one more from a quest there (Robin, 2026-12-30: "There should be max one recipe to learn from a cooking pot on an island", "You can get one recipe from a pot, and one for a
+## quest on the island"). Which, is mine. The quests' are in Tasks.TEACHES, and the fisherman's soup is Tangholm's.
+const POTS := {"Brynjasmark": ["boarStew"], "Dagnysnes": ["boarStew"], "Torstensdal": ["boarStew"], "Saltvik": ["smokedFish"],
+	"epleton": ["cider"], "humleby": ["cider"], "torgnes": ["cider"], "havrestad": ["venisonBerries"], "alderholt": ["roseTea"], "skuggaby": ["hotBerry"]}
 
 static func lay_over(all: Dictionary) -> void:
 	for k: String in ITEM: all.ITEM[k] = ITEM[k].duplicate(true)
