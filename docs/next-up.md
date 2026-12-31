@@ -26,6 +26,8 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 **What stands today** (`Play.bat`): chapters 0, 1 and 2, each with a start of its own on the start screen. Beside them there: the arena, **the raids** (seven places to try, with men, arms and hour to choose) and **the building ground**
 (an empty flat island, every piece free). How each system stands: `docs/state/`. What the testers found: `docs/testing/` (the newest: `qa-5-wayne.md`, `qa-6-terry.md`).
 
+**After that list, one trial** (Robin, 2026-12-31, if I think it good; "Its best if its snappy"): movements for setting off, stopping and turning about, drawn over what he does already and never holding him: from the press to full speed and from letting go to standing the same to the frame, or it goes (Baldr, `craft/animation.md`).
+
 ## Waiting on Robin
 
 - **N in the game** (`docs/state/reports.md`): "read my reports" in the chat, and I begin. Mended ones are cleared out of their folder.

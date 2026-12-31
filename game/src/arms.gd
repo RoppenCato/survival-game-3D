@@ -7,11 +7,11 @@ extends RefCounted
 const ITEM := {
 	"throwAxe": {"n": "Throwing axe", "max": 5, "hand": "throw", "model": "throwAxe"},
 	"daneAxe": {"n": "Dane axe", "max": 1, "hand": "great", "model": "daneAxe", "pw": 1.7},
-	"maul": {"n": "Great mace", "max": 1, "hand": "great", "model": "maul", "pw": 1.55, "arm": {"k": 2.0, "arc": 0.9, "bal": 1.8}},
+	"maul": {"n": "Great mace", "max": 1, "hand": "great", "model": "maul", "pw": 1.55, "arm": {"k": 2.0, "arc": 0.9, "bal": 2.4}},
 	"longSword": {"n": "Two-handed sword", "max": 1, "hand": "long", "model": "longSword", "pw": 1.7},
-	"morningStar": {"n": "Morning star", "max": 1, "hand": "club", "model": "morningStar", "pw": 2.1, "arm": {"cost": 7.0, "bal": 1.6}},
-	"seax": {"n": "Seax", "max": 1, "hand": "sword", "model": "seax", "pw": 1.6, "arm": {"d": 6.5, "reach": 1.2, "k": 0.7, "cost": 3.5, "quick": 1.3, "open": 2.2}},
-	"tuskDagger": {"n": "Tusk dagger", "max": 1, "hand": "sword", "model": "tuskDagger", "arm": {"d": 6.6, "reach": 1.1, "k": 0.5, "cost": 3.0, "quick": 1.5, "free": 0.04, "open": 2.0, "back": 2.0}},      # the first knife there is (Robin, 2026-12-30: "Tusk can make a dagger thats better than the wooden sword, faster")
+	"morningStar": {"n": "Morning star", "max": 1, "hand": "club", "model": "morningStar", "pw": 2.1, "arm": {"cost": 9.0, "bal": 2.1}},
+	"seax": {"n": "Seax", "max": 1, "hand": "sword", "model": "seax", "pw": 1.6, "arm": {"knife": true, "d": 7.2, "reach": 1.2, "k": 0.7, "cost": 4.2, "open": 2.2, "back": 2.0, "slight": 1.4, "stop": 0.85}},
+	"tuskDagger": {"n": "Tusk dagger", "max": 1, "hand": "sword", "model": "tuskDagger", "arm": {"knife": true, "d": 9.0, "reach": 1.1, "k": 0.5, "cost": 4.2, "open": 2.0, "back": 2.0, "slight": 1.6, "stop": 0.85}},      # the first knife there is (Robin, 2026-12-30: "Tusk can make a dagger thats better than the wooden sword, faster")
 	"crossbow": {"n": "Crossbow", "max": 1, "hand": "cross", "model": "crossbow"},
 	"bolt": {"n": "Bolts", "max": 40, "model": "bolt"}}
 

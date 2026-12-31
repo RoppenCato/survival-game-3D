@@ -1,6 +1,6 @@
 extends Sheet
 ## His blows as a whole body makes them: in what order hips, chest, hand and point come, how the arm bends and opens, whether the blade trails the hand and whips past it, and pictures.
-##   W=480 H=270 GODOT="--fixed-fps 60" sh tools/run.sh bot=cuts out=C:/folder [only=stands,runs,steps,heavy,runheavy,club,men] [bare=1 no shield] [torch=1 a torch in that hand] [at=wolf one to strike at] [pic=1 [eye=back,side,front,game] [gap=1]]
+##   W=480 H=270 GODOT="--fixed-fps 60" sh tools/run.sh bot=cuts out=C:/folder [only=stands,runs,steps,heavy,runheavy,club,men,rows] [bare=1 no shield] [torch=1 a torch in that hand] [at=wolf one to strike at] [pic=1 [eye=back,side,front,game] [gap=1]]
 
 const EYES := {"game": null, "back": [PI - 0.45, 3.6, 2.0, 1.15], "side": [-1.57, 3.4, 1.35, 1.1], "front": [-0.6, 3.4, 1.4, 1.1]}
 
@@ -43,6 +43,7 @@ func follow(what: String, name_: String, frames := 26) -> void:
 	var lags := []
 	var o: Dictionary = main.hero.one
 	var T: float = o.get("dur", 0.4) * o.get("hit", 0.33)
+	if o.has("lead"): frames = maxi(frames, ceili((T + o.next - o.t) * 60.0) + 1)
 	var low := 9.0
 	var hz := [9.0, -9.0]
 	var cy := [9.0, -9.0]
@@ -168,6 +169,70 @@ func _reach(g: Node3D, c: Vector3) -> float:
 		if q.is_visible_in_tree(): long = maxf(long, (g.global_transform.affine_inverse() * q.global_transform * q.mesh.get_aabb()).end.y)
 	return Geometry3D.get_closest_point_to_segment(c, g.global_position, g.global_transform * Vector3(0, long, 0)).distance_to(c) if long > 0.0 else 9.0
 
+## A whole row of blows, one pressed for as soon as the last allows, and what is left of the last: whether the blade ever stands still in it (below 0.7 m a second at its point), what it goes through, and with pic=1
+## all of it in pictures, `gap` sixtieths apart, twelve in a line. rows= so many blows; bare=1, torch=1, at=wolf as for the others.
+func whole_row(w: String) -> void:
+	var gap := int(main.args.get("gap", "3"))
+	var pic: bool = main.args.has("pic")
+	Arena.O.arms = [w]
+	Arena.gear()
+	for e: String in (str(main.args.get("eye", "side,back")).split(",") if pic else PackedStringArray(["none"])):
+		eye = null
+		ready_(main.args.has("run"))
+		ticks(30)
+		if pic: eye = EYES[e]
+		var most := int(main.args.get("rows", "3"))
+		var n := 0
+		var was := now()
+		var still := 0
+		var longest := 0
+		var at_ := ""
+		var meets := {}
+		var lands := PackedStringArray()
+		var speeds := PackedStringArray()
+		var all: Array[Image] = []
+		var o := {}
+		var after := 0
+		for i in 400:
+			if n < most and (o.is_empty() or o.get("did", false)) and Fight._want <= 0.0:
+				Fight.press(true)
+				Fight.press(false)
+			ticks(1)
+			if not is_same(main.hero.one, o) and main.hero.one.has("blow"):
+				o = main.hero.one
+				n += 1
+			var q := now()
+			var v := (q.tip as Vector3).distance_to(was.tip) * 60.0
+			was = q
+			speeds.append("%.0f" % v)
+			var t: float = o.t - o.dur * o.hit if o else -1.0
+			if o.get("did", false) and not o.has("told"):
+				o.told = true
+				lands.append("%.2f" % ((i + 1) / 60.0))
+			_meets(q, meets, i / 60.0)
+			still = still + 1 if v < 0.7 and Fight.pause <= 0.0 and o else 0
+			if still > longest:
+				longest = still
+				at_ = "%s at %.2f" % [o.get("name", "-"), t]
+			if pic and i % gap == 0:
+				var m := await picture()
+				var s := int(m.get_height() * 0.9)
+				m = m.get_region(Rect2i((m.get_width() - s) / 2, (m.get_height() - s) * 62 / 100, s, s))
+				m.resize(cell, cell, Image.INTERPOLATE_LANCZOS)
+				m.convert(Image.FORMAT_RGB8)
+				all.append(m)
+			if n >= most and main.hero.one.is_empty():
+				after += 1
+				if after > 9: break
+		say("%s: they land at %s; the point is slowest %d frames together (%s)" % [w, ", ".join(lands), longest, at_])
+		say("  its point, m a second: " + " ".join(speeds))
+		if meets: say("  it goes through " + ", ".join(PackedStringArray(meets.values())))
+		if pic:
+			var sheet := Image.create_empty(cell * 12, cell * ceili(all.size() / 12.0), false, Image.FORMAT_RGB8)
+			for i in all.size(): sheet.blit_rect(all[i], Rect2i(0, 0, cell, cell), Vector2i(i % 12 * cell, i / 12 * cell))
+			sheet.save_png("%s/row_%s_%s.png" % [out, w, e])
+	eye = null
+
 func play() -> void:
 	var h: Hero = main.hero
 	h.one = {}
@@ -183,6 +248,9 @@ func play() -> void:
 		Play.S.torch_on = true
 		Play.wear()
 	if on("men") and main.args.has("only"): await men()
+	if on("rows") and main.args.has("only"):
+		for w: String in str(main.args.get("arms", "woodSword")).split(","): await whole_row(w)
+		return
 	var eyes: PackedStringArray = str(main.args.get("eye", "game,side")).split(",")
 	for S_: Array in [["stands", "woodSword", false, ["cut1", "cut2", "last"]], ["runs", "woodSword", true, ["cut1", "cut2", "last"]], ["steps", "woodSword", false, ["cut1", "cut2", "last"]], ["heavy", "woodSword", false, ["heavy"]], ["runheavy", "woodSword", true, ["heavy"]],
 			["club", "cudgel", false, ["club"]]]:
@@ -210,6 +278,7 @@ func play() -> void:
 				step_in.call()
 				var gap := int(main.args.get("gap", "2"))
 				var n := 15 if c == "cut1" or c == "cut2" else 26
+				if h.one.has("lead"): n = maxi(n, ceili((h.one.dur * h.one.hit + h.one.next - h.one.t) * 60.0) + 1)
 				await shots("%s_%s_%s" % [S_[0], c, e], n / gap, 0.45 if e == "game" else 0.9, gap)
 				ticks(n - n / gap * gap)
 			hold("w", 0.0)

@@ -88,6 +88,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T109 | **Houses burn down in a raid:** the thatch blackens and opens, the rafters stay. Walls, doors and loot are as before. | Keep, if it is not too much when a whole village burns. |
 | T110 | **No two smokes are alike:** height, breadth, colour and clouds of their own, more of it morning and evening, never none by day. | Keep. |
 | T111 | **What was given at a blót lies on the stones afterwards** and can be butchered like any other. Not fetched, it is gone the day after the next night, while you are far off. A bear goes with the storm: he cannot carry it. | Keep. |
+| T112 | **The weapons' paces, to be felt by hand**: sword 1.4 blows a second, each worth two; knives 2.9; axes, picks and clubs 2.2 (they were 2.9), great weapons 1.1 to 1.3 (they were 2.0): Robin spoke of the dagger and the sword only, the others were slowed so that a Dane axe is not quicker than a sword. Trolls fall somewhat sooner to an iron sword (29 s, it was 37). | Keep; one number each in `arms.gd` and `swords.gd`. |
 
 **To decide**
 
