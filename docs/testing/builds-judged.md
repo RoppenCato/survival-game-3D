@@ -32,3 +32,25 @@ Braces under a floor on posts that end in the air; ceiling joists cut off by a s
 wall braces that stop short of the posts at a corner; a black hook over a shield; a hard seam of light down a long floor; small nailed boards at the same height on every plank wall.
 
 What they like and must stay: roofs that lean out, the valleys where roofs meet, the stones at the foot, the great halls inside, the porch and its water.
+
+# The second round, ten houses old and new side by side (2026-12-31, later the same day)
+
+Three new judges, Wade (a player who builds homes), Norm (a builder) and Glen (an artist who knows timber houses), saw both rounds mixed under letters, five pictures of each, and were not told that there were two rounds. Means of the three, 1 to 10:
+
+| House | Outside, first | Inside, first | "Proud to have built it" | Outside, second | Inside, second | Proud |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cottage | 6.3 | 7.0 | 1 of 3 | 9.0 | 8.0 | 3 of 3 |
+| Longhouse | 6.7 | 7.0 | 3 of 3 | 7.7 | 9.0 | 3 of 3 |
+| Loft | 5.0 | 3.7 | 0 of 3 | 8.3 | 8.0 | 3 of 3 |
+| Farm | 5.0 | 5.7 | 0 of 3 | 8.3 | 7.7 | 3 of 3 |
+| Cross hall | 6.3 | 6.0 | 1 of 3 | 8.0 | 8.0 | 3 of 3 |
+| Hut | 7.0 | 4.7 | 1 of 3 | 8.3 | 7.3 | 3 of 3 |
+| Keep | 6.0 | 5.7 | 0 of 3 | 8.3 | 6.3 | 3 of 3 |
+| Smithy | 6.3 | 5.0 | 0 of 3 | 8.0 | 6.7 | 3 of 3 |
+| Hillside house | 5.7 | 5.3 | 0 of 3 | 7.3 | 7.0 | 3 of 3 |
+| Tower | 5.7 | 3.7 | 0 of 3 | 8.0 | 5.0 | 3 of 3 |
+| **All ten** | **6.0** | **5.4** | **6 of 30** | **8.1** | **7.3** | **30 of 30** |
+
+Best of all: the cottage (all three), then the longhouse for its hall and the loft for its outline. Several saw that some sheets were the same house twice, and one had the notes of the project at hand: blind to the order, not to the pairs. Neil built the second round knowing what the first judges said, so the gain is the pieces and the builder together.
+
+**What they still want, all three:** windows that glow at dusk (19.6); no timber that ends in the air, a clean edge round a stair's hole; stone and logs whose courses run on over the joints; the raw board over windows stained; a forge that glows. Leaning props before windows and on stone were the first round's; they are no longer offered there. Not taken up: windows of several sizes and a wider outer stair (few pieces: Robin).

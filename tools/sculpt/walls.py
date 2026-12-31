@@ -39,22 +39,30 @@ def roof(d, over):
     """boards over it, each lapping the one below, their ends bound; flat: the game slants it"""
     L = []; e = d + over; n = max(2, round(e / .19)); s = (e + .02) / n
     for i in range(n):
-        y0 = .04 - s * i; z = .016 if i % 2 else .0
-        L.append(timber((-1.0, y0 - s / 2 - .012, .030 + z), (1.0, y0 - s / 2 - .012, .030 + z), .032, s + .055, (0, -.10, 1), c=PINE, ch=.008, seg=7))
-    return L + [timber((x, .02, -.022), (x, -e + .03, -.022), .062, .070, (1, 0, 0), c=OAK, seg=2) for x in (-.62, .62)]
+        y0 = .04 - s * i; z = .012 if i % 2 else .0
+        L.append(timber((-1.0, y0 - s / 2 - .012, .020 + z), (1.0, y0 - s / 2 - .012, .020 + z), s + .045, .020, (0, -.10, 1), c=OAK, ch=.006, seg=7))
+    return L + moulding(-e - .005, .020) + [timber((x, .02, -.018), (x, -e + .03, -.018), .058, .052, (0, 0, 1), c=OAK, seg=2) for x in (-.62, .62)]
+
+def moulding(y, z):
+    """the small worked edge along such boards: a rounded list, and a thinner one set back under it"""
+    return [timber((-1, y, z), (1, y, z), .026, .034, (0, 0, 1), c=OAK, ch=.010, seg=7), timber((-1, y + .012, z - .025), (1, y + .012, z - .025), .020, .020, (0, 0, 1), c=OAK, ch=.007, seg=7)]
 
 def rim(d, over):
     """the board along the free end of such a roof"""
-    e = d + over; return [timber((0, .04, .035), (0, -e - .02, .035), .115, .036, (1, 0, 0), c=OAK, ch=.010, seg=3)]
+    e = d + over; return [timber((0, .04, .035), (0, -e - .02, .035), .092, .034, (1, 0, 0), c=OAK, ch=.010, seg=3)]
 
 def lid(d):
+    """thin boards from the line of the wall to the pushed one, with a worked list along both, as one sees them from within"""
     L = []; n = 2 if d < .5 else 4
-    for i, (a, b) in enumerate(widths(0, d + .05, n, 77 + n)): L.append(plank((-1, -(a + b) / 2, .0 + .004 * (i % 2)), (1, -(a + b) / 2, .0 + .004 * (i % 2)), b - a + .012, .036, (0, 0, 1), seg=6))
+    for i, (a, b) in enumerate(widths(0, d + .05, n, 77 + n)): L.append(plank((-1, -(a + b) / 2, .008 + .004 * (i % 2)), (1, -(a + b) / 2, .008 + .004 * (i % 2)), b - a + .012, .020, (0, 0, 1), c=OAK, seg=6))
+    for y, t in ((-.014, .032), (-d + .104, .028)): L += [timber((-1, y, -.012), (1, y, -.012), t, .030, (0, 0, 1), c=OAK, ch=.010, seg=6)]
     return L
 
 def sill(d):
-    """the floor carried on to the wall, and the beam it lies on"""
-    return lid(d) + [timber((-1, -d, -.085), (1, -d, -.085), .13, .165, (0, 0, 1), c=OAK, seg=6)]
+    """the floor carried on to the wall, in the floor's own colour and level with it, and the dark beam it lies on (its shade is in it: the game gives the whole shape the floor's)"""
+    L = []; n = 2 if d < .5 else 4
+    for i, (a, b) in enumerate(widths(0, d + .05, n, 77 + n)): L.append(plank((-1, -(a + b) / 2, -.012 + .003 * (i % 2)), (1, -(a + b) / 2, -.012 + .003 * (i % 2)), b - a + .012, .036, (0, 0, 1), c=['#927551', '#866a48', '#9a7d58'], seg=6))
+    return L + [timber((-1, -d, -.085), (1, -d, -.085), .13, .165, (0, 0, 1), c=['#45321f', '#3f2e1c', '#4b3823'], seg=6)]
 
 def head(): return [timber((-1, 0, 0), (1, 0, 0), .15, .175, (0, -1, 0), c=OAK, seg=6)]
 def edge_(): return [timber((-1, 0, 0), (1, 0, 0), .115, .13, (0, -1, 0), c=OAK, seg=6)]

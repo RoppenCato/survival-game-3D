@@ -7,6 +7,11 @@ import build as B
 from build import *
 
 RUN, UP = .58, .56      # half its breadth, and how steep it is
+WOOD = ['#80603f', '#745538', '#8b6844']
+def thatch(L):
+    """what is straw in it says so in its weight, which the game reads (src/shades.gd): by its colour soot and shadow made wood of straw and straw of wood, and on a turf roof its posts were green"""
+    for q in L: q.w[:] = .5
+    return L
 def slope(d, seed, z0):
     """one side of its straw: two courses, thick at their cut ends"""
     r = np.random.RandomState(seed); X = np.linspace(-.70, .70, 19); L = []; ca = 1 / math.hypot(1, UP); sa = UP * ca; E = RUN / ca + .06; N = V(0, d * sa, ca); D = V(0, d * ca, -sa)
@@ -19,19 +24,32 @@ def slope(d, seed, z0):
     L.append(facing(skin(P(*np.meshgrid([-.69, .69], [0, E - .02], indexing='ij'), .0), hx('#2c2019')), -N))      # black with soot from below
     for sx in (-.698, .698): u, s = np.meshgrid(np.linspace(0, E - .03, 6), [0, 1], indexing='ij'); L.append(facing(skin(P(np.full(u.shape, sx), u, s * .085), hx('#ab8c49') * (.6 + .6 * noise(s * 9 + seed, u * 40))[..., None]), (sx, 0, 0)))
     return L
+def collar(hl, hw, seed):
+    """straw or sod laid up against its foot all the way round, thick by the boards and lying out over the roof, on one as steep as on a low one"""
+    P0, N = [], []
+    for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+        a0 = {(1, 1): 0, (-1, 1): 1, (-1, -1): 2, (1, -1): 3}[(sx, sy)] * math.pi / 2
+        for k in range(5): a = a0 + k / 4 * math.pi / 2; P0.append((sx * hl, sy * hw)); N.append((math.cos(a), math.sin(a)))
+        ex, ey = {(1, 1): (-hl, hw), (-1, 1): (-hl, -hw), (-1, -1): (hl, -hw), (1, -1): (hl, hw)}[(sx, sy)]
+        for k in range(1, 7): t = k / 7; P0.append((sx * hl + (ex - sx * hl) * t, sy * hw + (ey - sy * hw) * t)); N.append(N[-1] if k > 1 else (math.cos(a0 + math.pi / 2), math.sin(a0 + math.pi / 2)))
+    P0.append(P0[0]); N.append(N[0]); P0, N = np.array(P0), np.array(N); m = len(P0); T = np.array([0, .16, .34, .52, .70, .86, 1.]); i = np.arange(m); i[-1] = 0
+    out = .29 + .05 * (noise(P0[:, 0] * 4 + seed, P0[:, 1] * 4) - .5); x = P0[:, None, 0] + N[:, None, 0] * T * out[:, None]; y = P0[:, None, 1] + N[:, None, 1] * T * out[:, None]
+    z = .60 - .86 * np.abs(P0[:, 1])[:, None] - .02 * T - .61 * T ** 3 + .035 * (noise(x * 7 + seed, y * 7) - .5) * (T > 0); c = hx('#c2a159') * (.70 + .30 * noise(x * 30, y * 30) + .22 * noise(x * 6 + 3, y * 6))[..., None] * (.80 + .20 * ss(0, .3, T))[None, :, None]
+    s = skin(np.stack([x, y, z], 2), c); return [facing(s, (0, 0, 1))]
 def smoke_hole():
-    """four posts through the thatch, boards up to over the ridge, a gap for the smoke, a small roof of straw over it"""
+    """four posts through the thatch, boards on all four sides from the roof up to over the ridge, a gap for the smoke, a small roof of straw over it"""
     L = []; hw, hl, lo, hi = .34, .55, .50, .66
     for x in (-hl, hl):
-        for y in (-hw, hw): L.append(timber((x, y, -.35), (x, y, hi + .06), .085, .085, ch=.012, seg=3))
-        L += [timber((x, -hw, z), (x, hw, z), .15, .036, (1, 0, 0), c=OAK, seg=2) for z in (lo - .085,)] + [timber((x, -hw - .10, hi + .03), (x, hw + .10, hi + .03), .075, .085, (1, 0, 0), c=OAK, seg=2)]
-        for z, w in ((hi + .11, .36), (hi + .22, .19), (hi + .32, .06)): L.append(timber((x, -w, z), (x, w, z), .115, .030, (1, 0, 0), c=PINE, seg=2))
+        for y in (-hw, hw): L.append(timber((x, y, -.35), (x, y, hi + .06), .085, .085, c=WOOD, ch=.012, seg=3))
+        L += [timber((x + (.012 * (i % 2)) * (1 if x > 0 else -1), -hw, z), (x + (.012 * (i % 2)) * (1 if x > 0 else -1), hw, z), .162, .034, (1, 0, 0), c=WOOD, seg=2) for i, z in enumerate((lo - .085, lo - .235, lo - .385))] + [timber((x, -hw - .10, hi + .03), (x, hw + .10, hi + .03), .075, .085, (1, 0, 0), c=WOOD, seg=2)]
+        for z, w in ((hi + .11, .36), (hi + .22, .19), (hi + .32, .06)): L.append(timber((x, -w, z), (x, w, z), .115, .030, (1, 0, 0), c=WOOD, seg=2))
     for s in (-1, 1):
-        for i, z in enumerate((lo - .085, lo - .235, lo - .385, lo - .535)): L.append(timber((-hl - .05, s * (hw + .012 * (i % 2)), z), (hl + .05, s * (hw + .012 * (i % 2)), z), .162, .034, (0, s, 0), c=OAK, seg=3))
-        L.append(timber((-hl - .12, s * hw, hi + .03), (hl + .12, s * hw, hi + .03), .075, .085, (0, s, 0), c=OAK, seg=3))
+        for i, z in enumerate((lo - .085, lo - .235, lo - .385, lo - .535)): L.append(timber((-hl - .05, s * (hw + .012 * (i % 2)), z), (hl + .05, s * (hw + .012 * (i % 2)), z), .162, .034, (0, s, 0), c=WOOD, seg=3))
+        L.append(timber((-hl - .12, s * hw, hi + .03), (hl + .12, s * hw, hi + .03), .075, .085, (0, s, 0), c=WOOD, seg=3))
     L.append(facing(skin(np.array([[V(x, y, lo - .02) for y in (-hw, hw)] for x in (-hl, hl)]), hx('#1f1712')), (0, 0, 1)))      # nothing of the ridge is seen through the gap, only the dark
-    for i, d in enumerate((-1, 1)): L += slope(d, 611 + i * 7, hi + .07)
-    z = hi + .07 + RUN * UP + .105; L.append(tube([V(x, 0, z + .010 * math.sin(x * 9)) for x in np.linspace(-.71, .71, 7)], [.075, .085, .088, .085, .075], 10, 14, lambda t, A, p: lerp(np.broadcast_to(hx('#c2a159'), (len(t), 3)), hx('#90743b'), (ss(.35, .75, noise(A * 5, t * 4)) * .8)[:, None]) * (.80 + .25 * noise(A * 11, t * 7))[:, None], cap=True))
+    for i, d in enumerate((-1, 1)): S = slope(d, 611 + i * 7, hi + .07); L += thatch(S[:-3]) + S[-3:-2] + thatch(S[-2:])      # but its underside, which is soot
+    L += thatch(collar(hl + .05, hw + .045, 41))
+    z = hi + .07 + RUN * UP + .105; L += thatch([tube([V(x, 0, z + .010 * math.sin(x * 9)) for x in np.linspace(-.71, .71, 7)], [.075, .085, .088, .085, .075], 10, 14, lambda t, A, p: lerp(np.broadcast_to(hx('#c2a159'), (len(t), 3)), hx('#90743b'), (ss(.35, .75, noise(A * 5, t * 4)) * .8)[:, None]) * (.80 + .25 * noise(A * 11, t * 7))[:, None], cap=True)])
     for x in (-.50, -.02, .46): L += [log((x + s * .02, -s * .05, z + .17), (x + s * .02, s * .27, z - .13), .020, .017, ['#8a6a46', '#7b5d3e'], None, 6, 3, .07, end=ENDW) for s in (-1, 1)]
     return L
 

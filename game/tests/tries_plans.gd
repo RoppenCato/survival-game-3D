@@ -693,11 +693,7 @@ func _smithy() -> void:
 	for x: int in [-4, -2, 0]: for z: int in [-1, 1]: P("post", x, W, z)
 	for x in range(-5, 4, 2):
 		for s: int in [-1, 1]: P("roofT", x, W, 2 * s, 0.0 if s > 0 else PI)
-		if x in [-5, 1, 3]: P("roofT", x, W + 2, 0, 0.0)
-	for x: int in [-3, -1]:
-		for s: int in [-1, 1]:
-			P("beam", x, W * 2, s)
-			P("roofS", x, W * 2, 0.5 * s, 0.0 if s > 0 else PI, 1)
+		P("roofT", x, W + 2, 0, 0.0)      # the forge's smoke goes out through it by itself (forge.gd)
 	for x: int in [-6, 4]:
 		P("wall", x, W, 0, H, 2)
 		for s: int in [-1, 1]: P("gable", x, W, 2 * s, -H * s)

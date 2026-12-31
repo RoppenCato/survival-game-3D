@@ -26,6 +26,8 @@ static func _begin() -> void:
 ## A corner's fourth number, for the card (thing.gdshaderinc): thatch, which keeps its warmth by night, and what lies dry under a roof of its own.
 const THATCH := 232
 const DRY := 250
+const EMBER := 242           ## what glows by itself, as the shapes come (tools/sculpt/smithy.py)
+const STRAW := 128           ## and what is straw in a smoke hole, by its shape's own word: soot and shadow made wood of straw and straw of wood
 
 const OF_ROLE := {Joinery.POST: "timber", Joinery.TONGUE: "frame", Joinery.PEG: "end", Joinery.SPAN: "frame", Joinery.OUTER: "frame", Joinery.PLANK: "plank", Joinery.BATTEN: "plank", Joinery.STUD: "frame", Joinery.BAY: "frame", Joinery.BRACE: "frame",
 	Joinery.WHEEL: "carve", Joinery.POINT: "carve", Joinery.PLAIT: "carve", Joinery.LINE: "carve", Joinery.STUB: "log", Joinery.LONG: "log", Joinery.CLAMP: "stone", Joinery.BOARD: "floor", Joinery.JOIST: "timber", Joinery.PATCH: "clay", Joinery.HOLE: "log"}
@@ -58,6 +60,8 @@ static func _of_shape(n: String) -> String:
 	if n.begins_with("piece.post") or n.begins_with("piece.beam") or n.begins_with("piece.rake") or n.begins_with("eave") or n.begins_with("log") or n in ["wallPost", "bayHead", "bayEdge", "bayKnee3", "bayKnee6"]: return "timber"
 	if n.begins_with("foot"): return "stones"
 	if n.begins_with("bayRim") or n == "wellRim": return "case"
+	if n.begins_with("bayLid") or n.begins_with("bayRoof"): return "frame"      # the boards that slope over a pushed wall: in the pale of the wall's own boards they were a raw yellow plank along the aisle and a white strip outside
+	if n.begins_with("baySill"): return "floor"
 	if n.begins_with("bay"): return "plank"
 	if n.begins_with("piece.floor"): return "floor"
 	if n.begins_with("piece.found"): return "stone"
@@ -98,7 +102,7 @@ static func in_sod(n: String) -> ArrayMesh:
 	var sod := Color(WAS.sod)
 	var full: Vector3 = Vector3(sod.r8, sod.g8, sod.b8) * _to.sod / (straw.r8 + straw.g8)
 	for i in range(0, c.size(), 4):
-		if was[i] > was[i + 1] * 1.27: continue      # wood is redder than straw
+		if was[i + 3] < STRAW - 8 if n == "smokeHole" else was[i] > was[i + 1] * 1.27 or was[i + 2] > was[i] * 0.585: continue      # wood is redder than straw, and its cut ends less yellow
 		var q := full * (was[i] + was[i + 1])
 		for j in 3: c[i + j] = mini(255, roundi(q[j]))
 		if c[i + 3] == THATCH: c[i + 3] = 0
@@ -162,11 +166,11 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 		var up: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		for i in range(0, c.size(), 4):
 			var N := up[i / 4]
-			var f := wood if c[i] > c[i + 1] * 1.27 else sod if c[i] < c[i + 1] * 1.04 else straw if N.y > 0.3 else within if N.y < -0.2 and N.x + N.z < -0.1 else eave
+			var f := (straw if N.y > 0.08 else eave) if n == "smokeHole" and c[i + 3] > STRAW - 8 else wood if n == "smokeHole" or c[i] > c[i + 1] * 1.27 else sod if c[i] < c[i + 1] * 1.04 else straw if N.y > 0.3 else within if N.y < -0.2 and N.x + N.z < -0.1 else eave
 			c[i] = mini(255, roundi(c[i] * f.x))
 			c[i + 1] = mini(255, roundi(c[i + 1] * f.y))
 			c[i + 2] = mini(255, roundi(c[i + 2] * f.z))
-			if f == straw or f == eave or f == within: c[i + 3] = THATCH
+			c[i + 3] = THATCH if f == straw or f == eave or f == within else 0
 		if n in ["smokeHole", "smokeHat"]: _dry(c, a[Mesh.ARRAY_VERTEX])
 		return c
 	if n.begins_with("hoodB") or n.begins_with("hoodC"):      # a small roof of boards: only what is carved is as the wind boards are

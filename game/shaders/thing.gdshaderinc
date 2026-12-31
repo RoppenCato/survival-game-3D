@@ -260,6 +260,8 @@ void fragment(){
   NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=onBoard(roofed(skyAt(cs,vW,wn),roomAt(vW,wn).x),c,NORMAL,CAMERA_VISIBLE_LAYERS); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
 #ifdef MARKED
   ALBEDO*=vMoon;
+  /* the smith's coals (vMark .949): they breathe slowly, each patch in its own time; by day a little, of an evening much more. How hot, their colour says */
+  if(abs(vMark-.949)<.005){ float he=smoothstep(.10,.62,c.r-c.b), wa=texture(uN,vW.xz*.9).r*6.3, br=.70+.22*sin(uTime*.83+wa*2.)+.08*sin(uTime*2.9+wa*5.); EMISSION=mix(EMISSION,mix(vec3(.36,.035,.006),vec3(1.55,.62,.13),he*br),.35+.65*max(he,uNight))*mix(.72,1.18,uNight); ALBEDO*=.35; }
 #endif
 #ifdef LIT
   /* thick and thin in the skin, the fire behind it never quite still; by full day only a little warmer than it is, in dusk and night the brightest thing there is */
