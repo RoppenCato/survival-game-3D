@@ -19,6 +19,7 @@ const STOUT := 64            ## is thicker, beside big logs,
 const DOWN := 128            ## and goes down past the edge of the floor there, with the floor's own post to what that stands on: so many times 0.05 m
 const OPEN := ["rail", "wattle", "stair"]      ## what no wall's post minds
 const ON_STONES := 4         ## added to how it ends on the left: it stands on a stone footing, and its sill, or its lowest log, goes down between the stones: a log that only lay on them let a line of daylight in all along the floor
+const BOARDED := 8           ## the same: a floor lies on it, and its thick top log, which stands 3 cm over the wall's height, does not come up through the boards
 const TWO_BAYS := 1.30       ## a wall narrower than this has no stud in its middle
 const POSTS := 0.085         ## half a post
 const KEPT := 260            ## so many are kept; what stands keeps its own besides
@@ -42,6 +43,7 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN, of :
 		z0 = snappedf(maxf(z0, c.z0), 0.01)
 		z1 = snappedf(minf(z1, c.z1), 0.01)
 	var low := (k in FRAME or k in LOGS) and l & ON_STONES != 0
+	var under := k in LOGS and l & BOARDED != 0
 	var posts := [l & ~ON_STONES if l & 3 == ROUND else 0, r if r & 3 == ROUND else 0]
 	l = BARE if posts[0] else l & 3
 	r = BARE if posts[1] else r & 3
@@ -51,7 +53,7 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN, of :
 		r = OWN
 	if k == "daub" and v == 2 and x1 - x0 < TWO_BAYS: v = 1      # no room for the bare patch in the clay: the same without it
 	var name_ := "joined.%s.%d" % [k, v] if of == "" else of
-	var key := "%s %d %d %d %d %d %d %s" % [name_, roundi(x0 * 100), roundi(x1 * 100), roundi(z0 * 100), roundi(z1 * 100), l, r, low]
+	var key := "%s %d %d %d %d %d %d %s%s" % [name_, roundi(x0 * 100), roundi(x1 * 100), roundi(z0 * 100), roundi(z1 * 100), l, r, low, " under" if under else ""]
 	if posts[0] or posts[1]: key += " %s %.2f %.2f" % [posts, c.high(x0) if c else 9.0, c.high(x1) if c else 9.0]
 	var m: ArrayMesh = _made.get(key)
 	if m != null: return m
@@ -61,6 +63,7 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN, of :
 	var logs := []
 	for i in 2: if posts[i]: logs.append(_round_post(k, c, x0 if i == 0 else x1, posts[i]))
 	m = _put_together(src, name_, _lay_out(k, name_, src, Vector4(x0, x1, z0, z1), side, l, r, low), logs)
+	if under: m = Masonry._under_boards(m)
 	_made[key] = m
 	return m
 
@@ -319,7 +322,8 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 	var frame := its_own in FRAME
 	var logs := its_own in LOGS
 	if not frame and not logs: return o      # those of stone: masonry.gd
-	if p.out and logs: return Vector2i(BARE, BARE)      # its cheeks have posts
+	var under := BOARDED if logs and R.any(func(q: Build.Piece) -> bool: return q.K.fam in ["F", "f"] and Masonry._covers(q, p)) else 0
+	if p.out and logs: return Vector2i(BARE + under, BARE)      # its cheeks have posts
 	var E := ends(p)
 	for i in 2:
 		var at := E[i]
@@ -357,6 +361,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 				var both := mine.x <= its.x + 0.06 and mine.y >= its.y - 0.06
 				if not both or q.id < p.id: o[i] = o[i] & ON_STONES | BARE      # one post for the two: the taller wall's, or that of the one laid first
 		if frame and turns and o[i] & 3 == OWN: o[i] += ROUND + stout + _head_and_foot(at, mine)
+	o.x += under
 	return o
 
 ## What is at the foot and over the head of a corner's post.
