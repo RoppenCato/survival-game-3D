@@ -969,7 +969,7 @@ func _cottage() -> void:
 	P("door", 1, 0, 2, 0.0, 1)
 	P("daub", 3, 0, 2, 0.0, 0)
 	P("daub", -3, 0, -2, 0.0, 0)
-	P("door", -1, 0, -2, 0.0, 0)
+	P("door", -1, 0, -2, 0.0, 0, 1)      # turned with the wheel: its leaf swings clear of the stair
 	P("daub", 1, 0, -2, 0.0, 1)
 	P("daub", 3, 0, -2, 0.0, 0)
 	P("daub", 4, 0, -1, H, 1)
