@@ -89,7 +89,7 @@ Since 2026-12-28 **Windrose is the measure for how it feels** ("Windrose feel VE
   **Leaning prop** (`prop`, 3 wood): a round slanting timber outside a wall at a joint or a corner, on a flat stone; plain, tied to the wall by a cross-piece, or forked. **Small roof** (`hood`, 3 wood) over a door or a window: thatch, boards, a small gable, turf. **Hung on a wall** (`hung`): a round shield (2 wood, 1 leather), antlers (1 antler, 1 wood), a net with floats (4 fiber) or
   fish on a rod (2 fish, 1 wood); each has a price of its own and gives that back, whatever he has in hand by then (`Faces.cost`, `Builder.price(k, stood, look)`).
   - **They find their place by themselves.** A prop comes at the joint nearest his look, only outside and only against walls 2.6 m high or more, one at each side of a joint; a small roof over the door or window he looks at, sitting just over the opening; what hangs, on the wall he looks at, on the side he stands, inside as well, on a grid of 25 cm from the wall's middle, and where there is no room at the
-    nearest place within 85 cm of it. It never hangs over an opening, a post or an edge, nor in another. The wheel has only looks to go through there: none of them is turned, raised or held by a point.
+    nearest place within 85 cm of it, on a gable, which narrows upward, within 1.6 m (antlers go on one 4 m wide). It never hangs over an opening, a post or an edge, nor in another. The wheel has only looks to go through there: none of them is turned, raised or held by a point.
   - **A prop's head** is at 2.30 m, under the end of a beam: the arm that carries the eaves, his own round beam where it ends there, or else a beam's end of its own; it finds that anew when a roof is laid or taken. Its foot goes out 32 cm for each metre down, to whatever ground or floor of his is there, 3.4 m past the wall's foot at most ("Too far down to the ground").
   - **How far out a wall's face is** is measured on what is drawn of it (`Faces.face`, kept by eighths of a metre), so a shield lies on boards, logs and stone alike; what goes in and out more than 13 cm under a thing is no place for it.
   - **A wall that is pushed out or in takes them with it** (`Faces.out`, `Build.push`): a small roof sits lower where the wall's body ends lower under the eaves, 24 cm at most over a door and 40 over a window, and 24 cm lower over a wall set back, under the beam on its line. A prop stands farther out with its wall, and stays where it was when the wall is set back.
@@ -104,8 +104,8 @@ Since 2026-12-28 **Windrose is the measure for how it feels** ("Windrose feel VE
   | Tile | On the wheel, by the place he looks at |
   | --- | --- |
   | Leaning prop | outside a wall: plain, tied, forked |
-  | Over a door | a small roof of thatch, of boards, a small gable, **of turf**; at a door also a carved frame round it |
-  | Hung on a wall | shield (red and white quarters, no star any more), antlers, net, fish, weapon rack, wreath |
+  | Over a door | a small roof of thatch, of boards, a small gable, **of turf**; round a door or a window also a carved frame, its lintel lower and narrower under a round beam (`Faces._beam_over`) |
+  | Hung on a wall | shield (red and white quarters, no star any more), antlers, net, fish, weapon rack, a midsummer wreath |
   | Hanging, banner | on a wall: a long woven hanging with ships and men (3 m), horses, a tree, a banner with a raven or a ship; on the ground: the two banners on a pole |
   | Shelf, pegs | on a wall: small shelf, two shelves, peg rail, **pegs for one thing he owns**; on a table: a meal laid out, bowls and spoons |
   | Lamp | on a wall: horn lantern, oil bowl, copper lamp; under a beam: lantern, oil bowl on chains; on a table or a floor: lantern; on the ground: lantern on a post |
@@ -117,7 +117,7 @@ Since 2026-12-28 **Windrose is the measure for how it feels** ("Windrose feel VE
   | Planted bed | herbs, kale and onions, cabbages and leeks |
   | Drying rack | fish, a hide on its frame, washing |
   | For the yard | horse-head post, ship's post, small rune stone, white stones, bee skeps |
-  - **What does not fit there, or what he does not know yet, is not on the wheel** and never grey. What he last chose for a tile at that kind of place is what comes there next time (`Decor.chosen`). V takes the form he looks at.
+  - **What does not fit there, or what he does not know yet, is not on the wheel** and never grey. What he last chose for a tile at that kind of place is what comes there next time (`Decor.chosen`); its picture and its price on the board are those of the form he chose last (`Decor.latest`; every form has a picture on the sheet). V takes the form he looks at.
   - **Walls keep to the grid, these turn freely:** Alt and the wheel turn what stands, lies or hangs under a beam; what stands on a floor or the ground goes up and down with Ctrl as other pieces do. What stands by a wall turns its back to it and comes up to its face by itself; firewood and benches lie in the middle between two posts or half a wall on; white stones go on where the last row ends and follow the ground, each stone on it.
   - **What hangs under a beam** wants 1.6 m under it, a lamp 1.5, and slides up to half a metre along where a post or another thing is in its way; from a floor or a roof higher up it has a cord. What stands on a table stands on its drawn top (`Build.TOPS`), and goes with it.
   - **It is held as the faces' things are:** by its wall, its beam, its table; F shows it orange with them, it falls with them, Z brings it back, a wall that is pushed takes it along or is not pushed, a save keeps it (its form is its kind; what hangs on pegs is the tenth place of its row, `holds`).
