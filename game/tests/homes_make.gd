@@ -323,7 +323,7 @@ func bake() -> void:
 	near_ = Bake.welded(near_)
 	var was := whole.i.size() / 3
 	if main.args.bake != "near": whole = Bake.welded(Bake.outside(Bake.bold(whole, 0.12)))
-	for j in whole.v.size(): if whole.n[j].y > 0.4 and whole.v[j].y > 2.2: whole.v[j].y -= 0.12      # the shape for afar throws the shadow near by as well: where its roof lay higher than the fine one it threw a dark blot on it
+	if not main.args.has("high"): for j in whole.v.size(): whole.v[j].y -= 0.12 * clampf((whole.v[j].y - 1.6) / 0.8, 0.0, 1.0)      # the shape for afar throws the shadow near by as well: where its roof lay higher than the fine one it threw a dark blot on it. All of the roof goes down together, or what lies under it comes through
 	say("%s: %d triangles near of %d, %d far of %d; %d ms, %d ms" % [plan.id, near_.i.size() / 3, had, whole.i.size() / 3, was, t1 - t0, Time.get_ticks_msec() - t1])
 
 ## Where the shapes say it themselves (Shades.THATCH, DRY): what is straw, and what lies under the little roof of a smoke hole, sooty and dry.
