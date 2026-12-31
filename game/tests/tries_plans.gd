@@ -608,7 +608,7 @@ func _cross() -> void:
 	path("earth", 1.7, [[-5, 10.4], [5, 10.4]])
 	path("gravel", 1.4, [[0, 11], [0, 18], [0, 30]])
 	eyes = {"a": [Vector3(12.5, 1.7, 15.5), Vector3(1.2, 3.6, 2.6)], "b": [Vector3(-15, 1.7, 6), Vector3(0, 3.4, -0.5)], "c": [Vector3(15, 114, 17), Vector3(0.5, 2, 0.5)], "d": [Vector3(-0.5, 101.9, 7.5), Vector3(0.15, 2.5, -4)], "e": [Vector3(-7, 1.7, 21), Vector3(0.2, 3.6, 4)]}
-	man = Vector3(1.6, 0, 13.4)
+	man = Vector3(0.5, 0, 17.8)
 	walk = [Vector3(0, 0, 16), Vector3(-1, 0, 9), Vector3(-1, 0, 6.2), Vector3(-1, 0, 2), Vector3(-5, 0, 0), Vector3(-1.2, 0, -0.8), Vector3(5, 0, 0), Vector3(1.2, 0, -1.6), Vector3(1.2, 0, -6)]
 
 ## 6. A light by the sea: a round tower of limed stone, three storeys, and on it a room of boards with a window to every side under a pointed roof of straw; a fire burns in it of an evening, and all its windows shine. The keeper's house of clay beside it, his wood in rows, a wall that curves round his yard.
@@ -656,7 +656,7 @@ func _tower() -> void:
 		P("stoneW", x, ground(x, zz), zz, H - t)
 	P("lampP", 4.1, ground(4.1, 10.4), 10.4, 0.2)
 	eyes = {"a": [Vector3(13, 1.7, 15), Vector3(1.6, 5.8, 0)], "b": [Vector3(-13, 1.7, 9), Vector3(0.6, 5.8, 0)], "c": [Vector3(13, 120, 15), Vector3(1.0, 5, 0)], "d": [Vector3(1.2, W * 3 + 101.7, 1.4), Vector3(-0.9, W * 3 + 1.1, -1.2)], "e": [Vector3(4, 1.7, 19), Vector3(0.8, 5.8, 0)]}
-	man = Vector3(3.6, 0, 6.0)
+	man = Vector3(6.4, 0, 11.6)
 	walk = [Vector3(3, 0, 3), Vector3(1.2, 0, 1.2), Vector3(-1.4, 0, 1.3), Vector3(-1.5, W, -2.0), Vector3(1.4, W, -2.1), Vector3(1.5, W * 2, 1.2), Vector3(-1.4, W * 2, 1.4), Vector3(-1.5, W * 3, -2.0), Vector3(1.0, W * 3, -1.3)]
 
 ## A floor four by four with a way up through it, a metre wide and three long, along the side s; its head at the other end.

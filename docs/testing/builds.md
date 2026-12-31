@@ -50,7 +50,7 @@ Built again after everything above was mended, as a player who has found decorat
 
 | House | Its idea |
 | --- | --- |
-| Hut | Fish: racks of it on the beach, casks and a net at the porch, a lantern over the water |
+| Hut | Fish: racks of it on the beach, nets and fish on the walls, casks on the porch, lanterns at both ends of the way |
 | Longhouse | Its long sides bow out like a ship's (walls pushed 2, 2, 1, 0 notches); a shield in every bay, a leaning post at every joint |
 | Loft (new) | What the farm lives on hangs and lies dry under a storey that stands a metre out on every side; a gallery under the great gable, one roof of turf |
 | Farm | The yard is a room: a gateway of two horse-head posts, a rail fence, kitchen garden, washing on the line |
@@ -69,20 +69,31 @@ Built again after everything above was mended, as a player who has found decorat
 24. (Mended, `snap.gd`.) **In a round tower a stair was offered with its head in the slanting wall**; he stuck 0.6 m under the next floor. Lay a stair in the storey over the ground of a tower of eight sides, go up. Now the place in the middle of the opening comes from nearly everywhere in the room, once he has turned it the way he wants it; which way it is to rise the game still guesses wrong as often as right.
 25. **A pointed roof has no smoke hole.** A fire in the tower's top room burns under straw and no smoke comes out. Four slopes to a point, a hearth under them.
 26. **A bay pushed out at the corner of a log house** shows two rows of log ends beside a pale post. Push the last wall of great logs before a corner by one. I left it out.
-27. **Windows glow hardly at all at 19.6**, clearly from 21. The judges look at 19.6.
+27. **Windows glow weakly at 19.6**, clearly from 21. The judges look at 19.6.
 28. **"No room for it there"** is all he is told, whether a hanging goes past the wall's end, a post in the room stands before it or a beam's end is in the way.
+29. **Where two turf roofs meet round a corner a green knob stands on the ridge**, and the sod ridge stops a metre short of it on either side. `only=farm`, seen from the yard. The judges' "kink where its ridge turns a corner" is the same place. Cause not looked for.
 
 ### What was asked, and how it went
 
-`tries_test`: all ten and the castle are laid whole, a save gives back every piece as it stood, nothing falls, he comes to every place. Daylight comes in at one place in the cross hall and one in the smithy, a single look each; in the keep and the castle through the open towers and stairs.
+`tries_test`: all ten and the castle are laid whole, a save gives back every piece as it stood, nothing falls, he comes to every place. Daylight comes in at one place in the cross hall and one in the smithy, a single look each. The hundreds the count gives for the keep are its yard, which has no roof; from its rooms none.
 
 `tries_hand`, every piece but what hangs on walls (that is laid by its place, or by looking where it hangs under something):
 
 | | First look | Another | With the wheel | Never in five |
 | --- | --- | --- | --- | --- |
-@@HAND@@
+| hut | 59 | 3 | 0 | 1 |
+| longhouse | 185 | 13 | 0 | 0 |
+| loft | 60 | 3 | 1 | 4 |
+| farm | 67 | 2 | 1 | 0 |
+| cross hall | 233 | 13 | 0 | 0 |
+| tower | 91 | 4 | 1 | 3 |
+| smithy | 69 | 10 | 1 | 5 |
+| slope | 80 | 12 | 0 | 3 |
+| keep | 252 | 16 | 6 | 17 |
+| cottage | 48 | 4 | 1 | 2 |
+| castle | 426 | 47 | 6 | 16 |
 
-@@NEVER@@
+Over all eleven 89 of a hundred came at the first look and 3 never. The eight houses counted in the first round: 88 and 4 now, 75 and 15 then; part of that is the measure, which since the first round takes for right what one who plays calls right. What still never comes is mostly posts and stairs: a stair in a room 10 to 40 cm beside where the plan has it, or rising the other way; the first posts of a lean-to that touches nothing yet; the keep's inner posts, which are offered 16 cm lower, on the head of the post below, and look the same.
 
 ## What a player wants and cannot do, or does in too many steps
 
@@ -158,3 +169,11 @@ Where the count of cracks looks out it is up through the open holes of the stair
 | Card, ms | 0.7 | 1.6 | 0.3 | 0.9 | 1.4 | 0.5 | 0.4 | 1.2 | 2.6 | 1.0 |
 | Processor, ms | 0.1 | 0.2 | 0.1 | 0.2 | 0.3 | 0.1 | 0.2 | 0.3 | 0.5 | 0.1 |
 | Read from a save, ms | 74 | 282 | 83 | 54 | 489 | 65 | 114 | 153 to 187 | 339 | 38 |
+
+The second round, all in one run; whether the card was free was not looked at.
+
+| | hut | longhouse | loft | farm | cross hall | tower | smithy | slope | keep | cottage |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Pieces | 103 | 289 | 110 | 130 | 327 | 126 | 133 | 164 | 392 | 114 |
+| Card, ms | 0.8 | 1.8 | 0.5 | 1.2 | 1.6 | 0.9 | 1.0 | 1.3 | 2.0 | 0.9 |
+| Processor, ms | 0.1 | 0.3 | 0.2 | 0.3 | 0.3 | 0.2 | 0.3 | 0.2 | 0.5 | 0.2 |
