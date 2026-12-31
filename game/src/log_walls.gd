@@ -17,7 +17,7 @@ const CLASP := {SQUARED: 0.075, ROUND: 0.155, OPEN: 0.0}      ## how far from th
 const OVER := 0.003          ## what goes on reaches so far into the next piece, or the light would come in between
 const MOSS := {"logBig": 0.12, "logs": 0.08}      ## how far from the wall's middle the moss lies
 const WIDE := 0.115          ## how wide it is,
-const PROUD := 0.028         ## how far it stands out from the logs,
+const PROUD := 0.045         ## how far it stands out from the logs,
 const EDGE := 0.016          ## and what is taken off its edges
 
 # ---------------------------------------------------------------- what it meets

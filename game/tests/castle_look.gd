@@ -209,7 +209,7 @@ func feet() -> void:
 	for i in 2: add("stoneT", -7 + i * 2, 1.9, 0)
 	for j in 3: add("stoneT", -8, 1.9, -5 + j * 2, PI / 2)
 	add("logs", -1, 1.9, -4 + 2, 0)
-	for i in 3: add("found", 3 + i * 2, 0.5 + 0.4 * i, -3)
+	for i in 3: add("found", 3 + i * 2, 0.5 + 0.4 * maxi(0, i - 1), -3)
 	for i in 2: add("logBig", 3 + i * 2, 0.5, -2)
 	add("found", 12, 0.35, -2, 0.5)
 	for i in 3: add("stoneT", i * 2, -0.9, -7, PI if i == 1 else 0.0, i)

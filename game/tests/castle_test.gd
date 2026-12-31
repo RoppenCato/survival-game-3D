@@ -1,7 +1,7 @@
 extends Bot
 ## What he builds in stone, and windows, doors and the gate that take on the wall they stand in (Robin, 2026-12-31: "Do a big update on castle looks and castle towns"): each in each kind of wall, changed when the walls change, chosen with the wheel, saved and read;
 ## storeys of stone; the breastwork's gaps; the gate opened with E and gone through.
-##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,slope,arrows,doors,lamps,gate,hand,moved,odd]
+##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,slope,arrows,doors,lamps,gate,hand,moved,joints,foot,odd]
 
 const WALLS := [["wall", 0, ""], ["daub", 0, "daub.0"], ["daub", 1, "daub.1"], ["elmW", 0, "elmW.0"], ["logs", 0, "logs.0"], ["logBig", 0, "logBig.0"], ["stoneT", 0, "stone"], ["stoneT", 3, "lime"]]
 
@@ -12,7 +12,7 @@ func lay(k: String, x: float, y := 0.0, z := 0.0, a := 0.0, v := -1) -> Build.Pi
 func play() -> void:
 	c = Grounds.spot(0.0, 26.0)
 	await tp(c.x + 9.0, c.z + 9.0, c.x, c.z)
-	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,slope,arrows,doors,lamps,gate,hand,moved,odd")).split(","):
+	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,slope,arrows,doors,lamps,gate,hand,moved,joints,foot,odd")).split(","):
 		Build.clear()
 		Looks.chosen = {}
 		await call("_" + q)
@@ -462,6 +462,121 @@ func _slope() -> void:
 	var g := lay("gate", 0)
 	for x: int in [-1, 1]: lay("roofL", x, 2.8, -1)
 	want(g.K.cut == null and g.skin == "stone" and not g.inward, "a roof over a gate leaves it whole: %s" % g.skin)
+
+## Logs that go on over the joints between pieces, and the uprights that clasp their ends (log_walls.gd).
+func _joints() -> void:
+	for k: String in LogWalls.HIGH:
+		for j in LogWalls.AT.size() - 1: want(LogWalls.AT[j] != LogWalls.AT[j + 1], "no two courses on each other are butted at one joint")
+		for h in 4:
+			var H := h * PI / 2.0
+			var d := Vector3(cos(H), 0, -sin(H))
+			Build.clear()
+			var L: Array[Build.Piece] = []
+			for i in 5: L.append(lay(k, d.x * i * 2, 0, d.z * i * 2, H + PI * (i / 2 % 2), i % 2))      # some of them with their inner side out
+			var seen := {}
+			for i in 4:
+				var at := (L[i].at + L[i + 1].at) / 2.0
+				var n := [_code(L[i], at), _code(L[i + 1], at)]
+				want(n[0] == n[1] and n[0] >= LogWalls.GOES_ON and n[0] < LogWalls.SQUARED, "%s, turned %d, joint %d: both say the same: %s" % [k, h, i, n])
+				seen[n[0]] = true
+				var apart := maxf(_apart(L[i], L[i + 1], at, d), _apart(L[i + 1], L[i], at, d))
+				want(apart < 0.02, "%s, turned %d, joint %d: the round of every log is the same from both sides: %.3f off" % [k, h, i, apart])
+			want(seen.size() == 4, "%s, turned %d: four joints on end are all different: %s" % [k, h, seen.keys()])
+			want(_code(L[0], L[0].at - d) == LogWalls.AS_IT_IS and _code(L[4], L[4].at + d) == LogWalls.AS_IT_IS, "and its open ends are as they were made")
+			for p in L: want(p.mesh.surface_get_array_index_len(0) / 3 < 14000, "%s: no more faces than before: %d" % [k, p.mesh.surface_get_array_index_len(0) / 3])
+			var before := L.map(func(p: Build.Piece) -> Vector2i: return p.ends)
+			var S: Variant = JSON.parse_string(JSON.stringify(Build.save()))
+			Build.clear()
+			Build.load_saved(S)
+			want(Build.parts.map(func(p: Build.Piece) -> Vector2i: return p.ends) == before, "%s: read again the logs are butted where they were" % k)
+			Build.take(Build.parts[2])
+			want(_code(Build.parts[1], Build.parts[1].at + d) == LogWalls.AS_IT_IS, "%s: the next one taken away, its end is as it was made" % k)
+		for q: Array in [["daub", LogWalls.SQUARED], ["wall", LogWalls.SQUARED], ["stoneT", LogWalls.OPEN], ["post", LogWalls.ROUND], [k, LogWalls.AS_IT_IS]]:
+			Build.clear()
+			var p := lay(k, 0)
+			if q[0] == "post": lay("post", 1)
+			elif q[0] == k: lay(k, 1, 0, 1, PI / 2)
+			else: lay(q[0], 2)
+			want(_code(p, p.at + Vector3.RIGHT) == q[1], "%s that ends at %s: %d" % [k, q[0], _code(p, p.at + Vector3.RIGHT)])
+			var most := 0.0
+			for v: Vector3 in p.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: most = maxf(most, v.x)
+			if q[1] != LogWalls.AS_IT_IS: want(most < 1.03, "and no log goes past its end: %.2f" % most)
+			Build.take(Build.parts[-1])
+			want(_code(p, p.at + Vector3.RIGHT) == LogWalls.AS_IT_IS, "%s: %s taken away, it is as it was made" % [k, q[0]])
+		whole("logs")
+
+func _code(p: Build.Piece, at: Vector3) -> int: return (p.ends.x if (p.inv * at).x < 0.0 else p.ends.y) >> 4
+
+## How far the farthest corner of the logs of one lies from the nearest of the other, where they meet.
+func _apart(p: Build.Piece, q: Build.Piece, at: Vector3, d: Vector3) -> float:
+	var o := []
+	for w in [p, q]:
+		var L: Array[Vector3] = []
+		var a: Array = w.mesh.surface_get_arrays(0)
+		var drawn := {}
+		for j: int in a[Mesh.ARRAY_INDEX]: drawn[j] = true
+		for j: int in drawn:
+			var v: Vector3 = a[Mesh.ARRAY_VERTEX][j]
+			var between: float = absf(v.y - roundf(v.y / LogWalls.HIGH[w.k]) * LogWalls.HIGH[w.k])      # there lies the moss
+			if absf((w.X * v - at).dot(d)) < 0.006 and between > 0.06: L.append(w.X * v)
+		o.append(L)
+	var most := 0.0
+	for v: Vector3 in o[0]:
+		var least := 9.0
+		for w: Vector3 in o[1]: least = minf(least, v.distance_squared_to(w))
+		most = maxf(most, sqrt(least))
+	return most if o[0].size() > 20 and o[1].size() > 20 else 9.0
+
+## The stone footing, and the stone foot under a floor: which sides are drawn, how they meet, how deep they go (footing.gd, skirts.gd).
+func _foot() -> void:
+	for h in 4:
+		var H := h * PI / 2.0
+		var B := Basis(Vector3.UP, H)
+		Build.clear()
+		var L := []      # three in a square, so that there is an inner corner
+		for q: Vector2 in [Vector2(0, 0), Vector2(2, 0), Vector2(0, 2)]:
+			var w := B * Vector3(q.x, 1.2, q.y)
+			L.append(lay("found", w.x, w.y, w.z, PI / 2 * (L.size() % 4)))
+		want(_side(L[0], B.x) == [] and _side(L[1], -B.x) == [] and _side(L[0], B.z) == [] and _side(L[2], -B.z) == [], "%d: where two lie together nothing is drawn" % h)
+		want(_side(L[1], B.x) == [Footing.TURNS, Footing.TURNS, 0], "%d: the outer side goes round both its corners: %s" % [h, _side(L[1], B.x)])
+		want(_side(L[1], B.z) == [Footing.ENDS, Footing.TURNS, 0], "%d: at the inner corner a side ends against the other: %s" % [h, _side(L[1], B.z)])
+		want(_side(L[1], -B.z) == [Footing.TURNS, Footing.GOES_ON, 0], "%d: and in a row it goes on: %s" % [h, _side(L[1], -B.z)])
+		for p: Build.Piece in L:
+			var low := p.at.y + p.mesh.get_aabb().position.y
+			want(low < Build.ground_at(p.x, p.z) - 0.15, "%d: it goes down into the ground: %.2f under it" % [h, Build.ground_at(p.x, p.z) - low])
+			want(p.mesh.surface_get_array_index_len(0) / 3 < 18500, "%d: and has fewer faces than the block it was: %d" % [h, p.mesh.surface_get_array_index_len(0) / 3])
+		for q: Array in [["stoneT", 3], ["logBig", 2], ["logs", 1], ["daub", 0]]:
+			var e := B * Vector3(3, 1.2, 0)
+			var w := lay(q[0], e.x, e.y, e.z, H + PI / 2)
+			want(_side(L[1], B.x) == [Footing.TURNS, Footing.TURNS, q[1]], "%d: under %s on its edge it goes out so far: %s" % [h, q[0], _side(L[1], B.x)])
+			Build.take(w)
+			want(_side(L[1], B.x) == [Footing.TURNS, Footing.TURNS, 0], "%d: and back when that is gone" % h)
+		var before := L.map(func(p: Build.Piece) -> Vector2i: return p.ends)
+		var S: Variant = JSON.parse_string(JSON.stringify(Build.save()))
+		Build.clear()
+		Build.load_saved(S)
+		want(Build.parts.map(func(p: Build.Piece) -> Vector2i: return p.ends) == before, "%d: read again it lies as it lay" % h)
+		Build.take(Build.parts[2])
+		want(_side(Build.parts[0], B.z) == [Footing.GOES_ON, Footing.TURNS, 0] or _side(Build.parts[0], B.z) == [Footing.TURNS, Footing.GOES_ON, 0], "%d: one taken away, the side of the next is there: %s" % [h, _side(Build.parts[0], B.z)])
+	# one lower than the other: the higher shows its side
+	Build.clear()
+	var a := lay("found", 0, 1.2)
+	var b := lay("found", 2, 0.8)
+	want(_side(a, Vector3.RIGHT).size() == 3 and _side(b, Vector3.LEFT).size() == 3, "a step up shows the higher one's side")
+	# under the edges of a floor on legs, two in a row and one round the corner
+	Build.clear()
+	for x: int in [0, 2]: lay("floorP", x, 1.4)
+	var U := [lay("skirtS", 0, 1.4, 1), lay("skirtS", 2, 1.4, 1), lay("skirtS", 3, 1.4, 0, PI / 2)]
+	want(U[0].ends == Vector2i(Skirts.FREE, Skirts.OWN) and U[1].ends.x == Skirts.OWN, "the stone foot goes on from one to the next: %s, %s" % [U[0].ends, U[1].ends])
+	want([U[1].ends.y, U[2].ends.x] in [[Skirts.FIRST, Skirts.SECOND], [Skirts.SECOND, Skirts.FIRST]], "and is bonded at the corner by one of the two: %s, %s" % [U[1].ends, U[2].ends])
+	for p: Build.Piece in U: want(absf(p.mesh.get_aabb().end.y - Footing.TOP) < 0.02 and p.mesh.get_aabb().position.y <= -p.deep[1], "its top under the floor, its foot in the ground: %s" % p.mesh.get_aabb())
+
+## How a side of a footing that looks that way is drawn: [how its left ends, its right, how far out], or nothing.
+func _side(p: Build.Piece, d: Vector3) -> Array:
+	for e in 4: if (p.X.basis * Footing._turn(e)).z.dot(d) > 0.9:
+		var how := p.ends.x >> (e * 7) & 127
+		return [] if how == 0 else [((how & 31) - 1) % 4, ((how & 31) - 1) / 4, how >> 5]
+	return [-1]
 
 ## A hundred things laid and taken by chance: what each window is set in is what it would be if all were read anew.
 func _odd() -> void:
