@@ -815,6 +815,7 @@ func _look() -> void:
 
 ## How everything stands that depends on what is beside it.
 func _all_as_it_is() -> Dictionary:
+	Build._see_openings(true)
 	var o := {}
 	for p in Build.parts:
 		o[p.id] = [p.ends, p.eaves, p.dressed, p.trim.size(), p.lie, p.deep, p.inward, p.K0.cut.row() if p.K0.cut else 0, p.mesh.get_instance_id() if p.mesh and p.k != "stair" and p.K.fam != "N" else 0, p.crest.is_valid(), p.past, p.walls.size(), p.foot, p.skin]
@@ -851,6 +852,7 @@ func _borne() -> void:
 ## How many metres of plank there are round the openings in his floors.
 func _rims() -> float:
 	var o := 0.0
+	Build._see_openings(true)
 	var m := Shades.mesh("wellRim")
 	for p in Build.parts: for q: Array in p.lean.more if p.lean else []: if q[0] == m: o += (q[1] as Transform3D).basis.x.length() * 2.0
 	return snappedf(o, 0.01)
@@ -865,6 +867,11 @@ func _opening() -> void:
 	stand_all()
 	want(_rims() == 0.0, "an opening without a stair has no frame: %.2f m" % _rims())
 	var s := Build.place("stair", O.x + 1, O.y, O.z - 0.8, 0.0)
+	var frames := 0
+	while (not Build._by_stairs.is_empty() or not Build._openings.is_empty()) and frames < 60:
+		await step(1)
+		frames += 1
+	want(frames > 0 and frames < 30, "a stair laid in it: its frame is there %d frames later" % frames)
 	want(absf(_rims() - 12.0 - 8.0 * Dress.RIM) < 0.1, "a stair laid in it: %.2f m of plank round two metres by four" % _rims())
 	var kept: Array = JSON.parse_string(JSON.stringify(Build.save()))
 	Build.take(s)

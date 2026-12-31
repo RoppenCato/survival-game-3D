@@ -25,6 +25,7 @@ func same(a: Array, b: Array) -> String:
 
 ## How each looks: its number, its shape (a log: how it lies, to the centimetre, for the older of the shapes laid out are let go again), how it ends, how thick and deep, what is drawn round it.
 func looks_like() -> Array:      # (a shape by its size and its corners: in a keep the older ones are let go and laid out again)
+	Build._see_openings(true)
 	return Build.parts.map(func(p: Build.Piece) -> String: return "%d %s %d %s %.3f %d %s %s %s" % [p.id, p.k, p.v, p.ends, p.tone, p.eaves, null if p.k == "prop" else Array(p.lie).map(func(q: float) -> String: return "%.2f" % q) if p.lie.size() else shape_(p.mesh), p.walls.size(), round_(p)])
 
 ## What is drawn round it by itself: its eaves, the stones at its foot, the beam across its joists; a fire's own comes a frame or two later.
