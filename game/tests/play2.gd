@@ -18,6 +18,8 @@ func play() -> void:
 	Play.trial = true
 	await call("_" + part)
 
+func _open() -> Array: return Play.S.quests.keys().filter(func(id: String) -> bool: return Play.S.quests[id].s == "open")
+
 func quest(id: String) -> String: return Quests._state("quest." + id)
 
 ## The way over to another water at the helm, from open sea on; the reload brings the next leg.
@@ -37,7 +39,12 @@ func _sail_to(way: Vector2) -> void:
 func _there(water: String) -> bool:
 	if Waters.now == water:
 		var b = Ship.at()
-		if water == "south": Ship.put(-8.0, 412.0, PI)
+		if water == "south":      # by the jetty's side, as near as it takes to step over: a faering's people do not reach as far as a karve's
+			for x: float in [-5.0, -4.2, -3.6, -3.0]:
+				Ship.put(x, 409.0, PI)
+				await secs(1.0)
+				if Ship.ashore() != null: break
+			say("she lies at %.1f, %.1f, a %s" % [b.x, b.z, b.rec.kind])
 		else:
 			var p: Dictionary = Village.places[0]
 			var q := Play._landing(Vector2(p.focus[0], p.focus[1]), 20, 80, -1.3)
@@ -163,17 +170,21 @@ func _inn() -> void:
 ## The smaller errands that begin in the south: the bell, the third ship, the longer keel; and what Alfric's two wrecks hold.
 func _errands() -> void:
 	if not await _there("south"): return
-	for p in ["seen:steinborg", "talk:onund:terms"]: Play.did(p)
+	_north_open()      # all three ask only once the jarl's raid is told of, Osric once three go with him as well (quests.json, needs)
+	for id in ["sven", "gro", "dunstan"]: Hird._kept()[id] = {"n": Hird.all().size() + 1, "day": 25}
+	await secs(1.0)
+	want(quest("raid") == "done" and quest("men") == "done", "what they wait for is behind him: the raid %s, the men %s; taken on %s" % [quest("raid"), quest("men"), _open()])
 	await _speak("Osric")
 	await _speak("Osric")
 	want(Play.count("bell") == 1 and quest("bell") == "open", "Osric's bell is in the bag: %s" % quest("bell"))
 	await _speak("Alfric")
 	want(quest("alfric") == "open", "the third ship: %s" % quest("alfric"))
-	await _speak("Rane")
-	want(quest("yard") == "open", "a longer keel: %s" % quest("yard"))
+	want(not QuestTree.may("quest.yard"), "with three taken on Rane keeps his to himself: %s" % [_open()])
 	Play.did("seen:vrakey")
 	await _speak("Alfric")
 	want(quest("alfric") == "done", "Alfric is told: %s" % quest("alfric"))
+	await _speak("Rane")
+	want(quest("yard") == "open", "a longer keel: %s" % quest("yard"))
 	for key in ["alfric2", "alfric3"]:
 		var m: Array = Waters.it.marks[key]
 		var had: int = Play.count("silver")
@@ -216,6 +227,10 @@ func _north() -> void:
 	await _below(false)
 	await _speak("Grima")
 	want(quest("hill") == "open", "one hill too many: %s" % quest("hill"))
+	want(QuestTree.open_count() < QuestTree.MOST or not QuestTree.may("quest.noon"), "with three taken on nobody asks him a fourth: %s" % [_open()])
+	Play.did("killed:thurs")
+	await secs(1.0)
+	want(quest("hill") == "done", "the hill lies still for good: %s" % quest("hill"))
 	await _speak("Skuli")
 	want(quest("noon") == "open", "Skuli's shadow: %s" % quest("noon"))
 	await _speak("Oddny")

@@ -329,7 +329,7 @@ static func _wake(v: Place) -> void:
 	if p.get("altar"): box = box.expand(Vector2(p.altar.x, p.altar.z))
 	box = box.grow(9.0)
 	var walls := Things.walls_in(box)
-	var solids := Things.solids.filter(func(q): return box.has_point(Vector2(q[0], q[1])) and (q.size() < 6 or q[5] != "folk") and (q[4] < -50.0 or _on_the_ground(q)))
+	var solids := Things.solids.filter(func(q): return box.grow(q[2] + 0.3).has_point(Vector2(q[0], q[1])) and (q.size() < 6 or q[5] != "folk") and (q[4] < -50.0 or _on_the_ground(q)))
 	var slabs: Array = Data.home().slabs.filter(func(s): return box.intersects(Houses.box(s)))
 	var doors := []
 	for d in Village.doors:
@@ -818,7 +818,16 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 	_show(q, dt, h, lies)
 
 static func _way(q: Soul) -> float:
-	return atan2(q.path[q.pi].x - q.x, q.path[q.pi].y - q.z)
+	var to := _aim(q)
+	return atan2(to.x - q.x, to.y - q.z)
+
+## Where he sets his foot: the next corner of his way. Whoever has been pushed aside first comes back to his line, a pace on; straight at a corner six metres off he went through a bench beside the way (Brynjasmark).
+static func _aim(q: Soul) -> Vector2:
+	var to := q.path[q.pi]
+	if q.pi < 1: return to
+	var at := Vector2(q.x, q.z)
+	var on := Geometry2D.get_closest_point_to_segment(at, q.path[q.pi - 1], to)
+	return to if on.distance_squared_to(at) < 0.015 else on.move_toward(to, 0.8)
 
 ## A step along the way; he waits for the hero to pass, or goes round him if he does not. Gives back how fast he went.
 static func _walk(q: Soul, dt: float, to_him: float) -> float:
@@ -832,12 +841,12 @@ static func _walk(q: Soul, dt: float, to_him: float) -> float:
 	q.held = q.held + dt if ahead else 0.0
 	if ahead and q.held < 2.2: return 0.0
 	if absf(wrapf(want - q.yaw, -PI, PI)) > 1.1: s *= 0.35
-	var to := q.path[q.pi] - Vector2(q.x, q.z)
-	var l := to.length()
+	var l := q.path[q.pi].distance_to(Vector2(q.x, q.z))
 	var m := minf(l, s * dt)
 	if l > 1e-4:
-		q.x += to.x / l * m
-		q.z += to.y / l * m
+		var u := Vector2(q.x, q.z).direction_to(_aim(q))
+		q.x += u.x * m
+		q.z += u.y * m
 	if q.d < 40.0:
 		_give_way(q, dt)
 		if q.pi < q.path.size() - 1 or l > 0.8: _off_the_wall(q, dt)      # his place itself may be against a wall

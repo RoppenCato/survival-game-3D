@@ -66,7 +66,7 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 ## Looking and testing
 
 - `GODOT="--fixed-fps 60" MOST=560 W=480 H=270 T=595 sh tools/play.sh qa_south all C:/folder water=south "ways=ashore|castle"` walks the ways whose names hold one of these words (`street`, `road`, `castle`, `ashore`, `shop`: from the street past the wares to the room behind; `ways.json`), `back=1` the other way. All of them at once take longer than ten minutes: a few at a time.
-- `sh tools/play.sh play2 over C:/folder` sails over from home, lands, walks in and speaks with Ubbe and Onund; `market`, `inn`, `errands` the rest of the town's business.
+- `sh tools/play.sh play2 over C:/folder` sails over from home, lands, walks in and speaks with Ubbe and Onund; `market`, `inn`, `errands` the rest of the town's business. Each part is played by itself: he is laid by the jetty in the faering of the chapter's start, and what has to be done before a quest is asked (`needs` in `quests.json`, three at a time) is given him first.
 - `MOST=400 T=500 sh tools/play.sh waters all C:/folder to=south` over by ship, a chest and a bed there, saved and opened, fallen, home and over again.
 - `water=south bot=world` doors, beds, a whole day of everybody. `water=south bot=footing n=25` what hangs in the air.
 - `W=3440 H=1440 ... water=south bot=frames hour=10 "spots=market:4,306,0,280|..."` the frame rate at places of one's own, `slow=1` tells of each slow frame.

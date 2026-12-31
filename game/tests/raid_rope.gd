@@ -37,7 +37,7 @@ func play() -> void:
 		# she is laid off the shore below that wall, and he goes ashore from her as a player does
 		var p := Vector2(s.o.x, s.o.z)
 		while Land.height(p.x, p.y) > -0.7 and p.distance_to(Vector2(s.o.x, s.o.z)) < 900.0: p -= s.u * 1.0
-		Ship.put(p.x - s.u.x * 4.0, p.y - s.u.y * 4.0, atan2(s.u.x, s.u.y))
+		await beach(p, -s.u, atan2(s.u.x, s.u.y))
 		await secs(1.0)
 		Ship.leave()
 		await secs(5.0)

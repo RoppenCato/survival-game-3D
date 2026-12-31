@@ -117,9 +117,18 @@ func lands(id: String) -> void:
 	var p := land
 	while Land.height(p.x, p.y) > -0.7: p += out * 0.5
 	if Play.S.aboard != 3: Ship.helm(0)
-	Ship.put(p.x + out.x * 4.0, p.y + out.y * 4.0, P.land[2])
+	await beach(p, out, P.land[2])
 	var its: String = RaidPlaces.PART_OF.get(id, id)
 	await until(func() -> bool: return Raid.here == its, 8.0)
 	want(Raid.here == its, "%s lies before him: '%s'" % [id, Raid.here])
 	Ship.leave()
 	await secs(5.0)
+	want(Play.S.aboard == 0, "he is ashore at %s: aboard %s" % [id, Play.S.aboard])
+
+## Lays his ship off a shore, as far out as he can still step over her side: a faering's reach is shorter than a karve's, and on a wide flat she goes in till she touches ground and he wades (p: where the water is a half man deep; out: away from the land).
+func beach(p: Vector2, out: Vector2, yaw: float) -> void:
+	for n in 48:
+		var q := p + out * (4.0 - n * 0.5)
+		Ship.put(q.x, q.y, yaw)
+		await step(3)
+		if Ship.ashore() != null: break

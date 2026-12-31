@@ -52,7 +52,7 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 			if maxf(absf(y[k + 1] - y[k - 1]), absf(y[k + w] - y[k - w])) > 1.0: free[k] = 0
 	walls = walls.filter(func(q: Array) -> bool: return q[6] < _stood(q, y, Land.high_on(l, q[0], q[1])) + 1.6)      # what is overhead, the wall over a door or a gable, stands in nobody's way, and must not be taken for one a step inside it
 	for q: Array in walls:
-		_bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30, q[4] > 1.0)
+		_bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30, q[4] > 1.0 and q[5] - q[6] > 2.4)      # (a haystack is as thick, and round at its ends)
 	for q: Array in solids: _bar(Vector2(q[0], q[1]), Vector2(q[0], q[1]), q[2] + 0.30)
 	for s: Dictionary in slabs:
 		if s.get("bench") and s.has("a"): _bench(s)
@@ -62,6 +62,7 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 	for d: Vector3 in _doors:
 		var m := Vector2(d.x, d.y)
 		var by: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3 and m.distance_to(Geometry2D.get_closest_point_to_segment(m, Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < 1.8)
+		var set_down: Array = solids.filter(func(q: Array) -> bool: return q[2] > 0.2 and m.distance_to(Vector2(q[0], q[1])) < q[2] + 1.8)      # a hearth, a stool, a chest a step inside: nobody goes through it for the door's sake
 		for way_: float in [1.0, -1.0]:
 			var on := Vector2(0, way_).rotated(-d.z)
 			var ahead: Array = by.filter(func(q: Array) -> bool: return Geometry2D.segment_intersects_segment(m + on * 0.1, m + on * 1.7, Vector2(q[0], q[1]), Vector2(q[2], q[3])) != null)
@@ -73,8 +74,11 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 					var k := at(p.x, p.y)
 					# a door close by a corner: the square he steps on may have its middle on the other side of the wall that runs from there, and all then went through that wall (the city, 2026-12-29)
 					if k >= 0 and n and by.any(func(q: Array) -> bool: return Geometry2D.segment_intersects_segment(m, place(k), Vector2(q[0], q[1]), Vector2(q[2], q[3])) != null): continue
+					# nor may it have its middle in any wall at all, the first one neither: an opening close by a corner let one of Saltvik out through the corner itself
+					if k >= 0 and by.any(func(q: Array) -> bool: return place(k).distance_to(Geometry2D.get_closest_point_to_segment(place(k), Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < q[4]): continue
 					# nor may it lie in a wall that stands across the way: three centimetres on this side of its middle, and one went out through the back of a house at Alderholt
 					if k >= 0 and n and ahead.any(func(q: Array) -> bool: return place(k).distance_to(Geometry2D.get_closest_point_to_segment(place(k), Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < 0.22): continue
+					if k >= 0 and set_down.any(func(q: Array) -> bool: return place(k).distance_to(Vector2(q[0], q[1])) < q[2] + 0.05): continue
 					if k >= 0: free[k] = 1
 	_shut_in(near(middle.x, middle.y, 8.0))
 	grid.region = Rect2i(0, 0, w, h)
@@ -104,7 +108,8 @@ func _stood(q: Array, y: PackedFloat32Array, foot: float) -> float:
 ## nobody's ground, and who slept in it did not come out (Kirkholm, tests/net_at.gd, 2026-12-29).
 static func _gaps(walls: Array) -> Array:
 	var o := []
-	var thin: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3 and q[5] - q[6] > 1.9)      # a chest beside a screen makes no doorway: one opened the back wall of Havrestad's hall
+	var thin: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3 and q[5] - q[6] > 1.9 and not (q.size() > 7 and q[7] > 0.0))      # (nor is the end of a fence a doorpost: between two gardens at Skarvik men stood for good)
+	# a chest beside a screen makes no doorway: one opened the back wall of Havrestad's hall
 	for q: Array in thin:
 		if q[4] > 0.25: continue
 		for e in 2:
@@ -138,7 +143,7 @@ func _aloft(l: Land.Isle, s: Dictionary) -> bool:
 	var under := Land.high_on(l, m.x, m.y)
 	var wet: Variant = Land.fresh(m.x, m.y)
 	if wet != null: under = maxf(under, wet)      # a bridge is as high as it is over the water, however deep that is
-	return minf(s.y, s.get("to", s.y)) > under + 2.6
+	return minf(s.y, s.get("to", s.y)) > under + (2.6 if wet == null else 3.4)      # (nobody walks under it there: the bridge at Humleby stands 2.7 m over its brook, and no one ever came to the farms beyond)
 
 ## A floor that lies turned, or slopes.
 func _floor_on(s: Dictionary, y: PackedFloat32Array) -> void:
