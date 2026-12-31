@@ -248,6 +248,15 @@ static func beneath(q: Build.Piece, base: Cut, all: Array[Build.Piece]) -> Cut:
 		if base.high(x) < c.high(x) - 0.01: return base.twin()
 	return c
 
+## A piece lies on the head of a wall or a post, as high as that is made.
+static func on_top(q: Build.Piece, r: Build.Piece) -> bool:
+	if r.y < q.y + 1.0: return false
+	var K: Build.Kind = Build.KIND[q.k]
+	for s: Vector3 in ([K.s[1]] if K.fam == "P" else [K.s[2], K.s[3]] if K.s.size() > 3 else []):
+		var top := q.X * s
+		for c in r.K.s: if (r.X * c).distance_squared_to(top) < 0.015: return true
+	return false
+
 static func _bears(q: Build.Piece, K: Build.Kind, all: Array[Build.Piece]) -> bool:
 	for s: Vector3 in ([K.s[1]] if K.fam == "P" else [K.s[2], K.s[3]]):
 		var top := q.X * s

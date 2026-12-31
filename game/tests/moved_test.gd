@@ -23,9 +23,18 @@ func same(a: Array, b: Array) -> String:
 	for i in a.size(): if str(a[i]) != str(b[i]): return "%s was %s" % [b[i], a[i]]
 	return ""
 
-## How each looks: its number, its shape (a log: how it lies, to the centimetre, for the older of the shapes laid out are let go again), how it ends, how thick and deep.
-func looks_like() -> Array:
-	return Build.parts.map(func(p: Build.Piece) -> String: return "%d %s %d %s %.3f %d %s %s" % [p.id, p.k, p.v, p.ends, p.tone, p.eaves, null if p.k == "prop" else Array(p.lie).map(func(q: float) -> String: return "%.2f" % q) if p.lie.size() else p.mesh, p.walls.size()])
+## How each looks: its number, its shape (a log: how it lies, to the centimetre, for the older of the shapes laid out are let go again), how it ends, how thick and deep, what is drawn round it.
+func looks_like() -> Array:      # (a shape by its size and its corners: in a keep the older ones are let go and laid out again)
+	return Build.parts.map(func(p: Build.Piece) -> String: return "%d %s %d %s %.3f %d %s %s %s" % [p.id, p.k, p.v, p.ends, p.tone, p.eaves, null if p.k == "prop" else Array(p.lie).map(func(q: float) -> String: return "%.2f" % q) if p.lie.size() else shape_(p.mesh), p.walls.size(), round_(p)])
+
+## What is drawn round it by itself: its eaves, the stones at its foot, the beam across its joists; a fire's own comes a frame or two later.
+func round_(p: Build.Piece) -> String:
+	if p.trim.is_empty() or p.K.thing != "": return "%s %d" % [p.crest.is_valid(), p.bends]
+	var o := Array(p.lean.more).map(func(q: Array) -> String: return "%s at %s" % [shape_(q[0]), ((q[1] as Transform3D).origin * 100.0).round()])
+	o.sort()
+	return "%s %d %d: %s" % [p.crest.is_valid(), p.bends, o.size(), " ".join(o)]
+
+func shape_(m: Mesh) -> String: return "none" if m == null else "%s %d" % [m.get_aabb().size.snapped(Vector3.ONE * 0.001), (m as ArrayMesh).surface_get_array_len(0)]
 
 func piece(k: String) -> Build.Piece: return Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == k)[0]
 
@@ -130,7 +139,7 @@ func _all_of(name_: String) -> void:
 func _do_tries() -> void:
 	var t: Variant = load("res://tests/tries_plans.gd").new()
 	t.main = main
-	for name_: String in str(main.args.get("only", "hut,cottage,smithy,loft")).split(","):
+	for name_: String in str(main.args.get("only", "hut,cottage,smithy,loft,tower")).split(","):
 		t.build(name_)
 		t.stand_all()
 		await step(4)

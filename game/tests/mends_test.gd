@@ -11,12 +11,13 @@ extends "res://tests/tries_test.gd"
 ## ends: joists end in a beam, braces go up to the floor they bear, nothing of a torch hangs through a ceiling, stone ends under a floor, a free lean-to has a board along its high edge, a railing stops at the slope, the short roof goes round a corner, a ship's post is not set up through a roof.
 ## turns: the ridge of a house that goes round a corner is whole, bent at the peak and nowhere else; two houses that cross have theirs to the middle; a pointed roof has its hat over a fire; the logs of a pushed wall cross with those round the corner.
 ## opening: a stair's opening in a floor has its frame of planks all round, also in a round tower, and none without the stair or at the edge of a porch; a beam goes on into the wall that is pushed out from under it, and back.
+## borne: a post that a roof had cut is whole as soon as a beam lies on its head, and that beam goes on into it; cut again when the beam is gone; no timber lies otherwise than when it is asked anew (the smithy with an open ridge).
 ## near: every piece of a loft and a tower taken and laid again, and nothing that stands is otherwise than when all that is near is asked, not only what the piece can touch (only=keep,castle: others).
 ## stairs: from floors half a metre to four and a half over the ground a stair stands on it, goes up and down under his feet, and grows and shrinks as a floor is laid under it and taken again.
 
 func play() -> void:
 	main.building(false)
-	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf,meet,aims,boards,ends,turns,opening,near")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf,meet,aims,boards,ends,turns,opening,borne,near")).split(","): await call("_" + q)
 
 func eye(o: Vector3, to: Vector3, name_: String) -> void:
 	main.hud.visible = false
@@ -826,6 +827,26 @@ func _ridge_length() -> Vector2:
 		if p.crest.is_valid(): o += Vector2(p.K.dx * 2.0, int(p.bends & 1 > 0) + int(p.bends & 2 > 0))
 		if p.K.corner == 2: for q: Array in p.lean.more: if q[0] == Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v)): o.x += 2.0
 	return o
+
+func _borne() -> void:
+	Build.clear()
+	build("smithy")
+	rows = rows.filter(func(r: Row) -> bool: return not (r.k == "roofT" and r.at.z == 0.0 and r.at.x in [-3.0, -1.0]))
+	stand_all()
+	var post := the("post", -4, W, -1)
+	if not want(post != null and post.K0.cut != null and post.K.s[1].y < 2.1, "a post under the slope of the high roof ends there"): return
+	var L: Array[Build.Piece] = []
+	for x: int in [-3, -1]: for s: int in [-1, 1]: L.append(Build.place("beam", O.x + x, O.y + W * 2, O.z + s, 0.0))
+	want(not null in L and post.K0.cut == null, "a beam laid on its head: it is whole at once")
+	want(L[0].lie[3] == Timbers.GOES_ON, "   and the beam goes on into it")
+	Builder._deeds.clear()
+	Builder.take_away(L[0])
+	want(post.K0.cut != null, "   the beam gone, it ends under the slope as before")
+	Builder.undo()
+	want(post.K0.cut == null, "   and Z")
+	for x: int in [-3, -1]: for s: int in [-1, 1]: Build.place("roofS", O.x + x, O.y + W * 2, O.z + 0.5 * s, 0.0 if s > 0 else PI, 0, null, 1)
+	var otherwise := func() -> int: return Build.parts.filter(func(p: Build.Piece) -> bool: return Timbers.knows(p.k) and Timbers.lie(p) != p.lie).size()
+	want(otherwise.call() == 0, "   %d timbers lie otherwise than they should" % otherwise.call())
 
 ## How many metres of plank there are round the openings in his floors.
 func _rims() -> float:

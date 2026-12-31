@@ -578,6 +578,7 @@ static func hung_on(gone: Piece) -> Array[Piece]:
 static func _stands_on(q: Piece, p: Piece) -> bool:
 	var at: Vector3 = p.X.affine_inverse() * q.at
 	var half := p.K.box_half[0]
+	if p.K.deck and p.K0.cut != null and not p.k in SHELVES: return at.y > -0.3 and at.y < half.y * 2.0 + 0.4 and _top(p, q.at, 0.05, 0.03) > -1e8      # one that was cut to its room lies to one side of its middle: a bench in a round tower was lost with the floor under it
 	return absf(at.x) < half.x + 0.05 and absf(at.z) < half.z + 0.05 and at.y > (top_of(p) - 0.2 if p.k in SHELVES else -0.3) and at.y < half.y * 2.0 + 0.4      # (a rug under a table is not on it)
 
 ## What stood on a floor that is gone falls with it.
@@ -1555,16 +1556,20 @@ static func push(one: Variant, by: int) -> String:
 
 ## A roof laid over walls and posts that stand there already: they end under it, as they do when they are laid under one; and are as they were when it is taken again (Fit.beneath).
 static func _go_under(p: Piece) -> void:
-	if not p.K.fam in ["R", "r", "H", "V"]: return
+	var roof := p.K.fam in ["R", "r", "H", "V"]
+	if not roof and not p.K.fam in ["B", "F", "f", "G", "W", "P", "I"]: return
 	var gone := of(p) == null
 	for q in near(p.x, p.z, 3.2):
-		if q == p or q.slot >= 0 or q.k == "gate" or q.K.fam != "W" and q.K.fam != "P" and q.k != "rail" or gone and q.base == null or q.y + float(KIND[q.k].w[0][3]) < p.y + 0.05: continue
+		if q == p or q.slot >= 0 or q.k == "gate" or q.K.fam != "W" and q.K.fam != "P" and q.k != "rail": continue
+		if roof: if gone and q.base == null or q.y + float(KIND[q.k].w[0][3]) < p.y + 0.05: continue
+		if not roof and not Fit.on_top(q, p): continue      # a beam laid on its head: it bears that and is whole, at once and not when the next roof is laid near it (the smithy's ridge, 2026-12-31)
 		var now := q.K0.cut if q.K0.cut != null else Fit.Cut.new()
 		var was := q.base if q.base != null else now
 		var c := Fit.beneath(q, was, near(q.x, q.z, 3.2))
 		if c.same(now): continue
 		q.base = null if c.same(was) else was
 		_fit_anew(q, null if c.whole() else c)
+		_round(q)      # and what lies on it or ends at it is asked again, however far from p that is
 
 ## A wall or a window laid into a gable that fills the half of a hall: the gable ends beside it, and fills the place again when it is taken.
 static func _give_way(p: Piece) -> void:
