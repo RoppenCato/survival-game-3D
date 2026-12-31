@@ -185,19 +185,28 @@ func _why_walls() -> void:
 	await fresh()
 	lifts = 1.2
 	await told("wall", O + BACK, O, "Nothing holds it up there")
-	# free, in the place of another and through one that goes across
+	# laid freely it may stand in another or go through it, and only the bare air refuses it (sorts_test part=free has all of that)
+	for q: Array in [["wall", O + BACK, O + Vector3(0, 0.05, 0.12)], ["door", O + Vector3(1.6, 0, 3.4), O + Vector3(1.2, 0.03, 0.0)]]:
+		await fresh()
+		row(["wall"])
+		take_hold(q[0])
+		h().place(q[1], atan2(q[2].x - q[1].x, q[2].z - q[1].z))
+		main.view.y = NAN
+		await see(q[2])
+		Builder.freely = true
+		await secs(0.3)
+		want(Builder.state == "good" and Builder.ghost.loose, "%s in a wall, laid freely: %s" % [q[0], _took()])
+	# what refuses it all the same: the bare air, and a thing in a doorway
 	await fresh()
-	row(["wall"])
+	lifts = 1.2
 	loose = true
-	await told("wall", O + BACK, O + Vector3(0, 0.05, 0.12), "There is one there already", ["wall"], 0.0)
-	await fresh()
-	row(["wall"])
-	loose = true
-	await told("door", O + Vector3(1.6, 0, 3.4), O + Vector3(1.2, 0.03, 0.0), "A wall is in the way", ["wall"], 0.0)
+	if await told("wall", O + BACK, O, "Nothing holds it up there"): want(Builder.ghost.loose, "   and it is laid freely")
 	await fresh("flat", 0.25)
-	put("floor", 0, 0, 0)
+	lifts = 0.0
+	floors("floor", -1, 1, -1, 1)
+	put("door", 0, 0, 1)
 	loose = true
-	await told("floor", O + BACK, O, "There is one there already", ["floor"], 0.0)
+	if await told("chest", O + Vector3(0.4, 0, 3.6), O + Vector3(0.0, -0.2, 1.5), "The door is in the way", ["door"]): want(Builder.ghost.loose, "   and it is laid freely")
 	# a panel under nothing, one where one hangs, one that would not reach the ground
 	await fresh()
 	await told("skirt", O + BACK, O, "It needs a wall's foot or a floor edge")

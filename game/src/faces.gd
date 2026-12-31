@@ -356,6 +356,25 @@ static func _under(X: Transform3D, k: String, v: int, P: Array) -> Vector2:
 
 static var _bare := Vector3.ZERO
 
+## Where the back of it is when he lays it freely against this wall: on what stands farthest out of the wall behind it, or a rail came through his shield.
+static func lies_on(k: String, v: int, w: Vector3, a: float, q: Build.Piece) -> Vector3:
+	if k != "hung" and Decor.how(k) != "wall" or absf(sin(a - q.a)) > 0.03: return w
+	var X := Transform3D(Basis(Vector3.UP, a), w)
+	var n := X.basis.z
+	var most := (w - q.at).dot(n)
+	X.origin = w - n * most
+	var P := _plane(X, Build.near(w.x, w.z, 4.4))
+	var r := back(k, v)
+	for i in 7:
+		for j in 7:
+			if k == "hung" and v == SHIELD and i % 6 == 0 and j % 6 == 0: continue
+			var at := Vector3(lerpf(r.position.x, r.end.x, i / 6.0), lerpf(r.position.y, r.end.y, j / 6.0), 0)
+			for e: Array in P:
+				var l: Vector3 = (e[2] as Transform3D) * at
+				var f := face(e[0], l.x, l.y, e[1])
+				if f >= 0.0: most = maxf(most, f + out(e[0]) * float(e[1]))
+	return X.origin + n * most
+
 ## What it is told where not all of it has a wall behind it (_under): the window is in the way, or it would go past the wall's end or its top.
 static func _past(X: Transform3D, P: Array) -> String:
 	var past := "end"

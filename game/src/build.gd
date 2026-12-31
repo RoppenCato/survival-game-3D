@@ -291,10 +291,13 @@ static func shape_of(k: String, v := 0) -> ArrayMesh:
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Fit.under_ridge(p.k, p.v) if p.bends and p.K.corner == 1 else Masonry.mesh_of(p) if Masonry.is_(p) else Footing.mesh_of(p) if p.k == "found" else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else Askew.shape(p) if p.K.askew and p.K.fam == "R" else shape_of(p.k, p.v)
+	return Fit.under_ridge(p.k, p.v) if p.bends and p.K.corner == 1 else Masonry.mesh_of(p) if Masonry.is_(p) else Footing.mesh_of(p) if p.k == "found" else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else Askew.shape(p) if p.K.askew and p.K.fam == "R" else Fit.on_posts(p.v, p.K.cut) if p.k == "floorP" else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
 static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0 or c.askew())
+
+## Whether its shape is made for its width, so that only a slope over it is for the card to cut.
+static func laid_out(k: String, c: Fit.Cut) -> bool: return Joinery.knows(k) or k == "floorP" and Sorts.part_of(c) != Sorts.WHOLE
 
 ## A piece of our own that is a thing by itself (the anvil) has that thing's shape.
 static func shape_name(k: String, v := 0) -> String:
@@ -1290,7 +1293,7 @@ static func ray(p: Piece, o: Vector3, d: Vector3, t0: float, t1: float, r: float
 ## The same on what is drawn of it, and not on its boxes: between two rails of a fence the look goes on. For what he takes down (Builder.wreck): what glows is what lies under the cross (Robin, 2026-12-29).
 static func touch(p: Piece, o: Vector3, d: Vector3, most: float) -> float:
 	if p.mesh == null: return ray(p, o, d, 0.0, most, 0.0)
-	var t := _touch(p.mesh, p.face() * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k) or p.k == "found" and not Footing.old(p), o, d, most, p.k)
+	var t := _touch(p.mesh, p.face() * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, laid_out(p.k, p.K.cut) or p.k == "found" and not Footing.old(p), o, d, most, p.k)
 	if p.K.corner == 3: t = minf(t, _touch(p.mesh, p.X * Fit.other_half(p.K), p.K.cut, false, o, d, most))
 	if p.leaf_rid.is_valid(): for i in 2 if p.k == "gate" else 1: t = minf(t, _touch(leaf_of(p, i == 1), _leaf_at(p, i == 1), null, false, o, d, most))
 	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v), p.bends), p.X * Fit.crest(p.K), null, false, o, d, most))
@@ -1381,7 +1384,7 @@ static func _undraw(p: Piece) -> void:
 static func _shown_so(p: Piece) -> void:
 	if not p.rid.is_valid(): return
 	for r: RID in [p.rid] + (p.more if p.K.corner == 3 or p.k == "found" else []):
-		if to_cut(p.k, p.K.cut): _cut_so(r, p.K.cut, Joinery.knows(p.k) or p.k == "found" and not Footing.old(p), p.k)
+		if to_cut(p.k, p.K.cut): _cut_so(r, p.K.cut, laid_out(p.k, p.K.cut) or p.k == "found" and not Footing.old(p), p.k)
 	if p.k == "floorP": RenderingServer.instance_geometry_set_shader_parameter(p.rid, "reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]))
 
 static func _cut_so(r: RID, c: Fit.Cut, only_top := false, k := "") -> void:
@@ -2005,7 +2008,7 @@ static func _fall(f: Dictionary, dt: float) -> bool:
 	if not f.has("rid"):
 		f.rid = _instance(p.mesh if p.mesh else shape_of(p.k, p.v), to_cut(p.k, p.K.cut) or p.k == "floorP")
 		RenderingServer.instance_set_transform(f.rid, p.X)
-		if to_cut(p.k, p.K.cut): _cut_so(f.rid, p.K.cut, Joinery.knows(p.k), p.k)
+		if to_cut(p.k, p.K.cut): _cut_so(f.rid, p.K.cut, laid_out(p.k, p.K.cut), p.k)
 		var q := p.id * 2.4
 		f.w = Vector3(sin(q) * 1.5, sin(q * 1.7) * 0.5, cos(q) * 1.5)
 		f.v = Vector3(sin(q * 3.1) * 0.7, 0, cos(q * 3.1) * 0.7)

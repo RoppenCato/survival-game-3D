@@ -28,6 +28,12 @@ func play() -> void:
 		if Play.S.slots[i] and Play.S.slots[i].it == was.slots[i].it: kept += 1
 	want(kept == had, "%d of the %d things in his bag" % [kept, had])
 	want(Play.S.built.size() == was.get("built", []).size(), "%d pieces he built" % Play.S.built.size())
+	var odd := []      # each of them where it was, and what it was: what a door does and a fire is the game's own to change
+	for i in mini(Play.S.built.size(), was.get("built", []).size()):
+		var a: Array = was.built[i]
+		var b: Array = Play.S.built[i]
+		if a[0] != b[0] or Vector3(a[1], a[2], a[3]).distance_to(Vector3(b[1], b[2], b[3])) > 0.01 or absf(angle_difference(a[4], b[4])) > 0.001: odd.append([a, b])
+	want(odd.is_empty(), "   every one the same and where it was%s" % (": " + str(odd.slice(0, 5)) if odd else ""))
 	if leg == 2:
 		await pic("loaded")
 		for q: String in Play.S.quests: say("%s: %s" % [q, Play.S.quests[q]])

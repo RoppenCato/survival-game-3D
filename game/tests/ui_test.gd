@@ -918,6 +918,8 @@ func see_reel() -> void:
 
 ## What the glass costs: real time a picture takes, with each thing up and without, and the longest while it opens.
 func see_time() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)      # or every one of them says 16.6
+	Engine.max_fps = 0
 	await secs(1.0)
 	main.hud.mini.set_process(false)
 	await _time("small map up", 200)
@@ -943,15 +945,17 @@ func see_time() -> void:
 	Main.it.building(false)
 
 func _time(what: String, n: int) -> void:
-	var most := 0.0
-	var all := 0.0
+	var v := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(v, true)
+	var L := [[], [], []]
 	for i in n:
 		var t := Time.get_ticks_usec()
 		await get_tree().process_frame
-		var ms := (Time.get_ticks_usec() - t) / 1000.0
-		most = maxf(most, ms)
-		all += ms
-	say("    %s: %.2f ms a picture, longest %.1f" % [what, all / n, most])
+		L[0].append((Time.get_ticks_usec() - t) / 1000.0)
+		L[1].append(RenderingServer.viewport_get_measured_render_time_cpu(v))
+		L[2].append(RenderingServer.viewport_get_measured_render_time_gpu(v))
+	for q: Array in L: q.sort()
+	say("    %s: %.2f ms a picture in the middle, longest %.1f; drawing it %.2f, the card %.2f" % [what, L[0][n / 2], L[0][-1], L[1][n / 2], L[2][n / 2]])
 
 ## His own fog, marks and the start screen: saved and read back as text, without touching his saves.
 func see_fog() -> void:

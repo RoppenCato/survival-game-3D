@@ -186,11 +186,7 @@ static func _lay_out(k: String, name_: String, src: ArrayMesh, box: Vector4, sid
 		var how := l if at < 0.0 else r             # how that one ends,
 		var off := end - (-side if at < 0.0 else side)      # and how far it has moved
 		match role:
-			KEEP:
-				gone = not full
-				if k == "floorP" and lo.y < -0.2 and x0 > -0.51 and x1 < 0.51:      # half a floor stands on posts of its own (Build.corner)
-					gone = false
-					o = Vector3(end - signf(at), 0, (box.z if lo.z + hi.z < 0.0 else box.w) - signf(lo.z + hi.z))
+			KEEP: gone = not full
 			GONE: gone = true
 			POST:
 				gone = how != OWN

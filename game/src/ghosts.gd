@@ -119,7 +119,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		if on != _slip: ghost.mesh = Shipyard.shape(g)
 		_slip = on
 	else:
-		ghost.mesh = Build.mesh_of(q) if q != null else Build.shape_of(g.k, g.v)
+		ghost.mesh = Build.mesh_of(q) if q != null else Fit.on_posts(g.v, g.cut) if g.k == "floorP" else Build.shape_of(g.k, g.v)
 		_slip = ""
 	to = g
 	ghost.visible = true
@@ -327,7 +327,7 @@ func light(w: Variant) -> void:
 var _lit := Vector4.ZERO
 
 static func _cut(m: MeshInstance3D, c: Fit.Cut, k := "") -> void:
-	m.set_instance_shader_parameter("cutBox", c.box() if c != null and not Joinery.knows(k) and not Skirts.knows(k) else Vector4(-99, 99, -99, 99))
+	m.set_instance_shader_parameter("cutBox", c.box() if c != null and not Build.laid_out(k, c) and not Skirts.knows(k) else Vector4(-99, 99, -99, 99))
 	m.set_instance_shader_parameter("cutTop", c.top if c != null else Vector4(99, 0, 99, 0))
 	m.set_instance_shader_parameter("cutSide", Askew.card(k, c) if c != null and k != "" else Askew.NONE)
 

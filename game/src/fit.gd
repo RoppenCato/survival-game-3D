@@ -784,17 +784,26 @@ static func under_ridge(k: String, v: int) -> ArrayMesh:
 
 ## A floor with its posts under it, put together from the shapes there are: the floor, two girts, four posts with a brace each. The posts are marked (the colour's alpha), so that the card can make
 ## each as long as it has to be.
+## c: a half or a quarter of one (Sorts.SIZES) has its boards laid out for its width, and posts under its own corners (Build.corner).
 static var _posts := {}
-static func on_posts(v: int) -> ArrayMesh:
-	if _posts.has(v): return _posts[v]
-	var L := [[Shades.mesh("piece.floor.%d" % v), Transform3D.IDENTITY, false]]
-	for x: float in [-1.0, 1.0]:
-		L.append([Shades.mesh("piece.beam.%d" % (v % 2)), Transform3D(Basis(Vector3.UP, PI / 2.0).scaled(Vector3(0.85, 0.85, 0.92)), Vector3(x * 0.90, -0.22, 0)), false])      # no farther than the floor: a panel hangs before their ends
-		for z: float in [-1.0, 1.0]:
+static func on_posts(v: int, c: Cut = null) -> ArrayMesh:
+	var part := Sorts.part_of(c)
+	var key: Variant = v if part == Sorts.WHOLE else "%d %s" % [v, c.box()]
+	if _posts.has(key): return _posts[key]
+	var L := [[Shades.mesh("piece.floor.%d" % v) if part == Sorts.WHOLE else Joinery.shape("floor", v, c), Transform3D.IDENTITY, false]]
+	for i in [0, 1]:
+		var x := Build.corner(c, i).x
+		var s := signf(x)
+		var from := Build.corner(c, i).z
+		var to := Build.corner(c, 3 - i).z
+		var part_ := (to - from) / 2.0
+		L.append([Shades.mesh("piece.beam.%d" % (v % 2)), Transform3D(Basis(Vector3.UP, PI / 2.0).scaled(Vector3(0.85, 0.85, 0.92 * part_)), Vector3(x - s * 0.10, -0.22, (from + to) / 2.0)), false])      # no farther than the floor: a panel hangs before their ends
+		for z: float in [from, to]:
+			var t := signf(z)
 			L.append([Shades.mesh("piece.post.%d" % (0 if x * z > 0.0 else 1)), Transform3D(Basis.from_scale(Vector3(1, 1.14 / 2.8, 1)), Vector3(x, -1.20, z)), true])
-			L.append([Shades.mesh("piece.beam.0"), Transform3D(Basis(Vector3.RIGHT, z * PI / 4.0) * Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(0.36, 0.5, 0.5)), Vector3(x * 0.95, -0.52, z * 0.70)), true])
-	_posts[v] = _join(L)
-	return _posts[v]
+			L.append([Shades.mesh("piece.beam.0"), Transform3D(Basis(Vector3.RIGHT, t * PI / 4.0) * Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(0.36, 0.5, 0.5)), Vector3(x - s * 0.05, -0.52, z - t * 0.30)), true])
+	_posts[key] = _join(L)
+	return _posts[key]
 
 static func _join(L: Array) -> ArrayMesh:
 	var V := PackedVector3Array()

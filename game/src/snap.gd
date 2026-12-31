@@ -212,7 +212,7 @@ static func look(o: Vector3, d: Vector3, him: Vector3, reach := REACH, truly := 
 		var half := (t1 - t0) / 2.0
 		var true_ := 1e9
 		for p in Build.near(mid.x, mid.z, maxf(absf(d.x), absf(d.z)) * half + 3.0):
-			if truly and (p.k == "gate" or Build.ray(p, o, d, t0, minf(t1, true_), 0.35) < 1e9):      # (a gate has no body between its cheeks, but leaves he looks at)
+			if truly and (p.K.leaf or Build.ray(p, o, d, t0, minf(t1, true_), 0.35) < 1e9):      # (a door and a gate have no body between their cheeks, but leaves he looks at)
 				var u := Build.touch(p, o, d, minf(t1, true_) + 0.1)
 				if p.k in Build.FLAT: u -= 0.08      # a mat lies no higher than the boards' own box
 				if u >= t0 and u < true_:
@@ -416,6 +416,7 @@ static func loosely(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, 
 		w.y -= (up.x + up.y) / 2.0
 	elif K.y > 0.0 and not at.air and (at.ground or at.p != null and at.p.K.deck): w.y += K.y
 	w.y += lift
+	if hung and at.p != null and at.p.K.fam in ["W", "G"] and Faces.knows(k): w = Faces.lies_on(k, maxi(v, 0), w, turn_, at.p)
 	var g := _ghost(k, w, wrapf(turn_, -PI, PI), 0.0)
 	g.loose = true
 	if K.cut != null: g.cut = K.cut.twin()

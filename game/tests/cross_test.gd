@@ -74,6 +74,47 @@ func play() -> void:
 			wrong[who.k + " taken for " + s.p.k] = wrong.get(who.k + " taken for " + s.p.k, 0) + 1
 	say("%d looks at something drawn, %d at none (near a thin thing); by the boxes alone %d would be another piece; %.2f ms a look, at most %.2f; %s" % [n, none, plain, t / 1000.0 / 380.0, most / 1000.0, by_far])
 	want(wrong.size() == 0, "what glows is what the cross lies on: %s" % [wrong])
+	if main.args.get("only") != "door": await _built(c)
+	await _door()
+	main.building(false)
+
+## F at a door and at a gate, shut and open, at the very middle of what shuts it, with a wall behind: it is the door he takes and not the wall (Murdoch's fault of 2026-12-31: the leaf hangs farther from the cheeks than the first glance goes).
+func _door() -> void:
+	for k: String in ["door", "gate"]:
+		var c := Grounds.spot(0.0, 20.0)
+		Build.clear()
+		for i in [-1, 0, 1]: Build.place("wall", c.x + i * 2.0, c.y, c.z - 3.0)
+		var p := Build.place(k, c.x, c.y, c.z)
+		for q in Build.parts: q.pop = 1.0
+		main.building(true, "wall")
+		await tp(c.x, c.z + 5.0, c.x, c.z)
+		for at: Vector3 in [Vector3(0.0, 1.1, 0.0), Vector3(0.2, 1.5, 0.0), Vector3(-0.25, 0.7, 0.0), Vector3(0.0, 1.9, 0.0)]:
+			if k == "gate": at.x += 0.6      # (not in the crack between its leaves)
+			await _aim(c + at)
+			tap(KEY_F)
+			await step(4)
+			want(Builder.wreck and Builder.sight.p == p, "F at the middle of a shut %s, %s: %s" % [k, at, Builder.goes()])
+			tap(KEY_F)
+			await step(3)
+		Build.swing(p)
+		await secs(1.5)
+		await _aim(c + Vector3(0.0, 1.1, 0.0))
+		tap(KEY_F)
+		await step(4)
+		want(Builder.sight.p != null and Builder.sight.p.k == "wall", "   and through it when it stands open the wall behind: %s" % Builder.goes())
+		tap(KEY_F)
+		await step(3)
+
+## He looks there.
+func _aim(to: Vector3) -> void:
+	for i in 14:
+		var d := (to - main.cam.global_position).normalized()
+		var w := -main.cam.global_basis.z
+		main.view.yaw += angle_difference(atan2(w.x, w.z), atan2(d.x, d.z))
+		main.view.pitch = clampf(main.view.pitch + asin(w.y) - asin(d.y), -1.2, 1.3)
+		await step(2)
+
+func _built(c: Vector3) -> void:
 	# by the keys
 	main.building(true, "wall")
 	for q: Array in [["wall", Vector3(0, 1.6, 9.0)], ["roof", Vector3(0.6, 1.0, 0.8)], ["fence", Vector3(8.0, 0.0, 10.0)], ["post", Vector3(9.0, 0.0, 9.0)]]:
@@ -81,13 +122,7 @@ func play() -> void:
 		var L := Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == q[0])
 		L.sort_custom(func(a: Build.Piece, b: Build.Piece) -> bool: return a.at.distance_to(h().p) < b.at.distance_to(h().p))
 		var p: Build.Piece = L[0]
-		var mid := p.X * Vector3(0.0, 1.0 if p.K.fam in ["W", "P"] else 0.55 if p.K.fam == "E" else 0.0, 0.0)
-		for i in 14:
-			var d := (mid - main.cam.global_position).normalized()
-			var w := -main.cam.global_basis.z
-			main.view.yaw += angle_difference(atan2(w.x, w.z), atan2(d.x, d.z))
-			main.view.pitch = clampf(main.view.pitch + asin(w.y) - asin(d.y), -1.2, 1.3)
-			await step(2)
+		await _aim(p.X * Vector3(0.0, 1.0 if p.K.fam in ["W", "P"] else 0.55 if p.K.fam == "E" else 0.0, 0.0))
 		await pic("build_" + q[0])
 		tap(KEY_F)
 		await step(4)

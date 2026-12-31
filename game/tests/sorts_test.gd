@@ -282,7 +282,22 @@ func _free(c: Vector3) -> void:
 	await step(3)
 	want(str(Build.parts.map(Build.row)) == str(was), "a save and back: all of it as it lay")
 	want(Build.loosened == 2, "   two of them laid freely: %d" % Build.loosened)
-	# taken up and set down it is laid freely still
+	# taken up and set down it is laid freely still, and what was ordinary is
+	var chest: Build.Piece = Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "chest")[0]
+	main.building(false)
+	main.building(true, "floor")
+	await see(chest.at + Vector3(0, 0.3, 0))
+	tap(KEY_G)
+	await step(4)
+	want(Moved.on() and Builder.ghost.loose and Builder.freely, "G takes up what lay freely as freely as it lay: %s" % told())
+	await see(Vector3(c.x + 7.13, c.y + 0.2, c.z + 1.21))
+	click()
+	await secs(0.4)
+	chest = Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "chest")[0]
+	want(not Moved.on() and chest.loose and Vector2(chest.x - c.x - 7.13, chest.z - c.z - 1.21).length() < 0.05 and not Builder.freely and Builder.k == "floor", "   and sets it down exactly where he looks: %s, and has his floor again, to be laid the ordinary way" % (chest.at - c).snapped(Vector3.ONE * 0.01))
+	tap(KEY_Z)
+	await secs(0.4)
+	want(Build.parts.map(Build.row).all(func(r: Array) -> bool: return str(r) in was.map(func(q: Array) -> String: return str(q))), "   Z, and it lies where it lay")
 	w = Build.parts.filter(func(p: Build.Piece) -> bool: return p.loose and p.k == "wall")[0]
 	want(Build.hung_on(w).size() == 2, "the chest and the shield would come down with it: %s" % [Build.hung_on(w).map(func(p: Build.Piece) -> String: return p.k)])
 	Build.take(w)
@@ -351,7 +366,7 @@ func _loose(c: Vector3) -> void:
 	await put.call("beam", [], Vector3(c.x + 3.0, c.y + 2.0, c.z - 0.9), 9, 4)
 	await pic("free_beam")
 	await lay()
-	await put.call("hung", ["hung", 1], Vector3(c.x + 1.3, c.y + 1.55, c.z - 0.9), 0, 0)
+	await put.call("hung", ["hung", 0], Vector3(c.x + 1.3, c.y + 1.75, c.z - 0.9), 0, 0)
 	await pic("free_shield")
 	await lay()
 	await put.call("roofL", [], Vector3(c.x + 6.0, c.y + 1.9, c.z - 0.9), 3, 6)
@@ -378,7 +393,7 @@ func _small(c: Vector3) -> void:
 				z -= 2.6
 			for e: Array in s[2]:
 				if not Build.KIND.has(e[0]): continue
-				var p := Build.place(e[0], c.x + x, c.y + (0.6 if t == "floorP" else 0.2 if t != "post" else 0.0), z, 0.0, 0, Sorts.cut(e[1]) if e[1] else null, e[2] if e.size() > 2 else 0)
+				var p := Build.place(e[0], c.x + x, c.y + (0.6 if e[0] in ["floorP", "found"] else 0.2 if t != "post" else 0.0), z, 0.0, 0, Sorts.cut(e[1]) if e[1] else null, e[2] if e.size() > 2 else 0)
 				if p == null: say("!! %s in the size %s does not lie" % [e[0], s[0]])
 				x += 2.0 if e[1] else 2.8
 		for p in Build.parts: p.pop = 1.0
@@ -386,8 +401,7 @@ func _small(c: Vector3) -> void:
 		await tp(mid + 0.5, c.z + 2.6 + x * 0.32, mid, c.z)
 		await secs(0.8)
 		await pic("small_" + t, {"pitch": 0.3, "dist": 4.0})
-	var P := Joinery.parts(Shades.mesh("joined.floorP.0"), "joined.floorP.0")
-	for i in P.size() / 10: if P[i * 10 + 6] < -0.12: say("   part %d: %s" % [i, P.slice(i * 10, i * 10 + 10)])
+
 	# as he would use them: a house of three metres by three, its odd metre closed with halves
 	Build.clear()
 	for q: Array in [["floorP", 0.0, 0.0, 0], ["floorP", 1.5, 0.0, 1], ["floorP", 1.5, 1.5, 2]]: Build.place(q[0], c.x + q[1], c.y + 0.6, c.z + q[2], 0.0, 0, Sorts.cut(q[3]) if q[3] else null)
