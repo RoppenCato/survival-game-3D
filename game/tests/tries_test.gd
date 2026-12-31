@@ -37,6 +37,7 @@ func _as_is(p: Build.Piece) -> Dictionary:
 	return {"look": p.v, "pushed": p.out, "cut": str((p.K0.cut.top as Vector4).snapped(Vector4.ONE * 0.02)) if p.K0.cut != null else "-", "bay": p.bay.key() if p.bay != null else "-", "ends": p.ends, "held": roundi(p.h / 4.0), "trims": p.trim.size(), "drawn besides": str(L)}
 
 func _save() -> void:
+	Build._see_openings(true)      # the frames round a stair's opening come some frames later
 	var A := []
 	for p in Build.parts: A.append([p.k, p.at, p.a, _as_is(p)])
 	var text := JSON.stringify(Build.save())      # as the file has it

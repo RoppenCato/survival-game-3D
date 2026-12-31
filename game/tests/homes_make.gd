@@ -121,6 +121,7 @@ func lay() -> void:
 	for q: Array in plan.fires: placed("hearth", O + Vector3(q[0], q[1], q[2]), 0.0, null, 0).d.paint = "hearth"
 	for p in Build.parts: p.pop = 1.0
 	await step(14)
+	Build._see_openings(true)
 	Hearths.now()      # its bed of stones, and the smoke hole over it in the ridge
 	plan.smokes = []
 	for p in Build.parts: if p.k == "hearth": for c: Node3D in p.flame.get_children():
