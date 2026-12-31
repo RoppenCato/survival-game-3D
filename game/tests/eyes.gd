@@ -7,6 +7,9 @@ extends Bot
 func play() -> void:
 	main.hud.visible = false
 	main.free_eye = true
+	if main.args.has("season"):      # season=winter: the year turned, snow on the ground and the roofs; kind=snow for it falling as well
+		Play.S.season = str(main.args.season)
+		Sky3.set_season(str(main.args.season), true)
 	if main.args.has("mended"):      # with mended=1 Arnor's house and the steading as they are when all is put right; mended=house only his own
 		for m in Houses.mends:
 			Houses.mended(m.i, true)

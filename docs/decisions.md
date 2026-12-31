@@ -70,6 +70,17 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T87 | **The rivers.** Laid anew from spring to sea; beside what you asked: a spring and a beck above Torstensdal's pond, a path on to Dagnysnes, a rowing boat and a fisher at the footbridge, water in the south's two dry hollows, more birches by the banks. | Keep. |
 | T88 | **Panels under a floor**: 1 wood each with four looks on the wheel (boards, slabs, wattle, laths), and a dry stone foot for 2 stone. They stop him and beasts, but not under a floor lower than 50 cm. | Keep. The stone foot suits your own hall best, I think. |
 | T91 | **Shift and the wheel push a wall** 30 or 60 cm out or in; it closes itself. Free of cost. Shift alone no longer lays a wall freely (X does). | Keep, if Shift feels right under your hand. |
+| T94 | **The shades again.** After "Yeah this looks so much better" they went a step further the same way: paler boards, darker frames, warm clay, light straw. One roof in three is golden, the others are weathered. | Keep. |
+| T95 | **What comes by itself with a house:** a smoke hole over a hearth, windows that glow in the evening, bare earth before the door, a window that takes on the kind of its wall. Nothing to choose, no pieces. | Keep. If you miss the grass before a door, the bare earth goes first. |
+| T96 | **Carved boards and horns only on the great gable**, plain boards on porches. Shift and the wheel changes any gable. | Keep. |
+| T97 | **The gate**: the one new piece among the walls, four metres wide, 18 wood, stone by itself in a stone wall. Beasts stay out of a shut one. | Keep. |
+| T98 | **Stone bears four storeys**, wood as before. Limewash and battlements are on the wheel of the stone wall. | Keep. |
+| T99 | **A round tower closes by itself:** when two walls bend, the next one follows. | Keep, if it never bends when you wanted it straight. |
+| T100 | **The decorations:** fourteen tiles, each one idea; which form it takes goes with where you hold it, and the wheel goes through the others (a faint row over the bar shows them). 1 to 6 things each; only the bearskin and the carved frame are dear. | Keep until you have dressed a house. If a tile is never used, it goes. |
+| T101 | **G takes a thing up** with all that is on it and a click sets it down, for nothing. | Keep. |
+| T102 | **The villages at home:** farms of two to four houses round a yard, fences and gardens, a green with an old tree in the middle. Your own houses stand where they stood and no free ground was taken. | Say if there are too many fences. |
+| T103 | **The city:** the castle on real rock over the roofs, a pale keep, red roofs by quarter, houses and carts before the gate, a quay. | Keep. Look at the main street in the evening and at the market. |
+| T104 | **Castles and towns in new worlds have no names, shops or quests** yet: `tools/world/new.py` makes the places, not the stories. | That comes when a new world is to be played, chapter 3 at the earliest. |
 
 **To decide**
 
