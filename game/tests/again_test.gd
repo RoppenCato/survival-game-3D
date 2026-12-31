@@ -22,7 +22,11 @@ func roll(n: int, ctrl := false, alt := false, shift := false) -> void:
 			get_viewport().push_input(e, true)
 		await step(2)
 
-func take(k: String) -> bool:
+func take(k: String, v: int) -> bool:
+	var form := -1
+	if Skirts.knows(k):      # all panels are looks of one (Skirts.FORMS)
+		form = Skirts.FORMS.find([k, (v % 4) / 2 * 2 + (v % 2 if v % 4 > 1 or k == "skirt" else 0)])
+		k = Skirts.TILE
 	var t := Sorts.tile_of(k)
 	if Builder.tile() != t:
 		var i := Builder.six().map(func(q: String) -> String: return Sorts.tile_of(q)).find(t)
@@ -48,9 +52,9 @@ func take(k: String) -> bool:
 	if Decor.has(t): return Builder.k == t
 	# the shortest way there, as one who knows what he wants: the size first, then along the row over the bar
 	for size in 4:
-		if Builder.k == k and Builder.part == 0: return true
+		if Builder.k == k and Builder.part == 0 and form < 0: return true
 		var L := Sorts.all(Builder.k, Builder.part, Builder.look(), Builder.ghost, Builder.by_hand())
-		var by := shortest(L, Builder._which(L), func(e: Array) -> bool: return e[0] == k and e[1] == 0)
+		var by := shortest(L, Builder._which(L), func(e: Array) -> bool: return e[0] == k and e[1] == 0 and (form < 0 or e[2] == form))
 		if by != 99:
 			await roll(by)
 			turned_on += absi(by)
@@ -141,9 +145,8 @@ func play() -> void:
 		var free := main.args.has("free")
 		if q[0] == "claim3":      # the claim stone, carved and raised since: from then on it is his own land
 			Build.place(q[0], q[1], q[2], q[3], q[4], 0, null, int(q[7]))
-			laid += 1
 			continue
-		if not await take(q[0]):
+		if not await take(q[0], int(q[7])):
 			say("!! he does not find %s: he has %s" % [q[0], Builder.k])
 			continue
 		for what: String in [Builder.k, q[0]]:
@@ -164,7 +167,7 @@ func play() -> void:
 			never[q[0]] = never.get(q[0], 0) + 1
 			say("   never: %s, %s; now %s" % [q, "" if ok else "not come", told()])
 			Build.place(q[0], q[1], q[2], q[3], q[4], 0, null, int(q[7]))
-	say("== %d rows: %d laid by hand, of them with X %s; never %s" % [b - a, laid, by_x, never])
+	say("== %d rows: %d laid by hand (a claim stone he raised is only set there), of them with X %s; never %s" % [b - a, laid, by_x, never])
 	say("== the board opened %d times, %d presses for pieces, %d notches of the wheel at the least: %d to the kind and the size, %d to the form of a decoration" % [opened, clicks, turned_on, for_kind, turned_on - for_kind])
 	main.building(false)
 	if main.args.has("out"):
