@@ -1,6 +1,6 @@
 extends "res://tests/tries_look.gd"
 ## Neil's cottage (tries_plans.gd, 10) with the decorations laid by looking at their places: as he would do it in ten minutes, and with far too many of them, to see that it still looks good.
-##   GODOT="--fixed-fps 60" W=3440 H=1440 T=110 sh tools/run.sh ground=build bot=dressed_look with=ten,many out=C:/folder most=100 [clock=19.6] [see=front,west,yard,in] [why=1]
+##   GODOT="--fixed-fps 60" W=3440 H=1440 T=110 sh tools/run.sh ground=build bot=dressed_look with=ten,many out=C:/folder most=100 [clock=19.6] [see=yard,gate,west,far,in] [why=1]
 
 const TEN := [
 	["boxA", 0, Vector3(-1, 0, 5.5), Vector3(-1, 0.8, 2)], ["lampW", 0, Vector3(1.6, 0, 5), Vector3(2.2, 1.75, 2)], ["tubA", 0, Vector3(1.6, 0, 5.4), Vector3(2.15, -0.2, 2.75)],
@@ -29,7 +29,8 @@ const MORE := [
 	# within
 	["clothC", 0, Vector3(-1.4, 0, 0), Vector3(-3.6, 1.5, -2)], ["shelfP", 0, Vector3(-1.4, 0, 0.4), Vector3(-2.4, 1.6, -2)], ["herbsO", 0, Vector3(0.2, 0, 0), Vector3(2, 2.7, -0.4)], ["rug", 0, Vector3(1.4, 0, -1.2), Vector3(2.4, 0, 0.6)], ["shelfB", 0, Vector3(-1.4, 0, 0.6), Vector3(-3.4, 1.75, 2)]]
 
-const EYES := {"front": [Vector3(6.4, 1.7, 13.4), Vector3(0.4, 1.35, 2)], "gate": [Vector3(1.0, 1.7, 14.2), Vector3(0.6, 1.5, 2)], "west": [Vector3(-10.6, 1.7, 8.2), Vector3(-2.0, 1.5, 1.4)], "yard": [Vector3(-7.4, 3.4, 13.0), Vector3(0.0, 0.2, 4.6)], "in": [Vector3(3.6, 101.65, 0.9), Vector3(-2.8, 1.0, -0.6)]}
+const EYES := {"yard": [Vector3(-6.6, 2.7, 12.8), Vector3(0.3, 0.8, 3.0)], "gate": [Vector3(3.4, 1.8, 11.6), Vector3(-0.4, 1.35, 2)], "west": [Vector3(-10.6, 1.9, 7.4), Vector3(-1.6, 1.5, 1.4)], "far": [Vector3(-6.0, 3.0, 17.0), Vector3(0.8, 1.2, 4.0)],
+	"in": [Vector3(3.6, 101.65, 0.9), Vector3(-2.8, 1.0, -0.6)]}
 
 func play() -> void:
 	main.building(false)
@@ -48,7 +49,7 @@ func play() -> void:
 		say("%s: %d decorations of %d laid; %d pieces in all, %d not laid" % [with, n, (TEN + (MORE if with == "many" else [])).size(), Build.parts.size(), lost])
 		if main.args.has("clock"): Yard.hour = float(main.args.clock)
 		await secs(4.0)
-		for e: String in str(main.args.get("see", "front,west,yard,in")).split(","):
+		for e: String in str(main.args.get("see", "yard,gate,west,far,in")).split(","):
 			var back := ((EYES[e][0] - EYES[e][1]) as Vector3) * Vector3(1, 0, 1)
 			var q: Vector3 = Vector3(O.x + EYES[e][0].x, 0, O.z + EYES[e][0].z) + back.normalized() * 30.0
 			q.y = Land.height(q.x, q.z)

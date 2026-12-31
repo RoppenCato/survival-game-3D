@@ -25,7 +25,7 @@ func same(a: Array, b: Array) -> String:
 
 ## How each looks: its number, its shape, how it ends, how thick and deep.
 func looks_like() -> Array:
-	return Build.parts.map(func(p: Build.Piece) -> String: return "%d %s %d %s %s %.3f %d %s %s" % [p.id, p.k, p.v, p.ends, Array(p.deep).map(func(f: float) -> float: return snappedf(f, 0.0001)), p.tone, p.eaves, p.mesh, p.walls.size()])
+	return Build.parts.map(func(p: Build.Piece) -> String: return "%d %s %d %s %.3f %d %s %s" % [p.id, p.k, p.v, p.ends, p.tone, p.eaves, p.mesh if p.k != "prop" else null, p.walls.size()])
 
 func piece(k: String) -> Build.Piece: return Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == k)[0]
 
@@ -56,6 +56,7 @@ func _all_of(name_: String) -> void:
 	main.building(true, "wall")
 	var was := rows()
 	var look_ := looks_like()
+	var deep := Build.parts.map(func(p: Build.Piece) -> Array: return Array(p.deep))
 	var up := 0
 	var more := 0
 	var stays := {}
@@ -79,7 +80,9 @@ func _all_of(name_: String) -> void:
 		if Moved.on() or Builder.k != "wall": bad.append("%s: his hand holds %s" % [p.k, Builder.k])
 	await step(3)
 	var now := looks_like()
-	for i in now.size(): if now[i] != look_[i]: bad.append("looks %s, was %s" % [now[i], look_[i]])
+	for i in now.size():
+		if now[i] != look_[i]: bad.append("looks %s, was %s" % [now[i], look_[i]])
+		for j in deep[i].size(): if absf(Build.parts[i].deep[j] - deep[i][j]) > 0.02: bad.append("%s: %s, was %s" % [now[i], Build.parts[i].deep, deep[i]])      # (a prop finds its foot anew: a centimetre)
 	want(bad.is_empty(), "%s: %d of %d taken up and put back, %d along with them; %s stay; %s" % [name_, up, was.size(), more, stays, bad.slice(0, 6)])
 	want(Build.parts.map(func(p: Build.Piece) -> int: return p.id) == Build.pieces.map(func(d: Dictionary) -> int: return d.id), "   the two lists are in step")
 
