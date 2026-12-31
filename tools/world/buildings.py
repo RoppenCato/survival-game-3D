@@ -163,8 +163,6 @@ def of_kit(name, q, stock):
     y0 = q.get('floor') or 0.
     o.update(id=q.get('id') or next((ID[k] for k in words if k in ID), 'house'), what=q.get('what') or next((WHAT[k] for k in words if k in WHAT), ''), w=float(w), d=float(d), m=1., big=float(w * d > 100), floor=y0 > 0, win=[[p['at'][0], p['at'][2]] for p in q.get('panes', [])])
     for n in q['shapes']: o['things'].append(_row(n, 0, 0, 0))
-    for n, x, y, z, a, *c, heart in q.get('parts', {}).get('rows', []):      # a house of many pieces (homes.py): the last number says where the middle of the house lies, which all of them melt by (Things.heart_of)
-        o['things'].append(_row(q['parts']['names'][n], x, y, z, np.degrees(a), 1., c)[:-1] + [float(heart)])
     for p in q.get('doors', []):
         x, y, z = p['at']
         e = dict(x=x, z=z, y=y, a=p['yaw'], leaf=-1)

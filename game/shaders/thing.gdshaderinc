@@ -213,7 +213,7 @@ void fragment(){
   c*=mix(1.,.40+1.15*lf,step(.5,vCrown));
 #endif
 #ifdef MOSSY
-  if(vMo>.01){ float n1=texture(uN,vW.xz*.052+vW.y*.021).r, n2=texture(uN,vec2(vW.x+vW.y*.7,vW.z-vW.y*.7)*.23).g, n3=texture(uN,vec2(vW.x-vW.y*.6,vW.z+vW.y*.6)*.92).r; c*=1.+(n1*.65+n2*.35-.5)*.62; c*=mix(vec3(1.06,.99,.90),vec3(.94,1.,1.10),smoothstep(.36,.64,n2));
+  if(vMo>.01){ float n1=texture(uN,vW.xz*.052+vW.y*.021).r, n2=texture(uN,vec2(vW.x+vW.y*.7,vW.z-vW.y*.7)*.23).g, n3=texture(uN,vec2(vW.x-vW.y*.6,vW.z+vW.y*.6)*.92).r; c*=1.+(n1*.65+n2*.35-.5)*.62; c*=mix(vec3(1.03,.995,.95),vec3(.96,1.,1.07),smoothstep(.36,.64,n2));
     /* most at the ridge and towards the north, in clumps with ragged edges */ float mo=smoothstep(.50,.72,vMo*.72+.16*smoothstep(.10,.55,-normalize(vWN).z)+(n1-.5)*.55+(n2-.5)*.62+(n3-.5)*.42); c=mix(c,dot(c,vec3(.35,.5,.15))*vec3(1.02,1.05,.30),mo*.56); }
 #endif
 #ifndef LEAF

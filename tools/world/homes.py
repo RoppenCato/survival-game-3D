@@ -43,6 +43,16 @@ def floored(l, x0, x1, z0, z1):
     l.A[..., 1][(x > x0) & (x < x1) & (z > z0) & (z < z1)] = 255
 
 
+def grown(l, x0, x1, z0, z1):
+    """Where a house stood and the new one does not reach there is grass again, up to a ragged edge: no earth, no shade, nothing that keeps it short."""
+    wild = lambda x, z: .35 * (np.sin(x * 2.1 + np.sin(z * 1.7) * 1.3) + np.sin(z * 2.6 + np.sin(x * 1.3) * 1.7)) / 2
+    def k(x, z): return np.clip((np.minimum(np.minimum(x - x0, x1 - x), np.minimum(z - z0, z1 - z)) + .30 + wild(x, z)) / .7, 0, 1)
+    x, z = l.grid_s()
+    l.S[..., 0] = np.round(l.S[..., 0] * (1 - k(x, z))).astype(np.uint8)
+    x, z = l.grid_a()
+    for c in (0, 1): l.A[..., c] = np.round(l.A[..., c] * (1 - k(x, z))).astype(np.uint8)
+
+
 def set_down(w, lands):
     import buildings, water
     h = w.home
@@ -96,6 +106,7 @@ def set_down(w, lands):
         for p in s.rooms + s.v['v_doors']: p['lot'] = lot
         h['rooms'][k] = s.rooms[0]
         h['rooms'] += s.rooms[1:]
+        grown(lands[int(room['l'])], X - hw, X + hw, Z - hd, Z + hd)
         for p in s.slabs:
             if p['y'] < y + .6: floored(lands[int(room['l'])], p['x0'], p['x1'], p['z0'], p['z1'])
         h['solids'] += s.solids
@@ -106,6 +117,44 @@ def set_down(w, lands):
             if key == 'v_fires': L = [{**p, 'id': 'v%d,%d' % (round(p['x']), round(p['z']))} for p in L]
             h.setdefault(key, []).extend(L)
         print(f'  {name} at {X:.0f}, {Z:.0f} for the old {was["id"]}: {len(gone)} things gone, {len(B["things"])} set down, {len(B["beds"])} beds for {len(was["beds"])}')
+    ways_clear(w, kit)
+
+
+LOOSE = ('fishRack', 'dryingRack', 'netRack', 'flowerBed', 'haystack', 'bench', 'barrel', 'crate', 'basket', 'woodpile', 'choppingBlock', 'logSeat', 'cart')      # what somebody can have put somewhere else
+
+
+def ways_clear(w, kit):
+    """Nobody has a rack of fish across his door (five stores had, since the world was made): what stands before one goes along the wall to the side where there is less in its way, its solid with it."""
+    h = w.home
+    size = json.load(open(os.path.join(MODELS, 'shapes/new.json'), encoding='utf8'))
+    size = {**json.load(open(os.path.join(HERE, '../../game/data/home/shapes.json'), encoding='utf8')), **size}
+
+    def box(n, r):
+        (x0, _, z0), (x1, _, z1) = size[n]['box']
+        M = np.abs(r[:9].reshape(3, 3))
+        return M[0, 0] * (x1 - x0) / 2 + M[2, 0] * (z1 - z0) / 2, M[0, 2] * (x1 - x0) / 2 + M[2, 2] * (z1 - z0) / 2      # half its width and half its depth, as it stands
+    stands = [(n, i, L[i]) for n, L in w.rows.items() if n.startswith(LOOSE) and n in size for i in range(len(L)) if L[i][15] < .5]
+    for k, name in LOTS.items():
+        q, lot = kit.get('homes_' + name), h['rooms'][k]['lot']
+        if not q: continue
+        X, Z = lot['x'], lot['z']
+        near = [t for t in stands if abs(t[2][9] - X) < 16 and abs(t[2][11] - Z) < 14]
+        for d in q['doors']:
+            if d['at'][1] > 1.5 or abs(np.sin(d['yaw'])) > .1 or np.cos(d['yaw']) < 0: continue      # the ones to the south
+            x, z = X + d['at'][0], Z + d['at'][2]
+            for n, i, r in near:
+                a, b = box(n, r)
+                if not (abs(r[9] - x) < a + .65 and z - .1 < r[11] + b and r[11] - b < z + 1.7 and abs(r[10] - lot['y']) < 1.2) or r[11] < z: continue
+                way = []
+                for side in (-1, 1):
+                    at = x + side * (a + .80)
+                    zz = max(r[11], z + b + .15)
+                    way.append((sum(1 for m, j, o in near if (m, j) != (n, i) and abs(o[9] - at) < a + box(m, o)[0] - .1 and abs(o[11] - zz) < b + box(m, o)[1] - .1), abs(at - r[9]), at, zz))
+                _, _, at, zz = min(way)
+                for p in h['solids']:
+                    if len(p) > 6 and p[5] == n and int(p[6]) == i: p[0], p[1] = p[0] + at - r[9], p[1] + zz - r[11]
+                print(f'  {n} stood before the door of {name} at {x:.0f}, {z:.0f}: {at - r[9]:+.1f} m along the wall')
+                r[9], r[11] = at, zz
 
 
 def shapes():

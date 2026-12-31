@@ -2,15 +2,15 @@ extends "res://tests/homes_inside.gd"
 ## The houses there are, by kind: each a way of putting masses together, with what the seed, the craft and the rank decide of it.
 
 ## The colours over the parts of a house (as it is made, 1, 1, 1, is the player's own: shades.gd). Thatch: one roof in three new and golden, the rest weathered to a warm brown grey, with moss along the ridge (Angus, GD, after Ross' references: at Hedeby no roof is gold).
-const THATCH := {"new": [1.0, 1.0, 1.0], "old": [0.84, 0.80, 0.86], "grey": [0.80, 0.84, 1.02], "brown": [0.74, 0.66, 0.66]}
-const MOSS := {"new": 0.06, "old": 0.34, "grey": 0.26, "brown": 0.40, "turf": 0.0}      ## how much of it may grow, away from the ridge
+var THATCH := {"new": [1.0, 1.0, 0.96], "old": over("b1916a", "straw"), "grey": over("988b77", "straw"), "brown": over("87705a", "straw")}
+const MOSS := {"new": 0.05, "old": 0.29, "grey": 0.30, "brown": 0.38, "turf": 0.0}      ## how much of it may grow, away from the ridge
 const CLAY := {"cream": [1.10, 1.00, 0.86], "ochre": [1.12, 0.86, 0.52], "white": [1.16, 1.12, 1.10]}
 const SOD := [1.0, 1.0, 1.0]
 var WOOD := {"brown": [1.0, 1.0, 1.0], "pale": over("a08560"), "grey": over("8f8471"), "tar": over("4f3d31"), "red": [1.02, 0.50, 0.40]}      ## grey: weathered, warm; pale: new boards; tar: tarred
 
 ## A door's leaf: red on some of the houses people live in, plain wood on the others and on all that is only used.
 var DOOR := {"red": [1.0, 1.0, 1.0], "oak": over("7d5b3d", "door"), "tar": over("47362b", "door"), "grey": over("877868", "door"), "ochre": over("a0733c", "door")}
-const DOORS := {"long1": "red", "long2": "red", "long3": "tar", "long4": "ochre", "house1": "oak", "house2": "red", "veranda1": "red", "veranda2": "oak", "veranda3": "ochre", "loft1": "red", "cross1": "tar", "turf1": "grey",
+const DOORS := {"long1": "red", "long2": "red", "long3": "tar", "long4": "ochre", "house1": "oak", "house2": "red", "veranda1": "red", "veranda2": "oak", "veranda3": "ochre", "loft1": "red", "cross1": "tar", "turf1": "grey", "hall1": "red", "inn1": "red",
 	"store1": "grey", "store2": "oak", "store3": "oak", "store4": "tar", "store5": "grey", "store6": "oak", "byre1": "oak", "byre2": "grey", "smithy1": "tar", "boathouse1": "grey", "lean1": "oak"}
 
 ## What has to lie over the planks of the player's own (shades.gd) for them to be of this shade: when those change, this one stays.
@@ -251,6 +251,58 @@ func _loft1(_o: Dictionary) -> void:
 	outside("barrel2", -1.6, 4.4, 0.4, 0.4, 1.1)
 	lamps.append([-3.0, base + W - 0.79, 3.0])
 	things.append(["iLamp", -3.0, base + W - 0.06, 3.0, 0.4, 1.0])
+
+## A jarl's hall: the highest roof there is, eight metres wide and long in proportion, one great gable to the south over a porch two men can stand abreast in. Its long walls are bowed, as those of the great halls were: out most in the middle.
+func _hall1(_o: Dictionary) -> void:
+	w = 26
+	d = 12
+	proud = [7.0, 6.0, 4.0]
+	var v := {"wall": 0, "window": 0, "door": 0, "gable": 0, "daub": 1, "logs": 0}
+	var m := mass(-13, 13, -6, 2, "x", "half", "gable")
+	var g := mass(3, 11, -2, 6, "z", "in", "gable")
+	var walls := {Vector2i(3, 3): "", Vector2i(3, 5): "", Vector2i(11, 3): "", Vector2i(11, 5): ""}
+	for x: int in [4, 6, 8, 10]: walls[Vector2i(x, 6)] = ""
+	for x: int in [-10, -2, 6, 10]: walls[Vector2i(x, -6)] = "window"
+	for x: int in [-8, 0]: walls[Vector2i(x, 2)] = "window"
+	for q: Vector2i in [Vector2i(-13, -1), Vector2i(-13, -3), Vector2i(13, -3)]: walls[q] = "window"
+	block([m, g], {"walls": walls, "wall": "wall", "gable": "wall", "v": v})
+	across(g, 2, 1, base + W, "wall", {"walls": {Vector2i(6, 2): "door", Vector2i(8, 2): "door"}, "gable": "wall", "v": v})
+	for x: int in [5, 9]: piece("post", x, base, 6, 0.0, -1, "timber")
+	for x: int in [-9, -5, -1, 3, 7, 11]: truss(x, m, base, base + W)
+	for x: int in [-4, -2, 0, 2, 4]: push[Vector3i(x, -6, 0)] = 2 if absi(x) < 3 else 1
+	for x: int in [-8, -6, -4, -2]: push[Vector3i(x, 2, 0)] = 2 if x in [-6, -4] else 1
+	colours("old", WOOD.brown, WOOD.red)
+	door = Vector3(6, 0, 2)
+	room(-13, 13, -6, 2, base + W, base + W + 4.0, "x")
+	sleep = 6
+	hearths = [[-7.0, -2.0, base + W + 4.0], [-3.0, -2.0, base + W + 4.0], [1.0, -2.0, base + W + 4.0]]
+	outside("decoBench0", 4.05, 2.5, 0.0, 0.32, 0.5)
+	outside("decoBench0", 9.95, 2.5, 0.0, 0.32, 0.5)
+
+## An inn: a veranda under a roof that sweeps down before the drinking room, and beside it a gable of two storeys where the guests sleep.
+func _inn1(_o: Dictionary) -> void:
+	w = 18
+	d = 10
+	proud = [6.0, 5.0, 3.0]
+	var v := {"wall": 0, "window": 1, "door": 1, "gable": 0, "daub": 0, "logs": 0}
+	var m := mass(-9, 3, -5, 1, "x", "half", "in")
+	var t := mass(3, 9, -5, 5, "z", "gable", "gable")
+	block([m], {"rise": 1.0, "wall": "daub", "rise_wall": "wall", "gable": "wall", "v": v, "skip": [Vector2i(3, -4), Vector2i(3, -2), Vector2i(3, 0)],
+		"walls": {Vector2i(-4, 1): "door", Vector2i(-8, 1): "window", Vector2i(-1, 1): "window", Vector2i(-6, 1): "window", Vector2i(-9, -2): "window", Vector2i(-6, -5): "window", Vector2i(-2, -5): "window", Vector2i(3, -4): "", Vector2i(3, -2): "", Vector2i(3, 0): ""}})
+	lean_to([Vector2i(-8, 1), Vector2i(-6, 1), Vector2i(-4, 1), Vector2i(-2, 1), Vector2i(0, 1), Vector2i(2, 1)], Vector2i(0, 1), base + W + 1.0, {"floor": "floor", "y": base})
+	block([t], {"storeys": 2, "wall": "logs", "high": "daub", "gable": "wall", "v": v, "walls": {Vector2i(3, -4): "", Vector2i(3, -2): "", Vector2i(3, 0): "", Vector2i(6, 5): "window", Vector2i(9, -2): "window"},
+		"up": {Vector2i(4, 5): "window", Vector2i(8, 5): "window", Vector2i(3, 4): "window", Vector2i(9, 0): "window", Vector2i(9, -4): "window", Vector2i(6, -5): "window"}})
+	for x: int in [-5, -1]: truss(x, m, base, base + W + 1.0)
+	colours("new", CLAY.cream, WOOD.brown, {"high": CLAY.cream})
+	door = Vector3(-4, 0, 1)
+	room(-9, 3, -5, 1, base + W + 1.0, base + W + 4.0, "x")
+	room(3, 9, -5, 5, base + W, base + W, "z")
+	sleep = 6
+	hearths = [[-4.0, -2.0, base + W + 4.0], [0.0, -2.0, base + W + 4.0]]
+	outside("decoBench1", -8.0, 1.45, 0.0, 0.32, 0.5)
+	outside("barrel2", 1.7, 1.55, 0.3, 0.4, 1.1)
+	outside("barrel", 0.8, 1.5, 2.0, 0.34, 0.8)
+	outside("table", -1.6, 1.6, 0.0, 0.4, 0.8)
 
 ## Two ridges as high across one another, a red gable over an open porch: the richest house of a village.
 func _cross1(_o: Dictionary) -> void:

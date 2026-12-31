@@ -100,6 +100,15 @@ func height(M: Array, cx: float, cz: float, x: float, z: float) -> float:
 	for m: Mass in M: if m.has(cx, cz): h = maxf(h, m.over(x, z))
 	return h
 
+## As height, and a little way out over the walls as well, where the sod goes on down to the eaves.
+func sod(M: Array, x: float, z: float) -> float:
+	var h := -99.0
+	for m: Mass in M:
+		var mx: float = 0.45 if m.along == "z" or m.a != "gable" and m.b != "gable" else 0.0
+		var mz: float = 0.45 if m.along == "x" or m.a != "gable" and m.b != "gable" else 0.0
+		if x > m.x0 - mx and x < m.x1 + mx and z > m.z0 - mz and z < m.z1 + mz: h = maxf(h, m.over(x, z))
+	return h
+
 ## The pieces of a roof over these masses, its eaves at y. k: roof, roofT; low: half as steep.
 func roofs(M: Array, y: float, k: String, low := false, pt := "roof") -> void:
 	var L := []

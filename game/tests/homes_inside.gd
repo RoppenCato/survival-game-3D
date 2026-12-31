@@ -9,7 +9,7 @@ const GOODS := {
 	"barrel": [0.7, 0.75, 0.38, [0.33, 0.8]], "crate2": [1.3, 1.0, 0.62, [0.42, 0.5]], "sackPile": [1.8, 1.3, 0.56, [0.55, 0.7]], "shelf": [1.5, 0.45, 0.22, [0.16, 1.8]], "basket": [0.5, 0.45, 0.25, null], "stool": [0.45, 0.45, 0.25, [0.18, 0.5]],
 	"cradle": [0.9, 0.7, 0.35, [0.3, 0.6]], "grainBin": [1.05, 0.7, 0.35, [0.3, 0.7]], "workbench": [1.7, 0.7, 0.33, [0.26, 0.95]], "dryingRack": [2.0, 0.9, 0.45, [0.2, 1.6]], "flaxSheaf": [1.0, 0.4, 0.22, null], "bucket": [0.4, 0.4, 0.22, null],
 	"iNook_1": [1.5, 1.2, 0.0, [0.45, 0.9]], "iNook_4": [1.2, 1.4, 0.0, [0.45, 0.9]], "trough": [1.3, 0.5, 0.26, [0.2, 0.4]], "haystack_1": [2.4, 2.4, 1.2, [0.9, 1.2]], "woodpile": [1.5, 1.0, 0.36, [0.4, 1.0]], "bearRug": [1.8, 2.2, 1.1, null],
-	"decoBench0": [2.0, 0.76, 0.38, [0.30, 0.46]], "decoBench1": [2.0, 0.76, 0.38, [0.30, 0.46]], "decoShelf": [1.1, 0.25, 0.0, null], "decoWeave": [3.0, 0.1, 0.0, null], "decoWreath": [0.7, 0.15, 0.0, null],
+	"decoBench0": [2.0, 0.76, 0.38, [0.30, 0.46]], "decoBench1": [2.0, 0.76, 0.38, [0.30, 0.46]], "decoShelf": [1.1, 0.25, 0.0, null], "decoWeave": [3.0, 0.1, 0.0, null], "decoWreath": [0.7, 0.15, 0.0, null], "decoRack": [1.8, 0.2, 0.0, null], "decoBannerA": [1.1, 0.1, 0.0, null], "decoBannerB": [1.1, 0.1, 0.0, null],
 	"iTools": [1.8, 0.35, 0.02, null], "wallHanging_1": [1.8, 0.1, 0.02, null], "wallHanging_3": [1.2, 0.1, 0.02, null], "wallHanging_2": [2.9, 0.1, 0.02, null], "roundShield_1": [1.0, 0.15, 0.10, null], "roundShield_2": [1.0, 0.15, 0.10, null], "roundShield_3": [1.0, 0.15, 0.10, null],
 }
 
@@ -229,6 +229,12 @@ func dwelling(sleep: int, hearths: Array) -> void:
 			by_wall("quern", by_fire)
 			by_wall("sackPile", from_door)
 			by_wall("grainBin")
+		"jarl":
+			for i in 3: by_wall("decoBench0", by_fire)
+			by_wall("shelf", from_door, 0.0, 1.0, 1.85)
+			by_wall("decoRack", from_door, 1.6, 1.0, 2.2)
+			for q: String in ["decoBannerA", "decoBannerB", "decoBannerA"]: by_wall(q, by_fire, 1.75, 1.0, 2.6)
+			amid("elmTable", 2.3, 1.9, func(p: Vector2, _n: Vector2) -> float: return -absf(p.distance_to(fire) - 2.4))
 		"merchant":
 			by_wall("shelf", by_fire, 0.0, 1.0, 1.85)
 			by_wall("chest", from_door)
