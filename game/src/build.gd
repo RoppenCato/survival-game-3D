@@ -1631,8 +1631,9 @@ static func _round_there(p: Piece) -> void:
 		for q in near(p.x, p.z, 3.2):
 			if q.K.fam in ["R", "r"]: _close(q)
 	if p.K.thing == "" and not p.k in Joinery.OPEN:      # its post serves the wall beside it, or that one needs its own again; and how high and how deep a round one goes
-		for q in near(p.x, p.z, 3.4 if p.k == "gate" or p.k == "found" else 2.4):
-			if q == p or q.K.fam != "W" and q.K.fam != "E" and (q.k != "found" or p.k != "found" and p.K.fam != "W" and p.K.fam != "E") or not q.rid.is_valid() or _apart(p, q, 3.4 if p.k == "gate" or q.k == "gate" or p.k == "found" else 2.4): continue
+		var wide := p.k == "gate" or p.k == "found"
+		for q in near(p.x, p.z, 3.4 if wide or p.K.fam == "W" or p.K.fam == "E" else 2.4):
+			if q == p or q.K.fam != "W" and q.K.fam != "E" and (q.k != "found" or p.k != "found" and p.K.fam != "W" and p.K.fam != "E") or not q.rid.is_valid() or _apart(p, q, 3.4 if wide or q.k == "gate" or q.k == "found" else 2.4): continue
 			var e := _ends(q)
 			if e == q.ends: continue
 			q.ends = e
