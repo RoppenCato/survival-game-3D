@@ -5,7 +5,8 @@ extends "res://tests/yard_house.gd"
 
 var clicks := 0        ## on the board, or 1 to 6
 var opened := 0        ## times he opened the board
-var turned_on := 0     ## notches of the wheel to the kind or the size
+var turned_on := 0     ## notches of the wheel to the kind, the size, or the form of a decoration: the shortest way, for the pieces that came
+var for_kind := 0      ## of them, those to the kind and the size
 var by_x := {}
 var never := {}
 
@@ -45,16 +46,30 @@ func take(k: String) -> bool:
 			button(MOUSE_BUTTON_LEFT, false, at)
 		await step(4)
 	if Decor.has(t): return Builder.k == t
+	# the shortest way there, as one who knows what he wants: the size first, then along the row over the bar
 	for size in 4:
-		for n in 12:
-			if Builder.k == k and Builder.part == 0: return true
-			var was := Builder.k
-			await roll(1)
-			turned_on += 1
-			if Sorts.of(t).size() < 2 or was == Builder.k and n > 8: break
+		if Builder.k == k and Builder.part == 0: return true
+		var L := Sorts.all(Builder.k, Builder.part, Builder.look(), Builder.ghost, Builder.by_hand())
+		var by := shortest(L, Builder._which(L), func(e: Array) -> bool: return e[0] == k and e[1] == 0)
+		if by != 99:
+			await roll(by)
+			turned_on += absi(by)
+			for_kind += absi(by)
+			return Builder.k == k
 		await roll(1 if size < 2 else -1, false, false, true)
 		turned_on += 1
+		for_kind += 1
 	return false
+
+## So many notches, and which way round, from the i-th to the nearest that is right; 99: there is none.
+func shortest(L: Array, i: int, right: Callable) -> int:
+	var o := 99
+	for j in L.size():
+		if not right.call(L[j]): continue
+		var d := posmod(j - i, L.size())
+		if d * 2 > L.size(): d -= L.size()
+		if absi(d) < absi(o): o = d
+	return o
 
 ## His ghost is this row's piece where it belongs.
 func fits(q: Array) -> bool:
@@ -90,10 +105,15 @@ func come(q: Array, free: bool) -> bool:
 				if fits(q): return true
 				continue
 			if Decor.has(Builder.k):
-				for n in Decor.known(Builder.k).size():
-					await roll(1)
-					turned_on += 1
-					if fits(q): return true
+				var g := Builder.ghost
+				if g == null or g.kinds.is_empty(): continue
+				var i := g.kinds.find_custom(func(e: Array) -> bool: return e[0] == g.k and (e[1] == g.v or not g.k in Faces.KINDS))
+				var by := shortest(g.kinds, maxi(i, 0), func(e: Array) -> bool: return e[0] == q[0] and (e[1] == int(q[7]) or not q[0] in Faces.KINDS))
+				if by == 99: continue
+				await roll(by)
+				if fits(q):      # (looking at a place that was not right after all is the script's, not his)
+					turned_on += absi(by)
+					return true
 			elif not Builder.ghost or not Builder.ghost.held or K.alike < 4:
 				for n in 8:
 					await roll(1, false, true)
@@ -118,6 +138,10 @@ func play() -> void:
 	for i in range(a, b):
 		var q: Array = rows[i]
 		var free := main.args.has("free")
+		if q[0] == "claim3":      # the claim stone, carved and raised since: from then on it is his own land
+			Build.place(q[0], q[1], q[2], q[3], q[4], 0, null, int(q[7]))
+			laid += 1
+			continue
 		if not await take(q[0]):
 			say("!! he does not find %s: he has %s" % [q[0], Builder.k])
 			continue
@@ -139,7 +163,7 @@ func play() -> void:
 			say("   never: %s, %s; now %s" % [q, "" if ok else "not come", told()])
 			Build.place(q[0], q[1], q[2], q[3], q[4], 0, null, int(q[7]))
 	say("== %d rows: %d laid by hand, of them with X %s; never %s" % [b - a, laid, by_x, never])
-	say("== the board opened %d times, %d presses for pieces, %d notches of the wheel for kind and size" % [opened, clicks, turned_on])
+	say("== the board opened %d times, %d presses for pieces, %d notches of the wheel at the least: %d to the kind and the size, %d to the form of a decoration" % [opened, clicks, turned_on, for_kind, turned_on - for_kind])
 	main.building(false)
 	if main.args.has("out"):
 		for p in Build.parts: p.pop = 1.0
