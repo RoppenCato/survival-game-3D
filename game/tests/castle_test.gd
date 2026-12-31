@@ -1,7 +1,7 @@
 extends Bot
 ## What he builds in stone, and windows, doors and the gate that take on the wall they stand in (Robin, 2026-12-31: "Do a big update on castle looks and castle towns"): each in each kind of wall, changed when the walls change, chosen with the wheel, saved and read;
 ## storeys of stone; the breastwork's gaps; the gate opened with E and gone through.
-##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,slope,arrows,doors,gate,hand,moved,odd]
+##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,slope,arrows,doors,lamps,gate,hand,moved,odd]
 
 const WALLS := [["wall", 0, ""], ["daub", 0, "daub.0"], ["daub", 1, "daub.1"], ["elmW", 0, "elmW.0"], ["logs", 0, "logs.0"], ["logBig", 0, "logBig.0"], ["stoneT", 0, "stone"], ["stoneT", 3, "lime"]]
 
@@ -12,7 +12,7 @@ func lay(k: String, x: float, y := 0.0, z := 0.0, a := 0.0, v := -1) -> Build.Pi
 func play() -> void:
 	c = Grounds.spot(0.0, 26.0)
 	await tp(c.x + 9.0, c.z + 9.0, c.x, c.z)
-	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,slope,arrows,doors,gate,hand,moved,odd")).split(","):
+	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,slope,arrows,doors,lamps,gate,hand,moved,odd")).split(","):
 		Build.clear()
 		Looks.chosen = {}
 		await call("_" + q)
@@ -237,6 +237,26 @@ func _arrows() -> void:
 	lay("stoneT", 2)
 	var hit: Dictionary = Flight.hits(c + Vector3(0, 1.6, 4), c + Vector3(0, 1.6, -4))
 	want(hit.is_empty() or not hit.get("built", false) and absf(hit.at.z - c.z) > 0.5, "through a window in stone: %s" % hit)
+
+## A house of stone in two storeys, the upper one leaning out over a door with a lamp beside it: which windows shine.
+func _lamps() -> void:
+	for y: int in 2:
+		for x: int in [-1, 1]:
+			lay("door" if x < 0 and y == 0 else "window", x, 2.8 * y, 2)
+			lay("stoneT", x, 2.8 * y, -2)
+		for z: int in [-1, 1]: for x: int in [-2, 2]: lay("stoneT", x, 2.8 * y, z, PI / 2)
+		for x: int in [-1, 1]: for z: int in [-1, 1]: lay("floor", x, 2.8 * (y + 1), z)
+	for p in Build.parts.duplicate(): if p.k in ["window", "stoneT"] and p.y > c.y + 2.0 and absf(p.z - c.z - 2.0) < 0.1: Build.push(p, 2)
+	var where_ := func() -> Array:
+		Hearths.now()
+		return Hearths.lit.map(func(t: Transform3D) -> Array: return [roundi((t.origin.y - c.y) / 2.8), "out" if t.basis.z.z > 0.5 else "in"])
+	want(where_.call() == [], "no light, no window that shines")
+	lay("lampW", 0.1, 1.75, 2)
+	want(where_.call() == [], "a lamp without, under what leans out: none either: %s" % str(where_.call()))
+	lay("lampO", 1, 2.8, -1)
+	want(where_.call() == [[0, "out"]], "a lamp under the upper floor: the window below, and it looks out: %s" % str(where_.call()))
+	lay("lampO", 1, 5.6, -1)
+	want(where_.call() == [[0, "out"], [1, "out"], [1, "out"]], "and one in the upper storey: %s" % str(where_.call()))
 
 ## A door in every kind of wall, open: he comes through it straight and aslant, both ways.
 func _doors() -> void:
