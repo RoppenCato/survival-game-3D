@@ -101,7 +101,7 @@ static func _choose() -> void:
 			var d: float = far.call(b.x, b.z)
 			if d < 2.8 and absf(b.y - p.y) < 1.6: L.append([d - 0.6, "p%d" % b.id, Build.of(b), _is_it(hint, b)])
 	if said in ["Open", "Close"]:
-		for b in Build.near(p.x, p.z, 2.4):
+		for b in Build.near(p.x, p.z, 3.4):
 			if b.K.leaf and b.leaf_rid.is_valid() and Vector2(hint.x - b.at.x, hint.z - b.at.z).length() < 1.2: L.append([0.0, "d%d.%d" % [b.id, b.open], b, true])
 	if not laden:
 		for k in Lying._shown:
@@ -163,10 +163,11 @@ static func _light(k: String, what: Variant, to: float) -> void:
 		var door := k.begins_with("d")
 		var S := RenderingServer
 		for m: Material in _by("thing"):
-			var i := S.instance_create2((Build.shape_of("leaf") if door else Build.shape_of(what.k, what.v)).get_rid(), Things.it._scene)
-			S.instance_set_transform(i, Build._leaf_at(what) if door else what.X)
-			S.instance_geometry_set_material_override(i, m.get_rid())
-			S.instance_geometry_set_cast_shadows_setting(i, S.SHADOW_CASTING_SETTING_OFF)
-			L.append(i)
+			for two in [false, true] if door and what.k == "gate" else [false]:
+				var i := S.instance_create2((Build.leaf_of(what, two) if door else Build.shape_of(what.k, what.v)).get_rid(), Things.it._scene)
+				S.instance_set_transform(i, Build._leaf_at(what, two) if door else what.X)
+				S.instance_geometry_set_material_override(i, m.get_rid())
+				S.instance_geometry_set_cast_shadows_setting(i, S.SHADOW_CASTING_SETTING_OFF)
+				L.append(i)
 	if L.is_empty(): return
 	_on[k] = {"a": 0.0, "to": to, "rids": L, "g": g, "of": of}

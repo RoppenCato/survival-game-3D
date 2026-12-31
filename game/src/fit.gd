@@ -59,6 +59,7 @@ static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own :
 	var c := Cut.new()
 	var X := Transform3D(Basis(Vector3.UP, a), p)
 	var some := true
+	if K.k == "gate": return null if Gate.room(K, X, R) else NO
 	if K.leaf or K.k == "window":      # these are made to one width; what is over the opening ends under a roof as any wall does, and where the opening itself has no room there is no place for them
 		some = _between(K, X, c, R, true)
 		if not some or (c.x1 if c.x1 < 8.0 else 1.0) - (c.x0 if c.x0 > -8.0 else -1.0) <= 1.88: return NO
@@ -420,29 +421,52 @@ const PASSES := 1.15       ## and so much more he needs to come by it (mine)
 ## Whether a door's leaf goes in and not out: where a rail, a wall or the edge of a floor before it leaves no way past it and there is more room inside, or something stands where it would go. A table farther
 ## in than the leaf reaches is nothing to it: he goes round that.
 static func swings_in(p: Build.Piece, R: Array[Build.Piece]) -> bool:
-	var walls := R.filter(func(q: Build.Piece) -> bool: return q.K.thing == "")
-	var out := _free(p, 1.0, walls)
-	var shut := out < LEAF + PASSES and _free(p, -1.0, walls) > out + 0.2
-	return (shut or _free(p, 1.0, R, LEAF) < LEAF) and _free(p, -1.0, R, LEAF) >= LEAF
+	var L: Array[Build.Piece] = []
+	for q in R: if q != p and in_the_way(p, q): L.append(q)
+	var out := _free(p, 1.0, L, 2.4, false)
+	var shut := out < LEAF + PASSES and _free(p, -1.0, L, minf(2.4, out + 0.35), false) > out + 0.2
+	if not shut and _free(p, 1.0, L, LEAF, true) >= LEAF: return false
+	return _free(p, -1.0, L, LEAF, true) >= LEAF
 
-## How far one can go straight out from a door on one side of it before something stands in the way or it goes down, so far at the most.
-static func _free(p: Build.Piece, side: float, R: Array[Build.Piece], most := 2.4) -> float:
+## Whether a piece could have a say in it: it stands in the lane straight through the door, or it is a floor there, whose edge counts.
+static func in_the_way(p: Build.Piece, q: Build.Piece) -> bool:
+	if q.K.fam in ["U", "N", "R", "r", "H", "V", "I", "B", "K"] or q.y > p.y + 1.3 or q.y < p.y - 3.0: return false
+	var l := p.inv * q.at
+	return absf(l.x) < 0.5 + q.K.r and absf(l.z) < 2.5 + q.K.r
+
+## How far one can go straight out from a door on one side of it before something of those stands in the way or it goes down, so far at the most. things: furniture counts too.
+static func _free(p: Build.Piece, side: float, L: Array[Build.Piece], most: float, things: bool) -> float:
 	var F := p.face()
+	var M: Array[Build.Piece] = []
+	var far := PackedFloat32Array()      # how far out the middle of each is
+	for q in L:
+		if q.K.fam in ["F", "f"] or q.K.thing != "" and not things: continue
+		M.append(q)
+		far.append((p.inv * q.at).z * side)
 	var z := 0.3
+	var n := 0
 	while z < most:
-		for x: float in [-0.4, 0.0, 0.4]:
-			var w := F * Vector3(x, 0.0, z * side)
-			for q in R: if q != p and not q.K.fam in ["U", "F", "f", "R", "r", "H", "V", "I"] and (Build._by(q, w + Vector3(0, 0.45, 0), 0.05) or Build._by(q, w + Vector3(0, 1.2, 0), 0.05)): return z
-			if maxf(Build.ground_at(w.x, w.z), Build.deck(w.x, w.z, w.y + 0.1)) < w.y - 0.7: return z
-		z += 0.1
+		var m := F * Vector3(0, 0, z * side)
+		for i in M.size():
+			if absf(far[i] - z) > M[i].K.r + 0.1: continue
+			for x: float in [-0.4, 0.0, 0.4]:
+				var w := F * Vector3(x, 0.45, z * side)
+				if Build._by(M[i], w, 0.05) or Build._by(M[i], w + Vector3(0, 0.75, 0), 0.05): return z
+		if n % 2 == 0 and Build.ground_at(m.x, m.z) < m.y - 0.7 and Build.deck(m.x, m.z, m.y + 0.1) < m.y - 0.7: return z
+		z += 0.12
+		n += 1
 	return most
 
 # ---------------------------------------------------------------- the kind of piece it is then
 
 static func kind(k: String, c: Cut) -> Build.Kind:
 	var key := k + str(c.row())
-	if _kinds.has(key): return _kinds[key]
-	var O: Build.Kind = Build.KIND[k]
+	if not _kinds.has(key): _kinds[key] = cut_of(Build.KIND[k], c)
+	return _kinds[key]
+
+## That kind of piece with so much of it left.
+static func cut_of(O: Build.Kind, c: Cut) -> Build.Kind:
+	var k := O.k
 	var K := Build.Kind.new()
 	for q in O.get_property_list():
 		if q.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: K.set(q.name, O.get(q.name))
@@ -470,7 +494,6 @@ static func kind(k: String, c: Cut) -> Build.Kind:
 			for x: float in [-1.0, 1.0]:
 				for z: float in [-0.5, 0.5]: K.s.append(Vector3(x, -c.wide / 2.0 * _pitch(k), z * c.wide))
 			_box(K, Vector3(0, 0.02, 0), Vector3(1, 0.16, 0.30 + c.wide / 2.0))
-	_kinds[key] = K
 	return K
 
 static func _box(K: Build.Kind, mid: Vector3, half: Vector3, lean := 0.0) -> void:

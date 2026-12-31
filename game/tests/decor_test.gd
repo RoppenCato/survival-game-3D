@@ -391,6 +391,14 @@ func _is_own() -> void:
 	for k: String in Decor.FORMS:
 		for i: String in Decor.FORMS[k].c: if not Play.ITEM.has(i): want(false, "%s costs %s, which there is not" % [k, i])
 	want(true, "each costs what it is made of and gives it back")
+	var dear := {}
+	for t: String in Decor.TILES:
+		for e: Array in Decor.TILES[t].of:
+			var n := 0
+			var c := Builder.price(e[0], 1, e[1])
+			for i: String in c: n += c[i]
+			if n > 6: dear[e[0]] = c
+	want(dear.keys().all(func(k: String) -> bool: return k in ["frame", "bearRug"]), "none costs more than a handful but these: %s" % [dear])
 	Play.S.belt = ["wall", "rug", "bearRug", "hung", "copperLamp", "floorP"]
 	Builder._own_belt()
 	want(Builder.belt.size() == 6 and Builder.belt[1] == "mat" and Builder.belt[2] != "mat" and Builder.belt.all(func(b: String) -> bool: return Builder.belt.count(b) == 1), "the six from before: %s" % [Builder.belt])

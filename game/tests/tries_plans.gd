@@ -166,10 +166,10 @@ func lay_row(r: Row) -> bool:
 		g.v = maxi(0, r.v)
 		Faces._by_for = -1
 		var no := ""
-		if r.k == "hung":
+		if r.k == "hung" or Decor.how(r.k) == "wall":
 			var n := Faces._fits(r.k, g.v, at, r.a, Faces._plane(Transform3D(Basis(Vector3.UP, r.a), at), R), R)
 			if n: no = "no room (%d)" % n
-		else: no = Faces._look_for_room(g, R)
+		elif Decor.how(r.k) != "under": no = Faces._look_for_room(g, R)
 		if no != "":
 			say("!! %s: %s" % [told(r), no])
 			return false
@@ -472,9 +472,10 @@ func _cross() -> void:
 	floors("found", 4, 6, -2, 2)
 	floors("found", -6, -4, -2, 2)
 	floors("found", -2, 2, 8, 10)
+	P("gate", 0, 0, 8)
 	for z: int in [-8, 8]:
 		for x: int in [-3, -1, 1, 3]:
-			P("door" if z == 8 and absi(x) == 1 else "logBig", x, 0, z)
+			if z == -8 or absi(x) > 1: P("logBig", x, 0, z)
 			P("half", x, W, z, 0.0, 0)
 	for s: int in [-1, 1]:
 		for z: int in [7, 5, 3, -3, -5, -7]:
@@ -645,8 +646,8 @@ func _smithy() -> void:
 	P("stoneT", 0, 0, -2, H)
 	P("door", 0, 0, 0, H, 0)
 	P("stoneT", 0, 0, 2, H)
-	P("window", 1, 0, 3, 0.0, 1)
-	P("door", 3, 0, 3, 0.0, 1)
+	P("window", 1, 0, 3, 0.0, 21)      # in clay, by the wheel: it stands between stone and clay
+	P("door", 3, 0, 3, 0.0, 21)
 	P("daub", 4, 0, -2, H, 0)
 	P("window", 4, 0, 0, H, 1)
 	P("daub", 4, 0, 2, H, 1)
@@ -821,23 +822,24 @@ func _keep() -> void:
 	# the tower at the corner
 	for i in 2:
 		for x: int in [7, 9]: for z: int in [4, 8]: P("door" if z == 4 and x == [7, 9][i] else "stoneT", x, W * i, z)
-		for z: int in [5, 7]: for x: int in [6, 10]: P("door" if i == 1 and z == 7 and x == 6 else "stoneT", x, W * i, z, H)
+		for z: int in [5, 7]: for x: int in [6, 10]:
+			if i == 1 and z == 7 and x == 6: P("door", x, W, z, H)
+			elif i == 1 and z == 5 and x == 10: P("window", x, W, z, H, 2)
+			else: P("stoneT", x, W * i, z, H)
 	# the gatehouse
-	for x: int in [1, 3]:
-		P("door", x, 0, 8, 0.0, 1)
-		P("stoneT", x, W, 8)
+	P("gate", 2, 0, 8, 0.0, 0)
+	for x: int in [1, 3]: P("window", x, W, 8, 0.0, 2)
 	for x: int in [0, 4]: for z: int in [5, 7]:
 		P("stoneT", x, 0, z, H)
 		P("door" if z == 7 else "stoneT", x, W, z, H)
 	# the keep
 	for i in 4:
-		for q: int in [-6, -4]: posts([[-8, q], [-2, q], [q, -8], [q, -2]], W * i)
 		for x: int in [-7, -5, -3]:
 			P("stoneT", x, W * i, -8)
-			P("door" if (i == 0 and x == -3) or (i == 1 and x == -7) else "window" if i == 3 and x == -5 else "stoneT", x, W * i, -2)
+			P("door" if (i == 0 and x == -3) or (i == 1 and x == -7) else "window" if i > 1 and x == -5 else "stoneT", x, W * i, -2, 0.0, (2 if i == 2 else 0) if x == -5 and i > 1 else -1)
 		for z: int in [-7, -5, -3]:
-			P("stoneT", -8, W * i, z, H)
-			P("window" if i in [1, 3] and z == -5 else "stoneT", -2, W * i, z, H)
+			P("window" if i > 0 and z == -5 else "stoneT", -8, W * i, z, H, 2 if z == -5 and i > 0 else -1)
+			P("window" if i > 0 and z == -5 else "stoneT", -2, W * i, z, H, (0 if i == 3 else 2) if z == -5 and i > 0 else -1)
 	for i in 4: posts([[-6, -6], [-4, -6], [-6, -4], [-4, -4]], W * i)
 	floors("found", -8, -2, -8, -2, 0.0)
 	floors("floor", -8, -2, -8, -2, W, [Vector2i(-3, -5)])
@@ -866,15 +868,10 @@ func _keep() -> void:
 	for z: int in [1, 3, 5]: P("beam", -6, W, z, H)
 	for x: int in [-5, -3, -1]: P("beam", x, W, 6)
 	for x: int in [-1, 1, 3]: P("beam", x, W, -6)
-	for z: int in [-1, 3, 7]: P("stoneW", -8, W, z, H)
-	for z: int in [1, 5]: P("rail", -8, W, z, H, 1)
-	for x in range(-1, 10, 2): P("stoneW" if x % 4 == 1 else "rail", x, W, -8, 0.0, 1 if x % 4 != 1 else -1)
-	for z in range(-7, 4, 2): P("stoneW" if absi(z) % 4 == 3 else "rail", 10, W, z, H, 1 if absi(z) % 4 != 3 else -1)
-	P("stoneW", 5, W, 8)
-	# the covered walk beside the gate
-	for x: int in [-7, -5, -3, -1]: P("half", x, W, 8, 0.0, 0)
-	posts([[-8, 6], [-6, 6], [-4, 6], [-2, 6], [0, 6]], W)
-	for x: int in [-7, -5, -3, -1]: P("roofL", x, W * 2 - 1, 7, 0.0)
+	for z: int in [-1, 1, 3, 5, 7]: P("stoneW", -8, W, z, H, 3)
+	for x in range(-1, 10, 2): P("stoneW", x, W, -8, 0.0, 3)
+	for z in range(-7, 4, 2): P("stoneW", 10, W, z, H, 3)
+	for x: int in [-7, -5, -3, -1, 5]: P("stoneW", x, W, 8, 0.0, 3)
 	for x: int in [-5, -3, -1]: P("rail", x, W, 6, 0.0, 1)
 	P("rail", -6, W, 5, H, 1)
 	P("stair", -4.8, 0, 3, H)
@@ -886,7 +883,7 @@ func _keep() -> void:
 		P("beam", x, W, 4)
 		P("daub", x, W, 4, 0.0, 0)
 		for z: int in [4, 8]: P("window", x, W * 2, z, 0.0, 0)
-	for z: int in [5, 7]: for x: int in [0, 4]: P("wall", x, W * 2, z, H, 0)
+	for z: int in [5, 7]: for x: int in [0, 4]: P("daub", x, W * 2, z, H, 0)
 	for x: int in [1, 3]: push(x, W * 2, 8, 2)
 	for z: int in [5, 7]: for x: int in [0, 4]: push(x, W * 2, z, 1)
 	roof_z("roofT", 0, 4, 4, 8, W * 3)
@@ -894,9 +891,8 @@ func _keep() -> void:
 	# the tower's top
 	floors("floor", 6, 10, 4, 8, W)
 	floors("floor", 6, 10, 4, 8, W * 2)
-	for x: int in [7, 9]: for z: int in [4, 8]: P("stoneW", x, W * 2, z)
-	for z: int in [5, 7]: for x: int in [6, 10]: P("stoneW", x, W * 2, z, H)
-	for q: Array in [[7, 8, 0.0], [10, 7, H], [9, 4, 0.0], [6, 5, H]]: P("stoneW", q[0], W * 2 + 1.0, q[1], q[2])
+	for x: int in [7, 9]: for z: int in [4, 8]: P("stoneW", x, W * 2, z, 0.0, 3)
+	for z: int in [5, 7]: for x: int in [6, 10]: P("stoneW", x, W * 2, z, H, 3)
 	# the hall that leans on the wall
 	floors("floor", 4, 8, -6, 0)
 	for z: int in [-5, -3, -1]: P("daub" if z != -3 else "door", 4, 0, z, H, 0)
@@ -906,7 +902,7 @@ func _keep() -> void:
 	for z: int in [-5, -3, -1]: P("daub", 8, 0, z, H, 0)
 	roof_z("roof", 4, 8, -6, 0, W)
 	for z: int in [-6, 0]: gables("gable", 6, W, z)
-	for x: int in [-7, -5, -3, -1]: P("hung", x, W + 0.75, 8, 0.0, 0)
+	for x: int in [-7, -5, -3, -1]: P("hung", x, 1.75, 8, 0.0, 0)
 	# before the gate
 	for s: int in [-1, 1]:
 		for z: int in [10, 12]: P("stoneW", 2 + 3 * s, ground(2 + 3 * s, z) - 0.05, z, H)
@@ -973,7 +969,7 @@ func _cottage() -> void:
 	P("door", 1, 0, 2, 0.0, 1)
 	P("daub", 3, 0, 2, 0.0, 0)
 	P("daub", -3, 0, -2, 0.0, 0)
-	P("door", -1, 0, -2, 0.0, 0)
+	P("door", -1, 0, -2, 0.0, 0, 1)      # turned with the wheel: its leaf swings clear of the stair
 	P("daub", 1, 0, -2, 0.0, 1)
 	P("daub", 3, 0, -2, 0.0, 0)
 	P("daub", 4, 0, -1, H, 1)

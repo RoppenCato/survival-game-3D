@@ -338,7 +338,7 @@ static func row(p: Build.Piece, side: float) -> Array[Build.Piece]:
 	var at := p
 	var s := side
 	while o.size() < 24:
-		var q := beside(at, s, Build.near(at.x, at.z, 2.4))
+		var q := beside(at, s, Build.near(at.x, at.z, 3.4))
 		if q == null or q in o or q == p: break
 		o.append(q)
 		if cos(q.a - at.a) < 0.0: s = -s

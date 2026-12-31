@@ -86,13 +86,13 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		hint.set_instance_shader_parameter("reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]) if p.k == "floorP" else Vector4(-1, -1, -1, -1))
 		hint_mat.set_shader_parameter("tone", hue(0.0 if g.block != null else 100.0 if p.K.thing != "" else p.h).srgb_to_linear())
 	Shipyard.show_where(g if g != null and g.k == "slip" else null, how, mat)
+	_borne(Moved.along if g != null else [])
 	if g == null:
 		to = null
 		key = ""
 		ghost.visible = false
 		return
 	var K: Build.Kind = Build.KIND[g.k] if g.cut == null else Fit.kind(g.k, g.cut)
-	var ends := Vector2i.ZERO
 	var timber := Timbers.knows(g.k)
 	var q: Build.Piece
 	var panel := Skirts.knows(g.k)
@@ -102,8 +102,10 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		q = Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
 		q.v = g.v
 		q.id = 1 << 40      # whatever stands is older
-		if g.out and g.h > 0.0:
-			q.out = g.out
+		q.rests = Build.rests_on_ground(q)
+		q.out = g.out if g.h > 0.0 else 0
+		Build.settle(q)
+		if q.out:
 			q.bay = Dress.bay(q, Build.near(g.x, g.z, 3.6))
 			q.K = Dress.kind(q.K0, q.bay)
 		if face:
@@ -114,7 +116,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 			else: q.deep = [1.25]
 			q.ends = Skirts.meets(q, Build.near(g.x, g.z, 2.4))
 		elif treads: pass
-		elif not timber: ends = Joinery.meets(q, Build.near(g.x, g.z, 1.6))
+		elif not timber: q.ends = Build._ends(q)
 		else:
 			q.lie = Timbers.lie(q)
 			q.lie[0] += 0.02      # seen even where a corner has a post of itself
@@ -128,7 +130,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		if on != _slip: ghost.mesh = Shipyard.shape(g)
 		_slip = on
 	else:
-		ghost.mesh = Joinery.shape(g.k, g.v, q.K.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Skirts.mesh_of(q) if panel else Faces.mesh_of(q) if face else Treads.mesh_of(q) if treads else Fit.gable_shape(g.cut) if g.cut != null and K.fam == "G" else Build.shape_of(g.k, g.v)
+		ghost.mesh = Build.mesh_of(q) if q != null else Build.shape_of(g.k, g.v)
 		_slip = ""
 	to = g
 	ghost.visible = true
@@ -154,8 +156,9 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 			q = Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
 			q.v = g.v
 			q.id = 1 << 40
-			var e := Eaves.ends(q, Build.near(g.x, g.z, 3.6))
-			_look = Eaves.look(q, e, false)
+			var R := Build.near(g.x, g.z, 3.6)
+			var e := Eaves.ends(q, R)
+			_look = Eaves.look(q, e, false, Eaves.unders(q, e, R))
 		_roof = on
 		L = _look
 		if L.own != Vector4.ZERO: ghost.material_override = mat_cut
@@ -204,7 +207,6 @@ func _eaves(m: MeshInstance3D, L: Eaves.Look, how: Material, S: Transform3D) -> 
 		if i == T.size():
 			var one := MeshInstance3D.new()
 			one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			one.set_instance_shader_parameter("cutTop", Vector4(99, 0, 99, 0))
 			one.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
 			T.append(one)
 			m.add_child(one)
@@ -213,7 +215,23 @@ func _eaves(m: MeshInstance3D, L: Eaves.Look, how: Material, S: Transform3D) -> 
 		T[i].material_override = how
 		T[i].set_instance_shader_parameter("lean", L.more[i][2])
 		T[i].set_instance_shader_parameter("cutBox", L.more[i][3])
+		T[i].set_instance_shader_parameter("cutTop", L.more[i][4] if L.more[i].size() > 4 else Eaves.WHOLE)
 	for i in T.size(): T[i].visible = i < n
+
+var borne: Array[MeshInstance3D] = []         ## what goes along with a thing he has taken up (moved.gd), where it will be
+
+func _borne(L: Array) -> void:
+	for i in L.size():
+		if i == borne.size():
+			var m := MeshInstance3D.new()
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.material_override = mat
+			_cut(m, null)
+			m.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
+			borne.append(m)
+			add_child(m)
+		borne[i].mesh = L[i][0]
+	for i in borne.size(): borne[i].visible = i < L.size()
 
 ## Nothing would hold it: a thin line from each of its lowest corners to where it would fall.
 func _hang(g: Snap.Ghost) -> void:
@@ -278,4 +296,6 @@ func tick(dt: float) -> void:
 	no = maxf(0.0, no - dt)
 	var aside := Vector3(sin(no * 70.0) * no * 0.22, 0, 0) if no > 0.0 else Vector3.ZERO
 	var s := 1.0 + 0.004 * sin(time * 5.0)
-	ghost.transform = Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(Vector3(s, s, s)), at + Basis(Vector3.UP, a) * aside) * stretch
+	var X := Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(Vector3(s, s, s)), at + Basis(Vector3.UP, a) * aside)
+	ghost.transform = X * stretch
+	for i in borne.size(): if borne[i].visible: borne[i].transform = X * (Moved.along[i][1] as Transform3D)
