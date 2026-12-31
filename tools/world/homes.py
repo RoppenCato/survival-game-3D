@@ -16,6 +16,7 @@ LOTS = {
     19: 'long3', 20: 'store3',                                                                                                  # Torstensdal
     21: 'long4', 22: 'store5', 23: 'byre2t', 24: 'veranda3', 25: 'store2', 26: 'boathouse1t',                                   # Saltvik
     27: 'veranda1', 28: 'lean1'}                                                                                                # Tangholm
+MOVED = [('haystack_1', 490.8, 152.8, 513.8, 135.), ('woodshed', 859.1, 684.9, 859.9, 686.5)]      # what stood against an old house and would stand before the new one's porch: what, where, whither
 KEPT = ('store', 'byre', 'smithy', 'boathouse', 'lean')      # what stands in these stays: the new ones are as large within, and the game fills them by their number (indoors.gd)
 
 
@@ -117,10 +118,16 @@ def set_down(w, lands):
             if key == 'v_fires': L = [{**p, 'id': 'v%d,%d' % (round(p['x']), round(p['z']))} for p in L]
             h.setdefault(key, []).extend(L)
         print(f'  {name} at {X:.0f}, {Z:.0f} for the old {was["id"]}: {len(gone)} things gone, {len(B["things"])} set down, {len(B["beds"])} beds for {len(was["beds"])}')
+    for n, x, z, tx, tz in MOVED:
+        for i, r in enumerate(w.rows.get(n, [])):
+            if r[15] > .5 or np.hypot(r[9] - x, r[11] - z) > .5: continue
+            l = next(l for l in lands.values() if l.x0 < x < l.x0 + l.q['W'] * l.step and l.z0 < z < l.z0 + l.q['H'] * l.step)
+            w.move(n, i, tx, r[10] + l.at(l.H, tx, tz) - l.at(l.H, x, z), tz)
+            print(f'  {n} at {x:.0f}, {z:.0f} gives the porch room')
     ways_clear(w, kit)
 
 
-LOOSE = ('fishRack', 'dryingRack', 'netRack', 'flowerBed', 'haystack', 'bench', 'barrel', 'crate', 'basket', 'woodpile', 'choppingBlock', 'logSeat', 'cart')      # what somebody can have put somewhere else
+LOOSE = ('beeSkeps', 'fishRack', 'dryingRack', 'netRack', 'flowerBed', 'haystack', 'bench', 'barrel', 'crate', 'basket', 'woodpile', 'choppingBlock', 'logSeat', 'cart')      # what somebody can have put somewhere else
 
 
 def ways_clear(w, kit):

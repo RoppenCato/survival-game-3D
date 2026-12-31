@@ -211,7 +211,21 @@ static func _lay(g: Ground, L: Array, l: Land.Isle, among: float) -> void:
 			q[0] = HOUSES
 			_draw(g, o, q, true)
 	for kind: int in [HELD, SHORE, ALTAR]: for q: Array in L: if q[0] == kind: _draw(g, o, q)
+	_keep(g, o)
 	g.of = o
+
+## What was free beside a village before its yards were laid out stays free, whatever stands on its own ground now (ground.json, written by tools/world/yards.py): the player may have built there.
+static func _keep(g: Ground, o: PackedByteArray) -> void:
+	var F := Waters.path("ground.json")
+	var was: Variant = JSON.parse_string(FileAccess.get_file_as_string(F)).get(g.p.name) if FileAccess.file_exists(F) else null
+	if was == null: return
+	var bits := Marshalls.base64_to_raw(was.free)
+	for j in g.h:
+		for i in g.w:
+			var a := roundi(g.x0 + i - was.x0)
+			var b := roundi(g.z0 + j - was.z0)
+			var k: int = b * int(was.w) + a
+			if a < 0 or b < 0 or a >= int(was.w) or k >> 3 >= bits.size() or bits[k >> 3] & (1 << (k & 7)): o[j * g.w + i] = FREE
 
 static func _trodden(l: Land.Isle, x: float, z: float) -> bool:
 	var k := Land._bit(l, x, z)

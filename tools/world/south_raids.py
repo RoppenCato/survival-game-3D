@@ -4,7 +4,7 @@ who guards it by day and by night, how he lands, what there is to take. `at`: it
 import numpy as np
 from water import *
 import buildings
-import south_kit as kit, south_wall as rampart
+import south_kit as kit, south_wall as rampart, yards as farmyards
 from south_town import beside, heap, any_, GOODS
 from south_country import farmyard, houses, hedge, orchard
 
@@ -18,6 +18,7 @@ class Guarded:
         s.p = isle.place(id if name is None else name, role, *at, r=r)
         s.row = {'rung': rung, 'at': [round(float(at[0]), 2), round(float(at[1]), 2)], 'seed': rung * 7, 'chests': [], 'great': [], 'men': [], 'night': [], 'folk': [], 'folk_night': [], 'bars': [], 'refuge': [], **row}
         w.about.setdefault('raids', {})[id] = s.row
+        ALL.append(s)
 
     def to(s, x, z): return [round(float(x - s.at[0]), 2), round(float(z - s.at[1]), 2)]
 
@@ -94,6 +95,59 @@ class Guarded:
         return s
 
 
+ALL = []
+
+
+class Raided(farmyards.Yards):
+    """What lies round the houses of a guarded place: cover to go from to, and room to fight in. A fence there is short and stands by a garden or a pen; no yard is shut in, for the men come from all sides and he goes where he likes."""
+    fenced_in, climbs = True, .75
+
+    def rails(s, h):
+        if s.fenced_in: return super().rails(h)
+        s.rail[h] = [f for f in s.fenced if s.own[s.cell(*f.mean(0))] == h and s.near[s.cell(*f.mean(0))] < 9]
+
+    def lanes(s):
+        if s.fenced_in: super().lanes()
+
+
+class Within(Raided):
+    """Within a palisade there is no room for fences."""
+    fenced_in = False
+
+
+def between(G, ground=None):
+    """What lies round the houses, by rule and seed (yards.py), when all else of the place is said and the wild has grown. Nothing comes to stand where one of its men or its people stands or goes his round, where he lands, where they gather and hold
+    their line, where they run to, before a door or a chest, nor within two steps of a palisade.
+    ground: what was the place's own before (yards.kept); nothing is set down outside it."""
+    row, o = G.row, np.array(G.at)
+    at = lambda q: (o[0] + q[0], o[1] + q[1])
+    clear, blocks, inside = [], [], None
+    def line(P, r):
+        if len(P) > 1: clear.extend((float(x), float(z), r) for x, z in along(np.array(P, float), .9)[:, :2])
+    for q in row['men'] + row['night'] + row['folk'] + row['folk_night']:
+        clear.append((*at((q['x'], q['z'])), 1.5))
+        if q.get('round'): line([at(p) for p in q['round']] + [at(q['round'][0])], .95)
+    for q in row['chests']: clear.append((*at((q['x'], q['z'])), 1.2))
+    for q in row['great']: clear.append((*at(q[1:3]), 1.2))
+    for q in row['bars']: clear.append((*at(q[:2]), 2.))
+    for k, r in (('land', 4.), ('back', 3.), ('gather', 5.5), ('line', 6.5)):
+        if k in row: clear.append((*at(row[k][:2]), r))
+    clear += [(*at(q), 3.) for q in row['refuge']]
+    for q in row.get('gates', []): clear.append((*at((q['x'], q['z'])), 6.))
+    for q in row.get('towers', []): clear.append((*at(q[:2]), 3.2))
+    for q in row.get('walls', []):
+        P = [at(p) for p in q['pts']]
+        inside = [tuple(map(float, p)) for p in P]
+        line(P, 2.3)
+    return farmyards.dress(G.p, ground=ground, maker=Within if inside else Raided, clear=clear, blocks=blocks, inside=inside)
+
+
+def yards(ground):
+    """Every guarded place but Vesterborg, whose lanes are a town's (south_town.py)."""
+    for G in ALL:
+        if G.id != 'vesterborg': between(G, ground.get(G.id.title()))
+
+
 def beach(isle, x, z, way):
     """From a place inland to the sea, the way it is turned: where the water is a hand deep."""
     a = np.radians(way)
@@ -117,8 +171,8 @@ def skarvey(w, i):
     S.house('tyge', 'house', -572, -533, 12, like=6, what='fisher').house('gro', 'city_narrow_2', -553, -537, -14, what='fisher').house('mid', 'city_poor_1', -566, -508, 150, what='fisher').house('west', 'house', -588, -520, 76, like=16, what='fisher')
     S.house('smoke', 'store', -561, -541, -4, like=1).house('nets', 'store', -536, -519, 262, like=3).house('byre', 'byre', -538, -541, 215, like=8).house('boats', 'boathouse', -548, -492, 178)
     S.p.hearth(-557, -519, seats=5)
-    S.props(('fishRack', -574, -503, 20), ('fishRack', -577, -506, 24), ('netRack', -563, -495, 80), ('netRack', -559.6, -494, 96), ('brineTub', -546, -528, 0), ('well', -548, -512, 120), ('beachedBoat', -572, -487, 12), ('beachedBoat', -579, -488, -20), ('chest', -536.9, -521.6, 262))
-    farmyard(S.p, list(S.lots.values()), .7)
+    S.props(('fishRack', -574, -503, 20), ('fishRack', -577, -506, 24), ('netRack', -569.5, -494, 80), ('netRack', -559.6, -494, 96), ('brineTub', -546, -528, 0), ('well', -548, -512, 120), ('beachedBoat', -572, -487, 12), ('beachedBoat', -579, -488, -20), ('chest', -536.9, -521.6, 262))
+    farmyard(S.p, list(S.lots.values()), .7, gone=True)
     for z in (-552, -560): i.field(-575 + (z + 552), z, 15, 7, 'plough', 6)
     S.chest('nets', -.9, -.7, 'Feel in the eel barrel', True, silver=9).chest('tyge', 2.6, -3.6, 'Open the chest', silver=4, salt=1)
     S.great('barrel', 'smoke', .5, -.7).great('sack', 'byre', 1., -1.4, 60).great('barrel', None, -546.6, -520.4, 110)
@@ -145,7 +199,7 @@ def lammey(w, i):
     A.house('dogs', 'lean', -787.5, 372.5, 20)
     A.p.hearth(-798, 379, seats=5)
     A.props(('well', -792, 388, 60), ('haystack_1', -826, 390, 0), ('haystack_1', -827.5, 394, 60), ('hayRack', -806, 398, 10), ('trough', -789.4, 376.2, 10), ('woodpile', -842, 397, 60), ('woodpile', -840.6, 398.6, 60), ('fishRack', -838, 407, 150), ('cart', -783, 386, 30), ('grindstone', -781, 371, 0))
-    farmyard(A.p, [A.lots[k] for k in ('hall', 'men')], .8)
+    farmyard(A.p, [A.lots[k] for k in ('hall', 'men')], .8, gone=True)
     pen = [(-812, 402), (-786, 404), (-784, 424), (-810, 424)]
     i.fence(pen, [(-799, 403, 3.)])
     A.p.put('trough', -806, 410, 0)
@@ -210,7 +264,7 @@ def havrey(w, i):
     H.house('north', 'city_narrow_3', 782, -276, 40).house('smith', 'smithy', 786, -232, 100, like=9, what='smith').house('byre', 'byre', 830, -270, 210, like=4).house('low', 'city_poor_1', 800, -214, 190).house('store', 'store', 838, -236, 270).house('west', 'city_broad_2', 764, -238, 84)
     H.p.hearth(806, -245, size=1.35, seats=7)
     H.props(('well', 816, -236, 40), ('stall_1', 796, -238, 100), ('dragonPost', 799, -257, 0), ('dragonPost', 813, -257, 0), ('haystack_1', 838, -276, 0), ('haystack_1', 841, -272, 0), ('cart', 822, -254, 70), ('woodshed', 776, -266, 60), ('hayRack', 822, -280, 10), ('scarecrow', 868, -262, 0))
-    farmyard(H.p, [H.lots[k] for k in ('hall', 'asser', 'tola', 'north', 'low', 'west')], .8)
+    farmyard(H.p, [H.lots[k] for k in ('hall', 'asser', 'tola', 'north', 'low', 'west')], .8, gone=True)
     H.chest('hall', 9., -2.6, 'Open the chest', silver=12, leather=3).chest('tribute', 2.8, .4, 'Open the tribute chest', silver=22, copperBar=2).chest('asser', -4.6, -1.8, 'Feel under the rug', True, silver=8)
     H.great('chest', 'tribute', -1., -3.4).great('crate', 'tribute', 1.4, -4.6, 20).great('sack', 'tribute', -2.3, 1.2).great('sack', 'tribute', 2.4, 3.4, 80).great('barrel', 'store', .6, -.6).great('chest', 'hall', 9.4, .8, 270)
     H.man('sword', *H.door('tribute', 2.2), 286, night=True).man('spearman', 794, -224, 200, [(808, -226), (822, -232), (812, -244)], night=True).man('axeman', *H.door('hall', 2.4), 0).man('farmer', 776, -244, 200, [(788, -262), (770, -262)])

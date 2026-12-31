@@ -4,7 +4,7 @@ south_land.py: the land; south_city.py: streets, squares, plots; south_wall.py: 
 import sys, time, hashlib
 import water
 from water import *
-import south_wares as wares, south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country, south_raids as raids
+import south_wares as wares, south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country, south_raids as raids, yards as farmyards
 
 w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, haze=.55, wind=.8, smoke=.6, region='south', sea_ice=False,
           weather={'spring': [['clear', .62], ['shower', .33], ['mist', .05]], 'summer': [['clear', .88], ['shower', .10], ['mist', .02]], 'autumn': [['clear', .42], ['overcast', .15], ['rain', .28], ['storm', .05], ['mist', .10]], 'winter': [['clear', .50], ['overcast', .20], ['rain', .20], ['snow', .10]]},
@@ -91,12 +91,16 @@ def way(P):
 
 
 R = country.roads(ak, way(west), way(east))
-country.villages(w, ak, R)
+farms = country.villages(w, ak, R)
 raids.torgnes(w, ak)
 country.signs(ak)
 country.growth(ak)
+GROUND = farmyards.kept('south')
+for q in farms: farmyards.dress(q, ground=GROUND.get(q.name))                                          # what lies round the houses of the countryside, by rule and seed
+ak.by_rule(lambda: None, [(-35.8, 372.9, 1.2)])                       # a boulder stood in the way along the Long Quay: people brushed it as they went by
 isles = {k: island(k, r) for k, r in (('skarvey', 'hamlet'), ('lammey', 'farm'), ('kirkey', 'farm'), ('havrey', 'village'), ('vestrey', 'town'))}
 later = [f for f in (getattr(raids, k)(w, i) for k, i in isles.items()) if f]      # what is built of the walls' pieces when the ground lies as it will
+raids.yards(GROUND)                                                    # and what lies round the houses of the guarded places
 
 grid = np.meshgrid(np.arange(city.BOX[0], city.BOX[2], .5), np.arange(city.BOX[1], city.BOX[3], .5))
 room = {r: blur(free * 1., max(1, r * 2)) for r in (.7, .8, 1., 1.2, 1.4, 1.6)}
@@ -139,6 +143,7 @@ if __name__ == '__main__':
         isles[k]._stand = lambda f=f, was=isles[k]._stand: (was(), f())
     show = [a for a in sys.argv[1:] if not a.startswith('--')]
     w.save(show[0] if show else None)
+    farmyards.told_game('south', GROUND, [q.name for q in farms] + [G.id.title() for G in raids.ALL if G.id != 'vesterborg'])
     # every way there is, for him who walks them all (game/tests/qa_south.gd)
     ways = [['street ' + k, [[round(float(v), 1) for v in q[:2]] for q in city.street(k)[::3]]] for k in city.STREETS] + [['road ' + k, [[round(float(v), 1) for v in q] for q in water.along(np.array(P, float), 3.)[:, :2]]] for k, P in R.items()]
     for x in town.JETTIES:

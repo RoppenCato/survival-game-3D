@@ -291,6 +291,7 @@ func bake() -> void:
 	var of := {}
 	whole = Bake.Heap.new()
 	near_ = Bake.Heap.new()
+	var panes := Bake.Heap.new()
 	for p in Build.parts:
 		var back := p.X.affine_inverse()
 		var groups := {}
@@ -314,12 +315,13 @@ func bake() -> void:
 			weathered(near_, from, g)
 			if g == "turf": _sod.append([from, near_.v.size(), p.X.origin.y - O.y])
 		if p.K.fam == "W" and p.k not in ["gable", "gableL"] and (p.K.cut == null or p.K.cut.top == Vector4(9, 0, 9, 0) or p.y < O.y + 1.0): _backed(p, whole)      # none in a gable: it came through the hollow of the roof
-		if p.k in ["wall", "gable", "gableL", "stoneT"]: _backed(p, near_, true)      # between stones too one saw daylight, for their core is thinned away
+		if p.k in ["wall", "gable", "gableL", "stoneT"]: _backed(p, panes, true)      # between stones too one saw daylight, for their core is thinned away
 	var t1 := Time.get_ticks_msec()
 	if main.args.has("count"): say("   %s" % [of])
 	var had := near_.i.size() / 3
 	_bury(near_)
 	if main.args.bake != "near" or main.args.has("cull"): near_ = Bake.seen(near_, 0.9, false, 24)      # what one piece hides of another
+	Bake.laid(near_, panes, Transform3D.IDENTITY)      # after it: a panel that shows only through slits was taken for hidden, and there was daylight in the smithy's gable
 	near_ = Bake.welded(near_)
 	var was := whole.i.size() / 3
 	if main.args.bake != "near": whole = Bake.welded(Bake.outside(Bake.bold(whole, 0.12)))
