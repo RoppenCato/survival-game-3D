@@ -680,7 +680,7 @@ static func on_posts(v: int) -> ArrayMesh:
 		L.append([Shades.mesh("piece.beam.%d" % (v % 2)), Transform3D(Basis(Vector3.UP, PI / 2.0).scaled(Vector3(0.85, 0.85, 0.92)), Vector3(x * 0.90, -0.22, 0)), false])      # no farther than the floor: a panel hangs before their ends
 		for z: float in [-1.0, 1.0]:
 			L.append([Shades.mesh("piece.post.%d" % (0 if x * z > 0.0 else 1)), Transform3D(Basis.from_scale(Vector3(1, 1.14 / 2.8, 1)), Vector3(x, -1.20, z)), true])
-			L.append([Shades.mesh("piece.beam.0"), Transform3D(Basis(Vector3.RIGHT, -z * PI / 4.0) * Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(0.36, 0.5, 0.5)), Vector3(x * 0.95, -0.50, z * 0.72)), true])
+			L.append([Shades.mesh("piece.beam.0"), Transform3D(Basis(Vector3.RIGHT, z * PI / 4.0) * Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(0.36, 0.5, 0.5)), Vector3(x * 0.95, -0.52, z * 0.70)), true])
 	_posts[v] = _join(L)
 	return _posts[v]
 

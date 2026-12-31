@@ -34,6 +34,7 @@ class Ghost:
 	var block: Variant = null              ## what it would stand in: a Bed.Lump or a Build.Piece
 	var mode := -1                         ## a decoration: the kind of place it goes to there, and which of its forms do (decor.gd)
 	var kinds: Array = []
+	var good := 0.0                        ## what speaks for or against the place (Place)
 
 	func at() -> Vector3:
 		return Vector3(x, y, z)
@@ -417,8 +418,83 @@ static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: 
 		if g != null: return g
 	if K.thing == "" and not free:
 		var g := _beside(K, at, o, d, him, a, was, row)
+		if row == null and MISS.has(K.fam):
+			var l := _by_a_log(K, at, a) if K.fam == "B" else null
+			if l != null and (g == null or _miss(K, o, d, g) > 0.12): return l
+			if g != null and _rather_here(K, at, o, d, g, was): g = null
 		if g != null: return g
 	return _in_the_open(K, at, d, him, a, free)
+
+## How far his look may pass by a place beside what stands before it is the open ground (or floor) under his eyes that he means: a post, a wall, a beam that lies there as well, one that would hang over it. Mine, measured
+## on the ten builds (tests/tries_hand.gd): a timber laid on the ground, a post in the middle of a floor and the first wall of a group never came, for a corner two metres off took them.
+const MISS := {"P": 0.45, "W": 0.9, "B": 0.2, "b": 0.6}
+
+static func _rather_here(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, g: Ghost, was: Ghost) -> bool:
+	if at.air or not at.ground and (at.p == null or not at.p.K.deck): return false
+	var far: float = MISS[K.fam]
+	if K.fam == "B":
+		if g.y - Build.bed_at(g.x, g.z) > 0.8: far = MISS.b
+		elif g.good > 0.3: return true
+	return _miss(K, o, d, g) > far + (0.05 if was != null and was.held else -0.05)
+
+## How far his look passes by a piece at the nearest: nothing is added for how far off it is.
+static func _miss(K: Build.Kind, o: Vector3, d: Vector3, g: Ghost) -> float:
+	var p := _new_place(K, g.at(), g.a)
+	var m := 1e9
+	for i in 9:
+		var q := p.first + p.step * (i / 2.0) - o
+		m = minf(m, (q - d * maxf(0.0, q.dot(d))).length())
+	return m
+
+## A timber beside one that lies on the ground, close up to it, or on top of it: so a pile of wood is laid (Neil, 2026-12-31: one could not be stacked). null where none lies.
+static func _by_a_log(K: Build.Kind, at: Sight, a: Variant) -> Ghost:
+	if at.air or not at.ground and (at.p == null or at.p.K.fam != "B"): return null
+	var by: Build.Piece = at.p
+	var l := Vector3.ZERO
+	if by == null:
+		var far := 0.62
+		for q in Build.near(at.x, at.z, 1.8):
+			if q.K.fam != "B" or not _lies(q): continue
+			var w := q.inv * Vector3(at.x, q.y, at.z)
+			if absf(w.x) < 0.8 and absf(w.z) < far:
+				far = absf(w.z)
+				by = q
+				l = w
+	elif not _lies(by): return null
+	else: l = by.inv * Vector3(at.x, by.y, at.z)
+	if by == null or absf(l.x) > 0.8 or a != null and absf(sin(a - by.a)) > 0.05: return null
+	var wide := Timbers.BEAM * 2.0
+	var R := Build.near(by.x, by.z, 3.2)
+	var side := 1.0 if l.z > 0.0 else -1.0
+	# on the ground beside it, and where one lies already between the two, or on it
+	for i in 3:
+		if i == 0 and by == at.p and absf(l.z) < 0.1: continue
+		if i == 1 and not _is_log(R, by.X * Vector3(0, 0, side * wide)): continue
+		var w := by.X * Vector3(0, [0.0, wide * 0.87, wide][i], side * [wide, wide / 2.0, 0.0][i])
+		if i == 0:
+			if not by.rests: continue
+			w.y = _on_ground(w, by.a)
+		if _is_log(R, w): continue
+		var g := _ghost(K.k, w, by.a, 0.0)
+		_by_hand(K, g)
+		if g.taken or g.h <= 0.0: continue
+		g.held = true
+		return g
+	return null
+
+static func _is_log(R: Array[Build.Piece], at: Vector3) -> bool:
+	return R.any(func(q: Build.Piece) -> bool: return q.K.fam == "B" and q.at.distance_to(at) < 0.25)
+
+## Whether a beam lies on the ground, or in a pile that does.
+static func _lies(p: Build.Piece) -> bool:
+	if p.y - Build.bed_at(p.x, p.z) < 0.6: return p.rests
+	return Build.near(p.x, p.z, 1.0).any(func(q: Build.Piece) -> bool: return q.K.fam == "B" and q.y < p.y - 0.2 and q.at.distance_to(p.at) < 0.45 and _lies(q))
+
+## The line of a beam that lies on the ground there: the log hangs under its line (Timbers.DY), and goes a little into the grass.
+static func _on_ground(at: Vector3, a: float) -> float:
+	var m := -1e9
+	for u: float in [-0.9, 0.0, 0.9]: m = maxf(m, Build.bed_at(at.x + cos(a) * u, at.z - sin(a) * u))
+	return m + Timbers.BEAM - Timbers.DY[Timbers.UNDER] - 0.06
 
 ## What hangs on a wall: where he looks on it, on the side he stands on, no lower than a man's chest and no higher than he can reach.
 static func _on_the_wall(K: Build.Kind, at: Sight, him: Vector3) -> Ghost:
@@ -531,7 +607,7 @@ static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vecto
 	if found.is_empty(): return null
 	found.sort_custom(func(x: Place, y: Place): return x.e < y.e)
 	var best: Place = null
-	for i in mini(18, found.size()):
+	for i in mini(18 if fam != "S" else 60, found.size()):      # (what speaks for a stair's place weighs more than how near his look it is)
 		var p := found[i]
 		if best != null and p.e - 0.75 > best.e: break
 		if p.version != Build.version: _weigh(K, p)
@@ -542,6 +618,7 @@ static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vecto
 	var g := _ghost(K.k, best.at, best.a, best.h)
 	g.held = true
 	g.e = best.e
+	g.good = best.good
 	g.cut = best.cut
 	return g
 
@@ -634,9 +711,15 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 				if q.K.fam != "W" or absf(q.y - p.at.y) > 0.5: continue
 				var l := p.at - q.at
 				var off := absf((q.inv * p.at).z)
-				if absf(cos(q.a - p.a)) < 0.1 and off < 0.75 and off > 0.3 and l.length() < 1.6: side = true
+				if absf(cos(q.a - p.a)) < 0.1 and off < 0.75 and l.length() < 1.6:
+					if off < 0.3: p.good += 0.6      # in the wall itself
+					elif off < 0.35 + q.K.box_half[0].z: p.good += 0.05      # its side goes into a wall of stone
+					else: side = true
 				elif absf(sin(q.a - p.a)) < 0.1 and _flat(q.at, f.X * Vector3(0, 0, -1)) < 0.9: p.good += 0.3
 			if side: p.good -= 0.2
+			else:      # up through the middle of the opening left for it
+				var head := corner_at(f.X * Vector3(0, 2.8, -1.2))
+				if head != null and head.mid: p.good -= 0.15
 			if f.foot != 0.0 or p.at.y < Build.bed_at(p.at.x, p.at.z) + 0.1: p.good += Skirts.for_a_stair(f, R)
 		"B":
 			# along the top or the foot of a wall, or a floor's edge, rather than out into the air or across the room
@@ -644,7 +727,12 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 			var by := false
 			for q in R:
 				if q.K.fam == "W" and Timbers._along(q, mid, f.X.basis.x) and (absf(q.y - mid.y) < 0.06 or absf(q.y + q.K.s[2].y - mid.y) < 0.06): by = true
-				if q.K.fam == "B" and absf(q.y - mid.y) < 0.06 and absf(sin(q.a - p.a)) < 0.1 and absf((q.inv * mid).z) < 0.06: p.good -= 0.04
+				if q.K.fam != "B" or absf(q.y - mid.y) > 0.25: continue
+				var l := q.inv * mid
+				if absf(sin(q.a - p.a)) < 0.1:
+					if absf(l.z) < 0.06 and absf(q.y - mid.y) < 0.06: p.good -= 0.04
+				elif absf(l.x) < 0.9 and absf(l.z) < 1.1:      # never across another, log through log, nor out from the middle of one that lies on the ground
+					if absf(l.z) < 0.9 or p.at.y - Build.bed_at(p.at.x, p.at.z) < 0.6: p.good += 0.5
 			if by: p.good -= 0.25
 		"K":
 			# under the edge of a roof, over a gable, and never in the slope of the roof itself
@@ -695,7 +783,20 @@ static func _weigh_roof(K: Build.Kind, p: Place, f: Build.Piece, R: Array[Build.
 	if fam != "r":
 		p.good -= 0.16 * _edges(f, R)
 		# not on down past the wall that bears the roof above
-		if _on_wall(f.X * Vector3(0, top, -1), R) or fam != "R" and _on_wall(f.X * Vector3(-1, top, 0), R): p.good += 0.35
+		if (_on_wall(f.X * Vector3(0, top, -1), R) or fam != "R" and _on_wall(f.X * Vector3(-1, top, 0), R)) and not (fam == "R" and top < 1.1): p.good += 0.35
+	if fam == "R":
+		# a low roof leans on the house: its high edge along a wall, and never its low one, where the water would run in
+		var high := f.X * Vector3(0, top, -1)
+		var low := f.X * Vector3(0, 0, K.s[0].z)
+		var leans := 0
+		for q in R:
+			if not floor_under and q.K.fam == "R" and q.at.distance_squared_to(p.at) < 0.01 and cos(q.a - p.a) < -0.98: p.good -= 0.3      # the other side of a small roof over a gate
+			if q.K.fam != "W" or absf(sin(q.a - p.a)) > 0.1: continue
+			if top < 1.1 and _flat(q.at, high) < 0.12 and high.y > q.y + 0.6 and high.y < q.y + q.K.s[2].y + 0.1: leans += 1
+			if (f.inv * q.at).z > 0.5 and absf((f.inv * q.at).x) < 0.2 and q.y < high.y and q.y > high.y - 3.5 and q.k != "half": leans -= 9      # but not within a room
+			if _flat(q.at, low) < 0.12 and absf(low.y - q.y - q.K.s[2].y - 0.4) < 0.35: leans -= 9      # nor hanging a little over the wall it should lie on
+			if _flat(q.at, low) < 0.12 and low.y > q.y + 0.3 and low.y < q.y + q.K.s[2].y - 0.3: p.good += 0.4
+		if leans > 0: p.good -= 0.16 if floor_under else 0.3
 	if fam == "H":
 		# a corner of the roof: over the floor, both its low edges on walls or beside a roof that falls the same way
 		if floor_under: p.good -= 0.2
@@ -757,6 +858,13 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 	var base := close.a if close != null else 0.0
 	var step := PI / 4.0 if close != null else PI / 8.0
 	var g := _ghost(K.k, Vector3(at.x, at.y, at.z), a if a != null else base + roundf((face - base) / step) * step, 0.0)
+	if K.fam == "B" and a == null and at.ground:      # one more on the ground lies as the one beside it does
+		var far := 2.6
+		for q in Build.near(at.x, at.z, far):
+			var m := _flat(q.at, Vector3(at.x, 0, at.z))
+			if q.K.fam != "B" or m > far or not _lies(q): continue
+			far = m
+			g.a = q.a
 	if K.thing != "":
 		if not free:
 			if a == null: _against_wall(K, g, at, him)
@@ -788,6 +896,7 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 			var over: float = water if water != null else 0.0
 			if K.k == "pier" or low_at(g) < over: g.y = maxf(g.y, over + (0.72 if K.k == "pier" and water == null else 0.45))
 	elif at.rock != null: g.y = _over_rock(K, g, at) - 0.04
+	elif at.ground and K.fam == "B": g.y = _on_ground(g.at(), g.a)
 	elif at.ground and not _bent(K.k): g.y -= 0.04
 	if at.p != null and at.p.K.deck and not K.w.is_empty() and K.thing == "":
 		var e := Build.deck(at.x, at.z, at.y + 0.1)

@@ -39,6 +39,7 @@ static func set_up(KIND: Dictionary) -> void:
 		K.box_inv = [Transform3D(Basis(Vector3.BACK, lean), (K.s[0] + K.s[1]) / 2.0 + Vector3(0, DY[UNDER], 0)).affine_inverse()]
 		K.box_half = PackedVector3Array([Vector3(K.s[0].distance_to(K.s[1]) / 2.0, r, r)])
 		K.vars = 3
+		if k == "beam": K.legs = 0.5      # the log hangs under its line: so high that is when it lies on the ground
 		K.line_a = K.s[0].lerp(K.s[1], 0.2) + Vector3(0, DY[UNDER] / 2.0, 0)
 		K.line_b = K.s[0].lerp(K.s[1], 0.8) + Vector3(0, DY[UNDER] / 2.0, 0)
 	KIND.post.n = "Round post"
