@@ -5,28 +5,41 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 _a = sys.argv[sys.argv.index('--') + 1:]; sys.argv = ['x', '--', _a[0], 'none']
 import build as B
 from build import *
-WOOD = '#94754d'; BW = .30; MIDN = .135
+ONLY = _a[1].split(',') if len(_a) > 1 else None; _out = B.out
+def out(name, L, *a, **k):
+    if not ONLY or name in ONLY: _out(name, L, *a, **k)
+B.out = out
+WOOD = '#94754d'; BW = .30; MIDN = .135; PW = .275; PMID = .135; HORN = .74      # (the horns were a quarter larger until 2026-12-31: "swept up and large they look East Asian")
 
-def boards(run, foot):
-    """one slope's wind-board, its face toward +x at nought; foot: down to the eaves, else as far as the next piece's top"""
+def boards(run, foot, plain=False):
+    """one slope's wind-board, its face toward +x at nought; foot: down to the eaves, else as far as the next piece's top. plain: narrower and with nothing carved, for all but a house's great gable (three judges, 2026-12-31: "They stop meaning anything")"""
     q = roofp(run); E = B.LEN + (.47 if foot else .0); N = V(0, -B.SA, B.CA); L = []; X = V(1, 0, 0); t = .046
-    a, b = q(t / 2, .0, MIDN), q(t / 2, E, MIDN); D = unit(b - a)
-    L.append(timber(a, b, BW, t, X, c=[WOOD], ch=.012, seg=14, caps=foot))
-    L += knot(q(t + .0005, .03, MIDN + .03), q(t + .0005, E - (.10 if foot else .0), MIDN + .03), .150, X, '#bd9a68', .30, 8)
-    if foot: L += [timber(q(t + .012, E - .055, MIDN - BW / 2 - .012), q(t + .012, E - .055, MIDN + BW / 2 + .012), .085, .03, X, c=OAK, seg=2)]      # its end bound across
+    if plain: L.append(timber(q(t / 2, .0, PMID), q(t / 2, E, PMID), PW, t, X, c=[WOOD], ch=.012, seg=14, caps=foot))
+    else:
+        L.append(timber(q(t / 2, .0, MIDN), q(t / 2, E, MIDN), BW, t, X, c=[WOOD], ch=.012, seg=14, caps=foot))
+        L += carving(q, t, X, E, foot)
     L.append(timber(q(-.050, .0, -.020), q(-.050, E - (.20 if foot else 0), -.020), .115, .075, X, c=OAK, seg=8, caps=foot))      # the rafter it is nailed to
     for u in (.42, 1.72) if run == 2 else (.42,):      # the purlins, out from the gable: they begin in the middle of its boards, or their ends stand in the room
         r = .062; L.append(log(q(-.50, u, -.125), q(.085, u, -.125), r, r * .95, ['#8d7252', '#80664a'], None, 9, 4, .05, end=ENDW, knots=1))
+    if plain: L += [stud(q(t + .001, u + s * .05, PMID - s * .05), (1, 0, 0), .013, .012, '#5a4630') for u in ((.18, 1.05, 1.95) if run == 2 else (.18, .95)) for s in (-1, 1)]      # and the nails that hold it
     return L
 
-def top(run):
-    """past the peak: one end crosses its fellow's, cut to a beast's neck that looks back"""
-    q = roofp(run); X = V(1, 0, 0); t = .046; L = []; a, b = q(t / 2, .02, MIDN), q(t / 2, -.40, MIDN + .015)
+def carving(q, t, X, E, foot):
+    L = knot(q(t + .0005, .03, MIDN + .03), q(t + .0005, E - (.10 if foot else .0), MIDN + .03), .150, X, '#bd9a68', .30, 8)
+    if foot: L += [timber(q(t + .012, E - .055, MIDN - BW / 2 - .012), q(t + .012, E - .055, MIDN + BW / 2 + .012), .085, .03, X, c=OAK, seg=2)]      # its end bound across
+    return L
+
+def top(run, plain=False):
+    """past the peak: one end crosses its fellow's, cut to a beast's neck that looks back; plain: the board goes a hand past the other"""
+    q = roofp(run); X = V(1, 0, 0); t = .046; L = []
+    if plain: return [timber(q(t / 2, .02, PMID), q(t / 2, -.26, PMID + .008), PW * .92, t, X, c=[WOOD], ch=.012, seg=3), stud(q(t + .001, -.10, PMID), (1, 0, 0), .016, .014, '#5a4630')]
+    a, b = q(t / 2, .02, MIDN), q(t / 2, -.40, MIDN + .015)
     L.append(timber(a, b, BW * .80, t, X, c=[WOOD], ch=.012, seg=4))
     steep = B.SA > .6      # over a steep roof they look out over the gable's sides, over a low one up
     P = [(-.34, .015), (-.47, .02), (-.61, -.02), (-.715, -.10), (-.735, -.215), (-.665, -.295), (-.575, -.285)] if steep else [(-.34, .02), (-.47, .05), (-.60, .13), (-.66, .24), (-.62, .345), (-.52, .385), (-.44, .355)]
-    L.append(tube([q(t / 2, u, MIDN + n) for u, n in P], [.105, .095, .074, .058, .050, .046, .020], 9, 18, lambda t_, A, p: np.array([hx(WOOD)]) * (.80 + .40 * noise(t_ * 9, A))[:, None], cap=True))
-    for s in (-1, 1): L.append(stud(q(t / 2 + s * .040, *((-.66, MIDN - .292) if steep else (-.515, MIDN + .392))), (s, 0, 0), .011, .010, '#3a2a1c', 1.0))      # its eye
+    P = [(P[0][0] + (u - P[0][0]) * HORN, P[0][1] + (n - P[0][1]) * HORN) for u, n in P]; e = (-.66, -.292) if steep else (-.515, .392); f = (-.34, .015) if steep else (-.34, .02); e = [f[i] + (e[i] - f[i]) * HORN for i in (0, 1)]
+    L.append(tube([q(t / 2, u, MIDN + n) for u, n in P], [.105, .092, .068, .051, .043, .038, .017], 9, 18, lambda t_, A, p: np.array([hx(WOOD)]) * (.80 + .40 * noise(t_ * 9, A))[:, None], cap=True))
+    for s in (-1, 1): L.append(stud(q(t / 2 + s * .033, e[0], MIDN + e[1]), (s, 0, 0), .011, .010, '#3a2a1c', 1.0))      # its eye
     return L
 
 def bracket():
@@ -56,4 +69,8 @@ for rise, tag in ((2, ''), (1, 'L')):
 pitch(1, 1); B.out('windFootS', boards(1, True), .03, .5, None); B.out('windUpS', boards(1, False), .03, .5, None)
 B.out('eaveArm', bracket(), .025, .5, None); B.out('eavePole', pole(), .03, .5, None)
 B.out('gableA0', gable(0, 2), ground=None); B.out('gableA1', gable(1, 2), ground=None); B.out('gableLA0', gable(0, 1), ground=None)
+for rise, tag in ((2, ''), (1, 'L')):
+    pitch(rise, 2)
+    B.out('plainFoot' + tag, boards(2, True, True), .03, .5, None); B.out('plainUp' + tag, boards(2, False, True), .03, .5, None); B.out('plainTop' + tag, top(2, True), .03, .5, None)
+pitch(1, 1); B.out('plainFootS', boards(1, True, True), .03, .5, None); B.out('plainUpS', boards(1, False, True), .03, .5, None)
 O.save()
