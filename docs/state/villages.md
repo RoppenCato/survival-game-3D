@@ -8,7 +8,7 @@ The houses are a kit of their own (`tools/world/homes*.py`). This is everything 
 | What | State |
 | --- | --- |
 | The yards: `tools/world/yards.py` | Built 2026-12-31; laid out in all five villages of home water and in Humleby, Epleton, Sildevik and Tarwick in the south |
-| The middle, the ways in, paths that fade, fences in straight runs: the same file | Built 2026-12-31, in the same nine villages |
+| The middle, the ways in, paths that fade, fences in straight runs: the same file | Built 2026-12-31, in the same nine villages. The south's data is laid by Floyd for everybody (Angus, GD, the same day): there it stands in the scripts and was tried whole, and is in the game once he has laid it |
 | A village out of a number for new worlds: `tools/world/grow.py`, `grow.village` | A first draft, seen in one new world (number 2); not judged, no ten seeds yet |
 
 ## The yards, `tools/world/yards.py`
@@ -31,7 +31,7 @@ The houses are a kit of their own (`tools/world/homes*.py`). This is everything 
 
 **The village's ground does not grow** (Angus, GD, 2026-12-31: not one square metre is taken where Robin builds). It was written down once, as the game counted it before there were yards: `assets/world/their_ground.json.gz` (home) and `their_ground_south.json.gz`, made by `game/tests/ground_kept.gd`; they must not be taken again of a world with yards. Two things hold it:
 - The rules set nothing down outside it, nor within a foot of its edge (`kept`, `only_there`).
-- What was free then stays free, whatever stands by it now: `yards.py` writes those squares to `ground.json` beside the water's data, and `their_ground.gd` (`_keep`) reads them. A place without such a file, a new world's, is counted from what stands there, as before.
+- What was free then stays free, whatever stands by it now: `yards.py` writes those squares to `ground.json` beside the water's data, and `their_ground.gd` (`_keep`) reads them (`game/data/ground.json`, `game/data/south/ground.json`: they go into git with the rest of the data). A place without such a file, a new world's, is counted from what stands there, as before.
 In the south this is 2.5 m behind the houses and all of it towards the road, so the yards there are at the sides and in front, and the backs are open. Checked 2026-12-31 (`bot=ground_kept`, square by square): nought square metres more in any of the sixteen places. In the south the yards' first laying had taken 3,248 m2 that were free (Humleby, Epleton, Sildevik, Tarwick); that is given back.
 
 **Home water** keeps all that stood there. From which number on a thing is one of the yards' stands in `home.json` under `yards` (in the made waters too): the made waters, which learn from home how things stand (`water.py`, `Stock`), skip them, `rivers.py` picks no reeds by them, and `settle.gd` leaves the plants at the walls.
