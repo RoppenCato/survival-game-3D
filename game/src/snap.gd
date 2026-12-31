@@ -852,16 +852,19 @@ static func _rise(p: Build.Piece, at: Vector3) -> float:
 	var l := p.inv * at
 	return p.y + (p.K.roof_at(l.x, l.z) if p.K.corner else p.K.s[2].y * (1.0 - clampf(l.z, -1.0, 1.0)) / 2.0)
 
-static func taken(K: Build.Kind, at: Vector3, a: float, R: Array[Build.Piece]) -> bool:
-	if K.fam == "": return false
+static func taken(K: Build.Kind, at: Vector3, a: float, R: Array[Build.Piece]) -> bool: return there(K, at, a, R) != null
+
+## The one of its own sort that stands in the very place, or null.
+static func there(K: Build.Kind, at: Vector3, a: float, R: Array[Build.Piece]) -> Build.Piece:
+	if K.fam == "": return null
 	var roof := K.fam in ["R", "H", "V"]
 	for q in R:
 		if absf(q.x - at.x) > 0.14 or absf(q.y - at.y) > 0.14 or absf(q.z - at.z) > 0.14: continue
 		if roof:
-			if q.K.fam in ["R", "H", "V"] and not (K.fam == "R" and q.K.fam == "R" and q.K.corner == 0 and cos(q.a - a) < -0.98): return true      # two that lean against each other in one place meet halfway
+			if q.K.fam in ["R", "H", "V"] and not (K.fam == "R" and q.K.fam == "R" and q.K.corner == 0 and cos(q.a - a) < -0.98): return q      # two that lean against each other in one place meet halfway
 		elif q.K.askew and K.fam in ["F", "f"]: continue      # there may be room beside it (Askew.floor_)
-		elif q.K.fam == K.fam and (K.fam == "P" or absf(sin((q.a - a) * K.alike / 2.0)) < 0.1): return true
-	return false
+		elif q.K.fam == K.fam and (K.fam == "P" or absf(sin((q.a - a) * K.alike / 2.0)) < 0.1): return q
+	return null
 
 # ---------------------------------------------------------------- in the open
 

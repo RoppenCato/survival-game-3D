@@ -196,7 +196,7 @@ func _on_wheel() -> void:
 		main.view.y = NAN
 		main.view.pitch = 0.2
 		await step(8)
-		want(Builder.state == "bad" and Builder.why == Decor.TILES[k].why, "%s on the open field: %s" % [k, Builder.why])
+		want(Builder.state == "bad" and Builder.why == Why.say("needs", Decor.TILES[k].needs), "%s on the open field: %s" % [k, Builder.why])
 
 # ---- what holds it
 

@@ -11,7 +11,7 @@ const OUTSIDE := 0.085     ## half a wall's thickness
 const RUN := 4             ## a side of so many walls in a row has posts
 const DOOR := 2.32         ## a door needs so much height
 
-const NAMES := ["footRow0", "footRow1", "footRow2", "footStep", "wallPost", "bayCheek3", "bayCheek6", "bayRoof3", "bayRoof6", "bayRim3", "bayRim6", "bayLid3", "bayLid6", "baySill3", "baySill6", "bayKnee3", "bayKnee6", "bayHead"]
+const NAMES := ["footRow0", "footRow1", "footRow2", "footStep", "wallPost", "bayCheek3", "bayCheek6", "bayRoof3", "bayRoof6", "bayRim3", "bayRim6", "bayLid3", "bayLid6", "baySill3", "baySill6", "bayKnee3", "bayKnee6", "bayHead", "wellRim"]
 
 static func can(k: String) -> bool: return k in CAN
 
@@ -80,10 +80,12 @@ class Bay:
 	var right := true
 	var on_left := 0.0         ## and where the wall round the corner is pushed out too, how far it goes on to meet that one's
 	var on_right := 0.0
+	var knot_left := false     ## the logs of the wall round the corner run on to its own and cross them there: that closes it, and no boards do
+	var knot_right := false
 	var post_left := false     ## whether the post there is this one's
 	var post_right := false
 	var tops := PackedVector2Array()      ## how high it goes from its one end to its other: (along, up); more than two where it goes up under a slope
-	func key() -> String: return "%.1f %.2f %.1f %d%d%d%d%d%d %.1f %.1f %d%d" % [deep, high, steep, int(roof), int(lid), int(sill), int(knees), int(left), int(right), on_left, on_right, int(post_left), int(post_right)]
+	func key() -> String: return "%.1f %.2f %.1f %d%d%d%d%d%d %.1f %.1f %d%d%d%d" % [deep, high, steep, int(roof), int(lid), int(sill), int(knees), int(left), int(right), on_left, on_right, int(post_left), int(post_right), int(knot_left), int(knot_right)]
 
 ## The pushed wall round the corner at its end, or null. to: they go away from each other there, and the corner between them is to be closed; else toward each other.
 static func _corner(p: Build.Piece, side: float, R: Array[Build.Piece], to := true) -> Build.Piece:
@@ -96,6 +98,29 @@ static func _corner(p: Build.Piece, side: float, R: Array[Build.Piece], to := tr
 			var b := (p.at - e).dot(way(q))
 			if a < 0.0 and b < 0.0 if to else a > 0.0 and b > 0.0: return q
 	return null
+
+## A corner of a house of logs where one of its walls, or both, are pushed out: the wall round it from that end of this one, whose logs cross with its own there as at any other corner, each run on so far as the other has gone out
+## (Neil, 2026-12-31: "two rows of log ends beside a pale post"). Null: there is no such corner, and what is pushed has its boards.
+static func knot(p: Build.Piece, side: float, R: Array[Build.Piece]) -> Build.Piece:
+	var of := Opening.like(p)
+	if not of in Joinery.LOGS or not _square_topped(p) or beside(p, side, R) != null: return null
+	var e := p.X * Vector3(p.K0.s[0].x if side < 0.0 else p.K0.s[1].x, 0, 0)
+	for q in R:
+		if q == p or q.K.fam != "W" or p.out == 0 and q.out == 0 or absf(q.y - p.y) > 0.05 or absf(cos(q.a - p.a)) > 0.05 or Opening.like(q) != of or not _square_topped(q): continue
+		for j in 2:
+			if (q.X * Vector3(q.K0.s[j].x, 0, 0)).distance_squared_to(e) > 0.004: continue
+			if q.out and (p.at - e).dot(way(q)) > 0.0 or p.out and (q.at - e).dot(way(p)) > 0.0 or beside(q, -1.0 if j == 0 else 1.0, R) != null: return null
+			for o in R: if o.K.fam == "P" and Timbers._flat(o.at, e) < Timbers.NEAR and o.y < p.y + 1.0 and o.y + 0.5 > p.y: return null      # a post he has set there
+			return q
+	return null
+
+static func _square_topped(p: Build.Piece) -> bool: return p.K0.s.size() == 4 and p.K0.s[2].y > 2.7 and p.K0.s[3].y > 2.7
+
+## How high up the logs of the wall round the corner run on to a pushed one, in tenths of a metre: to under what lies over it there.
+static func rows_to(q: Build.Piece) -> int:
+	if q.out == 0: return 31
+	var b := bay(q, Build.near(q.x, q.z, 3.6))
+	return 31 if not b.lid else floori(b.high * 10.0)
 
 ## How high a wall goes, from its one end to its other: at its ends and where the line of its top bends.
 static func _tops(K: Build.Kind) -> PackedVector2Array:
@@ -127,6 +152,9 @@ static func bay(p: Build.Piece, R: Array[Build.Piece]) -> Bay:
 			if s < 0.0: b.left = false
 			else: b.right = false
 			continue
+		if knot(p, s, R) != null:
+			if s < 0.0: b.knot_left = true
+			else: b.knot_right = true
 		q = _corner(p, s, R)
 		if q == null: continue
 		if s < 0.0:
@@ -188,7 +216,7 @@ static func kind(K0: Build.Kind, b: Bay) -> Build.Kind:
 	K.w = []
 	for w: Array in K0.w: K.w.append([w[0], w[1], w[2], minf(w[3], b.high), w[4], w[5] + b.deep, w[6] + b.deep])
 	for i in 2:
-		if not (b.right if i else b.left): continue
+		if not (b.right or b.knot_right if i else b.left or b.knot_left): continue
 		var x := x1 - 0.045 if i else x0 + 0.045
 		var high := b.high if b.tops.is_empty() else K0.s[2 + i].y
 		Fit._box(K, Vector3(x, high / 2.0, b.deep / 2.0), Vector3(0.045, high / 2.0, absf(b.deep) / 2.0))
@@ -214,17 +242,17 @@ static func kind(K0: Build.Kind, b: Bay) -> Build.Kind:
 ## Why it cannot be pushed so, or nothing.
 static func why(p: Build.Piece, R: Array[Build.Piece]) -> String:
 	if p.out == 0: return ""
-	if p.slot >= 0: return "That is Arnor's"
+	if p.slot >= 0: return Why.theirs("their_house", "Arnor")
 	var b := bay(p, R)
-	if absi(p.out) > 1 and not b.tops.is_empty() and not covered(p, signf(p.out), R): return "No farther under the gable's boards"
-	if p.K0.leaf and b.tops.is_empty() and b.high < DOOR: return "The door would be too low there"
-	for s: float in [-1.0, 1.0]: if _corner(p, s, R, false) != null: return "It would meet the wall beside it"
+	if absi(p.out) > 1 and not b.tops.is_empty() and not covered(p, signf(p.out), R): return Why.way(Why.roof(p.at, R)) if Why.roof(p.at, R) != null else Why.say("way", "roof")
+	if p.K0.leaf and b.tops.is_empty() and b.high < DOOR: return Why.way(Why.roof(p.at, R)) if Why.roof(p.at, R) != null else Why.say("way", "roof")
+	for s: float in [-1.0, 1.0]: if _corner(p, s, R, false) != null: return Why.way(_corner(p, s, R, false))
 	var K := kind(p.K0, b)
 	for q in R:      # what stands where its body is to be
 		if q == p or q.K.fam in ["F", "f", "U", "R", "r", "H", "V", "I", "B", "K", "N"] or q.k in Build.HUNG or q.K.fam == "W" and alike(p, q): continue
 		for x: float in [-0.7, 0.0, 0.7]:
 			for y: float in [0.4, 1.4]:
-				if y < b.high and Build._by(q, p.X * Vector3((K.s[0].x + K.s[1].x) / 2.0 + x * (K.s[1].x - K.s[0].x) / 2.0, y, b.deep), 0.05): return "Something stands in the way"
+				if y < b.high and Build._by(q, p.X * Vector3((K.s[0].x + K.s[1].x) / 2.0 + x * (K.s[1].x - K.s[0].x) / 2.0, y, b.deep), 0.05): return Why.way(q)
 	return ""
 
 # ---------------------------------------------------------------- what is drawn
@@ -251,13 +279,14 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 	var T := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if b.deep < 0.0 else Transform3D.IDENTITY      # the shapes look toward +z
 	var n := "3" if absf(b.deep) < 0.45 else "6"
 	var over := tall - (0.06 if b.steep > 0.0 else 0.02)
-	if b.left: _add(L, _cheek(n, over, b), Transform3D(Basis.IDENTITY, Vector3(x0 + 0.045, 0, 0)) * T)
-	if b.right: _add(L, _cheek(n, over if b.tops.is_empty() else K.s[3].y - 0.02, b), Transform3D(Basis.IDENTITY, Vector3(x1 - 0.045, 0, 0)) * T)
+	var logs := Opening.like(p) in Joinery.LOGS
+	if b.left and not b.knot_left: _add(L, _cheek(n, over, b, true, logs), Transform3D(Basis.IDENTITY, Vector3(x0 + 0.045, 0, 0)) * T)
+	if b.right and not b.knot_right: _add(L, _cheek(n, over if b.tops.is_empty() else K.s[3].y - 0.02, b, true, logs), Transform3D(Basis.IDENTITY, Vector3(x1 - 0.045, 0, 0)) * T)
 	for i in 2:      # round a corner of the house: its front goes on to the other's, and a round post stands where they meet
 		var on := b.on_right if i else b.on_left
-		if on == 0.0: continue
+		if on == 0.0 or (b.knot_right if i else b.knot_left): continue
 		var s := 1.0 if i else -1.0
-		_add(L, _cheek("3" if on < 0.45 else "6", b.high, b, false), Transform3D(Basis(Vector3.UP, s * PI / 2.0), Vector3(x1 if i else x0, 0, b.deep)))
+		_add(L, _cheek("3" if on < 0.45 else "6", b.high, b, false, logs), Transform3D(Basis(Vector3.UP, s * PI / 2.0), Vector3(x1 if i else x0, 0, b.deep)))
 		if b.post_right if i else b.post_left:
 			_add(L, Shades.mesh("wallPost"), Transform3D(Basis.from_scale(Vector3(1, (b.high + 0.02) / 2.74, 1)), Vector3((x1 if i else x0) + s * on, 0, b.deep)))
 	if b.lid and not b.tops.is_empty():      # under a slope: boards along it, and what bears it on the line of the wall
@@ -275,7 +304,9 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 			_add(L, _to_corner("bayRoof" + n, F.basis.x.x, l, r, x0, x1, b), F * up)
 			for i in 2:
 				if b.right if i else b.left: _add(L, Shades.mesh("bayRim" + n), Transform3D(Basis.IDENTITY, Vector3(x1 + 0.012 if i else x0 - 0.012, 0, 0)) * up)
-		if b.steep > 0.0: _add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, b.high - 0.07, b.deep)))
+		if b.steep > 0.0:
+			_add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, b.high - 0.07, b.deep)))
+			for y: float in [0.09, 0.21]: _add(L, Shades.mesh("bayHead"), Transform3D(Basis.from_scale(Vector3((x1 - x0) / 2.0, 1, 1)), Vector3((x0 + x1) / 2.0, tall - y, 0)))      # the wall's plate goes on across the opening: what lies over it, and a beam's end, rests on that
 		elif not b.roof: for y: float in [0.07, 0.19]: _add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, tall - y, 0)))      # set back: what is over it keeps its line, down to a round beam there
 	if b.sill: _add(L, Shades.mesh("baySill" + n), F * T)
 	if b.knees: for x: float in [-0.72, 0.72]: _add(L, Shades.mesh("bayKnee" + n), Transform3D(Basis.IDENTITY, F * Vector3(x, 0, 0)) * T)
@@ -304,13 +335,14 @@ static func _to_corner(n: String, wide: float, l: float, r: float, x0: float, x1
 
 static var _cheeks := {}
 
+## logs: beside logs it is of their shade.
 ## The boards of a cheek end in what lies over them, and the outermost in the wall itself: where they ended before both there was a crack at the upper corner, between the beam along the head and the boards over it.
-static func _cheek(n: String, over: float, b: Bay, slanted := true) -> ArrayMesh:
+static func _cheek(n: String, over: float, b: Bay, slanted := true, logs := false) -> ArrayMesh:
 	var steep := b.steep if slanted else 0.0
 	var low := 0.32 if b.sill and not b.knees else 0.0      # into the ground, between the stones
-	var key := "%s %.2f %.2f %.2f" % [n, over, steep, low]
+	var key := "%s %.2f %.2f %.2f%s" % [n, over, steep, low, " logs" if logs else ""]
 	if _cheeks.has(key): return _cheeks[key]
-	var a := Shades.mesh("bayCheek" + n).surface_get_arrays(0)
+	var a := (Shades.like("bayCheek" + n, "log") if logs else Shades.mesh("bayCheek" + n)).surface_get_arrays(0)
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var edge := float(n) / 10.0 - 0.07
 	for i in V.size():
@@ -337,6 +369,11 @@ static func _foot(L: Eaves.Look, p: Build.Piece, b: Bay, R: Array[Build.Piece]) 
 	for q in R: if q.k == "found" and absf(q.y - p.y) < 0.6 and absf((q.inv * p.at).x) < 1.1 and absf((q.inv * p.at).z) < 1.1: return
 	var x0 := p.K0.s[0].x
 	var x1 := p.K0.s[1].x
+	for i in 2:      # and on to where the logs run
+		var q := knot(p, -1.0 if i == 0 else 1.0, R)
+		if q == null: continue
+		if i: x1 += STEP * absi(q.out)
+		else: x0 -= STEP * absi(q.out)
 	var z := side * (OUTSIDE + 0.055) + (b.deep if b != null else 0.0)
 	var A := p.X * Vector3(x0, 0, z)
 	var B := p.X * Vector3(x1, 0, z)
@@ -354,7 +391,7 @@ static func _foot(L: Eaves.Look, p: Build.Piece, b: Bay, R: Array[Build.Piece]) 
 	var w := (x1 - x0) / 2.0
 	_add(L, Shades.mesh("footRow%d" % (p.id % 3)), T * Transform3D(Basis(Vector3(w, (yb - ya) / 2.0, 0), Vector3.UP, Vector3.BACK), Vector3(0, (ya + yb) / 2.0, 0)))
 
-const JOISTS := ["floor", "floorS", "floorE", "floorBig"]
+const JOISTS := ["floor", "floorS", "floorE", "floorBig", "floorP"]
 const HANGS := 0.8         ## so high over the ground is the edge of a floor seen from under it
 
 ## Where the joists of an upper floor end in the open, at the well of a stair or on the line a wall was pushed away from, a beam goes across their ends (three judges, 2026-12-31: "ceiling joists cut off by a stair"): 1 its near edge (+z), 2 the far one.
@@ -389,14 +426,116 @@ static func edges(p: Build.Piece, R: Array[Build.Piece]) -> int:
 		if open: o |= 1 << i
 	return o
 
-static func trimmers(p: Build.Piece, e: int) -> Eaves.Look:
+static func trimmers(p: Build.Piece, e: int, F: Array = []) -> Eaves.Look:
 	var L := Eaves.Look.new()
+	for q: Array in F: _add(L, Shades.mesh("wellRim"), _side(p.K, q[0]) * Transform3D(Basis.from_scale(Vector3((q[2] - q[1]) / 2.0, 1, 1)), Vector3((q[1] + q[2]) / 2.0, 0.003 * (q[0] / 2), 0)))
 	var z := Vector2(maxf(p.K.dz0, p.K.dz1) - 0.06, minf(p.K.dz0, p.K.dz1) + 0.06)
 	for i in 2:
 		if not e & (1 << i): continue
 		var u := _edge(p.K, z[i])
 		_add(L, Shades.mesh("bayHead"), Transform3D(Basis.from_scale(Vector3((u.y - u.x) / 2.0, 1, 1)), Vector3((u.x + u.y) / 2.0, -0.127, z[i])))
 	return L
+
+const RIM := 0.13          ## so broad is the plank over the ends of the boards round a stair's opening
+const WELL := 4.6          ## and no wider than this is an opening
+
+## The edges of a floor that look into a stair's opening, which get a frame of planks by themselves (three judges, 2026-12-31: "Floorboards end in splinters round a hole"): [which side of it, from, to along that]. An opening is what a stair comes up through and
+## what has a floor or a wall again on its other side; the edge of a porch that a stair goes up to is none.
+static func wells(p: Build.Piece) -> Array:
+	var o := []
+	p.looks_out = true
+	var S: Array[Build.Piece] = []
+	var near := Build.near(p.x, p.z, 6.5)
+	for q in near: if absf(q.y + Build.WALL - p.y) < 0.15 and Treads.knows(q.k): S.append(q)
+	if S.is_empty(): return o
+	var R: Array[Build.Piece] = []
+	for q in near:
+		var up := q.y - p.y
+		if up > 0.25 or up < -3.4: continue
+		match q.K.fam:
+			"F", "f": if absf(up) < 0.12: R.append(q)
+			"W": if absf(up) < 0.12 or absf(up + q.K0.s[2].y) < 0.25: R.append(q)
+	p.looks_out = false
+	for i in 4:
+		var X := p.X * _side(p.K, i)
+		var half := p.K.dx if i < 2 else absf(p.K.dz1 - p.K.dz0) / 2.0
+		var Y := X.affine_inverse()
+		var stairs := false
+		for q in S:
+			var c := Y * q.at
+			stairs = stairs or c.z > -2.7 and c.z < WELL + 1.5 and absf(c.x) < half + 2.9
+		if not stairs: continue
+		var by: Array[Build.Piece] = []      # who can be there at all
+		for q in R:
+			var c := Y * q.at
+			if absf(c.z) < 3.2 and absf(c.x) < half + 3.2: by.append(q)
+		# from where to where nothing is on its other side: looked for at every quarter of a metre, and then where it begins and ends
+		var n := maxi(3, roundi(half * 8.0))
+		var from := 99.0
+		var to := 99.0
+		var last := -half + 0.03
+		for j in n + 1:
+			var x := lerpf(-half + 0.03, half - 0.03, float(j) / n)
+			var open := _open(X, x, p, by)
+			if open and from > 90.0: from = -half if j == 0 else _where(X, last, x, p, by)
+			elif not open and from < 90.0:
+				to = _where(X, x, last, p, by)
+				break
+			last = x
+		if from > 90.0: continue
+		p.looks_out = true
+		if to > 90.0: to = half
+		if to - from < 0.25: continue
+		var mid := (from + to) / 2.0
+		var far := 0.0
+		for k in range(1, int(WELL / 0.2)):
+			if _closed(X * Vector3(mid, 0, 0.12 + k * 0.2), p, R):
+				far = 0.12 + k * 0.2
+				break
+		if far == 0.0: continue
+		stairs = false
+		for q in S:      # over it, or beside it: an opening need not be square
+			for k in int(far / 0.4) + 1:
+				var l := q.inv * (X * Vector3(mid, 0, 0.12 + k * 0.4))
+				if absf(l.x) < 2.9 and absf(l.z) < 2.6: stairs = true
+		if not stairs: continue
+		for s: float in [-1.0, 1.0]:      # round the opening's corner, over the end of the one there
+			var e := from if s < 0.0 else to
+			if _closed(X * Vector3(e + s * 0.08, 0, 0.12), p, by, true) and _closed(X * Vector3(e + s * 0.08, 0, -0.08), p, by, true):
+				if s < 0.0: from -= RIM
+				else: to += RIM
+		o.append([i, snappedf(from, 0.01), snappedf(to, 0.01)])
+	return o
+
+static func _open(X: Transform3D, x: float, p: Build.Piece, R: Array[Build.Piece]) -> bool:
+	return Build._top(p, X * Vector3(x, 0, -0.06), 0.0, 0.0) > -1e8 and not _closed(X * Vector3(x, 0, 0.12), p, R)
+
+## Between a place along the edge that is closed and one that is open: where it opens.
+static func _where(X: Transform3D, shut: float, open: float, p: Build.Piece, R: Array[Build.Piece]) -> float:
+	for i in 4:
+		var m := (shut + open) / 2.0
+		if _open(X, m, p, R): open = m
+		else: shut = m
+	return (shut + open) / 2.0
+
+## A side of a floor as it is seen from its middle: x along its edge, z out over it. 0 its near edge (+z), 1 the far one, 2 its left, 3 its right.
+static func _side(K: Build.Kind, i: int) -> Transform3D:
+	var mid := (K.dz0 + K.dz1) / 2.0
+	match i:
+		0: return Transform3D(Basis.IDENTITY, Vector3(K.ox, 0, maxf(K.dz0, K.dz1)))
+		1: return Transform3D(Basis(Vector3.UP, PI), Vector3(K.ox, 0, minf(K.dz0, K.dz1)))
+		2: return Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(K.ox - K.dx, 0, mid))
+	return Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(K.ox + K.dx, 0, mid))
+
+## A floor or a wall is there, at the height of that floor.
+static func _closed(w: Vector3, p: Build.Piece, R: Array[Build.Piece], floors := false) -> bool:
+	for q in R:
+		if q.K.fam == "W":
+			if floors: continue
+			var l := q.inv * w
+			if absf(l.z) < 0.16 and l.x > q.K0.s[0].x - 0.05 and l.x < q.K0.s[1].x + 0.05: return true
+		elif Build._top(q, w, 0.0, 0.0) > -1e8: return true
+	return false
 
 ## From where to where a floor's edge goes at its end z: in a round tower the walls cut it short (Askew).
 static func _edge(K: Build.Kind, z: float) -> Vector2:

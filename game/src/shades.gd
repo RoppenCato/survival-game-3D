@@ -59,7 +59,7 @@ static func _of_shape(n: String) -> String:
 	if n.trim_prefix("piece.").get_slice(".", 0) in OWN: return ""
 	if n.begins_with("piece.post") or n.begins_with("piece.beam") or n.begins_with("piece.rake") or n.begins_with("eave") or n.begins_with("log") or n in ["wallPost", "bayHead", "bayEdge", "bayKnee3", "bayKnee6"]: return "timber"
 	if n.begins_with("foot"): return "stones"
-	if n.begins_with("bayRim"): return "case"
+	if n.begins_with("bayRim") or n == "wellRim": return "case"
 	if n.begins_with("bayLid") or n.begins_with("bayRoof"): return "frame"      # the boards that slope over a pushed wall: in the pale of the wall's own boards they were a raw yellow plank along the aisle and a white strip outside
 	if n.begins_with("baySill"): return "floor"
 	if n.begins_with("bay"): return "plank"
@@ -108,6 +108,18 @@ static func in_sod(n: String) -> ArrayMesh:
 		if c[i + 3] == THATCH: c[i + 3] = 0
 	return _keep(n + ".sod", src, a, c)
 
+## A shape in the shade of another group than its own: the boards of a bay among logs (dress.gd).
+static func like(n: String, g: String) -> ArrayMesh:
+	var key := n + "." + g
+	if _made.has(key): return _made[key]
+	var src := Data.mesh(n)
+	var a := src.surface_get_arrays(0)
+	var c := (a[Mesh.ARRAY_CUSTOM0] as PackedByteArray).duplicate()
+	var was := Color(WAS[_of_shape(n)])
+	var to := Color(IS[g])
+	_some(c, 0, c.size() / 4, Vector3(to.r / was.r, to.g / was.g, to.b / was.b))
+	return _keep(key, src, a, c)
+
 ## The same reckoned beside the game (up to 11 ms for a roof): asked again until it says yes.
 static var _job := -1
 static var _work := []
@@ -145,7 +157,7 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 			if CALM.has(g): _calm(c, _run(int(P[i * 10]), int(P[i * 10 + 1])), g)
 			elif f != Vector3.ONE: _some(c, int(P[i * 10]), int(P[i * 10 + 1]), f)
 		return c
-	if n.begins_with("piece.roof") or n.begins_with("piece.ridge") or n.begins_with("hoodA") or n.begins_with("hoodD") or n == "smokeHole":
+	if n.begins_with("piece.roof") or n.begins_with("piece.ridge") or n.begins_with("hoodA") or n.begins_with("hoodD") or n in ["smokeHole", "smokeHat"]:
 		var straw: Vector3 = _to.straw
 		var sod: Vector3 = _to.sod
 		var wood: Vector3 = _to.timber
@@ -159,7 +171,7 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 			c[i + 1] = mini(255, roundi(c[i + 1] * f.y))
 			c[i + 2] = mini(255, roundi(c[i + 2] * f.z))
 			c[i + 3] = THATCH if f == straw or f == eave or f == within else 0
-		if n == "smokeHole": _dry(c, a[Mesh.ARRAY_VERTEX])
+		if n in ["smokeHole", "smokeHat"]: _dry(c, a[Mesh.ARRAY_VERTEX])
 		return c
 	if n.begins_with("hoodB") or n.begins_with("hoodC"):      # a small roof of boards: only what is carved is as the wind boards are
 		var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -180,7 +192,7 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 
 ## Under the small roof of a smoke hole, where the smoke comes out: all there is up to its straw, but for the outer side of its boards and posts.
 static func _dry(c: PackedByteArray, V: PackedVector3Array) -> void:
-	for i in V.size(): if V[i].y > 0.40 and V[i].y < 0.74 and absf(V[i].z) < 0.36 and absf(V[i].x) < 0.57: c[i * 4 + 3] = DRY
+	for i in V.size(): if V[i].y > 0.40 and V[i].y < 0.82 and absf(V[i].z) < 0.36 and absf(V[i].x) < 0.57: c[i * 4 + 3] = DRY
 
 ## What is brown in it goes one way, what is pale the other, and the moss its own.
 static func _two(c: PackedByteArray, a: int, b: int, brown: Vector3, pale: Vector3) -> void:

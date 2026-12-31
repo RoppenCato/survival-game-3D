@@ -11,7 +11,7 @@ const RING := {"logBig": [Vector2(0.179, 0), Vector2(0.179, 0.081), Vector2(0.15
 	Vector2(-0.179, 0), Vector2(-0.179, -0.081), Vector2(-0.150, -0.150), Vector2(-0.081, -0.196), Vector2(0, -0.213), Vector2(0.081, -0.196), Vector2(0.150, -0.150), Vector2(0.179, -0.081)],
 	"logs": [Vector2(0.148, 0), Vector2(0.119, 0.087), Vector2(0.046, 0.141), Vector2(-0.046, 0.141), Vector2(-0.119, 0.087), Vector2(-0.148, 0), Vector2(-0.119, -0.087), Vector2(-0.046, -0.141), Vector2(0.046, -0.141), Vector2(0.119, -0.087)]}
 const AT := [0, 2, 1, 3, 0, 2, 3, 1, 0, 2, 1, 3]      ## at which of four joints the logs of each course are butted
-## How it ends, times 16 beside what joinery.gd says of it: nought: as it was made; 1 to 4: the logs go on, and which of them are butted; else an upright clasps them, and by what: a wall with a squared post, a round post, nothing that hides their ends.
+## How it ends, times Joinery.CLASPS beside what joinery.gd says of it: nought: as it was made; 1 to 4: the logs go on, and which of them are butted; else an upright clasps them, and by what: a wall with a squared post, a round post, nothing that hides their ends.
 enum {AS_IT_IS, GOES_ON, SQUARED = 5, ROUND = 6, OPEN = 7, STONE = 8}
 const CLASP := {SQUARED: 0.075, ROUND: 0.155, OPEN: 0.0, STONE: -0.04}      ## how far from the end it begins (stone does not end at a line, so there it goes in among the stones),
 const OVER := 0.003          ## what goes on reaches so far into the next piece, or the light would come in between

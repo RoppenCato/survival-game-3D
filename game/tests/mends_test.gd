@@ -9,12 +9,15 @@ extends "res://tests/tries_test.gd"
 ## aims: a loose beam lies on the ground and not in it, a third beam on two that lie side by side, a stair goes up through the opening left in the floor over it, a low roof falls away from the wall that bears it.
 ## boards: carved boards and horns on the great gable of a hall and nowhere else on it, what he chose with the wheel, that a save keeps it, and Z gives it back.
 ## ends: joists end in a beam, braces go up to the floor they bear, nothing of a torch hangs through a ceiling, stone ends under a floor, a free lean-to has a board along its high edge, a railing stops at the slope, the short roof goes round a corner, a ship's post is not set up through a roof.
+## turns: the ridge of a house that goes round a corner is whole, bent at the peak and nowhere else; two houses that cross have theirs to the middle; a pointed roof has its hat over a fire; the logs of a pushed wall cross with those round the corner.
+## opening: a stair's opening in a floor has its frame of planks all round, also in a round tower, and none without the stair or at the edge of a porch; a beam goes on into the wall that is pushed out from under it, and back.
+## borne: a post that a roof had cut is whole as soon as a beam lies on its head, and that beam goes on into it; cut again when the beam is gone; no timber lies otherwise than when it is asked anew (the smithy with an open ridge).
 ## near: every piece of a loft and a tower taken and laid again, and nothing that stands is otherwise than when all that is near is asked, not only what the piece can touch (only=keep,castle: others).
 ## stairs: from floors half a metre to four and a half over the ground a stair stands on it, goes up and down under his feet, and grows and shrinks as a floor is laid under it and taken again.
 
 func play() -> void:
 	main.building(false)
-	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf,meet,aims,boards,ends,near")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf,meet,aims,boards,ends,turns,opening,borne,near")).split(","): await call("_" + q)
 
 func eye(o: Vector3, to: Vector3, name_: String) -> void:
 	main.hud.visible = false
@@ -816,6 +819,163 @@ func _all_as_it_is() -> Dictionary:
 	for p in Build.parts:
 		o[p.id] = [p.ends, p.eaves, p.dressed, p.trim.size(), p.lie, p.deep, p.inward, p.K0.cut.row() if p.K0.cut else 0, p.mesh.get_instance_id() if p.mesh and p.k != "stair" and p.K.fam != "N" else 0, p.crest.is_valid(), p.past, p.walls.size(), p.foot, p.skin]
 	return o
+
+## How much of a ridge there is over the house, in metres, and at how many ends it bends round a corner.
+func _ridge_length() -> Vector2:
+	var o := Vector2.ZERO
+	for p in Build.parts:
+		if p.crest.is_valid(): o += Vector2(p.K.dx * 2.0, int(p.bends & 1 > 0) + int(p.bends & 2 > 0))
+		if p.K.corner == 2: for q: Array in p.lean.more: if q[0] == Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v)): o.x += 2.0
+	return o
+
+func _borne() -> void:
+	Build.clear()
+	build("smithy")
+	rows = rows.filter(func(r: Row) -> bool: return not (r.k == "roofT" and r.at.z == 0.0 and r.at.x in [-3.0, -1.0]))
+	stand_all()
+	var post := the("post", -4, W, -1)
+	if not want(post != null and post.K0.cut != null and post.K.s[1].y < 2.1, "a post under the slope of the high roof ends there"): return
+	var L: Array[Build.Piece] = []
+	for x: int in [-3, -1]: for s: int in [-1, 1]: L.append(Build.place("beam", O.x + x, O.y + W * 2, O.z + s, 0.0))
+	want(not null in L and post.K0.cut == null, "a beam laid on its head: it is whole at once")
+	want(L[0].lie[3] == Timbers.GOES_ON, "   and the beam goes on into it")
+	Builder._deeds.clear()
+	Builder.take_away(L[0])
+	want(post.K0.cut != null, "   the beam gone, it ends under the slope as before")
+	Builder.undo()
+	want(post.K0.cut == null, "   and Z")
+	for x: int in [-3, -1]: for s: int in [-1, 1]: Build.place("roofS", O.x + x, O.y + W * 2, O.z + 0.5 * s, 0.0 if s > 0 else PI, 0, null, 1)
+	var otherwise := func() -> int: return Build.parts.filter(func(p: Build.Piece) -> bool: return Timbers.knows(p.k) and Timbers.lie(p) != p.lie).size()
+	want(otherwise.call() == 0, "   %d timbers lie otherwise than they should" % otherwise.call())
+
+## How many metres of plank there are round the openings in his floors.
+func _rims() -> float:
+	var o := 0.0
+	var m := Shades.mesh("wellRim")
+	for p in Build.parts: for q: Array in p.lean.more if p.lean else []: if q[0] == m: o += (q[1] as Transform3D).basis.x.length() * 2.0
+	return snappedf(o, 0.01)
+
+func _opening() -> void:
+	Build.clear()
+	rows = []
+	flat(0.0, 14.0, 0.25)
+	floors("floor", -4, 4, -4, 4)
+	room("wall", -4, 4, -4, 4)
+	floors("floor", -4, 4, -4, 4, W, [Vector2i(1, 1), Vector2i(1, -1)])
+	stand_all()
+	want(_rims() == 0.0, "an opening without a stair has no frame: %.2f m" % _rims())
+	var s := Build.place("stair", O.x + 1, O.y, O.z - 0.8, 0.0)
+	want(absf(_rims() - 12.0 - 8.0 * Dress.RIM) < 0.1, "a stair laid in it: %.2f m of plank round two metres by four" % _rims())
+	var kept: Array = JSON.parse_string(JSON.stringify(Build.save()))
+	Build.take(s)
+	want(_rims() == 0.0, "   none when it is taken: %.2f" % _rims())
+	Build.clear()
+	Build.load_saved(kept)
+	await step(4)
+	want(absf(_rims() - 12.0 - 8.0 * Dress.RIM) < 0.1, "   out of a save: %.2f" % _rims())
+	var f := the("floor", -1, W, 1)
+	Build.take(f)
+	want(absf(_rims() - 16.0 - 11.0 * Dress.RIM) < 0.3, "   a floor beside it taken, the frame goes round the larger one: %.2f" % _rims())
+	_porch(2.8)
+	want(_rims() == 0.0, "the edge of a porch that a stair goes up to has none: %.2f" % _rims())
+	Build.clear()
+	build("tower")
+	stand_all()
+	want(_rims() > 6.0, "in a round tower: %.2f m" % _rims())
+	Build.clear()
+	rows = []
+	flat(0.0, 14.0, 0.25)
+	room("wall", -4, 4, -2, 2)
+	P("beam", 1, W, -1, H)
+	P("beam", 1, W, 1, H)
+	roof_x("roof", -4, 4, -2, 2, W)
+	stand_all()
+	var b := the("beam", 1, W, 1)
+	var end := func() -> float: return maxf(absf((b.X * Vector3(b.lie[1], 0, 0)).z - O.z), absf((b.X * Vector3(b.lie[2], 0, 0)).z - O.z))
+	var was: float = end.call()
+	var w := the("wall", 1, 0, 2)
+	Build.push(w, 1)
+	want(absf(end.call() - 2.26) < 0.02, "a beam over a wall pushed out goes on into it: %.2f from the middle, before %.2f" % [end.call(), was])
+	Build.push(w, 1)
+	want(absf(end.call() - 2.14) < 0.02, "   pushed two notches it ends in the plate over the opening: %.2f" % end.call())
+	Build.push(w, -1)
+	Build.push(w, -1)
+	want(absf(end.call() - was) < 0.001, "   and is as it was when the wall is back: %.2f" % end.call())
+
+func _wings(four: bool) -> void:
+	Build.clear()
+	rows = []
+	flat(0.0, 14.0, 0.25)
+	room("wall", -6, 6, -2, 2)
+	for z: int in [3, 5]: for x: int in [-2, 2]: for s: int in ([-1, 1] if four else [1]): P("wall", x, 0, z * s, H)
+	for z: int in [-1, 1]: for x: int in [-5, -3, 3, 5]: P("roof", x, W, z, 0.0 if z > 0 else PI)
+	P("roofI", 1, W, 1, 0.0)
+	P("roofI", -1, W, 1, -H)
+	for z: int in [3, 5]: for x: int in [-1, 1]: P("roof", x, W, z, H * x)
+	if four:
+		P("roofI", 1, W, -1, H)
+		P("roofI", -1, W, -1, PI)
+		for z: int in [-3, -5]: for x: int in [-1, 1]: P("roof", x, W, z, H * x)
+	else: for x: int in [-1, 1]: P("roof", x, W, -1, PI)
+	stand_all()
+
+func _turns() -> void:
+	for turf: bool in [false, true]:
+		Build.clear()
+		build("farm")
+		if not turf: for r in rows: if r.k.begins_with("roofT"): r.k = "roof" + r.k.substr(5)
+		stand_all()
+		var inner := 0
+		var over := 0.0
+		for p in Build.parts:
+			inner += int(p.K.corner == 2)
+			if p.K.fam == "R" and p.K.corner == 0 and Fit._pitch(p.k) > 0.8: over += p.K.dx
+		var r := _ridge_length()
+		want(inner == 1 and r.y == 2.0 and Build.parts.filter(func(p: Build.Piece) -> bool: return p.K.corner == 1 and p.bends > 0).size() == 1, "%s round a corner: %.0f m of ridge, bent at %.0f ends" % ["turf" if turf else "straw", r.x, r.y])
+		var was := r
+		var kept: Array = JSON.parse_string(JSON.stringify(Build.save()))
+		Build.clear()
+		Build.load_saved(kept)
+		await step(4)
+		want(_ridge_length() == was, "   and so out of a save: %s" % _ridge_length())
+		for p in Build.parts: if p.K.corner == 1 and p.bends > 0:
+			Build.take(p)
+			break
+		r = _ridge_length()
+		want(r == Vector2(was.x, 0.0), "   the outer corner taken: %.0f m, bent nowhere" % r.x)
+	for four: bool in [false, true]:
+		_wings(four)
+		var r := _ridge_length()
+		want(r == Vector2(24 if four else 18, 0), "%s wings: %.0f m of ridge" % ["four" if four else "three", r.x])
+	for v: int in 2:
+		Build.clear()
+		rows = []
+		flat(0.0, 14.0, 0.25)
+		floors("floorP", -2, 2, -2, 2)
+		room("daub", -2, 2, -2, 2)
+		for q: Array in [[-1, 1, -H], [1, 1, 0.0], [1, -1, H], [-1, -1, PI]]: P("roofTO" if v else "roofO", q[0], W, q[1], q[2])
+		P("hearth", 0, 0, 0)
+		stand_all()
+		var f: Build.Piece = Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "hearth")[0]
+		Hearths.now()
+		var m := Shades.in_sod("smokeHat") if v else Shades.mesh("smokeHat")
+		want(f.lean.more.any(func(q: Array) -> bool: return q[0] == m), "a pointed roof, %s: a hat over the fire" % ("turf" if v else "straw"))
+	for k: String in ["logBig", "logs"]:
+		for by: int in [1, 2, -1]:
+			Build.clear()
+			rows = []
+			flat(0.0, 14.0, 0.25)
+			room(k, -4, 4, -2, 2)
+			stand_all()
+			var p := the(k, 3, 0, 2)
+			var side := the(k, 4, 0, 1)
+			var out := side.mesh.get_aabb().size.x
+			for i in absi(by): Build.push(p, signi(by))
+			var far := side.mesh.get_aabb().size.x - out
+			if by > 0: want(p.bay.knot_right and absf(far - 0.3 * by) < 0.03 and p.mesh.get_aabb().end.x > 1.2 and p.mesh.get_aabb().position.x > -1.1, "%s pushed out %d: the logs round the corner run on %.2f and cross its own" % [k, by, far])
+			else: want(not p.bay.knot_right and absf(far) < 0.03, "%s pushed in: they do not" % k)
+			for i in absi(by): Build.push(p, -signi(by))
+			want(absf(side.mesh.get_aabb().size.x - out) < 0.001, "   and are as they were when it is back")
 
 func _near() -> void:
 	for name_: String in str(main.args.get("only", "loft,tower")).split(","):

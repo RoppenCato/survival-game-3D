@@ -12,6 +12,7 @@ const RAKE := 0.14
 const DY := [-0.30, -0.08, 0.10]                 ## how far over its line a beam lies: UNDER it, its SILL, OVER it. Which, a piece's v says
 enum {UNDER, SILL, OVER}
 const OUT := 0.30                                ## so far an end stands out over a corner
+const PAST := 0.14                               ## and past the plate over a wall that is pushed out, where it cannot go on to that wall
 const NEAR := 0.0049                             ## (0.07 m) two ends are in one place
 enum {GOES_ON, CUT}                              ## how an end is: nothing to be seen of it, or the cut across the log
 const KEPT := 200
@@ -201,6 +202,7 @@ static func _beam(p: Build.Piece, R: Array[Build.Piece], r: float) -> PackedFloa
 		var post := false
 		var tee := false         # it comes up against the middle of another,
 		var shut := false        # and there is no room for its end to stand out
+		var bay := 0.0           # the wall it came up to has been pushed out from there: so far it goes on, into that wall where the slope over it leaves it room, else through the plate over the opening
 		for q in R:
 			if q == p: continue
 			match q.K.fam:
@@ -218,6 +220,11 @@ static func _beam(p: Build.Piece, R: Array[Build.Piece], r: float) -> PackedFloa
 				"P":
 					if _flat(q.at, at) < NEAR and q.y < p.y + 0.06 and q.y + q.K.s[1].y > p.y - 0.06: post = true
 				"W", "G", "K":
+					if q.out and absf(q.X.basis.z.dot(way)) > 0.99 and q.X.basis.z.dot(way) * q.out > 0.0 and absf(q.y + q.K0.s[2].y - p.y) < 0.06:
+						var l := q.inv * at
+						if absf(l.z) < 0.08 and l.x > q.K0.s[0].x + 0.1 and l.x < q.K0.s[1].x - 0.1:
+							var b := Dress.bay(q, Build.near(q.x, q.z, 3.6))
+							bay = absf(b.deep) - 0.04 if absf(b.deep) < 0.45 and not b.roof else PAST
 					if absf(q.y - p.y) > 0.06 and (q.K.fam != "W" or absf(q.y + q.K.s[2].y - p.y) > 0.06): continue
 					if minf(_flat(q.X * q.K.s[0], at), _flat(q.X * q.K.s[1], at)) > NEAR: continue
 					if absf(q.X.basis.x.dot(way)) < 0.99: corner = true
@@ -234,6 +241,7 @@ static func _beam(p: Build.Piece, R: Array[Build.Piece], r: float) -> PackedFloa
 			if not shut: e = OUT
 			elif post: o[3 + i] = GOES_ON
 			else: e = BEAM
+		elif bay > 0.0: e = bay
 		o[1 + i] += e * side
 	return o
 

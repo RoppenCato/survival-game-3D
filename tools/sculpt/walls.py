@@ -1,5 +1,5 @@
 """KEEP=1 blender -b --factory-startup -P tools/sculpt/walls.py -- <work>/walls : what a wall he builds has round it by itself (Robin, 2026-12-30: "Its so easy to make a building into a square box"): the stones along its foot, the flat stone
-before a door, the round posts against a long side; and what closes a wall he has pushed out or in: its cheeks, the boards over it, the sill under it, the beam along its head and the knees that bear it over the ground.
+before a door, the round posts against a long side; and the planks round a stair's opening in a floor; what closes a wall he has pushed out or in: its cheeks, the boards over it, the sill under it, the beam along its head and the knees that bear it over the ground.
 Laid out by game/src/dress.gd. x along the wall, z up, outside toward -y, as in build.py. Brought in by tools/sculpt/one.sh."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 _a = sys.argv[sys.argv.index('--') + 1:]; sys.argv = ['x', '--', _a[0], 'none']
@@ -67,6 +67,10 @@ def sill(d):
 def head(): return [timber((-1, 0, 0), (1, 0, 0), .15, .175, (0, -1, 0), c=OAK, seg=6)]
 def edge_(): return [timber((-1, 0, 0), (1, 0, 0), .115, .13, (0, -1, 0), c=OAK, seg=6)]
 
+def well():
+    """the frame of planks round the opening for a stair: one over the ends of the floor's boards, one before them; nought is the edge, the opening toward -y"""
+    return [timber((-1, .052, .014), (1, .052, .014), .034, .155, (0, 1, 0), c=OAK, ch=.010, seg=7), timber((-1, -.012, -.078), (1, -.012, -.078), .170, .030, (0, -1, 0), c=OAK, ch=.008, seg=7)]
+
 def knee(d):
     """a beam's end out under the sill, and the knee that bears it"""
     L = [timber((0, .06, -.235), (0, -d - .10, -.235), .125, .135, (0, 0, 1), c=OAK, ch=.018, seg=3)]
@@ -74,10 +78,13 @@ def knee(d):
     for i in range(n - 1): D = unit(P[i + 1] - P[i]); L.append(timber(P[i] - D * .012, P[i + 1] + D * .012, .085, .082, V(1, 0, 0), c=OAK, ch=.014, seg=2, caps=i in (0, n - 2)))
     return L
 
+if len(_a) > 1:      # only these
+    _out = B.out
+    B.out = lambda n, *q: _out(n, *q) if n in _a[1].split(',') else None
 for i in range(3): B.out('footRow%d' % i, foot(i), .03, .5, None)
 B.out('footStep', step(), .03, .5, None); B.out('wallPost', post(), .03, .5, None)
 for d, t in ((.3, '3'), (.6, '6')):
     B.out('bayCheek' + t, cheek(d, 2 if d < .5 else 4), .03, .5, None); B.out('bayRoof' + t, roof(d, .17), .03, .5, None); B.out('bayRim' + t, rim(d, .17), .03, .5, None)
     B.out('bayLid' + t, lid(d), .03, .5, None); B.out('baySill' + t, sill(d), .03, .5, None); B.out('bayKnee' + t, knee(d), .03, .5, None)
-B.out('bayHead', head(), .03, .5, None); B.out('bayEdge', edge_(), .03, .5, None)
+B.out('bayHead', head(), .03, .5, None); B.out('bayEdge', edge_(), .03, .5, None); B.out('wellRim', well(), .03, .5, None)
 O.save()

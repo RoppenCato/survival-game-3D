@@ -13,6 +13,8 @@ const WALLED := 1 << 20     ## a wall or a gable stands at its top edge: its tha
 const FREE := 1 << 21      ## nothing at all is at its top edge: a board covers the end of its thatch (a lean-to that stands by itself showed a flat yellow cut)
 const ROUND_L := 1 << 22   ## a short roof goes on round the corner of the house from its left end, or its right one, into another like it: a tower's skirt. The one whose right end it is draws what is between them, the lowest metre of a hip
 const ROUND_R := 1 << 23
+const OVER := 1 << 24       ## an inner corner: a ridge lies over its one upper edge, or over the other (OVER2), where another inner corner comes up from beyond it and this one was laid first
+const OVER2 := 1 << 25
 const HID := 12            ## from this bit on: how much of its left end lies under a lower roof beside it, in steps of an eighth of a metre from the foot up (4 bits), and of its right
 const PLAIN := 2048        ## the boards of its gable are plain ones
 ## LOW2: the foot of a piece's other slope (over the top, or round the corner); LAST: no roof goes on below, though it cannot bend out there
@@ -52,9 +54,13 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 		for s: int in 2: if _ridge_ends(p, x1 if s else x0, 1.0 if s else -1.0, R): o |= RIGHT if s else LEFT
 		return o
 	if K.corner == 1 or K.corner == 2:
+		if K.corner == 2:
+			for i in 2:
+				var top := p.X * _foot_of(p, i) * Vector3(0, K.up, -1)
+				if R.any(func(q: Build.Piece) -> bool: return q.K.corner == 2 and q.id > p.id and across(p.X.basis * _foot_of(p, i).basis.z, top, q)): o |= OVER2 if i else OVER
 		var both := true
 		for i in 2: if not _low(p, _foot_of(p, i), -1.0, 1.0, 1.0, R): both = false
-		if not both: return 0
+		if not both: return o
 		o |= LOW | LOW2
 		if K.corner == 1:
 			var F := _foot_of(p, 0)
@@ -325,8 +331,37 @@ static func _meets(p: Build.Piece, R: Array[Build.Piece]) -> bool:
 	for q in R:
 		if q == p or absf(q.y - p.y) > 0.4 and q.K.fam != "I": continue
 		if q.K.fam == "I" and absf(q.y - top.y) < 0.6 and Vector2(q.x - top.x, q.z - top.z).length() < 0.6: return true
-		if q.K.fam in ["R", "r"] and q.K.corner == 0 and cos(q.a - p.a) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02: return true
+		if across(p.X.basis.z, top, q): return true
 	return false
+
+## A slope comes up from the other side to the same top, the middle of a slope's upper edge that falls away along z: a straight one, or an inner corner, where a house goes round (Neil, 2026-12-31: the ridge "stops a metre short on either side").
+static func across(z: Vector3, top: Vector3, q: Build.Piece) -> bool:
+	if q.K.corner == 0: return q.K.fam in ["R", "r"] and z.dot(q.X.basis.z) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02
+	if q.K.corner != 2: return false
+	var l := q.inv * top
+	if absf(l.y - q.K.up) > 0.14: return false
+	return z.dot(q.X.basis.z) < -0.98 and absf(l.z + 1.0) < 0.14 and absf(l.x) < 1.0 or z.dot(q.X.basis.x) < -0.98 and absf(l.x + 1.0) < 0.14 and absf(l.z) < 1.0
+
+## A ridge goes round the corner of the house over the peak of this outer corner: an inner one stands on the other side of it, and a slope between them.
+static func under_ridge(p: Build.Piece) -> bool:
+	var at := p.X * Vector3(-1, p.K.up, -1)
+	var way := p.X.basis * Vector3(1, 0, 1)
+	var R := Build.near(at.x, at.z, 2.6)
+	for q in R:
+		if q.K.corner == 2 and (q.X * Vector3(-1, q.K.up, -1)).distance_squared_to(at) < 0.02 and way.dot(q.X.basis * Vector3(1, 0, 1)) < -1.9:
+			return R.any(func(s: Build.Piece) -> bool: return s.K.corner == 0 and s.K.fam in ["R", "r"] and across(s.X.basis.z, s.X * Fit.crest(s.K).origin, q))
+	return false
+
+## At which ends of it the ridge over a straight slope goes on round a corner of the house, over the peak of an outer corner there: 1 left, 2 right. It is cut to a mitre there (Fit.crest_shape).
+static func bends(p: Build.Piece, R: Array[Build.Piece]) -> int:
+	var o := 0
+	var c := Fit.crest(p.K).origin
+	if not R.any(func(q: Build.Piece) -> bool: return q.K.corner == 2 and across(p.X.basis.z, p.X * c, q)): return 0
+	for q in R:
+		if q.K.corner != 1: continue
+		var l := p.inv * (q.X * Vector3(-1, q.K.up, -1)) - c
+		if absf(l.y) < 0.14 and absf(l.z) < 0.14 and absf(absf(l.x) - p.K.dx) < 0.1: o |= 1 if l.x < 0.0 else 2
+	return o
 
 static func _ridge_ends(p: Build.Piece, e: float, w: float, R: Array[Build.Piece]) -> bool:
 	var at := p.X * Vector3(e + w * 0.3, 0, 0)
@@ -360,6 +395,7 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 			if e & ARM: _arm(L, Transform3D.IDENTITY, -1.0, pitch)
 			_pole(L, Transform3D.IDENTITY, -1.0, 1.0 + 0.37, pitch)
 			_pole(L, _foot_of(p, 1), -1.0 - 0.37, 1.0, pitch)
+		for i in 2: if e & (OVER2 if i else OVER): L.more.append([Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v)), _foot_of(p, i) * Transform3D(Basis.IDENTITY, Vector3(0, K.up, -1)), Vector4.ZERO, NO_CUT])
 		return L
 	var foot := K.s[0].z
 	var x0 := K.ox - K.dx

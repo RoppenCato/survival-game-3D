@@ -248,6 +248,15 @@ static func beneath(q: Build.Piece, base: Cut, all: Array[Build.Piece]) -> Cut:
 		if base.high(x) < c.high(x) - 0.01: return base.twin()
 	return c
 
+## A piece lies on the head of a wall or a post, as high as that is made.
+static func on_top(q: Build.Piece, r: Build.Piece) -> bool:
+	if r.y < q.y + 1.0: return false
+	var K: Build.Kind = Build.KIND[q.k]
+	for s: Vector3 in ([K.s[1]] if K.fam == "P" else [K.s[2], K.s[3]] if K.s.size() > 3 else []):
+		var top := q.X * s
+		for c in r.K.s: if (r.X * c).distance_squared_to(top) < 0.015: return true
+	return false
+
 static func _bears(q: Build.Piece, K: Build.Kind, all: Array[Build.Piece]) -> bool:
 	for s: Vector3 in ([K.s[1]] if K.fam == "P" else [K.s[2], K.s[3]]):
 		var top := q.X * s
@@ -721,9 +730,48 @@ static func crest(K: Build.Kind) -> Transform3D:
 	var o := Vector3(K.ox, K.up, K.oz) if K.corner == 3 else Vector3(K.ox, K.s[2].y, K.s[2].z)
 	return Transform3D(Basis.from_scale(Vector3(K.dx, 1, 1)), o)
 
-static func crest_shape(K: Build.Kind, id: int, turf := false) -> ArrayMesh:
+static func crest_shape(K: Build.Kind, id: int, turf := false, turn := 0) -> ArrayMesh:
 	var n := "piece.ridgeL.0" if _pitch(K.k) < 1.0 else "piece.ridge.%d" % (id % 2)
-	return Shades.in_sod(n) if turf or K.k.begins_with("roofT") else Shades.mesh(n)
+	var m := Shades.in_sod(n) if turf or K.k.begins_with("roofT") else Shades.mesh(n)
+	return _mitred(m, turn, K.dx) if turn else m
+
+## A ridge that goes on round a corner at that end (1 left, 2 right): on the outer side it goes on as far as it is out from its middle, so that it meets the one round the corner in a mitre; on the inner side the two lie through each other. The sticks across
+## it stay where they are.
+static var _bent := {}
+static func _mitred(m: ArrayMesh, turn: int, dx: float) -> ArrayMesh:
+	var key := [m, turn, roundi(dx * 100.0)]
+	if _bent.has(key): return _bent[key]
+	var a := m.surface_get_arrays(0)
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in V.size():
+		if V[i].z > 0.0 and turn & (1 if V[i].x < 0.0 else 2): V[i].x += signf(V[i].x) * V[i].z / dx * clampf((absf(V[i].x) - MITRE) / (1.0 - MITRE), 0.0, 1.0)
+	a[Mesh.ARRAY_VERTEX] = V
+	a[Mesh.ARRAY_TANGENT] = null
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	_bent[key] = o
+	return o
+const MITRE := 0.72
+
+## An outer corner whose peak a ridge goes round over: the roll of straw along its hip comes out from under that ridge, and does not lie on it with a knob.
+static func under_ridge(k: String, v: int) -> ArrayMesh:
+	var key := [k, v]
+	if _bent.has(key): return _bent[key]
+	var m := Build.shape_of(k, v)
+	var up: float = Build.KIND[k].up
+	var a := m.surface_get_arrays(0)
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in V.size():
+		var out := maxf(V[i].x, V[i].z) + 1.0
+		var most := up - out * up / 2.0 + 0.36
+		if out < 0.70 and V[i].y > most: V[i].y = lerpf(most, V[i].y, smoothstep(0.54, 0.70, out))
+	a[Mesh.ARRAY_VERTEX] = V
+	a[Mesh.ARRAY_TANGENT] = null
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	for q in m.get_meta_list(): o.set_meta(q, m.get_meta(q))
+	_bent[key] = o
+	return o
 
 ## A floor with its posts under it, put together from the shapes there are: the floor, two girts, four posts with a brace each. The posts are marked (the colour's alpha), so that the card can make
 ## each as long as it has to be.

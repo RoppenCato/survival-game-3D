@@ -22,7 +22,7 @@ const ROUNDS := 2.5          ## round where the men who hold a guarded place sta
 const MADE := ["bP", "beachedBoat", "bigLog", "timber", "woodpile", "barrel", "crate", "basket", "brineTub", "city_", "fishRack", "netRack", "dryingRack", "kelpHeap", "lantern", "runestone", "hRag", "haystack", "trough", "cart", "sled", "skep", "hive", "salt", "woodshed", "choppingBlock", "midden", "net", "cairn", "riteRing"]
 
 enum {FREE, HOUSES, STREET, FIELDS, SHORE, ALTAR, HELD, THINGS, BETWEEN, SQUARE}
-const WORDS := {HOUSES: "Too close to the houses of %s", BETWEEN: "Too close to the houses of %s", SQUARE: "%s gathers here of an evening", STREET: "This is the way through %s", FIELDS: "This field is worked by %s", SHORE: "The landing at %s is kept clear", ALTAR: "The altar of %s stands here", HELD: "This is %s, and not yours to build in"}
+const WORDS := {SQUARE: "their_green", STREET: "their_street", FIELDS: "their_field", SHORE: "their_landing", ALTAR: "their_altar"}      ## what he is told it is ("That is Saltvik's field"); all else is their ground
 
 class Ground:
 	var p: Dictionary
@@ -50,7 +50,7 @@ static func why(x: float, z: float) -> String:
 	for p: Dictionary in Village.places:
 		if not _box(p).has_point(Vector2(x, z)) or p.role == "ruin": continue
 		var n := at(p, x, z)
-		if n != FREE: return (WORDS[HELD if n in [HOUSES, BETWEEN] and p.name.contains("'s ") else n] % p.name).replace(" The ", " the ")
+		if n != FREE: return Why.theirs("" if p.name.contains("'s ") else WORDS.get(n, "their_ground"), p.name)      # (Old Aslak's yard is called so already)
 	return ""
 
 static func at(p: Dictionary, x: float, z: float) -> int:

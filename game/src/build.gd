@@ -115,6 +115,7 @@ class Piece:
 	var base: Fit.Cut                ## a wall or a post cut by a roof laid over it since: what it was before
 	var inward := false              ## a door whose leaf would shut the porch before it: it opens into the room (Fit.swings_in)
 	var dressed := 0                 ## what was last drawn round it, as a number
+	var looks_out := true            ## a floor by a stair: something of its edge has nothing beside it, or it has not been asked yet (Dress.wells)
 	var x := 0.0
 	var y := 0.0
 	var z := 0.0
@@ -144,7 +145,8 @@ class Piece:
 	var rock: Array = []             ## [name, number] of the rock it was set on: it stands no longer than that
 	var walls: Array = []            ## what stops a man at it, as Things.walls has them
 	var more: Array[RID] = []        ## its other half (corner 3), the courses under a footing
-	var crest := RID()               ## the thatch over the top where two slopes meet, borne by one of them
+	var crest := RID()               ## the thatch over the top where two slopes meet, borne by one of them,
+	var bends := 0                   ## and at which of its ends it goes on round a corner of the house (Eaves.bends); of an outer corner: whether a ridge goes round over its peak
 	var eaves := 0                   ## where a roof ends and leans out (eaves.gd),
 	var boards := 0                  ## what boards he has chosen for its gable: 1 carved, -1 plain, 0 as Eaves.carved says
 	var past := Vector4.ZERO         ## how far he can stand past its edges there,
@@ -286,7 +288,7 @@ static func shape_of(k: String, v := 0) -> ArrayMesh:
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Masonry.mesh_of(p) if Masonry.is_(p) else Footing.mesh_of(p) if p.k == "found" else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else Askew.shape(p) if p.K.askew and p.K.fam == "R" else shape_of(p.k, p.v)
+	return Fit.under_ridge(p.k, p.v) if p.bends and p.K.corner == 1 else Masonry.mesh_of(p) if Masonry.is_(p) else Footing.mesh_of(p) if p.k == "found" else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else Askew.shape(p) if p.K.askew and p.K.fam == "R" else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
 static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0 or c.askew())
@@ -576,6 +578,7 @@ static func hung_on(gone: Piece) -> Array[Piece]:
 static func _stands_on(q: Piece, p: Piece) -> bool:
 	var at: Vector3 = p.X.affine_inverse() * q.at
 	var half := p.K.box_half[0]
+	if p.K.deck and p.K0.cut != null and not p.k in SHELVES: return at.y > -0.3 and at.y < half.y * 2.0 + 0.4 and _top(p, q.at, 0.05, 0.03) > -1e8      # one that was cut to its room lies to one side of its middle: a bench in a round tower was lost with the floor under it
 	return absf(at.x) < half.x + 0.05 and absf(at.z) < half.z + 0.05 and at.y > (top_of(p) - 0.2 if p.k in SHELVES else -0.3) and at.y < half.y * 2.0 + 0.4      # (a rug under a table is not on it)
 
 ## What stood on a floor that is gone falls with it.
@@ -1000,7 +1003,7 @@ static func load_saved(a: Array) -> void:
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
 	Eaves.at_once(false)
 	for p in parts: if p.K.fam == "W": _dress(p)
-	for p in parts: if p.k in Dress.JOISTS and not p.rests: _joists(p)
+	for p in parts: if p.k in Dress.JOISTS and (not p.rests or p.k == "floorP"): _joists(p)
 	for p in parts: if p.K.fam == "N": Faces.anew(p)      # the walls it hangs on and the eaves over them stand now
 	for p in parts: p.h = 100.0 if p.rests else 0.0
 	for p in parts:
@@ -1235,7 +1238,7 @@ static func touch(p: Piece, o: Vector3, d: Vector3, most: float) -> float:
 	var t := _touch(p.mesh, p.face() * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k) or p.k == "found" and not Footing.old(p), o, d, most, p.k)
 	if p.K.corner == 3: t = minf(t, _touch(p.mesh, p.X * Fit.other_half(p.K), p.K.cut, false, o, d, most))
 	if p.leaf_rid.is_valid(): for i in 2 if p.k == "gate" else 1: t = minf(t, _touch(leaf_of(p, i == 1), _leaf_at(p, i == 1), null, false, o, d, most))
-	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v)), p.X * Fit.crest(p.K), null, false, o, d, most))
+	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v), p.bends), p.X * Fit.crest(p.K), null, false, o, d, most))
 	if p.k == "found": for i in p.more.size(): t = minf(t, _touch(Footing.rubble(p.v + i + 1), p.X.translated(Vector3(0, -1.0 - i, 0)), null, false, o, d, most))
 	if p.k == "floorP": t = minf(t, ray(p, o, d, 0.0, most, 0.0))
 	if p.bay != null: for q: Array in p.lean.more: t = minf(t, _touch(q[0], p.X * (q[1] as Transform3D), null, false, o, d, most))
@@ -1474,21 +1477,34 @@ static func _dress(p: Piece) -> void:
 	_pose(p)
 
 ## The beam across the ends of an upper floor's joists where nothing else is.
-static func _joists(p: Piece) -> void:
+static func _joists(p: Piece, far := false) -> void:
 	if it == null or not p.rid.is_valid(): return
-	var e := Dress.edges(p, near(p.x, p.z, 2.6))
+	var e := p.dressed & 3 if far and p.dressed >= 0 else Dress.edges(p, near(p.x, p.z, 2.6))      # far: what was laid is out of reach of its own edges
+	var F := Dress.wells(p)
+	if F: e |= (hash(F) & 0xffffff) << 2
 	if e == maxi(p.dressed, 0) and (p.trim.size() > 0) == (e > 0): return
 	p.dressed = e
-	p.lean = Dress.trimmers(p, e)
+	p.lean = Dress.trimmers(p, e, F)
 	for r in p.trim: RenderingServer.free_rid(r)
 	p.trim = []
 	for q: Array in p.lean.more: p.trim.append(_instance(q[0]))
 	_pose(p)
 
 static func _trims_by(p: Piece, R: Array[Piece]) -> void:
-	if not p.K.fam in ["F", "f", "W", "B"]: return
-	var top := p.y + (p.K0.s[2].y if p.K.fam == "W" else 0.0)
-	for q in R: if q.k in Dress.JOISTS and not q.rests and absf(q.y - top) < 0.3 and not _apart(p, q, 2.6): _joists(q)
+	if not p.K.fam in ["F", "f", "W", "B", "S"]: return
+	var top := p.y + (p.K0.s[2].y if p.K.fam == "W" else WALL if p.K.fam == "S" else 0.0)
+	var S: Array[Piece] = []      # a stair's opening is seen from all round it (Dress.wells)
+	var L: Array[Piece] = []
+	if p.K.fam != "B":
+		L = near(p.x, p.z, 6.5)
+		for q in L: if Treads.knows(q.k): S.append(q)
+		if Treads.knows(p.k): S.append(p)
+	for q in R if S.is_empty() else L:
+		if not q.k in Dress.JOISTS or q.rests and q.k != "floorP": continue
+		if absf(q.y - top) < 0.3 and not _apart(p, q, 2.6): _joists(q)
+		elif (q.looks_out or p in S or not _apart(p, q, 2.6)) and (absf(q.y - top) < 0.3 or p.K.fam == "W" and absf(q.y - p.y) < 0.3): for s in S: if absf(s.y + WALL - q.y) < 0.15 and absf(s.x - q.x) + absf(s.z - q.z) < 9.0:
+			_joists(q, _apart(p, q, 2.6))
+			break
 
 ## A gable gets the boards he wants for it: 1 carved, -1 plain, 0 what it has by itself. What it has by itself is not kept, so that it goes on by the house.
 static func board(L: Array[Piece], to: int) -> void:
@@ -1503,10 +1519,10 @@ static func board(L: Array[Piece], to: int) -> void:
 ## One that stands is pushed a step along its own z (by: 1 or -1). Gives why not, or nothing.
 static func push(one: Variant, by: int) -> String:
 	var p := of(one)
-	if p == null or not Dress.can(p.k): return "That cannot be pushed"
+	if p == null or not Dress.can(p.k): return Why.say("stays")
 	var was := p.out
 	p.out = clampi(p.out + by, -Dress.MOST, Dress.MOST)
-	if p.out == was: return "No farther"
+	if p.out == was: return Why.say("no_farther")
 	if Opening.knows(p.k): Opening.settle(p)
 	var no := Dress.why(p, near(p.x, p.z, 3.6))
 	if no != "":
@@ -1540,16 +1556,20 @@ static func push(one: Variant, by: int) -> String:
 
 ## A roof laid over walls and posts that stand there already: they end under it, as they do when they are laid under one; and are as they were when it is taken again (Fit.beneath).
 static func _go_under(p: Piece) -> void:
-	if not p.K.fam in ["R", "r", "H", "V"]: return
+	var roof := p.K.fam in ["R", "r", "H", "V"]
+	if not roof and not p.K.fam in ["B", "F", "f", "G", "W", "P", "I"]: return
 	var gone := of(p) == null
 	for q in near(p.x, p.z, 3.2):
-		if q == p or q.slot >= 0 or q.k == "gate" or q.K.fam != "W" and q.K.fam != "P" and q.k != "rail" or gone and q.base == null or q.y + float(KIND[q.k].w[0][3]) < p.y + 0.05: continue
+		if q == p or q.slot >= 0 or q.k == "gate" or q.K.fam != "W" and q.K.fam != "P" and q.k != "rail": continue
+		if roof: if gone and q.base == null or q.y + float(KIND[q.k].w[0][3]) < p.y + 0.05: continue
+		if not roof and not Fit.on_top(q, p): continue      # a beam laid on its head: it bears that and is whole, at once and not when the next roof is laid near it (the smithy's ridge, 2026-12-31)
 		var now := q.K0.cut if q.K0.cut != null else Fit.Cut.new()
 		var was := q.base if q.base != null else now
 		var c := Fit.beneath(q, was, near(q.x, q.z, 3.2))
 		if c.same(now): continue
 		q.base = null if c.same(was) else was
 		_fit_anew(q, null if c.whole() else c)
+		_round(q)      # and what lies on it or ends at it is asked again, however far from p that is
 
 ## A wall or a window laid into a gable that fills the half of a hall: the gable ends beside it, and fills the place again when it is taken.
 static func _give_way(p: Piece) -> void:
@@ -1627,9 +1647,13 @@ static func _round_there(p: Piece) -> void:
 			_unsolid(q)
 			_solid(q)
 			_shown_so(q)
-	elif p.K.fam in ["R", "r", "I"]:
+	elif p.K.fam in ["R", "r", "H", "V", "I"]:
 		for q in near(p.x, p.z, 3.2):
 			if q.K.fam in ["R", "r"]: _close(q)
+			elif q.K.fam == "H" and Eaves.under_ridge(q) != (q.bends > 0) and q.rid.is_valid():
+				q.bends = 1 - q.bends
+				q.mesh = mesh_of(q)
+				RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
 	if p.K.thing == "" and not p.k in Joinery.OPEN:      # its post serves the wall beside it, or that one needs its own again; and how high and how deep a round one goes
 		var wide := p.k == "gate" or p.k == "found"
 		for q in near(p.x, p.z, 3.4 if wide or p.K.fam == "W" or p.K.fam == "E" else 2.4):
@@ -1682,14 +1706,15 @@ static func _close(p: Piece) -> void:
 		if q.K.fam == "I" and absf(q.y - top.y) < 0.6 and Vector2(q.x - top.x, q.z - top.z).length() < 0.6:
 			on = false
 			break
-		if q.id > p.id and q.K.fam in ["R", "r"] and q.K.corner == 0 and K.corner == 0 and cos(q.a - p.a) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02: on = true
-	if on == p.crest.is_valid(): return
+		if K.corner == 0 and (q.id > p.id or q.K.corner == 2) and Eaves.across(p.X.basis.z, top, q): on = true
+	var bends := Eaves.bends(p, near(top.x, top.z, 2.6)) if on and K.corner == 0 else 0
+	if on == p.crest.is_valid() and bends == p.bends: return
+	p.bends = bends
+	if p.crest.is_valid(): RenderingServer.free_rid(p.crest)
+	p.crest = RID()
 	if on:
-		p.crest = _instance(Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v)))
+		p.crest = _instance(Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v), bends))
 		_pose(p)
-	else:
-		RenderingServer.free_rid(p.crest)
-		p.crest = RID()
 
 ## A piece just laid springs into its place and is brighter while it does.
 static func _pose(p: Piece) -> void:
@@ -1735,6 +1760,10 @@ static func show_gone(p: Piece, with: Array[Piece] = []) -> void:
 ## The ghost shakes its head: it will not go there.
 static func refuse() -> void:
 	if it: it.ghost.shake()
+
+## What is in the way of what he would do is lit for a moment (why.gd).
+static func show_way(who: Array) -> void:
+	if it: it.ghost.told(who)
 
 # ---------------------------------------------------------------- begun, and each frame
 

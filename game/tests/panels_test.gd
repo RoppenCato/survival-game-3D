@@ -178,7 +178,7 @@ func _do_hand() -> void:
 	await step(6)
 	var n := Build.parts.size()
 	await see(next[0] + Vector3(0, -0.5, 0))
-	want(Builder.state == "bad" and Builder.why == "Something stands there already" or Builder.ghost.at().distance_to(next[0]) > 1.0, "where one hangs there is no second: %s" % _took())
+	want(Builder.state == "bad" and Builder.why == "There is one there already" or Builder.ghost.at().distance_to(next[0]) > 1.0, "where one hangs there is no second: %s" % _took())
 	click()
 	await step(8)
 	tap(KEY_Z)

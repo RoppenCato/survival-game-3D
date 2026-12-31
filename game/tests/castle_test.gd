@@ -505,7 +505,7 @@ func _joints() -> void:
 			want(_code(p, p.at + Vector3.RIGHT) == LogWalls.AS_IT_IS, "%s: %s taken away, it is as it was made" % [k, q[0]])
 		whole("logs")
 
-func _code(p: Build.Piece, at: Vector3) -> int: return (p.ends.x if (p.inv * at).x < 0.0 else p.ends.y) >> 4
+func _code(p: Build.Piece, at: Vector3) -> int: return (p.ends.x if (p.inv * at).x < 0.0 else p.ends.y) / Joinery.CLASPS
 
 ## How far the farthest corner of the logs of one lies from the nearest of the other, where they meet.
 func _apart(p: Build.Piece, q: Build.Piece, at: Vector3, d: Vector3) -> float:
