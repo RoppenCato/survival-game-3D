@@ -6,7 +6,9 @@ extends "res://tests/beams_look.gd"
 func play() -> void:
 	main.building(false)
 	O = Grounds.spot(0.0, 10.0) + Vector3(0, 0.25, 0)
-	if main.args.get("only", "rules") != "look": await _rules()
+	if main.args.get("only", "rules") != "look":
+		await _rules()
+		await _joints()
 	if main.args.get("only", "look") != "rules": await _look()
 
 func out_of(p: Build.Piece) -> String:
@@ -116,6 +118,120 @@ func _hips() -> Vector2i:
 			if (p.X * (q[1] as Transform3D)).basis.x.x < 0.0: o.x += 1
 			else: o.y += 1
 	return o
+
+# ---------------------------------------------------------------- pieces laid freely in a row
+
+## As X lays one: where he holds it, and cut to fit nothing.
+func laid(k: String, x: float, y: float, z: float, a := 0.0, v := -1) -> Build.Piece:
+	var p := Build.make(k, O.x + x, O.y + y, O.z + z, a)      # (nothing stands under these)
+	if v >= 0: p.v = v
+	p.h = 50.0
+	Build._put(p)
+	return p
+
+## A row of a roof along x, each piece's middle where L says: [x, how much higher, how much farther out].
+func row(k: String, L: Array, y: float, z: float, a := 0.0, v := -1) -> Array[Build.Piece]:
+	var o: Array[Build.Piece] = []
+	for q in L:
+		var u: Array = q if q is Array else [q, 0.0, 0.0]
+		o.append(laid(k, u[0], y + u[1], z + u[2] * (1.0 if a == 0.0 else -1.0), a, v))
+	return o
+
+## From where to where along x something of these pieces is drawn: "thatch", "ridge" or "pole"; the holes in it.
+func holes(P: Array, what: String) -> Array:
+	var L: Array[Vector2] = []
+	for p: Build.Piece in P:
+		var pitch := Fit._pitch(p.k)
+		var add := func(X: Transform3D, a: float, b: float) -> void:
+			var u := (X * Vector3(a, 0, 0)).x - O.x
+			var w := (X * Vector3(b, 0, 0)).x - O.x
+			L.append(Vector2(minf(u, w), maxf(u, w)))
+		if what == "thatch" and p.K.corner == 1: L.append(Vector2(p.x - O.x - 1.0, p.x - O.x + 1.0))      # (however it is turned)
+		elif what == "thatch" or what == "ridge" and p.K.fam == "I": add.call(p.X, p.K.ox - p.K.dx, p.K.ox + p.K.dx)
+		if what == "ridge" and p.crest.is_valid(): add.call(p.X * Fit.crest(p.K), -1.0, 1.0)
+		for q: Array in p.lean.more:
+			var own: bool = q[0] == Build.shape_of(p.k, p.v) if p.K.corner in [0, 3] else q[0] == Build.shape_of(p.k.trim_suffix("O"))
+			var top: bool = q[0] in [Fit.crest_shape(p.K, 0), Fit.crest_shape(p.K, 1), Fit.crest_shape(p.K, 0, true), Fit.crest_shape(p.K, 1, true)] or p.K.fam == "I" and own
+			if what == "pole" and q[0] == Shades.mesh("eavePole"): add.call(p.X * (q[1] as Transform3D), -1.0, 1.0)
+			elif what == "thatch" and own and p.K.fam != "I" or what == "ridge" and top: add.call(p.X * (q[1] as Transform3D), maxf(-1.0, q[3].x), minf(1.0, q[3].y))
+	L.sort()
+	var o := []
+	for i in L.size():
+		if i and L[i].x > L[0].y + 0.001: o.append("%.2f to %.2f" % [L[0].y, L[i].x])
+		L[0].y = maxf(L[0].y, L[i].y)
+	return o if L else ["nothing of it"]
+
+## How many ends of these lean out with boards.
+func ends(P: Array) -> int:
+	var n := 0
+	for p: Build.Piece in P: n += int(p.eaves & Eaves.LEFT != 0) + int(p.eaves & Eaves.RIGHT != 0)
+	return n
+
+func _joints() -> void:
+	var rows := {"flush": [0, 2, 4], "a hair apart": [0, 2.03, 4.05], "a hand apart": [0, 2.1, 4.3], "two hands": [0, 2.45, 4.95], "over each other": [0, 1.9, 3.5, 4.4], "ends at one place": [0, 2, 2.0, 4],
+		"one higher": [[0, 0, 0], [2.1, 0.15, 0], [4.2, -0.05, 0]], "one farther out": [[0, 0, 0], [2.2, -0.15, 0.15], [4.3, 0.1, -0.1]]}
+	for q: Array in [["roof", 2.0, -1], ["roofT", 2.0, -1], ["roofL", 1.0, -1], ["roofS", 1.0, 0], ["roofS", 1.0, 2]]:
+		var said := []
+		var z: float = 0.5 if q[0] == "roofS" else 1.0
+		for name_: String in rows:
+			for order in 3:      # one after the other, from the other end, the middle last
+				Build.clear()
+				var L: Array = rows[name_].duplicate()
+				if order == 1: L.reverse()
+				if order == 2: L.append(L.pop_at(1))
+				var a := row(q[0], L, W, z, 0.0, q[2])
+				var b := row(q[0], L.map(func(u: Variant) -> Variant: return [u[0] + 0.3, u[1], u[2]] if u is Array else u + 0.3), W, -z, PI, q[2])      # the other side does not begin at the same place
+				var bad := []
+				for P: Array in [a, b]:
+					if ends(P) != 2 and name_ != "ends at one place" or ends(P) < 2: bad.append("%d ends" % ends(P))
+					for what: String in ["thatch", "pole"]: for h_: String in holes(P, what): bad.append("%s open %s" % [what, h_])
+				for h_: String in holes(a + b, "ridge"): bad.append("ridge open " + h_)
+				if bad: said.append("%s, order %d: %s" % [name_, order, bad])
+		want(said.is_empty(), "%s %d: laid freely in a row it is one roof with an end at each side: %s" % [q[0], q[2], said])
+	# a metre between: closed where the roof goes on over it, open between two houses
+	Build.clear()
+	row("roof", [0, 2, 4, 6], W + 1.0, -1.5)
+	var low := row("roofS", [0, 3, 6], W, 0.0)
+	want(ends(low) == 2 and holes(low, "thatch").is_empty() and holes(low, "pole").is_empty(), "three short roofs a metre apart under four broad ones are one: %d ends, %s" % [ends(low), holes(low, "thatch")])
+	var mid := O + Vector3(1.5, 0, 0)
+	want(Build.built(mid.x, mid.z, O.y + W + 1.0) > O.y + W, "and he can stand on what closes them")
+	Build.take(low[1])
+	want(ends([low[0], low[2]]) == 4, "the one between them taken, each has its ends: %d" % ends([low[0], low[2]]))
+	Build.clear()
+	var two := row("roof", [0, 2], W, 1.0) + row("roof", [0, 2], W, -1.0, PI) + row("roof", [5, 7], W, 1.0) + row("roof", [5, 7], W, -1.0, PI)
+	want(ends(two) == 8, "two houses a metre apart have each their gables: %d ends" % ends(two))
+	# his own ridge, a little askew of what it lies on
+	for k: String in ["ridge", "ridgeL"]:
+		Build.clear()
+		var up := 1.0 if k == "ridgeL" else 2.0
+		var r := "roofL" if k == "ridgeL" else "roof"
+		var P := row(r, [0, 2, 4], W, 1.0) + row(r, [0, 2, 4], W, -1.0, PI)
+		var I := row(k, [0.1, 2.4, 4.2], W + up, 0.0)
+		want(holes(P + I, "ridge").is_empty() and ends(I) == 2, "%s laid freely: %d ends, open %s" % [k, ends(I), holes(P + I, "ridge")])
+		var more := I.filter(func(p: Build.Piece) -> bool: return Eaves.fill(p.eaves, 0) + Eaves.fill(p.eaves, 1) > 0.0).size()
+		want(more == 2, "and the two with a gap between them close it: %d" % more)
+	# one narrower than the next, one higher: what closes a joint ends as high as what comes from the other side
+	Build.clear()
+	var N := [laid("roof", 0, W, 1), null, laid("roof", 3.1, W + 0.2, 1)]
+	var c_ := Fit.Cut.new()
+	c_.x0 = -0.3
+	c_.x1 = 0.35
+	N[1] = Build.make("roof", O.x + 1.5, O.y + W, O.z + 1, 0.0, c_)
+	N[1].h = 50.0
+	Build._put(N[1])
+	want(ends(N) == 2 and holes(N, "thatch").is_empty(), "a narrow one between two broad ones: %d ends, open %s" % [ends(N), holes(N, "thatch")])
+	want(absf(Eaves.rise(N[1].eaves, 1) - 0.1) < 0.011 and absf(Eaves.rise(N[2].eaves, 0) + 0.1) < 0.011, "20 cm higher on, both meet half way: %.2f and %.2f" % [Eaves.rise(N[1].eaves, 1), Eaves.rise(N[2].eaves, 0)])
+	# up to a hip, and four corners that do not quite meet
+	for k: String in ["roof", "roofT", "roofL"]:
+		Build.clear()
+		var up := 1.0 if k == "roofL" else 2.0
+		var a := row(k, [0, 2.2], W, 1.0) + [laid(k + "O", 4.5, W, 1, 0.0), laid(k + "O", -2.1, W, 1, -H)]
+		var b := row(k, [0, 2.2], W, -1.0, PI) + [laid(k + "O", 4.5, W, -1, H), laid(k + "O", -2.1, W, -1, PI)]
+		want(ends(a + b) == 0 and _hips() == Vector2i(1, 1), "%s: a hipped roof with a hand between its pieces has no gable: %d, its ridge ends round both hips: %s" % [k, ends(a + b), _hips()])
+		want(holes(a, "thatch").is_empty() and holes(b, "thatch").is_empty() and holes(a, "pole").is_empty() and holes(a + b, "ridge").is_empty(), "and no hole: %s %s %s" % [holes(a, "thatch"), holes(a, "pole"), holes(a + b, "ridge")])
+		Build.clear()
+		var c: Array[Build.Piece] = [laid(k + "O", 1.1, W, 1, 0.0), laid(k + "O", -1.1, W, 1, -H)]
+		want(holes(c, "thatch").is_empty() and holes(c, "pole").is_empty(), "%s: two corners a hand apart: %s" % [k, holes(c, "thatch")])
 
 func _look() -> void:
 	main.building(true, "roof")
