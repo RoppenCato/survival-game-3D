@@ -260,8 +260,8 @@ func _hut() -> void:
 	P("hung", 0, 1.75, -4, PI, 1)
 	P("lampW", 0, 1.75, 2)
 	P("benchB", -2.62, 0, 1.0, -H)
-	P("tools", -2.75, 0, -2.6, -H)
-	P("casks", -3.0, 0, -3.5)
+	P("tools", 2.75, ground(2.75, -3.1), -3.1, H)
+	P("barrel", -3.55, 0, -3.5)
 	P("barrel", 1.62, 0, 2.5)
 	P("barrel", 1.62, 0, 3.15, 1.0)
 	P("chest", -3.5, 0, 3.5, 0.6)
@@ -413,20 +413,20 @@ func _loft() -> void:
 	# the room for guests
 	P("bedC", -1.9, W, -3.9)
 	P("bedC", 1.9, W, -3.9)
-	P("clothB", 0, W + 1.75, -5)
+	P("clothB", 0, W + 1.6, -5)
+	P("bowlW", 0, W + 2.3, -5)
 	P("chest", 0, W, -4.5)
 	P("rug", 0, W, -2.4)
 	P("table", -2.45, W, -1.0, H)
 	P("seat", -1.7, W, -1.0, H)
 	P("lampT", -2.45, W + 0.8, -1.0)
-	P("copperLamp", 0, W + 1.9, -5)
 	# the yard
 	P("dryH", -5.2, ground(-5.2, 3.6), 3.6, 0.5)
 	P("skeps", -5.6, ground(-5.6, -1.5), -1.5, -H + 0.2)
 	P("patch", 3.9, ground(3.9, 5.2), 5.2)
 	P("rose", 3.5, ground(3.5, -4.4), -4.4)
 	eyes = {"a": [Vector3(7.5, 1.7, 12.5), Vector3(-0.4, 3.7, 1)], "b": [Vector3(-11, 1.7, 9), Vector3(-0.8, 3.7, 0.4)], "c": [Vector3(9, 111.5, 11), Vector3(-1, 2.5, 0)], "d": [Vector3(1.4, W + 101.7, 0.4), Vector3(-0.6, W + 1.1, -4)], "e": [Vector3(4.5, 1.7, 15), Vector3(-0.8, 3.4, 1)]}
-	man = Vector3(3.6, 0, 7.5)
+	man = Vector3(-3.4, 0, 5.4)
 	walk = [Vector3(1, 0, 7), Vector3(1, 0, 1), Vector3(1, 0, 7), Vector3(6.4, 0, 6), Vector3(6.4, 0, 2), Vector3(4.2, 1.4, 2), Vector3(2, W, 2), Vector3(-2, W, 2), Vector3(0, W, 2), Vector3(0, W, -1), Vector3(-1, W, -3.6)]
 
 ## 4. A farm round a corner under one roof of turf: the house of clay, the byre of logs, a lean-to at its end; before it a yard with a wattle fence, a roofed gate, a kitchen garden.
@@ -460,7 +460,7 @@ func _farm() -> void:
 	for z: int in [-5, -3]: P("beam", 10, W - 1, z, H)
 	push(-1, 0, 2, 1)
 	push(-2, 0, -1, 1)
-	P("hood", 2, 0, -1, H, 2)
+	P("hood", 2, 0, -1, H, 1)
 	P("hood", 5, 0, -2, 0.0, 1)
 	P("woodbine", 1, 0, 2)
 	P("hops", -2, 0, -3, -H)
@@ -494,8 +494,8 @@ func _farm() -> void:
 	P("barrel", 9.5, ground(9.5, -2.6), -4.2)
 	P("casks", 7.0, ground(7.0, -1.4), -1.4)
 	P("lampP", 3.6, ground(3.6, 9.2), 9.2, 0.6)
-	P("hearth", 5.2, ground(5.2, 4), 4.2)
-	P("seat", 3.8, ground(3.8, 4), 4.2, H)
+	P("hearth", 6.8, ground(6.8, 3), 3.0)
+	P("seat", 6.8, ground(6.8, 4.3), 4.3)
 	P("hearth", 0, 0, -1.4)
 	P("bed", -1.35, 0, -4.9, H)
 	P("bed", 0.6, 0, -5.4)
@@ -516,7 +516,7 @@ func _farm() -> void:
 	P("barrel", 6.5, 0, -5.5)
 	eyes = {"a": [Vector3(11.5, 1.7, 12.5), Vector3(3.2, 1.9, -0.5)], "b": [Vector3(-10.5, 1.7, 5.5), Vector3(-0.2, 2.1, -1.8)], "c": [Vector3(15, 113, 12.5), Vector3(3.6, 0, 0)], "d": [Vector3(1.5, 101.7, 1.5), Vector3(-0.7, 1.1, -4)], "e": [Vector3(-1.5, 1.7, 14.0), Vector3(4.2, 2.1, 0)]}
 	man = Vector3(7.2, 0, 11.4)
-	walk = [Vector3(7, 0, 11), Vector3(7, 0, 5), Vector3(4, 0, -0.8), Vector3(0.8, 0, -1), Vector3(0.8, 0, -3), Vector3(3.4, 0, -3.2), Vector3(5, 0, -4), Vector3(5, 0, 0)]
+	walk = [Vector3(5, 0, 11), Vector3(5, 0, 6), Vector3(4, 0, -0.8), Vector3(0.8, 0, -1), Vector3(0.8, 0, -3), Vector3(3.4, 0, -3.2), Vector3(5, 0, -4), Vector3(5, 0, 0)]
 
 ## 5. A hall eight metres wide and sixteen long, as high as a wall and a half; a cross gable to each side in its middle, a double door under a porch.
 func _cross() -> void:
@@ -577,10 +577,8 @@ func _cross() -> void:
 	gables("gable", 0, W, 10)
 	rakes(0, W, 10)
 	for s: int in [-1, 1]:
-		push(6 * s, 0, 1, 2)
 		P("hood", 4 * s, 0, 5, H * s, 0)
 		P("hood", 4 * s, 0, -5, H * s, 0)
-		for z: int in [8, 6, 4, -4, -6, -8]: P("prop", 4 * s, 0, z, H * s, 0)
 		for z: int in [7, 3, -3, -7]: P("hung", 4 * s, 1.75, z, H * s, 0)
 		P("bannerA" if s < 0 else "bannerB", 3 * s, 1.7, 8)
 		P("prowP", 2.9 * s, ground(2.9 * s, 10.9), 10.9)
@@ -620,13 +618,14 @@ func _tower() -> void:
 	O = Vector3(Grounds.at.x + 14.0, 0.0, Grounds.at.y + z + 9.0)
 	O.y = Land.height(O.x, O.z) + 0.15
 	for n in 3: _round("stoneT", 0, 0, W * n, [{1: ["door", 0]}, {0: ["window", 1], 3: ["window", 2], 6: ["window", 2]}, {1: ["window", 2], 4: ["window", 2], 7: ["window", 1]}][n], 3)
+	var m := S8 - 2.0      # the middle row of the floors, laid from the wall that lies along them
 	for n in 4: for t: Array in [[0, 1], [-1, 1], [1, 1], [0, 0], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1]]:
-		if n == 0 or not (t[1] == 0 and t[0] == (-1 if n % 2 else 1)): P("found" if n == 0 else "floor", 2 * t[0], W * n, 2 * t[1])
-	for n in 3: P("stair", -1.5 if n % 2 == 0 else 1.5, W * n, 0.2 if n % 2 == 0 else -0.2, 0.0 if n % 2 == 0 else PI)
+		if n == 0 or not (t[1] == 0 and t[0] == (-1 if n % 2 else 1)): P("found" if n == 0 else "floor", 2 * t[0], W * n, m + 2 * t[1])
+	for n in 3: P("stair", -1.5 if n % 2 == 0 else 1.5, W * n, m + (0.2 if n % 2 == 0 else -0.2), 0.0 if n % 2 == 0 else PI)
 	_round("window", 0, 0, W * 3, {}, 0)
 	_round("roof", 0, 0, W * 4, {}, -1, R8 - 1.0)
 	for i in 8: push(sin(TAU * i / 8.0) * R8, W * 3, cos(TAU * i / 8.0) * R8, 1)
-	P("hearth", 0, W * 3, 0)
+	P("hearth", 0.35, W * 3, 0.45)
 	P("stackB", 2.05, W * 3, 0, -H)
 	P("benchB", 0, W * 3, -1.95)
 	# the keeper's house
@@ -658,24 +657,13 @@ func _tower() -> void:
 	P("lampP", 4.1, ground(4.1, 10.4), 10.4, 0.2)
 	eyes = {"a": [Vector3(13, 1.7, 15), Vector3(1.6, 5.8, 0)], "b": [Vector3(-13, 1.7, 9), Vector3(0.6, 5.8, 0)], "c": [Vector3(13, 120, 15), Vector3(1.0, 5, 0)], "d": [Vector3(1.2, W * 3 + 101.7, 1.4), Vector3(-0.9, W * 3 + 1.1, -1.2)], "e": [Vector3(4, 1.7, 19), Vector3(0.8, 5.8, 0)]}
 	man = Vector3(3.6, 0, 6.0)
-	walk = [Vector3(3, 0, 3), Vector3(1.2, 0, 1.2), Vector3(-1.5, 0, 1.6)]
+	walk = [Vector3(3, 0, 3), Vector3(1.2, 0, 1.2), Vector3(-1.4, 0, 1.3), Vector3(-1.5, W, -2.0), Vector3(1.4, W, -2.1), Vector3(1.5, W * 2, 1.2), Vector3(-1.4, W * 2, 1.4), Vector3(-1.5, W * 3, -2.0), Vector3(1.0, W * 3, -1.3)]
 
 ## A floor four by four with a way up through it, a metre wide and three long, along the side s; its head at the other end.
 func _well(y: float, s: int, x := 0.0, mid := 0.0) -> void:
 	for z: int in [-1, 1]: P("floor", x - s, y, mid + z)
 	for i in 4: P("floorS", x + s * 0.5, y, mid - 1.5 + i)
 	P("floorS", x + s * 1.5, y, mid + 1.5 * s)
-
-## Round timbers laid side by side on the ground: they cannot be stacked, a beam lies 0.3 under its line and its line may be 0.32 over the ground.
-func logs_by(x: float, z: float, turn := 0.0, n := 3) -> void:
-	for i in n: P("beam", x + sin(turn) * 0.3 * i, ground(x + sin(turn) * 0.3 * i, z + cos(turn) * 0.3 * i) + 0.30, z + cos(turn) * 0.3 * i, turn)
-
-## A bed for herbs two metres long, edged with timbers let into the ground; its earth is painted first.
-func bed_of(x: float, z: float, turn := 0.0, wide := 0.5) -> void:
-	var side := Vector3(sin(turn), 0, cos(turn)) * wide
-	for s: int in [-1, 1]: P("beam", x + side.x * s, ground(x + side.x * s, z + side.z * s) + 0.30, z + side.z * s, turn)
-	var on := Vector3(cos(turn), 0, -sin(turn))
-	path("earth", 0.9, [[x - on.x * 0.6, z - on.z * 0.6], [x + on.x * 0.6, z + on.z * 0.6]])
 
 ## 7. A smithy: the forge open to the south under posts, stone at its back and beside the fire, a raised roof over the hole the smoke goes out by; the smith's own room of clay beside it, a lean-to for charcoal at the other end; before it beaten earth,
 ## the furnace and the charcoal clamp behind a low stone wall, a garden on the room's side.
@@ -718,7 +706,7 @@ func _smithy() -> void:
 	for z: int in [-3, -1, 1]: P("postS", -8, 0.24, z)
 	for z: int in [-2, 0]: P("beam", -8, W - 1, z, H)
 	P("half", -7, g, -3, 0.0, 1)
-	P("hood", 3, 0, 3, 0.0, 2)
+	P("hood", 3, 0, 3, 0.0, 3)
 	P("woodbine", 4, 0, 2, H)
 	P("boxB", 1, 0, 3)
 	P("benchB", 1.0, ground(1, 3.7), 3.72)
@@ -727,7 +715,7 @@ func _smithy() -> void:
 	P("toolsW", -3, 1.75, -3)
 	P("rackW", -1.25, 1.75, -3)
 	P("rackW", 0, 1.75, 2, -H)
-	P("lampW", 0, 1.75, 1.0, -H)
+	P("lampW", 0, 1.75, -1.25, -H)
 	for z: float in [-2.0, 0.0]: P("stackA", -6.62, ground(-6.7, z), z, -H)
 	P("found", 3, -0.04, 4)
 	# the forge
@@ -753,13 +741,15 @@ func _smithy() -> void:
 	P("charClamp", -10.4, ground(-10.4, -0.4), -0.6)
 	for x: int in [-9, -11]: P("stoneW", x, g, -3)
 	for z: int in [-2, 0, 2]: P("stoneW", -12, g, z, H)
-	logs_by(-7.0, -2.5, 0.0, 4)
 	P("barrel", -7.5, g, 0.4)
 	P("barrel", -8.7, ground(-8.7, 2.0), 2.0, 0.7)
 	for x: int in [5, 7]: P("wattle", x, g, 3)
 	for z: int in [2, 0, -2]: P("wattle", 8, g, z, H)
 	for x: int in [5, 7]: P("wattle", x, g, -3)
-	for z: float in [1.9, 0.0, -1.9]: bed_of(6.6, z)
+	path("earth", 1.3, [[6.2, 1.8], [6.2, -1.8]])
+	P("kale", 6.2, ground(6.2, 1.9), 1.9)
+	P("plot", 6.2, ground(6.2, 0.0), 0.0)
+	P("herbs", 6.2, ground(6.2, -1.9), -1.9)
 	path("earth", 1.2, [[2, 5], [2, 9], [0, 14], [0, 24]])
 	P("lampP", 3.6, ground(3.6, 7.4), 7.4, 2.4)
 	eyes = {"a": [Vector3(-9.5, 1.7, 10.5), Vector3(-2.0, 2.1, -0.4)], "b": [Vector3(10.5, 1.7, 9.5), Vector3(0.6, 2.2, 0)], "c": [Vector3(8, 110.5, 13), Vector3(-2, 0.4, 0)], "d": [Vector3(-0.7, 101.7, 2.4), Vector3(-4.2, 1.1, -1.8)], "e": [Vector3(-7, 1.7, 13), Vector3(-1.2, 2.0, 0)]}
@@ -865,6 +855,7 @@ func _slope() -> void:
 	P("rug", -0.6, 0, 1.4, 0.3)
 	P("loom", -2.5, 0, 2.7, H)
 	P("copperLamp", 1.0, 1.9, 3.92, PI)
+	P("clothC", 2.0, 1.7, 4, PI)
 	P("chest", 2.6, 0, -2.2, -H)
 	P("table", 4.3, 0, -3.2)
 	P("barrel", 4.5, 0, -0.6)
@@ -972,10 +963,8 @@ func _keep() -> void:
 	P("bannerA", -1, 1.75, 8)
 	P("bannerB", 5, 1.75, 8)
 	for x: int in [-3, -7]: P("hung", x, 1.75, 8, 0.0, 0)
-	P("bannerB", -3, W * 2 + 1.5, -2)
-	P("bannerB", -7, W * 2 + 1.5, -2)
-	P("bannerA", -2, W * 2 + 1.5, -3, H)
-	P("bannerA", -2, W * 2 + 1.5, -7, H)
+	for x: int in [-3, -7]: P("bannerB", x, W * 3 + 1.2, -2)
+	for z: int in [-3, -7]: P("bannerA", -2, W * 3 + 1.2, z, H)
 	# before the gate
 	for s: int in [-1, 1]:
 		for z: int in [10, 12]: P("stoneW", 2 + 3 * s, ground(2 + 3 * s, z) - 0.05, z, H)
@@ -1002,8 +991,8 @@ func _keep() -> void:
 	P("woodbine", 4, 0, -5, -H)
 	P("benchB", 5.0, ground(5, 0.7), 0.72)
 	P("lampW", 6, 1.8, 0)
-	P("poleA", 5.4, ground(5.4, 14.6), 14.6)
-	P("poleB", -1.4, ground(-1.4, 14.6), 14.6, PI)
+	P("poleA", 8.2, ground(8.2, 12.4), 12.4)
+	P("poleB", -4.2, ground(-4.2, 12.9), 12.9, PI)
 	# in the hall, in the keep
 	P("hearth", 6.0, 0, -3.0)
 	P("elmTable", 6.9, 0, -3.0, H)
@@ -1083,7 +1072,8 @@ func _cottage() -> void:
 	P("bearRug", -0.4, 0, 0.2, H)
 	P("table", -2.9, 0, 1.55)
 	P("seat", -2.9, 0, 0.95)
-	P("loom", 2.9, 0, 1.6, PI)
+	P("loom", -1.0, 0, 1.9, PI)
+	P("benchW", 3.0, 0, 1.32, PI)
 	P("chest", 1.9, 0, -0.4, 0.0)
 	P("copperLamp", 2.0, 1.9, 1.92, PI)
 	P("copperLamp", -2.0, 1.9, -1.92, 0.0)

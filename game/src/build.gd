@@ -983,6 +983,10 @@ static func load_saved(a: Array) -> void:
 		_unsolid(p)
 		_aside(p)
 		_solid(p)
+		for q in near(p.x, p.z, p.K.r + 3.2):      # it is of another size than when it was put there: what it touches is seen to again, or it would hold less than it did
+			if q != p and q.K.thing == "" and not p.t.has(q) and touches(p, q):
+				p.t.append(q)
+				q.t.append(p)
 	for p in parts: if Treads.knows(p.k): _foot_anew(p)      # what it stands on is there now
 	for p in parts:
 		if p.K.fam == "U": _hang_anew(p)      # the floors under it stand now, and the stairs before it
