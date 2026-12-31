@@ -4,11 +4,12 @@ extends "res://tests/tries_test.gd"
 ## posts: under a lean-to, a beam and a floor a post of either length stands on what is there and goes up to what is over it, one on another is not sunk into it, and a wall on a footing is offered on its top.
 ## gables: no purlin of a wind-board stands in the room, a gable over a lower roof leans out as any other, that roof's thatch ends in the gable, no grass by a pushed wall, a log wall's foot between the stones of its footing.
 ## under: what stood there before the roof ends under it, and is whole again when the roof is gone; a house beside a porch keeps its wall; a window under a slope keeps its opening; a save keeps all of it.
+## pushed: walls cut by a slope pushed out and in: where they may, how high, that the roof still leans out over them, a save, and back.
 ## stairs: from floors half a metre to four and a half over the ground a stair stands on it, goes up and down under his feet, and grows and shrinks as a floor is laid under it and taken again.
 
 func play() -> void:
 	main.building(false)
-	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed")).split(","): await call("_" + q)
 
 func eye(o: Vector3, to: Vector3, name_: String) -> void:
 	main.hud.visible = false
@@ -281,6 +282,47 @@ func _under() -> void:
 	want(tall == ["-3: 0.05 to 2.03", "-1: 2.03 to 2.80", "1: 2.80 to 2.03", "3: 2.03 to 0.05"], "a great gable's walls, laid first, end along the slopes: %s" % [tall])
 	Build.clear()
 
+## A hall as wide as eight metres whose gable has a storey of walls cut to the slopes, a lean-to with walls cut flat.
+func _hall() -> void:
+	Build.clear()
+	rows = []
+	flat(0.0, 10.0, 0.25)
+	floors("floor", -4, 6, -4, 4)
+	room("logs", -4, 4, -4, 4, {Vector2i(1, 4): "door"})
+	for x: int in [-3, -1, 1, 3]:
+		P("wall", x, W, 4)
+		P("wall", x, W, -4)
+	for x: int in [-1, 1]: P("wall", x, 0, 0)
+	roof_z("roof", -4, 4, -4, 4, W)
+	for z: int in [-4, 4]: gables("gable", 0, W + 2, z)
+	for z: int in [-3, -1, 1, 3]:
+		P("roofL", 5, W - 1, z, H)
+		P("window" if absi(z) == 1 else "daub", 6, 0, z, H)
+	stand_all()
+
+func _pushed() -> void:
+	_hall()
+	await step(4)
+	for q: Array in [["wall", -3, W, 4, 1, 1], ["wall", -1, W, 4, 1, 1], ["wall", 3, W, -4, -1, 1], ["daub", 6, 0, 3, 1, 2], ["window", 6, 0, -1, 1, 2], ["wall", 1, W, 4, -1, 2]]:
+		var p := the(q[0], q[1], q[2], q[3])
+		if p == null:
+			want(false, "%s stands there" % [q])
+			continue
+		var most := 0
+		var no := ""
+		for i in 2:
+			no = Build.push(p, q[4])
+			if no != "": break
+			most += 1
+		want(most == q[5], "%s at %s goes %d of 2 steps %s%s" % [q[0], Vector3(q[1], q[2], q[3]), most, "out" if q[4] * signf(q[3] if q[0] == "wall" else 1.0) > 0 else "in", " (%s)" % no if no else ""])
+	want(Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "roof" and absf(p.z - O.z) > 2.5).all(func(p: Build.Piece) -> bool: return p.eaves & (Eaves.LEFT | Eaves.RIGHT) != 0), "the roof still leans out over them")
+	var text := JSON.stringify(Build.save())
+	var bays := Build.parts.map(func(p: Build.Piece) -> String: return p.bay.key() if p.bay else "-")
+	Build.clear()
+	Build.load_saved(JSON.parse_string(text))
+	want(JSON.stringify(Build.save()) == text and Build.parts.map(func(p: Build.Piece) -> String: return p.bay.key() if p.bay else "-") == bays, "a save keeps them so")
+	Build.clear()
+
 ## The mended places looked at at full size:  part=look out=C:/folder W=3440 H=1440
 func seen(name_: String, from: Vector3, to: Vector3) -> void:
 	main.hud.visible = false
@@ -311,3 +353,13 @@ func _look() -> void:
 	await seen("under_out", Vector3(8.0, 1.5, 5.0), Vector3(3.0, 1.2, 0))
 	await seen("under_in", Vector3(2.3, 1.6, -3.4), Vector3(4.0, 1.4, 0.4))
 	await seen("under_end", Vector3(5.6, 1.5, -8.0), Vector3(2.6, 1.4, -4))
+	_hall()
+	for q: Array in [["wall", -3, W, 4, 1, 1], ["wall", -1, W, 4, 1, 1], ["wall", 1, W, 4, 1, 1], ["wall", 3, W, 4, 1, 1], ["daub", 6, 0, 3, 1, 2], ["window", 6, 0, -1, 1, 1], ["wall", -1, W, -4, 1, 1], ["wall", -3, W, -4, 1, 1]]:
+		for i: int in q[5]: Build.push(the(q[0], q[1], q[2], q[3]), q[4])
+	h().place(O + Vector3(0, 0, 40), 0.0)
+	await step(10)
+	await seen("push_out", Vector3(5.5, 2.4, 11.5), Vector3(0.6, 3.6, 4))
+	await seen("push_near", Vector3(-4.6, 3.4, 7.2), Vector3(-1.4, 4.4, 4))
+	await seen("push_in", Vector3(0.4, 4.4, -0.8), Vector3(-1.6, 4.2, 4))
+	await seen("push_side", Vector3(9.5, 1.7, 7.0), Vector3(5.6, 1.4, 0.6))
+	await seen("push_back", Vector3(2.0, 4.2, 1.0), Vector3(-1.8, 4.2, -4))

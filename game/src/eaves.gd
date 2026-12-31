@@ -111,7 +111,7 @@ static func _full(p: Build.Piece, w: Vector3, R: Array[Build.Piece], roofs := tr
 		if q.K.corner and Build._top(q, w, 0.0, 0.0) < w.y: continue
 		if q.K.cut != null and q.K.fam in ["W", "G"]:      # it was cut to go under a slope: over that is nothing of it
 			var l := q.inv * w
-			if l.y > q.K.cut.high(l.x) + 0.05: continue
+			if l.y > q.K.cut.high(l.x) + (0.05 if q.out == 0 else -0.12): continue      # one pushed out stands under what leans out there
 		if Build._by(q, w, 0.06): return true
 	return false
 
