@@ -45,6 +45,9 @@ varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
 #ifdef LIT
 varying float vLit; /* a pane of horn or gut with a light behind it: how much it shines by itself; about .03: indoors, where no snow or wet ever lies, though the same log's outer side is out in the weather */
 #endif
+#ifdef MOSSY
+varying float vMo; /* a village's house in one shape: how much moss may grow on its thatch there, 0 what is not thatched (.98 as for MARKED). Straw of many years and moss lie over the whole roof as they please, by where in the world it is: they end at no piece's edge */
+#endif
 #if defined(FADE) && !defined(LEAF) && !defined(SWAY) && !defined(ROCK) && !defined(LIT) && !defined(CROWN) && !defined(MULTI)
 #define MARKED
 varying flat float vMark; /* what he builds with: .91 its thatch, .98 what lies under a roof of its own, black with soot, where no snow comes (src/shades.gd) */
@@ -128,7 +131,9 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #ifdef LIT
   vLit=CUSTOM0.a;
 #endif
-#ifdef MARKED
+#ifdef MOSSY
+  vMo=CUSTOM0.a>.955?0.:CUSTOM0.a; vMark=CUSTOM0.a>.955?CUSTOM0.a:CUSTOM0.a>.015?.91:0.;
+#elif defined(MARKED)
   vMark=CUSTOM0.a;
 #endif
 #if defined(LEAF) && defined(FADE) && !defined(SHADOWS)
@@ -206,6 +211,10 @@ void fragment(){
   vec3 c=vC, wn=normalize(vWN); /* no moss in the north's cave: the great stones there are bare (home water's has an oak in it) */ if(uFellT>-.5&&vW.x<4000.) c=mix(c,dot(c,vec3(.33,.45,.22))*vec3(1.20,.98,.84),smoothstep(-.01,.03,c.g-c.r*.94)*smoothstep(.02,.07,min(c.r,c.g)-c.b));
 #ifdef CROWN
   c*=mix(1.,.40+1.15*lf,step(.5,vCrown));
+#endif
+#ifdef MOSSY
+  if(vMo>.01){ float n1=texture(uN,vW.xz*.052+vW.y*.021).r, n2=texture(uN,vec2(vW.x+vW.y*.7,vW.z-vW.y*.7)*.23).g, n3=texture(uN,vec2(vW.x-vW.y*.6,vW.z+vW.y*.6)*.92).r; c*=1.+(n1*.65+n2*.35-.5)*.62; c*=mix(vec3(1.03,.995,.95),vec3(.96,1.,1.07),smoothstep(.36,.64,n2));
+    /* most at the ridge and towards the north, in clumps with ragged edges */ float mo=smoothstep(.50,.72,vMo*.72+.16*smoothstep(.10,.55,-normalize(vWN).z)+(n1-.5)*.55+(n2-.5)*.62+(n3-.5)*.42); c=mix(c,dot(c,vec3(.35,.5,.15))*vec3(1.02,1.05,.30),mo*.56); }
 #endif
 #ifndef LEAF
   if(!FRONT_FACING) wn=-wn;

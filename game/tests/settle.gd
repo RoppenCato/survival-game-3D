@@ -37,7 +37,8 @@ func play() -> void:
 		for g in range(k.first, k.first + k.n):
 			var at := Things.xf(g)
 			if at.origin.x > Land.UNDER or Things.raw[g * 16 + 15] > 0.5 and not _grows.has(g): continue
-			if (k.leafy or k.tree) and _by_wall(at.origin, _reach(k, at)):
+			var own: bool = home.has("yards") and g - k.first >= int(home.yards.get(n, 0))      # set at the foot of a wall on purpose (tools/world/yards.py)
+			if (k.leafy or k.tree) and not own and _by_wall(at.origin, _reach(k, at)):
 				_move(k, g, at, 0.7)
 				continue
 			if Houses.lift(at.origin.x, at.origin.z) > 0.0 or _afloat(n, at.origin): continue
