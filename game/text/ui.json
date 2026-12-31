@@ -249,7 +249,7 @@
   "goal.rune:world": "See what the cairn on Vardey hides",
   "goal.quest.pot": "Cook a dish you have tasted in a village",
 
-  "why.about": "Why a piece will not stand where he looks (why.gd), under 40 letters; what fits into it: what.*",
+  "why.about": "Why a piece he holds will not stand (why.gd)",
   "why.way": "{what} is in the way",
   "why.same": "There is one there already",
   "why.past": "It would go past the wall's {what}",
