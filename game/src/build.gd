@@ -1502,10 +1502,10 @@ static func board(L: Array[Piece], to: int) -> void:
 ## One that stands is pushed a step along its own z (by: 1 or -1). Gives why not, or nothing.
 static func push(one: Variant, by: int) -> String:
 	var p := of(one)
-	if p == null or not Dress.can(p.k): return "That cannot be pushed"
+	if p == null or not Dress.can(p.k): return Why.say("stays")
 	var was := p.out
 	p.out = clampi(p.out + by, -Dress.MOST, Dress.MOST)
-	if p.out == was: return "No farther"
+	if p.out == was: return Why.say("no_farther")
 	if Opening.knows(p.k): Opening.settle(p)
 	var no := Dress.why(p, near(p.x, p.z, 3.6))
 	if no != "":
@@ -1733,6 +1733,10 @@ static func show_gone(p: Piece, with: Array[Piece] = []) -> void:
 ## The ghost shakes its head: it will not go there.
 static func refuse() -> void:
 	if it: it.ghost.shake()
+
+## What is in the way of what he would do is lit for a moment (why.gd).
+static func show_way(who: Array) -> void:
+	if it: it.ghost.told(who)
 
 # ---------------------------------------------------------------- begun, and each frame
 

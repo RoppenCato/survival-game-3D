@@ -239,7 +239,11 @@ static func _by_hand(K: Build.Kind, g: Snap.Ghost, turned: float) -> Snap.Ghost:
 	return o
 
 ## Why it cannot hang there.
-static func why(g: Snap.Ghost) -> String: return "Too far down to the ground" if g.held else "It hangs under the edge of a floor"
+static func why(g: Snap.Ghost) -> String:
+	if not g.taken: return Why.say("far") if g.held else Why.say("needs", "edge")
+	var on: Build.Piece = null
+	for q in Build.near(g.x, g.z, 2.4): if q.K.fam == "U" and cos(q.a - g.a) > 0.9 and (on == null or q.at.distance_squared_to(g.at()) < on.at.distance_squared_to(g.at())): on = q
+	return Why.say("same", "", [on] if on != null else [])
 
 # ---------------------------------------------------------------- what stops him
 

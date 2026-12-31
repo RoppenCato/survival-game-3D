@@ -214,17 +214,17 @@ static func kind(K0: Build.Kind, b: Bay) -> Build.Kind:
 ## Why it cannot be pushed so, or nothing.
 static func why(p: Build.Piece, R: Array[Build.Piece]) -> String:
 	if p.out == 0: return ""
-	if p.slot >= 0: return "That is Arnor's"
+	if p.slot >= 0: return Why.theirs("their_house", "Arnor")
 	var b := bay(p, R)
-	if absi(p.out) > 1 and not b.tops.is_empty() and not covered(p, signf(p.out), R): return "No farther under the gable's boards"
-	if p.K0.leaf and b.tops.is_empty() and b.high < DOOR: return "The door would be too low there"
-	for s: float in [-1.0, 1.0]: if _corner(p, s, R, false) != null: return "It would meet the wall beside it"
+	if absi(p.out) > 1 and not b.tops.is_empty() and not covered(p, signf(p.out), R): return Why.way(Why.roof(p.at, R)) if Why.roof(p.at, R) != null else Why.say("way", "roof")
+	if p.K0.leaf and b.tops.is_empty() and b.high < DOOR: return Why.way(Why.roof(p.at, R)) if Why.roof(p.at, R) != null else Why.say("way", "roof")
+	for s: float in [-1.0, 1.0]: if _corner(p, s, R, false) != null: return Why.way(_corner(p, s, R, false))
 	var K := kind(p.K0, b)
 	for q in R:      # what stands where its body is to be
 		if q == p or q.K.fam in ["F", "f", "U", "R", "r", "H", "V", "I", "B", "K", "N"] or q.k in Build.HUNG or q.K.fam == "W" and alike(p, q): continue
 		for x: float in [-0.7, 0.0, 0.7]:
 			for y: float in [0.4, 1.4]:
-				if y < b.high and Build._by(q, p.X * Vector3((K.s[0].x + K.s[1].x) / 2.0 + x * (K.s[1].x - K.s[0].x) / 2.0, y, b.deep), 0.05): return "Something stands in the way"
+				if y < b.high and Build._by(q, p.X * Vector3((K.s[0].x + K.s[1].x) / 2.0 + x * (K.s[1].x - K.s[0].x) / 2.0, y, b.deep), 0.05): return Why.way(q)
 	return ""
 
 # ---------------------------------------------------------------- what is drawn

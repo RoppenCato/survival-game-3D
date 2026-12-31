@@ -286,6 +286,7 @@ static func _press() -> void:
 	_row = null
 	_pen = null
 	_again = 0.0
+	if is_brush(k) and state == "bad": _told(why)
 	if is_brush(k) or _clock < _quiet: return
 	_again = 0.26
 	lay()
@@ -447,10 +448,11 @@ static func _push(by: int) -> bool:
 	if p != null and to_boards(p): return _boards(p)
 	if p == null or not Dress.can(p.k): return false
 	var was := p.out
+	var end := Why.say("no_farther")
 	var no := Build.push(p.d, by * _away(p.X))
 	if no != "":
 		Snd.say("block", 0.2)
-		if p.out == was and no != "No farther": UI.note(no)
+		if p.out == was and no != end: _told(no)
 		return true
 	_note({"pushed": p.id, "was": was})
 	Play.S.seen.pushes = 1
@@ -570,9 +572,10 @@ static func _marks() -> void:
 	UiPoints.show_marks(m, 0 if is_open else 1)
 	if g: g.light(m.get("at"))
 
-## Whether it would stand, why not, and whether he has what it costs.
-static func _judge() -> void:
+## Whether it would stand, why not (why.gd), and whether he has what it costs. now: he has pressed.
+static func _judge(now := false) -> void:
 	why = ""
+	Why.who = []
 	var g := as_dict(ghost)
 	if Grounds.gratis(): why = Shipyard.refuse(g) if k in Shipyard.YARDS else ""
 	else:
@@ -580,18 +583,18 @@ static func _judge() -> void:
 		if no == "": no = Ch1.refuse(g)
 		why = no if no else ""
 	if why == "" and ghost.h <= 0.0:
-		if ghost.taken or ghost.block is Build.Piece: why = "Something stands there already"
-		elif ghost.block != null: why = "Too deep in the rock" if ghost.block.skin != null else "Something stands in the way"
+		if ghost.block != null: why = Why.way(ghost.block)
 		elif Decor.has(k): why = Decor.why(ghost, k)
 		elif Skirts.knows(k): why = Skirts.why(ghost)
-		elif Build.KIND[k].thing != "": why = "It needs a floor or the ground to stand on"
-		else: why = "Nothing would hold it there"
-	if why == "" and Build.KIND[k].thing != "" and Eaves.through(Build.KIND[k], Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())): why = "The roof leans out there"
+		else: why = Why.of(ghost, now)
+	if why == "" and Build.KIND[k].thing != "" and Eaves.through(Build.KIND[k], Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())):
+		var lean := Why.roof(ghost.at(), Build.near(ghost.x, ghost.z, 3.6).filter(func(q: Build.Piece) -> bool: return q.past != Vector4.ZERO))
+		why = Why.way(lean) if lean != null else Why.say("way", "roof")
 	if why == "" and ghost.out:
 		var p := Build.make(ghost.k, ghost.x, ghost.y, ghost.z, ghost.a, ghost.cut)
 		p.out = ghost.out
 		why = Dress.why(p, Build.near(p.x, p.z, 3.6))
-	if why == "" and _drowned(): why = "Not through the ice" if Ice.at(ghost.x, ghost.z) > 0.0 else "Not under water"
+	if why == "" and _drowned(): why = Why.say("way", "ice") if Ice.at(ghost.x, ghost.z) > 0.0 else Why.say("water")
 	state = "bad" if why else "good" if Moved.on() or Play.can(price(k)) else "dear"
 
 ## Things stand on the dry, or in no more than a hand of water; posts and planks may go down in it, but not when the ice lies over it.
@@ -604,13 +607,20 @@ static func as_dict(g: Snap.Ghost) -> Dictionary:
 	var o := {"k": g.k, "x": g.x, "y": g.y, "z": g.z, "a": g.a, "h": g.h, "held": g.held}
 	return o
 
-## Pressed, and the place did not come right in time: the ghost shakes its head, and he is told why.
-static func _will_not() -> void:
+## Pressed, and the place did not come right in time: the ghost shakes its head, he is told why, and what is in the way is lit a little more. said: what he is told if it is not the place itself that is wrong.
+static func _will_not(said := "") -> void:
 	_kept = -1.0
 	_down = false
+	if said == "": _judge(true)
+	else: why = said
 	Build.refuse()
+	_told(why)
 	Snd.say("block", 0.22, 1.2)
-	UI.note(why)
+
+## What he does cannot be done: the line, and the light round what is in the way of it.
+static func _told(x: String) -> void:
+	UI.note(x)
+	Build.show_way(Why.who)
 
 # ---------------------------------------------------------------- laying and taking away
 
@@ -627,8 +637,8 @@ static func lay() -> void:
 	var c := price(k)
 	if not Play.can(c):
 		Build.refuse()
-		Snd.say("block", 0.22, 1.2)
-		UI.lack(c)
+		Snd.say("block", 0.25)
+		_told(Why.short(c))
 		_down = false
 		return
 	var g := ghost
@@ -672,7 +682,7 @@ static func take_up() -> void:
 	var no := Moved.why_not(p)
 	if no != "":
 		Snd.say("block", 0.22)
-		UI.note(no)
+		_told(no)
 		return
 	Play.S.seen.takes = 1
 	Moved.take_up(p)
@@ -684,8 +694,7 @@ static func _set_down() -> void:
 	var g := ghost
 	var no := Moved.set_down(g)
 	if no != "":
-		why = no
-		_will_not()
+		_will_not(no)
 		return
 	var p := Build.of({"id": _deeds[-1].moved[0][0]})
 	knock(p.k, 1.0)
@@ -709,15 +718,15 @@ static func take_away(p: Build.Piece = null, noted := true) -> void:
 	if p == null or Build.of(p) == null: return
 	if Play.his(p.d):
 		Snd.say("block", 0.25)
-		UI.note("That is Arnor's roof")
+		UI.note(Why.theirs("their_roof", "Arnor"))
 		return
 	if p.k in Shipyard.YARDS and Fleet.at_yard(p):
 		Snd.say("block", 0.25)
-		UI.note("She stands on it")
+		UI.note(Why.say("way", "ship"))
 		return
 	if p.k == "altarO" and (Play.S.c1.has("own") or Runes.riting()) or p.k == "butch" and _beast_on(p):
 		Snd.say("block", 0.25)
-		UI.note("The beast lies on it")
+		UI.note(Why.say("way", "beast"))
 		return
 	var c := price(p.k, 1, p.v)
 	for q in c:
@@ -809,7 +818,8 @@ static func undo() -> void:
 			var one := price(q[1][0], 0, int(q[1][7]))
 			for it_: String in one: c[it_] = c.get(it_, 0) + one[it_]
 		if not Play.can(c):
-			UI.lack(c)
+			Snd.say("block", 0.25)
+			UI.note(Why.short(c))
 			return
 		Play.pay(c)
 		_deeds.pop_back()
@@ -899,7 +909,7 @@ static func _paint(_him: Vector3) -> void:
 	var whose := "" if Grounds.gratis() else Ch1.theirs(s.x, s.z)
 	var can: bool = not s.air and s.p == null and Land.height(s.x, s.z) > 0.12 and whose == ""
 	state = "good" if can else "bad"
-	why = "" if can else whose if whose and not s.air else "Too far off" if s.air else "Only the bare ground"
+	why = "" if can else whose if whose and not s.air else Why.say("needs", "nearer") if s.air else Why.say("needs", "bare")
 	Paint.show_brush(s, k, can)
 	if not _down or not can:
 		_pen = null

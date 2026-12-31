@@ -376,7 +376,7 @@ static func refuse(g: Variant) -> String:
 	var g_k: Variant = g.k if g is Object else g.get("k", "slip")
 	if g_k == "yardP": return _refuse_pier(g)
 	var o := out(g)
-	if Land.height(g.x, g.z) < -0.4 or not range(2, int(INLAND) + 6).any(func(r: int) -> bool: return Land.height(g.x + o.x * r, g.z + o.y * r) < 0.0): return "It wants a beach"
+	if Land.height(g.x, g.z) < -0.4 or not range(2, int(INLAND) + 6).any(func(r: int) -> bool: return Land.height(g.x + o.x * r, g.z + o.y * r) < 0.0): return Why.say("needs", "beach")
 	var why := _ground(g)
 	return why if why else way_out(g, "faering")
 
@@ -388,14 +388,14 @@ static func _ground(g: Variant) -> String:
 		var theirs := TheirGround.why(w.x, w.z)
 		if theirs: return theirs
 	var low := stands_at(g)
-	if g.y < low - 0.35: return "Too deep in the ground"
-	if _deepest(g) > LEGS: return "Too steep" if g.y < low + 0.1 else "Too high for its posts"
+	if g.y < low - 0.35: return Why.say("way", "ground")
+	if _deepest(g) > LEGS: return Why.say("steep") if g.y < low + 0.1 else Why.say("far")
 	var W := ways(g)
 	var S := shed(g)
 	for q: Vector2 in SHED_POSTS:
 		var w := S * Vector3(q.x, 0.0, q.y)
-		if w.y - Land.height(w.x, w.z) > 3.0: return "Too steep"
-		if w.y < -0.05: return "It wants a beach"
+		if w.y - Land.height(w.x, w.z) > 3.0: return Why.say("steep")
+		if w.y < -0.05: return Why.say("needs", "beach")
 	var had := {}
 	for z: float in [-4.0, 0.0, 4.0]:      # what stands on that ground: trees, rocks, houses
 		var m := X * Vector3(1.2, 0.0, z)
@@ -405,11 +405,11 @@ static func _ground(g: Variant) -> String:
 			var l := X.affine_inverse() * Vector3(t[0], 0.0, t[1])
 			var top: float = t[3] if t.size() > 3 and t[3] is float else 9.0
 			var over: float = W.origin.y + W.basis.z.y * clampf(l.z, -WAYS, WAYS)
-			if top > over + 0.05 and _off(Rect2(-1.6, -WAYS, 3.2, WAYS * 2.0), l) < t[2] or _off(SHED, l) < t[2]: return "Something is in the way"
+			if top > over + 0.05 and _off(Rect2(-1.6, -WAYS, 3.2, WAYS * 2.0), l) < t[2] or _off(SHED, l) < t[2]: return Why.way(Why.lump(t))
 	for p in Build.near(g.x, g.z, 7.5):
-		if p.K.r > 5.0 and p.k == "slip" and Vector2(p.x - g.x, p.z - g.z).length() < 6.5: return "Something stands there already"
+		if p.K.r > 5.0 and p.k == "slip" and Vector2(p.x - g.x, p.z - g.z).length() < 6.5: return Why.say("same", "", [p])
 		var l := X.affine_inverse() * p.at
-		if p.k != "slip" and minf(_off(Rect2(-1.6, -WAYS, 3.2, WAYS * 2.0), l), _off(SHED, l)) < p.K.r * 0.7 and p.y < W.origin.y + 2.6: return "Something stands there already"
+		if p.k != "slip" and minf(_off(Rect2(-1.6, -WAYS, 3.2, WAYS * 2.0), l), _off(SHED, l)) < p.K.r * 0.7 and p.y < W.origin.y + 2.6: return Why.way(p)
 	return ""
 
 ## The longest of its posts.
@@ -431,27 +431,27 @@ static func way_out(g: Variant, kind: String) -> String:
 	var o := out(g)
 	var M := Keels.marks(kind)
 	var w: Variant = water(g.x, g.z, o, kind, int(SEA + M.L * 0.5))
-	if w == null: return "No depth of water out there"
+	if w == null: return Why.say("needs", "deep")
 	var far: float = Vector2(w.x - g.x, w.y - g.z).length() + M.L * 0.4
 	var half: float = M.B * 0.5 + 0.15
 	var r := WAYS + 1.0
 	while r < far:
 		var q := Vector2(g.x, g.z) + o * r
-		if Things.slab_at(q.x, q.y, 1.6) > 0.1 or Build.built(q.x, q.y, 1.6) > 0.1: return "Something is in the way out there"
+		if Things.slab_at(q.x, q.y, 1.6) > 0.1 or Build.built(q.x, q.y, 1.6) > 0.1: return Why.say("way", "some")
 		for t: Array in Things.near(q.x, q.y):
 			if t.size() > 5 and t[5] is String and t[5] in ["boat", "ship"] or t.size() > 3 and t[3] is float and t[3] < maxf(-0.3, Land.height(q.x, q.y)): continue
-			if Vector2(t[0], t[1]).distance_to(q) < t[2] + half: return "Something is in the way out there"
+			if Vector2(t[0], t[1]).distance_to(q) < t[2] + half: return Why.way(Why.lump(t))
 		r += 2.0
 	return ""
 
 static func _refuse_pier(g: Variant) -> String:
 	for i in 9:      # beside a jetty of others
 		var at := Vector2(g.x, g.z) + (Vector2.from_angle(i * TAU / 8.0) * 6.0 if i else Vector2.ZERO)
-		if Things.slab_at(at.x, at.y, 1.6) > 0.1: return "That is their pier"
-	if Land.height(g.x, g.z) > -0.45: return "At a pier's end, over the water"
+		if Things.slab_at(at.x, at.y, 1.6) > 0.1: return Why.theirs("their_pier", "")
+	if Land.height(g.x, g.z) > -0.45: return Why.say("needs", "pier")
 	var o := Vector2(sin(g.a), cos(g.a))
 	var q := Vector2(g.x, g.z) + o * 3.2
-	if Land.height(q.x, q.y) > -0.75: return "Turn it out towards the deep"
+	if Land.height(q.x, q.y) > -0.75: return Why.say("needs", "turn")
 	return ""
 
 ## Why this ship cannot be built at that yard, or "": a long one wants room on the shore, a deep one water.

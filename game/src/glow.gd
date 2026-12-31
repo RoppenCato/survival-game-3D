@@ -4,6 +4,7 @@ class_name Glow
 ## breadths, and never over the thing itself (thing.gdshaderinc, GLOW, with the card's stencil), so that a bush gets one rim and not one for every leaf.
 
 const RIMS := [[1.6, 0.50], [3.8, 0.26], [7.0, 0.13]]      ## how broad (points of the picture at 1440 high), how strong
+const WAY := [[2.4, 0.80], [5.5, 0.40], [10.0, 0.19]]      ## round what is in the way of a piece he builds (src/ghosts.gd): seen from farther off, in broad day, and among pieces that stand close
 const NEXT := 0.9                  ## so much further than his hand reaches they begin to show
 const MOST := 7
 const HOMES := {"bench": ["workbench"], "chest": ["chest"], "bed": ["strawBed", "bedV"], "table": ["butcherTable"], "loom": ["loom"], "fire": ["campfire_base", "hearth_base"]}
@@ -14,12 +15,12 @@ static var _at := {}               ## where a bench or a bed of the world stands
 static var _t := 0.0
 
 static func _by(mat: String) -> Array:
-	if not mat in ["plant", "bush"]: mat = "thing"
+	if not mat in ["plant", "bush", "piece"]: mat = "thing"
 	if not _mats.has(mat):
 		var L := []
-		var own: Array = {"plant": ["SWAY .075", "SPRING"], "bush": ["SWAY .055", "SPRING"]}.get(mat, [])
+		var own: Array = {"plant": ["SWAY .075", "SPRING"], "bush": ["SWAY .055", "SPRING"], "piece": ["CUT", "GLOW_Z .00017"]}.get(mat, [])
 		for i in RIMS.size() + 1:
-			var r: Array = [0.0, 0.0] if i == 0 else RIMS[i - 1]
+			var r: Array = [0.0, 0.0] if i == 0 else (WAY if mat == "piece" else RIMS)[i - 1]
 			var m := Data.shader("thing", "unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled", ["GLOW %.1f" % r[0], "GLOW_A %.2f" % r[1]] + own,
 				"stencil_mode %s, 7;\n" % ("write, compare_always" if i == 0 else "read, write, compare_not_equal"))
 			m.render_priority = 100 + i
@@ -29,8 +30,8 @@ static func _by(mat: String) -> Array:
 
 ## Its shaders are made and drawn once while the game loads; the first bush he came to cost 60 ms otherwise, a hitch he would see.
 static func start() -> void:
-	for mat: String in ["thing", "bush", "plant"]:
-		var mesh := Data.mesh("workbench" if mat == "thing" else "berryBush_1")
+	for mat: String in ["thing", "bush", "plant", "piece"]:      # (piece: what is in the way of one he builds, src/ghosts.gd)
+		var mesh := Data.mesh("workbench" if mat in ["thing", "piece"] else "berryBush_1")
 		for m: Material in _by(mat):
 			var i := RenderingServer.instance_create2(mesh.get_rid(), Things.it._scene)
 			RenderingServer.instance_set_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.01), Main.it.hero.p))

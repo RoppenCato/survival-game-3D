@@ -2,7 +2,8 @@ class_name Ghosts
 extends Node3D
 ## The piece in his hand as it would stand (in its own colours, a little green; red where it would fall; pale where he lacks what it costs),
 ## and a breath of colour on the piece he looks at: how firmly it is held, green on the ground, through yellow, to red.
-## Why it cannot stand is shown and not said: what is in its way (a rock, a tree, a chest) reddens, and where nothing would hold it thin lines hang from its corners down to where it would fall.
+## Where it cannot stand: what is in its way (a wall, a beam's end, a rock, a chest) gets the warm rim of light that what he can use has (glow.gd), and where nothing would hold it thin lines hang from its corners down to where
+## it would fall. Why, in words, he is told when he presses (why.gd).
 
 var ghost := MeshInstance3D.new()
 var half := MeshInstance3D.new()       ## the other slope of a piece that closes a roof (fit.gd)
@@ -65,26 +66,13 @@ static func hue(h: float) -> Color:
 func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 	state = how
 	var p: Build.Piece = sight.p if g != null and sight != null else null
-	if g != null and g.block is Build.Piece: p = g.block
-	var rock: Bed.Lump = g.block if g != null and g.block is Bed.Lump else null
-	var shape := Data.mesh(rock.name, 0) if rock != null and rock.name != "" else null
-	hint.visible = p != null or shape != null
-	hint_mat.set_shader_parameter("much", 0.42 if g != null and g.block != null else 0.15)
+	if g == null: _told = 0.0
+	_in_way(Why.who if g != null and how == "bad" and Why.who else _of if _told > 0.0 else [])
+	hint.visible = p != null and _way.is_empty()
 	_hang(g)
-	if shape != null:
-		hint.mesh = shape
-		hint.transform = Things.xf(Things.index(rock.name, rock.no))
-		_cut(hint, null)
-		_eaves(hint, null, hint_mat, Transform3D.IDENTITY)
-		hint.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
-		hint_mat.set_shader_parameter("tone", hue(0.0).srgb_to_linear())
-	elif p != null:
-		hint.mesh = p.mesh if p.mesh else Build.shape_of(p.k, p.v)
-		hint.transform = p.face() * Fit.stretch(p.K)
-		_cut(hint, p.K.cut, p.k)
-		_eaves(hint, p.lean if p.eaves > 0 or p.lean_crest or p.K.fam == "W" else null, hint_mat, _own(p))
-		hint.set_instance_shader_parameter("reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]) if p.k == "floorP" else Vector4(-1, -1, -1, -1))
-		hint_mat.set_shader_parameter("tone", hue(0.0 if g.block != null else 100.0 if p.K.thing != "" else p.h).srgb_to_linear())
+	if hint.visible:
+		_as_laid(hint, p, hint_mat)
+		hint_mat.set_shader_parameter("tone", hue(100.0 if p.K.thing != "" else p.h).srgb_to_linear())
 	Shipyard.show_where(g if g != null and g.k == "slip" else null, how, mat)
 	_borne(Moved.along if g != null else [])
 	if g == null:
@@ -172,6 +160,82 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 ## From a piece's own place to where its shape stands: drawn out over a gap, or a wall pushed aside.
 static func _own(p: Build.Piece) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 0, Dress.out(p))) if p.out else Fit.stretch(p.K)
 
+## A shape over a piece that stands, as it stands there: cut, bent, with what hangs on its eaves.
+func _as_laid(m: MeshInstance3D, q: Build.Piece, how: Material) -> void:
+	m.mesh = q.mesh if q.mesh else Build.shape_of(q.k, q.v)
+	m.transform = q.face() * Fit.stretch(q.K)
+	_cut(m, q.K.cut, q.k)
+	_eaves(m, q.lean if q.eaves > 0 or q.lean_crest or q.K.fam == "W" else null, how, _own(q))
+	m.set_instance_shader_parameter("reach", Vector4(q.deep[0], q.deep[1], q.deep[2], q.deep[3]) if q.k == "floorP" else Vector4(-1, -1, -1, -1))
+
+# ---------------------------------------------------------------- what is in the way
+
+const LIT := Color(1.0, 0.87, 0.55)           ## a warm light on it, paler than its rim (glow.gd) and never near the red of what F takes down,
+const FILL := 0.10                            ## and no more than a breath,
+const LIGHT := Vector2(0.62, 1.0)             ## so strong while it is in the way, and for a moment when he has pressed
+const LONG := 2.0
+const MOST := 6                               ## of what rests on a thing no more than these
+
+var ways: Array = []                          ## each of them drawn five times: what the rim leaves free, its three breadths, and the breath of colour
+var _way: Array = []                          ## what is lit now
+var _way_at := -1                             ## and when it was laid out (Build.version)
+var _of: Array = []                           ## what was in the way when he was told,
+var _told := 0.0                              ## and how long it stays lit
+var _strong := 0.0
+var _fill: ShaderMaterial
+
+func told(who: Array) -> void:
+	_of = who
+	_told = LONG if who else 0.0
+	if who: _strong = LIGHT.y
+	if who and to == null: _in_way(who)
+
+## Nothing is done here while it is the same as before.
+func _in_way(L: Array) -> void:
+	if L.is_empty() and _way.is_empty() or L == _way and _way_at == Build.version: return
+	if _way.is_empty() and _strong < LIGHT.x: _strong = 0.0
+	_way = L
+	_way_at = Build.version
+	var n := 0
+	for q: Variant in L:
+		if n == MOST: break
+		if q is Build.Piece and Build.of(q) == null or q is Bed.Lump and not Things.kinds.has(q.name): continue
+		if n == ways.size(): ways.append(_five())
+		for i in 5:
+			var m: MeshInstance3D = ways[n][i]
+			if q is Build.Piece:
+				_as_laid(m, q, m.material_override)
+				continue
+			m.mesh = Data.mesh(q.name, 0) if q is Bed.Lump else q[0]
+			m.transform = Things.xf(Things.index(q.name, q.no)) if q is Bed.Lump else q[1]
+			_cut(m, null)
+			_eaves(m, null, m.material_override, Transform3D.IDENTITY)
+			m.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
+		n += 1
+	for j in ways.size(): for m: MeshInstance3D in ways[j]: m.visible = j < n
+	if n: _shine()
+
+func _five() -> Array:
+	if _fill == null:
+		_fill = hint_mat.duplicate()
+		_fill.set_shader_parameter("tone", LIT.srgb_to_linear())
+	var o := []
+	for how: Material in Glow._by("piece") + [_fill]:
+		var m := MeshInstance3D.new()
+		m.material_override = how
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		o.append(m)
+		add_child(m)
+	return o
+
+func _shine() -> void:
+	_fill.set_shader_parameter("much", FILL * _strong)
+	for five: Array in ways:
+		if not five[0].visible: return
+		for i in 4:
+			five[i].set_instance_shader_parameter("glow", _strong)
+			for t: MeshInstance3D in _trims.get(five[i], []): if t.visible: t.set_instance_shader_parameter("glow", _strong)
+
 var gone: Array[MeshInstance3D] = []          ## what he would take down (Builder.wreck), the piece itself first
 var gone_mat: Array[ShaderMaterial] = []
 const GONE := 60
@@ -187,11 +251,7 @@ func show_gone(p: Build.Piece, with: Array[Build.Piece]) -> void:
 		var q: Build.Piece = L[i]
 		var g := gone[i]
 		g.material_override = gone_mat[mini(i, 1)]
-		g.mesh = q.mesh if q.mesh else Build.shape_of(q.k, q.v)
-		g.transform = q.face() * Fit.stretch(q.K)
-		_cut(g, q.K.cut, q.k)
-		_eaves(g, q.lean if q.eaves > 0 or q.lean_crest or q.K.fam == "W" else null, g.material_override, _own(q))
-		g.set_instance_shader_parameter("reach", Vector4(q.deep[0], q.deep[1], q.deep[2], q.deep[3]) if q.k == "floorP" else Vector4(-1, -1, -1, -1))
+		_as_laid(g, q, g.material_override)
 	for i in gone.size(): gone[i].visible = i < L.size()
 
 var _roof := ""                        ## where the roof in his hand was last seen to end (eaves.gd),
@@ -270,6 +330,14 @@ static func _cut(m: MeshInstance3D, c: Fit.Cut, k := "") -> void:
 	m.set_instance_shader_parameter("cutTop", c.top if c != null else Vector4(99, 0, 99, 0))
 	m.set_instance_shader_parameter("cutSide", Askew.card(k, c) if c != null and k != "" else Askew.NONE)
 
+func _light_way(dt: float) -> void:
+	_told -= dt
+	if _told <= 0.0 and to == null: _in_way([])
+	if _way.is_empty(): return
+	var was := _strong
+	_strong = move_toward(_strong, LIGHT.y if _told > LONG - 0.7 else LIGHT.x, dt * (6.0 if _strong < LIGHT.x else 1.2))
+	if _strong != was: _shine()
+
 func shake() -> void:
 	no = 0.22
 
@@ -288,6 +356,7 @@ var _pressed := Vector4(0, 0, 0, 1)
 
 func tick(dt: float) -> void:
 	time += dt
+	if _way or _told > 0.0: _light_way(dt)
 	if gone.size() and gone[0].visible: for i in 2: gone_mat[i].set_shader_parameter("much", (0.50 if i == 0 else 0.30) + 0.10 * sin(time * 5.0))
 	_grass()
 	if to == null: return

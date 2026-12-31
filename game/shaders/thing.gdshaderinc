@@ -9,6 +9,9 @@ varying vec4 vFoot;
 #endif
 #ifndef MULTI
 #ifdef GLOW
+#ifndef GLOW_Z
+#define GLOW_Z .00008
+#endif
 instance uniform float glow = 0.;
 #endif
 instance uniform vec4 tint = vec4(1.);
@@ -153,7 +156,7 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #endif
 #ifdef GLOW
   { vec4 o=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(q,1.)), m=PROJECTION_MATRIX*(VIEW_MATRIX*(MODEL_MATRIX*vec4(0.,.35,0.,1.))); vec2 asp=vec2(VIEWPORT_SIZE.x/VIEWPORT_SIZE.y,1.), e=(PROJECTION_MATRIX*(VIEW_MATRIX*vec4(vWN,0.))).xy*asp/abs(PROJECTION_MATRIX[1][1]), r=(o.xy/o.w-m.xy/m.w)*asp;
-    e=e/max(length(e),.25)+.55*r/max(length(r),.02); e/=max(length(e),.2); o.xy+=e/asp*(GLOW*2./1440.)*o.w; /* a hair nearer than the thing, or its own face hides the mark */ o.z+=(GLOW<.5?.00020:.00008)*o.w; POSITION=o; }
+    e=e/max(length(e),.25)+.55*r/max(length(r),.02); e/=max(length(e),.2); o.xy+=e/asp*(GLOW*2./1440.)*o.w; /* a hair nearer than the thing, or its own face hides the mark */ o.z+=(GLOW<.5?.00020:GLOW_Z)*o.w; POSITION=o; }
 #endif
 }
 void fragment(){
