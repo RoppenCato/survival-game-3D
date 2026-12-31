@@ -507,7 +507,7 @@ static func hung_on(gone: Piece) -> Array[Piece]:
 static func _stands_on(q: Piece, p: Piece) -> bool:
 	var at: Vector3 = p.X.affine_inverse() * q.at
 	var half := p.K.box_half[0]
-	return absf(at.x) < half.x + 0.05 and absf(at.z) < half.z + 0.05 and at.y > -0.3 and at.y < half.y * 2.0 + 0.4
+	return absf(at.x) < half.x + 0.05 and absf(at.z) < half.z + 0.05 and at.y > (top_of(p) - 0.2 if p.k in SHELVES else -0.3) and at.y < half.y * 2.0 + 0.4      # (a rug under a table is not on it)
 
 ## What stood on a floor that is gone falls with it.
 static func _things_near(at: Vector3) -> void:
@@ -630,8 +630,9 @@ static func place(k: String, x: float, y: float, z: float, a := 0.0, open := 0, 
 
 static func _put(p: Piece) -> void:
 	version += 1
-	p.id = _uid
-	_uid += 1
+	if p.id == 0:      # (one that is back has its own number yet)
+		p.id = _uid
+		_uid += 1
 	if p.K.fam == "B" and p.v < 0 and _reading: p.v = Timbers.UNDER      # until all of them stand (Timbers.settle)
 	if p.v < 0 or p.v >= p.K.vars: p.v = which(p.K, p.x, p.y, p.z) if _reading else Looks.which(p.K, p.X, near(p.x, p.z, 3.2))
 	if p.K.fam == "B" and p.v != Timbers.UNDER:
@@ -657,8 +658,10 @@ static func _put(p: Piece) -> void:
 				p.t.append(q)
 				q.t.append(p)
 	p.show_as()
-	parts.append(p)
-	pieces.append(p.d)
+	var i := parts.size()
+	while i > 0 and parts[i - 1].id > p.id: i -= 1      # and is as old as it was
+	parts.insert(i, p)
+	pieces.insert(i, p.d)
 	_by_id[p.id] = p
 	_into(_cells, p)
 	if p.K.deck: _into(_decks, p)
@@ -735,6 +738,7 @@ static func swing(one: Variant) -> void:
 	if not _swings.has(p): _swings.append(p)
 
 static func clear() -> void:
+	Moved.start()
 	_all_go = true
 	for p: Piece in parts.duplicate(): _drop(p)
 	_all_go = false
@@ -758,7 +762,12 @@ static func door(x: float, y: float, z: float) -> Variant:
 
 # ---------------------------------------------------------------- saved and read again
 
-static func save() -> Array: return parts.map(row)
+## What he has taken up and not yet set down is in it, where it stood (moved.gd).
+static func save() -> Array:
+	if not Moved.on(): return parts.map(row)
+	var L := parts.map(func(p: Piece) -> Array: return [p.id, row(p)]) + Moved.rows.duplicate(true)      # (who saves may lay the rows over)
+	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return L.map(func(q: Array) -> Array: return q[1])
 
 ## One piece as a save has it.
 static func row(p: Piece) -> Array:
@@ -783,9 +792,23 @@ static func _read(r: Array) -> Piece:
 ## Whether a piece is on its way down.
 static func falling(id: int) -> bool: return _falls.any(func(f: Dictionary) -> bool: return f.p.id == id)
 
-## Pieces that stood a moment ago stand again as they did: [[number, row]]. What is still falling is taken out of the air. Gives {the old number: the new}.
-static func put_back(L: Array) -> Dictionary:
-	var ids := {}
+## A piece from its row under the number it had, where it has not stood before; null: nothing would hold it.
+static func stand(id: int, r: Array) -> Piece:
+	var p := _read(r)
+	p.h = hold(p)
+	if p.h <= 0.0: return null
+	_again(id, p)
+	return p
+
+static func _again(id: int, p: Piece) -> void:
+	p.id = 0 if _by_id.has(id) else id
+	_put(p)
+	p.pop = 0.0
+	_pops.append(p)
+	_pose(p)
+
+## Pieces that stood a moment ago stand again as they did, each under its own number: [[number, row]]. What is still falling is taken out of the air.
+static func put_back(L: Array) -> void:
 	for q: Array in L:
 		for i in range(_falls.size() - 1, -1, -1):
 			if _falls[i].p.id != q[0]: continue
@@ -803,15 +826,10 @@ static func put_back(L: Array) -> Dictionary:
 			if p.h <= 0.0:
 				if not force: continue
 				p.h = 1.0      # it stood: a rule that has changed since does not take it from him
-			_put(p)
-			p.pop = 0.0
-			_pops.append(p)
-			_pose(p)
-			ids[q[0]] = p.id
+			_again(q[0], p)
 			left.erase(q)
 			going = true
 		if left.is_empty(): break
-	return ids
 
 ## Arnor's roof as it is saved once all of it lies.
 static func arnors_roof() -> Array:

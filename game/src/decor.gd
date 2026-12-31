@@ -92,6 +92,7 @@ const OWN := ["copperLamp", "rug", "piece.rug.0", "piece.bearRug.0", "decoCord"]
 
 static var chosen := {}                   ## what he has chosen with the wheel: the tile and the kind of place -> [the kind, the look]
 static var latest := {}                   ## the form of a tile he chose last, wherever: its picture and its price on the board
+static var only: Array = []               ## a thing he has taken up (moved.gd): [its kind, its look], and nothing else is in his hand
 static var turns := 0                     ## goes up with each choice
 static var _tile := {}                    ## a form -> its tile
 static var _raw := {}
@@ -105,6 +106,7 @@ static func has(k: String) -> bool: return TILES.has(k)
 static func start() -> void:
 	chosen = {}
 	latest = {}
+	only = []
 	turns += 1
 
 ## Which part of a wall a form goes to; "" for a thing.
@@ -159,8 +161,12 @@ static func may(k: String) -> bool:
 ## The forms of a tile for one kind of place, those he knows.
 static func of(tile: String, place: int) -> Array:
 	var o := []
-	for e: Array in TILES[tile].of: if e[2] == place and may(e[0]): o.append([e[0], e[1]])
+	for e: Array in TILES[tile].of: if e[2] == place and (may(e[0]) if only.is_empty() else e[0] == only[0] and (e[1] == only[1] or not e[0] in Faces.KINDS)): o.append([e[0], e[1]])
 	return o
+
+## All the forms he knows of a tile, for whatever place.
+static func known(tile: String) -> Array:
+	return TILES[tile].of.filter(func(e: Array) -> bool: return may(e[0])).map(func(e: Array) -> Array: return [e[0], e[1]])
 
 static func may_tile(tile: String) -> bool: return TILES[tile].of.any(func(e: Array) -> bool: return may(e[0]))
 
@@ -211,6 +217,7 @@ static func turn(tile: String, g: Snap.Ghost, by: int) -> bool:
 static func turns_round(g: Snap.Ghost) -> bool: return g.mode in [OVER, TABLE, FLOOR]
 
 static func _pick(tile: String, mode: int, L: Array, q: Build.Piece) -> Array:
+	if only: return L[0]
 	var c: Variant = chosen.get(_key(tile, mode, L[0][0]))
 	if c != null and L.has(c): return c
 	if tile in SAME: return [L[0][0], -1]
@@ -258,8 +265,12 @@ static func aim(tile: String, at: Snap.Sight, o: Vector3, d: Vector3, him: Vecto
 		return _as(_laid(e[0], on, d, him, a, free), FLOOR, L)
 	# nothing it could hang on or stand against
 	side = of(tile, SIDE)
-	var L := side if side else of(tile, WALL) if of(tile, WALL) else of(tile, OVER)
-	var mode := SIDE if side else WALL if of(tile, WALL) else OVER
+	var mode := SIDE
+	var L := side
+	for m: int in [WALL, OVER, TABLE]:
+		if L: break
+		mode = m
+		L = of(tile, m)
 	var e := _pick(tile, mode, L, null)
 	var g := Snap._ghost(e[0], Vector3(at.x, at.y + (0.0 if side else 1.9 if mode == OVER else 1.0) * float(at.ground), at.z), atan2(him.x - at.x, him.z - at.z), 0.0)
 	g.v = e[1] if e[1] >= 0 else Faces.which(e[0], Build.near(at.x, at.z, 3.2))

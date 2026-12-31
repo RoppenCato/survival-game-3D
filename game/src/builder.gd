@@ -42,10 +42,12 @@ static var _row: Build.Piece             ## the first piece laid since it was pr
 static var _again := 0.0
 static var _still := 0.0                 ## how long the ghost has stood in one place
 static var _spot := ""
+static var _form := ""
 static var _kept := -1.0
-static var _deeds: Array = []            ## what he did last, for Z: {"laid": the piece's number} or {"gone": [[its number, its row as a save has it]]}, forty of them
+static var _deeds: Array = []            ## what he did last, for Z: {"laid": the piece's number}, {"gone": [[its number, its row as a save has it]]}, {"pushed": .., "was": ..} or {"moved": the same as gone}, forty of them
 static var _pen: Variant = null          ## where the brush was
 static var _save_in := -1.0
+static var _quiet := 0.0                 ## until then a press is nothing: he has just set something down
 static var _wait := 0                    ## a dear look is not taken every frame
 static var _clock := 0.0
 static var _notched := -9.0              ## when the wheel last went a notch with Ctrl held
@@ -75,12 +77,14 @@ static func start(_into: Node = null) -> void:
 	_save_in = -1.0
 	_shapes = 6.0
 	_clock = 0.0
+	_quiet = 0.0
 	_notched = -9.0
 	Snap.lift = 0.0
 	Snap.level = null
 	Points.auto()
 	Looks.chosen = {}
 	Decor.start()
+	Moved.start()
 	belt = BELT.duplicate()
 
 static func is_belt(b: Variant) -> bool:
@@ -105,6 +109,7 @@ static func label(q: String) -> String:
 	var n: String = Decor.TILES[q].n if Decor.has(q) else Build.KIND[q].n
 	if q != k or not on or ghost == null or is_open and Decor.has(q): return n
 	if Decor.has(q): n = Decor.name_of(ghost.k, ghost.v)
+	if Moved.along: n += ", and what is on it"
 	if Decor.has(q) and ghost.mode != Decor.FLOOR: return n
 	if Snap.level != null and Snap.levels(Build.KIND[q]): n += ", %.1f m up" % maxf(0.0, ghost.y - Snap.heights(ghost).x + 0.05)
 	elif absf(Snap.lift) > 0.01: n += ", %.1f m %s" % [absf(Snap.lift), "up" if Snap.lift > 0.0 else "down"]
@@ -117,6 +122,7 @@ static func form(q: String) -> Array:
 	return [ghost.k, ghost.v] if q == k and on and not is_open and ghost != null and Decor.tile_of(ghost.k) == q else Decor.first(q)
 
 static func price(q: String, stood := 0, v := -1) -> Dictionary:      # v: which of its looks, of a piece that stands; -1: as he has it in hand
+	if v < 0 and q == k and Moved.on(): return {}      # it is his already
 	if v < 0:
 		var f := form(q)
 		q = f[0]
@@ -157,6 +163,7 @@ static func put_in(i: int, q: String) -> void:
 static func _in_hand(q: String) -> bool: return q == k or q == "rakeL" and k == "rake" or Decor.tile_of(q) == k
 
 static func choose(q: String) -> void:
+	Moved.put_back()
 	if not may(q): return
 	wreck = false
 	if q != k: _anew()
@@ -180,6 +187,7 @@ static func _anew() -> void:
 
 static func open(yes: bool, kind := "") -> void:
 	var hands: Variant = Main.it.hands if Main.it else null
+	if not yes: Moved.put_back()
 	if yes and not on: _own_belt()
 	if yes and kind != "" and may(kind) or yes and not may(k): choose(kind if kind != "" and may(kind) else "bench")
 	if on == yes: return
@@ -217,13 +225,14 @@ static func _keep() -> void:
 	if Grounds.on(): Grounds.over()
 	else: Play.save()
 
-## The keys stand beside the belt until he has built something, and until he has once raised a piece and once turned to another point of it.
-static func shows_keys() -> bool: return Build.parts.size() < 16 or not (Play.S.get("seen", {}).has("raises") and Play.S.seen.has("points"))
+## The keys stand beside the belt until he has built something, and until he has once raised a piece, once turned to another point of it and once taken up what stood.
+static func shows_keys() -> bool: return Build.parts.size() < 16 or Moved.on() or not ["raises", "points", "takes"].all(func(q: String) -> bool: return Play.S.get("seen", {}).has(q))
 
 static func board_open() -> bool:
 	return is_open
 
 static func open_board() -> void:
+	Moved.put_back()
 	is_open = true
 	_down = false
 	_eyed = null
@@ -272,7 +281,7 @@ static func _press() -> void:
 	_row = null
 	_pen = null
 	_again = 0.0
-	if is_brush(k): return
+	if is_brush(k) or _clock < _quiet: return
 	_again = 0.26
 	lay()
 
@@ -283,6 +292,7 @@ static func _key(c: int, back := false) -> bool:
 		KEY_ESCAPE:
 			if is_open: close_board()
 			elif wreck: _to_wreck(false)
+			elif Moved.on(): take_up()
 			else: open(false)
 		KEY_TAB:
 			if is_open: close_board()
@@ -294,9 +304,11 @@ static func _key(c: int, back := false) -> bool:
 		KEY_DELETE: take_away()
 		KEY_Q: _next_point(-1 if back else 1)
 		KEY_V: same()
+		KEY_G: take_up()
 		KEY_Z: undo()
 		KEY_R:
 			_anew()
+			if Moved.on(): return true
 			Looks.chosen.erase(k)
 			Decor.forget(k)
 			UI.dirty()
@@ -315,6 +327,7 @@ static func _key(c: int, back := false) -> bool:
 # ---- taking down ----
 
 static func _to_wreck(yes: bool) -> void:
+	Moved.put_back()
 	if is_open: close_board()
 	wreck = yes
 	_down = false
@@ -487,10 +500,15 @@ static func aim(dt: float) -> void:
 	if _wait == 0:
 		var t := Time.get_ticks_usec()
 		ghost = Build.aim(k, sight, o, d, h.p, turned, (shift and not Dress.can(k) or free) and Points.pick < 0, ghost, _row if _down and _row != null and _in_hand(_row.k) else null)
+		if Moved.on(): Moved.dress(ghost)
 		_shapes = lerpf(_shapes, (Time.get_ticks_usec() - t) / 1000.0, 0.2)
 	ghost.out = out * _away(Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())) if out and Dress.can(k) and (ghost.cut == null or ghost.cut.top.x > 98.0 and ghost.cut.top.z > 98.0) else 0
 	_judge()
 	var spot := "%s %.1f %.1f %.1f %.1f" % [ghost.k, ghost.x, ghost.y, ghost.z, cos(ghost.a)]
+	if Decor.has(k):      # another form has come to hand, or another place where others go
+		var form_ := "%s %d %d %d" % [ghost.k, ghost.v, ghost.mode, ghost.kinds.size()]
+		if form_ != _form: UI.dirty()
+		_form = form_
 	_still = _still + dt if spot == _spot else 0.0
 	_spot = spot
 	Build.show_ghost(ghost, state, sight)
@@ -500,7 +518,7 @@ static func aim(dt: float) -> void:
 		if state == "good": lay()
 		elif _kept < 0.0: _will_not()
 	# the button held: the next place along is laid as soon as he looks at it
-	if _down and _again <= 0.0 and _still > 0.035 and ghost.held and state == "good" and ghost.e < 0.75 and _past(): lay()
+	if _down and not Moved.on() and _again <= 0.0 and _still > 0.035 and ghost.held and state == "good" and ghost.e < 0.75 and _past(): lay()
 
 ## With the button held the next piece comes when his look has gone out over the edge of the last, toward it: from low down the place beyond a floor lies almost in line with the floor
 ## itself, and a press held a moment too long laid two.
@@ -538,7 +556,7 @@ static func _judge() -> void:
 		p.out = ghost.out
 		why = Dress.why(p, Build.near(p.x, p.z, 3.6))
 	if why == "" and _drowned(): why = "Not through the ice" if Ice.at(ghost.x, ghost.z) > 0.0 else "Not under water"
-	state = "bad" if why else "good" if Play.can(price(k)) else "dear"
+	state = "bad" if why else "good" if Moved.on() or Play.can(price(k)) else "dear"
 
 ## Things stand on the dry, or in no more than a hand of water; posts and planks may go down in it, but not when the ice lies over it.
 static func _drowned() -> bool:
@@ -561,12 +579,15 @@ static func _will_not() -> void:
 # ---------------------------------------------------------------- laying and taking away
 
 static func lay() -> void:
-	if ghost == null or not may(k): return
+	if ghost == null or not Moved.on() and not may(k): return
 	if state == "bad":
 		if ghost.h > 0.0 or ghost.taken or ghost.block != null: _will_not()   # no waiting for what no turn of his head will mend
 		elif _kept < 0.0: _kept = KEEP
 		return
 	_kept = -1.0
+	if Moved.on():
+		_set_down()
+		return
 	var c := price(k)
 	if not Play.can(c):
 		Build.refuse()
@@ -596,6 +617,47 @@ static func lay() -> void:
 	ghost = null
 	_dirty()
 
+## G: what he looks at comes to hand as it stands, and G once more puts it back where it was (moved.gd).
+static func take_up() -> void:
+	_down = false
+	_kept = -1.0
+	if Moved.on():
+		Moved.put_back()
+		Snd.say("lay", 0.5, 0.9)
+		UI.dirty()
+		return
+	if is_open: return
+	if wreck: _to_wreck(false)
+	var p := _under_cross()
+	if p == null:
+		Snd.say("swish", 0.25, 0.9)
+		return
+	var no := Moved.why_not(p)
+	if no != "":
+		Snd.say("block", 0.22)
+		UI.note(no)
+		return
+	Play.S.seen.takes = 1
+	Moved.take_up(p)
+	Snd.say("take", 0.6, 0.9)
+	_puff(p, "dust", 3)
+	UI.dirty()
+
+static func _set_down() -> void:
+	var g := ghost
+	var no := Moved.set_down(g)
+	if no != "":
+		why = no
+		_will_not()
+		return
+	var p := Build.of({"id": _deeds[-1].moved[0][0]})
+	knock(p.k, 1.0)
+	_puff(p, "dust", 4)
+	_tap()
+	_down = false
+	_quiet = _clock + 0.35      # a second click would lay what he had in hand before
+	_dirty()
+
 ## Saved a little after the last piece, not at every knock.
 static func _dirty() -> void:
 	_save_in = 2.5
@@ -603,6 +665,9 @@ static func _dirty() -> void:
 
 ## The piece he looks at taken away, and all it cost given back. noted: Z brings it back.
 static func take_away(p: Build.Piece = null, noted := true) -> void:
+	if Moved.on():
+		take_up()
+		return
 	if p == null: p = _under_cross()
 	if p == null or Build.of(p) == null: return
 	if Play.his(p.d):
@@ -658,8 +723,18 @@ static func _note(d: Dictionary) -> void:
 
 ## Z (or Ctrl and Z): what he did last is undone, laid or taken away, one after another. What came down with a piece he took comes back with it, and costs what he had back for it.
 static func undo() -> void:
+	if Moved.on():
+		take_up()
+		return
 	while _deeds.size():
 		var d: Dictionary = _deeds[-1]
+		if d.has("moved"):
+			_deeds.pop_back()
+			if not Moved.undo(d): continue
+			knock(d.moved[0][1][0], 0.8)
+			ghost = null
+			_dirty()
+			return
 		if d.has("laid"):
 			var last := {"id": d.laid}
 			var p := Build.of(last)
@@ -688,9 +763,7 @@ static func undo() -> void:
 			return
 		Play.pay(c)
 		_deeds.pop_back()
-		var ids := Build.put_back(d.gone)
-		for e in _deeds: for how: String in ["laid", "pushed"]: if e.has(how) and ids.has(e[how]): e[how] = ids[e[how]]
-		if ids.is_empty(): continue
+		Build.put_back(d.gone)
 		knock(d.gone[0][1][0], 1.0)
 		ghost = null
 		_dirty()
@@ -698,6 +771,7 @@ static func undo() -> void:
 
 ## All of it gone at once (the building ground's board): one deed, and Z brings it all back.
 static func wipe() -> void:
+	Moved.put_back()
 	if Build.parts.is_empty(): return
 	_note({"gone": Build.parts.map(func(q: Build.Piece) -> Array: return [q.id, Build.row(q)])})
 	Build.clear()
@@ -713,6 +787,7 @@ static func _under_cross() -> Build.Piece:
 
 ## The same as that: the piece he looks at comes to hand.
 static func same() -> void:
+	Moved.put_back()
 	var p := _under_cross()
 	if p == null or not may(p.k): return
 	choose("rake" if p.k == "rakeL" else Decor.tile_of(p.k))
