@@ -11519,16 +11519,16 @@
 ],
 "n": 2
 },
-"homes_long1": {
+"homes_turf1": {
 "box": [
 [
--9.603,
+-4.817,
 -5.585,
--0.988
+-0.97
 ],
 [
-7.887,
-4.887,
+4.817,
+5.746,
 6.91
 ]
 ],
@@ -11542,7 +11542,7 @@
 "cls": 3,
 "shade": true,
 "cast": true,
-"far_name": "homes_long1"
+"far_name": "homes_turf1"
 }
 },
 "home_leaf": {
@@ -11571,448 +11571,6 @@
 "far_name": ""
 }
 },
-"homes_house1": {
-"box": [
-[
--9.885,
--4.98,
--0.186
-],
-[
-9.746,
-4.887,
-8.093
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_house1"
-}
-},
-"homes_store1": {
-"box": [
-[
--2.887,
--3.0,
--0.168
-],
-[
-2.885,
-2.568,
-5.789
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_store1"
-}
-},
-"homes_store2": {
-"box": [
-[
--2.885,
--2.982,
--0.186
-],
-[
-2.885,
-2.879,
-5.469
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_store2"
-}
-},
-"homes_byre1": {
-"box": [
-[
--3.885,
--4.98,
--0.186
-],
-[
-3.885,
-4.887,
-6.469
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_byre1"
-}
-},
-"homes_veranda1": {
-"box": [
-[
--3.585,
--5.908,
--0.186
-],
-[
-3.585,
-3.887,
-7.91
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_veranda1"
-}
-},
-"homes_lean1": {
-"box": [
-[
--2.585,
--2.908,
--0.186
-],
-[
-2.585,
-2.908,
-4.53
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_lean1"
-}
-},
-"homes_long2": {
-"box": [
-[
--11.585,
--5.692,
--0.988
-],
-[
-11.585,
-4.887,
-6.91
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_long2"
-}
-},
-"homes_veranda2": {
-"box": [
-[
--4.585,
--5.908,
--0.186
-],
-[
-4.585,
-4.887,
-7.91
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_veranda2"
-}
-},
-"homes_loft1": {
-"box": [
-[
--5.885,
--5.568,
--0.186
-],
-[
-5.585,
-5.887,
-8.269
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_loft1"
-}
-},
-"homes_turf1": {
-"box": [
-[
--4.817,
--5.585,
--0.97
-],
-[
-4.817,
-5.746,
-6.91
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_turf1"
-}
-},
-"homes_cross1": {
-"box": [
-[
--5.568,
--7.585,
--0.186
-],
-[
-5.887,
-7.585,
-6.91
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_cross1"
-}
-},
-"homes_house2": {
-"box": [
-[
--4.908,
--5.795,
--0.988
-],
-[
-4.887,
-5.879,
-6.91
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_house2"
-}
-},
-"homes_store3": {
-"box": [
-[
--2.894,
--2.692,
--0.186
-],
-[
-2.894,
-2.585,
-5.592
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_store3"
-}
-},
-"homes_store4": {
-"box": [
-[
--2.887,
--3.0,
--0.168
-],
-[
-2.885,
-2.568,
-8.589
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_store4"
-}
-},
-"homes_store5": {
-"box": [
-[
--2.885,
--2.692,
--0.988
-],
-[
-4.908,
-2.585,
-5.469
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_store5"
-}
-},
-"homes_store6": {
-"box": [
-[
--2.879,
--3.0,
--0.168
-],
-[
-2.568,
-2.885,
-5.639
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_store6"
-}
-},
-"homes_byre2": {
-"box": [
-[
--5.908,
--3.887,
--0.988
-],
-[
-3.585,
-3.887,
-6.469
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_byre2"
-}
-},
 "homes_smithy1": {
 "box": [
 [
@@ -12037,58 +11595,6 @@
 "shade": true,
 "cast": true,
 "far_name": "homes_smithy1"
-}
-},
-"homes_boathouse1": {
-"box": [
-[
--5.887,
--3.887,
--0.186
-],
-[
-5.585,
-4.403,
-6.469
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_boathouse1"
-}
-},
-"homes_long3": {
-"box": [
-[
--9.879,
--4.568,
--0.186
-],
-[
-9.746,
-4.887,
-6.91
-]
-],
-"mat": "home",
-"n": 2,
-"kind": {
-"full": 38.0,
-"melt": 5.0,
-"end": 620.0,
-"melt_end": 0.0,
-"cls": 3,
-"shade": true,
-"cast": true,
-"far_name": "homes_long3"
 }
 },
 "homes_long4": {
@@ -12117,6 +11623,500 @@
 "far_name": "homes_long4"
 }
 },
+"homes_long1": {
+"box": [
+[
+-9.603,
+-5.585,
+-0.988
+],
+[
+7.887,
+4.887,
+6.91
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_long1"
+}
+},
+"homes_house1": {
+"box": [
+[
+-9.885,
+-4.98,
+-0.186
+],
+[
+9.746,
+4.887,
+8.093
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_house1"
+}
+},
+"homes_store1": {
+"box": [
+[
+-2.887,
+-3.0,
+-0.168
+],
+[
+2.885,
+2.568,
+5.789
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_store1"
+}
+},
+"homes_store2": {
+"box": [
+[
+-2.885,
+-2.982,
+-0.186
+],
+[
+2.885,
+2.879,
+5.469
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_store2"
+}
+},
+"homes_byre1": {
+"box": [
+[
+-3.885,
+-4.98,
+-0.186
+],
+[
+3.885,
+4.887,
+6.469
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_byre1"
+}
+},
+"homes_veranda1": {
+"box": [
+[
+-3.585,
+-5.908,
+-0.186
+],
+[
+3.585,
+3.887,
+7.91
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_veranda1"
+}
+},
+"homes_lean1": {
+"box": [
+[
+-2.585,
+-2.908,
+-0.186
+],
+[
+2.585,
+2.908,
+4.53
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_lean1"
+}
+},
+"homes_long2": {
+"box": [
+[
+-11.585,
+-5.692,
+-0.988
+],
+[
+11.585,
+4.887,
+6.91
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_long2"
+}
+},
+"homes_veranda2": {
+"box": [
+[
+-4.585,
+-5.908,
+-0.186
+],
+[
+4.585,
+4.887,
+7.91
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_veranda2"
+}
+},
+"homes_loft1": {
+"box": [
+[
+-5.885,
+-5.568,
+-0.186
+],
+[
+5.585,
+5.887,
+8.269
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_loft1"
+}
+},
+"homes_cross1": {
+"box": [
+[
+-5.568,
+-7.585,
+-0.186
+],
+[
+5.887,
+7.585,
+6.91
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_cross1"
+}
+},
+"homes_house2": {
+"box": [
+[
+-4.908,
+-5.795,
+-0.988
+],
+[
+4.887,
+5.879,
+6.91
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_house2"
+}
+},
+"homes_store3": {
+"box": [
+[
+-2.894,
+-2.692,
+-0.186
+],
+[
+2.894,
+2.585,
+5.592
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_store3"
+}
+},
+"homes_store4": {
+"box": [
+[
+-2.887,
+-3.0,
+-0.168
+],
+[
+2.885,
+2.568,
+8.589
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_store4"
+}
+},
+"homes_store5": {
+"box": [
+[
+-2.885,
+-2.692,
+-0.988
+],
+[
+4.908,
+2.585,
+5.469
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_store5"
+}
+},
+"homes_store6": {
+"box": [
+[
+-2.879,
+-3.0,
+-0.168
+],
+[
+2.568,
+2.885,
+5.639
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_store6"
+}
+},
+"homes_byre2": {
+"box": [
+[
+-5.908,
+-3.887,
+-0.988
+],
+[
+3.585,
+3.887,
+6.469
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_byre2"
+}
+},
+"homes_boathouse1": {
+"box": [
+[
+-5.887,
+-3.887,
+-0.186
+],
+[
+5.585,
+4.403,
+6.469
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_boathouse1"
+}
+},
+"homes_long3": {
+"box": [
+[
+-9.879,
+-4.568,
+-0.186
+],
+[
+9.746,
+4.887,
+6.91
+]
+],
+"mat": "home",
+"n": 2.0,
+"kind": {
+"full": 38.0,
+"melt": 5.0,
+"end": 620.0,
+"melt_end": 0.0,
+"cls": 3.0,
+"shade": true,
+"cast": true,
+"far_name": "homes_long3"
+}
+},
 "homes_veranda3": {
 "box": [
 [
@@ -12131,13 +12131,13 @@
 ]
 ],
 "mat": "home",
-"n": 2,
+"n": 2.0,
 "kind": {
 "full": 38.0,
 "melt": 5.0,
 "end": 620.0,
 "melt_end": 0.0,
-"cls": 3,
+"cls": 3.0,
 "shade": true,
 "cast": true,
 "far_name": "homes_veranda3"
@@ -12157,13 +12157,13 @@
 ]
 ],
 "mat": "home",
-"n": 2,
+"n": 2.0,
 "kind": {
 "full": 38.0,
 "melt": 5.0,
 "end": 620.0,
 "melt_end": 0.0,
-"cls": 3,
+"cls": 3.0,
 "shade": true,
 "cast": true,
 "far_name": "homes_byre2t"
@@ -12183,13 +12183,13 @@
 ]
 ],
 "mat": "home",
-"n": 2,
+"n": 2.0,
 "kind": {
 "full": 38.0,
 "melt": 5.0,
 "end": 620.0,
 "melt_end": 0.0,
-"cls": 3,
+"cls": 3.0,
 "shade": true,
 "cast": true,
 "far_name": "homes_boathouse1t"

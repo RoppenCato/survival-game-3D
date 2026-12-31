@@ -314,7 +314,7 @@ func bake() -> void:
 			weathered(near_, from, g)
 			if g == "turf": _sod.append([from, near_.v.size(), p.X.origin.y - O.y])
 		if p.K.fam == "W" and p.k not in ["gable", "gableL"] and (p.K.cut == null or p.K.cut.top == Vector4(9, 0, 9, 0) or p.y < O.y + 1.0): _backed(p, whole)      # none in a gable: it came through the hollow of the roof
-		if p.k in ["wall", "gable", "gableL"]: _backed(p, near_, true)
+		if p.k in ["wall", "gable", "gableL", "stoneT"]: _backed(p, near_, true)      # between stones too one saw daylight, for their core is thinned away
 	var t1 := Time.get_ticks_msec()
 	if main.args.has("count"): say("   %s" % [of])
 	var had := near_.i.size() / 3
