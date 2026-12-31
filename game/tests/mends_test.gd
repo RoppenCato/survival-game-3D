@@ -815,6 +815,7 @@ func _look() -> void:
 
 ## How everything stands that depends on what is beside it.
 func _all_as_it_is() -> Dictionary:
+	Build._see_openings(true)
 	var o := {}
 	for p in Build.parts:
 		o[p.id] = [p.ends, p.eaves, p.dressed, p.trim.size(), p.lie, p.deep, p.inward, p.K0.cut.row() if p.K0.cut else 0, p.mesh.get_instance_id() if p.mesh and p.k != "stair" and p.K.fam != "N" else 0, p.crest.is_valid(), p.past, p.walls.size(), p.foot, p.skin]
@@ -851,6 +852,7 @@ func _borne() -> void:
 ## How many metres of plank there are round the openings in his floors.
 func _rims() -> float:
 	var o := 0.0
+	Build._see_openings(true)
 	var m := Shades.mesh("wellRim")
 	for p in Build.parts: for q: Array in p.lean.more if p.lean else []: if q[0] == m: o += (q[1] as Transform3D).basis.x.length() * 2.0
 	return snappedf(o, 0.01)

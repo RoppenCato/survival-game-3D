@@ -24,6 +24,7 @@ func play() -> void:
 	for n: String in str(main.args.get("only", "hut,long,loft,farm,cross,tower,smithy,slope,keep,cottage")).split(","):
 		build(n)
 		stand_all()
+		Build._see_openings(true)
 		await step(2)
 		all += list_of(n)
 	want(all == 0, "%d ends in the air" % all)

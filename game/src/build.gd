@@ -115,6 +115,7 @@ class Piece:
 	var base: Fit.Cut                ## a wall or a post cut by a roof laid over it since: what it was before
 	var inward := false              ## a door whose leaf would shut the porch before it: it opens into the room (Fit.swings_in)
 	var dressed := 0                 ## what was last drawn round it, as a number
+	var rim := []                    ## the edges of a floor that look into a stair's opening (Dress.wells)
 	var looks_out := true            ## a floor by a stair: something of its edge has nothing beside it, or it has not been asked yet (Dress.wells)
 	var x := 0.0
 	var y := 0.0
@@ -1003,7 +1004,9 @@ static func load_saved(a: Array) -> void:
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
 	Eaves.at_once(false)
 	for p in parts: if p.K.fam == "W": _dress(p)
-	for p in parts: if p.k in Dress.JOISTS and (not p.rests or p.k == "floorP"): _joists(p)
+	for p in parts: if p.k in Dress.JOISTS and (not p.rests or p.k == "floorP"):
+		p.rim = Dress.wells(p)
+		_joists(p)
 	for p in parts: if p.K.fam == "N": Faces.anew(p)      # the walls it hangs on and the eaves over them stand now
 	for p in parts: p.h = 100.0 if p.rests else 0.0
 	for p in parts:
@@ -1477,10 +1480,10 @@ static func _dress(p: Piece) -> void:
 	_pose(p)
 
 ## The beam across the ends of an upper floor's joists where nothing else is.
-static func _joists(p: Piece, far := false) -> void:
+static func _joists(p: Piece) -> void:
 	if it == null or not p.rid.is_valid(): return
-	var e := p.dressed & 3 if far and p.dressed >= 0 else Dress.edges(p, near(p.x, p.z, 2.6))      # far: what was laid is out of reach of its own edges
-	var F := Dress.wells(p)
+	var e := Dress.edges(p, near(p.x, p.z, 2.6))
+	var F := p.rim
 	if F: e |= (hash(F) & 0xffffff) << 2
 	if e == maxi(p.dressed, 0) and (p.trim.size() > 0) == (e > 0): return
 	p.dressed = e
@@ -1493,17 +1496,41 @@ static func _joists(p: Piece, far := false) -> void:
 static func _trims_by(p: Piece, R: Array[Piece]) -> void:
 	if not p.K.fam in ["F", "f", "W", "B", "S"]: return
 	var top := p.y + (p.K0.s[2].y if p.K.fam == "W" else WALL if p.K.fam == "S" else 0.0)
-	var S: Array[Piece] = []      # a stair's opening is seen from all round it (Dress.wells)
-	var L: Array[Piece] = []
-	if p.K.fam != "B":
-		L = near(p.x, p.z, 6.5)
-		for q in L: if Treads.knows(q.k): S.append(q)
-		if Treads.knows(p.k): S.append(p)
-	for q in R if S.is_empty() else L:
-		if not q.k in Dress.JOISTS or q.rests and q.k != "floorP": continue
-		if absf(q.y - top) < 0.3 and not _apart(p, q, 2.6): _joists(q)
-		elif (q.looks_out or p in S or not _apart(p, q, 2.6)) and (absf(q.y - top) < 0.3 or p.K.fam == "W" and absf(q.y - p.y) < 0.3): for s in S: if absf(s.y + WALL - q.y) < 0.15 and absf(s.x - q.x) + absf(s.z - q.z) < 9.0:
-			_joists(q, _apart(p, q, 2.6))
+	for q in R: if q.k in Dress.JOISTS and (not q.rests or q.k == "floorP") and absf(q.y - top) < 0.3 and not _apart(p, q, 2.6): _joists(q)
+	if p.K.fam != "B": _by_stairs.append(p)
+
+## What has been laid or taken since, and the floors that may have a stair's opening before them for it: asked a few each frame (Dress.wells), for a frame of planks comes as well two frames later, and a piece is laid at once.
+static var _by_stairs: Array[Piece] = []
+static var _openings := {}
+const ASK := 400                  ## so many microseconds a frame
+
+static func _see_openings(all := false) -> void:
+	if _by_stairs.is_empty() and _openings.is_empty(): return
+	var t := Time.get_ticks_usec()
+	while not _by_stairs.is_empty():
+		_who_sees(_by_stairs.pop_back())
+		if not all and Time.get_ticks_usec() - t > ASK: return
+	for q: Piece in _openings.keys():
+		_openings.erase(q)
+		if of(q) == q and q.rid.is_valid():
+			var F := Dress.wells(q)
+			if F != q.rim:
+				q.rim = F
+				_joists(q)
+		if not all and Time.get_ticks_usec() - t > ASK: return
+
+static func _who_sees(p: Piece) -> void:
+	var top := p.y + (p.K0.s[2].y if p.K.fam == "W" else WALL if p.K.fam == "S" else 0.0)
+	var L := near(p.x, p.z, 6.5)
+	var S: Array[Piece] = []
+	for q in L: if Treads.knows(q.k): S.append(q)
+	var is_stair := Treads.knows(p.k)
+	if is_stair: S.append(p)
+	if S.is_empty(): return
+	for q in L:
+		if not q.k in Dress.JOISTS or q.rests and q.k != "floorP" or not (q.looks_out or is_stair or not _apart(p, q, 2.6)): continue
+		if absf(q.y - top) < 0.3 or p.K.fam == "W" and absf(q.y - p.y) < 0.3: for s in S: if absf(s.y + WALL - q.y) < 0.15 and absf(s.x - q.x) + absf(s.z - q.z) < 9.0:
+			_openings[q] = true
 			break
 
 ## A gable gets the boards he wants for it: 1 carved, -1 plain, 0 what it has by itself. What it has by itself is not kept, so that it goes on by the house.
@@ -1784,6 +1811,8 @@ static func start(main: Node3D = null) -> void:
 	_pops = []
 	_swings = []
 	_falls = []
+	_by_stairs = []
+	_openings = {}
 	_burning = []
 	_cover_next = false
 	_bare = []
@@ -1873,6 +1902,7 @@ static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
 		_ask_rocks()
 	if it: it.ghost.tick(dt)
 	Perch.tick(dt)
+	_see_openings()      # the frame round a stair's opening,
 	Hearths.tick(dt)      # what a fire brings with it,
 	Forge.tick(dt)
 	Trodden.tick(dt)      # and the ground round the house
