@@ -278,6 +278,7 @@ func play() -> void:
 				step_in.call()
 				var gap := int(main.args.get("gap", "2"))
 				var n := 15 if c == "cut1" or c == "cut2" else 26
+				if h.one.has("lead"): n = maxi(n, ceili((h.one.dur * h.one.hit + h.one.next - h.one.t) * 60.0) + 1)
 				await shots("%s_%s_%s" % [S_[0], c, e], n / gap, 0.45 if e == "game" else 0.9, gap)
 				ticks(n - n / gap * gap)
 			hold("w", 0.0)

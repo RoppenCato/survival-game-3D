@@ -75,10 +75,15 @@ func _pace_() -> void:
 		b = post("farmer", 1.4)
 		b.yaw = PI
 		was = b.hp
-		await strike()
+		Fight.chain_t = 0.0      # the first of a row, whatever came before
+		Fight.press(true)
+		for i in 40:
+			b.yaw = PI
+			await beat(1)
+			if i == 1: Fight.press(false)
 		got[w] = harm / 60.0
 		var one := harm / maxi(blows, 1)
-		var falls := func(hp: float, mail: float) -> int: return ceili(hp / (one * (1.0 - mail)))
+		var falls := func(hp: float, mail: float) -> int: return ceili(hp / (one * (1.0 - mail * float(Fight.arm(w).get("slight", 1.0)))))      # mail turns more of a knife
 		row([w, "%.1f" % one, "%.1f" % (blows / 60.0), "%.1f" % (harm / 60.0), "%.1f" % (breath / 60.0), "%.2f" % Fight.arm(w).reach, "%.0f" % (was - b.hp),
 			falls.call(70.0, 0.0), falls.call(70.0, Garb.look("guard", 0).mail), falls.call(80.0, Garb.look("housecarl", 0).mail), falls.call(170.0, Garb.look("captain", 0).mail)])
 	if got.has("tuskDagger") and got.has("woodSword"): ok("the dagger does more in a while than the wooden sword", got.tuskDagger > got.woodSword * 1.02, "%.1f to %.1f" % [got.tuskDagger, got.woodSword])

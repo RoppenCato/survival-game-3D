@@ -129,7 +129,7 @@ func gaits() -> void:
 					l.add(wrist("L"), i)
 				tell("%s %s %s" % [t, a, g], r, l)
 
-const BLOWS := {"woodSword": ["cut1", "cut2", "last", "heavy"], "stoneAxe": ["club"], "stonePick": ["club"], "cudgel": ["club"], "flintSpear": ["stab", "stab2", "stabh", "heavy"], "torch": ["brand"], "none": ["fist", "fist2"]}
+const BLOWS := {"woodSword": ["cut1", "cut2", "last", "heavy"], "tuskDagger": ["cut1", "cut2", "last", "heavy"], "stoneAxe": ["club"], "stonePick": ["club"], "cudgel": ["club"], "flintSpear": ["stab", "stab2", "stabh", "heavy"], "torch": ["brand"], "none": ["fist", "fist2"]}
 
 func begin(n: String) -> void:
 	Fight.press(true)

@@ -206,23 +206,35 @@ The sword needs half as many and gives them half as often, so a beast falls in t
 
 In the south its boar takes 26 in wolf-skin, 23 in mail, 17 in the jarl's (it was 8, 7 and 5); in the north a wolf 21, 19 and 14 (12, 11 and 8).
 
-**Whole fights**, twelve each: a poor hand only hammers, a middling one answers every other blow he sees coming, a good one nine of ten (and neither strikes while a blow is told). Before, he won them all but the Old Man's.
+**Whole fights**, twelve each: a poor hand only hammers, a middling one answers every other blow he sees coming, a good one nine of ten (and neither strikes while a blow is told). As they came out with the weapons' new paces (2026-12-31), beside the same table from the days before; a row for a poor hand is one fight told twelve times.
 
-| Fight | with | won, poor / middling / good | health lost, before | now |
+| Fight | with | won, poor / middling / good | until 2026-12-31 | health lost | until then |
+| --- | --- | --- | --- | --- | --- |
+| A boar | wooden sword, rags | 0 / 12 / 12 | 0 / 10 / 12 | 120 / 56 / 24 | 120 / 51 / 11 |
+| | wooden sword, leather, shield | 12 / 12 / 12 | the same | 90 / 37 / 1 | 87 / 28 / 2 |
+| | flint spear, leather, shield | 12 / 12 / 12 | the same | 34 / 27 / 4 | 34 / 11 / 7 |
+| A wolf alone | flint axe, leather, shield | 12 / 12 / 12 | the same | 63 / 19 / 2 | 59 / 28 / 4 |
+| | flint spear, wolf-skin, shield | 12 / 12 / 12 | the same | 16 / 8 / 1 | 16 / 8 / 0 |
+| Three wolves | flint axe, leather, no shield | 0 / 7 / 12 | 0 / 8 / 12 | 102 / 93 / 24 | 105 / 100 / 25 |
+| | flint axe, leather, shield | 0 / 6 / 12 | 0 / 7 / 12 | 103 / 105 / 23 | 105 / 105 / 35 |
+| | flint spear, wolf-skin, shield | 12 / 10 / 12 | the same | 64 / 69 / 18 | 47 / 67 / 19 |
+| The Old Man | flint spear, wolf-skin, shield | 0 / 3 / 11 | 0 / 1 / 12 | 147 / 120 / 60 | 146 / 147 / 38 |
+| A boar of the south | flint spear, wolf-skin, shield | 11 / 11 / 12 | 12 / 10 / 12 | 44 / 32 / 3 | 39 / 37 / 5 |
+| | forged sword, mail, shield | 12 / 12 / 12 | the same | 79 / 23 / 4 | 55 / 38 / 7 |
+| Three wolves of the north | forged sword, the north's furs, shield | 0 / 9 / 12 | 10 / 11 / 12 | 110 / 66 / 29 | 53 / 79 / 18 |
+| | bearded axe, long mail, shield | 0 / 12 / 12 | 0 / 9 / 12 | 108 / 71 / 13 | 107 / 99 / 25 |
+
+**One weapon against another, the day the paces changed** (`beast_test only=arms`; won by a poor, a middling and a good hand, before > now, of twelve each; in brackets the health lost):
+
+| | wooden sword | tusk dagger | flint axe | flint spear |
 | --- | --- | --- | --- | --- |
-| A boar | wooden sword, rags | 0 / 10 / 12 | 14 / 10 / 1 | 120 / 51 / 11 |
-| | wooden sword, leather, shield | 12 / 12 / 12 | | 87 / 28 / 2 |
-| | flint spear, leather, shield | 12 / 12 / 12 | 11 / 9 / 1 | 34 / 11 / 7 |
-| A wolf alone | flint axe, leather, shield | 12 / 12 / 12 | 32 / 12 / 4 | 59 / 28 / 4 |
-| | flint spear, wolf-skin, shield | 12 / 12 / 12 | 12 / 6 / 6 | 16 / 8 / 0 |
-| Three wolves | flint axe, leather, no shield | 0 / 8 / 12 | 81 / 72 / 20 | 105 / 100 / 25 |
-| | flint axe, leather, shield | 0 / 7 / 12 | 79 / 65 / 26 | 105 / 105 / 35 |
-| | flint spear, wolf-skin, shield | 12 / 10 / 12 | 65 / 41 / 13 | 47 / 67 / 19 |
-| The Old Man | flint spear, wolf-skin, shield | 0 / 1 / 12 | 120 / 117 / 47 | 146 / 147 / 38 |
-| A boar of the south | flint spear, wolf-skin, shield | 12 / 10 / 12 | | 39 / 37 / 5 |
-| | forged sword, mail, shield | 12 / 12 / 12 | | 55 / 38 / 7 |
-| Three wolves of the north | forged sword, the north's furs, shield | 10 / 11 / 12 | | 53 / 79 / 18 |
-| | bearded axe, long mail, shield | 0 / 9 / 12 | | 107 / 99 / 25 |
+| The first boar, rags (of 16) | 2/13/16 > 0/16/16 (-107/60/13 > -112/42/14) | 16/15/16 > 16/15/16 (-42/53/7 > -70/46/11) | 10/13/16 > 3/16/16 (-86/60/14 > -104/33/7) | 16/16/16 > 16/16/16 (-42/33/13 > -42/33/10) |
+| A boar, leather, shield | 12/12/12 > 12/12/12 (-90/33/5 > -90/30/6) | 12/12/12 > 12/12/12 (-34/21/4 > -56/27/5) | 12/12/12 > 12/12/12 (-70/29/6 > -79/32/7) | 12/12/12 > 12/12/12 (-34/36/6 > -34/37/4) |
+| Three wolves, wolf-skin, shield | 0/10/12 > 3/10/12 (-110/66/18 > -98/78/19) | 12/11/12 > 7/11/12 (-60/64/13 > -92/67/14) | 0/8/12 > 3/12/12 (-108/96/19 > -103/81/19) | 12/11/12 > 12/10/12 (-73/60/14 > -72/91/16) |
+| The Old Man, wolf-skin, shield | 0/2/11 > 0/4/11 (-136/128/51 > -127/120/39) | 0/5/11 > 0/8/12 (-147/114/44 > -152/96/46) | 0/0/12 > 0/3/12 (-115/130/57 > -118/106/44) | 0/1/12 > 0/1/11 (-147/133/55 > -147/145/38) |
+| An axeman and a spearman, wolf-skin, shield | 12/12/12 > 12/12/12 (-9/26/2 > -32/17/1) | 12/12/12 > 12/12/12 (-13/17/2 > -17/21/2) | 12/12/12 > 12/12/12 (-24/26/5 > -34/34/6) | 12/12/12 > 12/12/12 (-29/22/8 > -29/26/8) |
+
+Against a lone wolf, a farmer and a swordsman all four won every time, before and now. In chapter 2 (forged sword, seaxes, bearded and Dane axe, broad spear, two-handed sword against a boar of the south, a captain, three wolves of the north) a middling and a good hand came out as before; who only hammers with a forged sword now falls to the three wolves of the north.
 
 - **Who only stands there among three wolves** in leather is dead after 8 s (12 before); with a torch held they come no nearer than 7.7 m and take nothing.
 - **Played by Wayne's man** (`wayne1`, he sees a blow a third of a second late): the wolves' cave in a ragged shirt with a wooden sword, seven wolves by ones and twos: through, 91 health lost, one meal (with the home wolves' numbers he fell to two at once: those under the mountain are therefore leaner).
