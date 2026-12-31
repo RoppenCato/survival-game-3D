@@ -23,9 +23,9 @@ func same(a: Array, b: Array) -> String:
 	for i in a.size(): if str(a[i]) != str(b[i]): return "%s was %s" % [b[i], a[i]]
 	return ""
 
-## How each looks: its number, its shape, how it ends, how thick and deep.
+## How each looks: its number, its shape (a log: how it lies, to the centimetre, for the older of the shapes laid out are let go again), how it ends, how thick and deep.
 func looks_like() -> Array:
-	return Build.parts.map(func(p: Build.Piece) -> String: return "%d %s %d %s %.3f %d %s %s" % [p.id, p.k, p.v, p.ends, p.tone, p.eaves, p.mesh if p.k != "prop" else null, p.walls.size()])
+	return Build.parts.map(func(p: Build.Piece) -> String: return "%d %s %d %s %.3f %d %s %s" % [p.id, p.k, p.v, p.ends, p.tone, p.eaves, null if p.k == "prop" else Array(p.lie).map(func(q: float) -> String: return "%.2f" % q) if p.lie.size() else p.mesh, p.walls.size()])
 
 func piece(k: String) -> Build.Piece: return Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == k)[0]
 
@@ -78,6 +78,26 @@ func _all_of(name_: String) -> void:
 		var no2 := same(was, rows())
 		if no2 != "": bad.append("%s back: %s" % [p.k, no2])
 		if Moved.on() or Builder.k != "wall": bad.append("%s: his hand holds %s" % [p.k, Builder.k])
+	var undone := 0
+	for id: int in Build.parts.filter(func(p: Build.Piece) -> bool: return p.K.fam == "R" and Moved.why_not(p) == "").map(func(p: Build.Piece) -> int: return p.id):      # set down where it was, and Z: what it had cut is as it was
+		var p := Build.of({"id": id})
+		Moved.take_up(p)
+		if Moved.stood.is_empty():
+			Moved.put_back()
+			continue
+		var g := Snap._ghost(p.k, p.at, p.a, 0.0)
+		g.cut = p.K.cut
+		g.v = p.v
+		var no3 := Moved.set_down(g)
+		if no3 != "":
+			bad.append("%s set down: %s" % [p.k, no3])
+			Moved.put_back()
+			continue
+		Builder.undo()
+		undone += 1
+		var no4 := same(was, rows())
+		if no4 != "": bad.append("%s set down and Z: %s" % [p.k, no4])
+	print("   %d roofs set down and undone" % undone)
 	await step(3)
 	var now := looks_like()
 	for i in now.size():
