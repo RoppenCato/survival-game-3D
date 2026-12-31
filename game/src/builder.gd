@@ -104,7 +104,8 @@ static func label(q: String) -> String:
 	if is_brush(q): return Paint.BRUSH[q].n
 	var n: String = Decor.TILES[q].n if Decor.has(q) else Build.KIND[q].n
 	if q != k or not on or ghost == null: return n
-	if Decor.has(q): return Decor.name_of(ghost.k, ghost.v)
+	if Decor.has(q): n = Decor.name_of(ghost.k, ghost.v)
+	if Decor.has(q) and ghost.mode != Decor.FLOOR: return n
 	if Snap.level != null and Snap.levels(Build.KIND[q]): n += ", %.1f m up" % maxf(0.0, ghost.y - Snap.heights(ghost).x + 0.05)
 	elif absf(Snap.lift) > 0.01: n += ", %.1f m %s" % [absf(Snap.lift), "up" if Snap.lift > 0.0 else "down"]
 	if Points.pick >= 0: n += ", by its " + Points.word(Build.KIND[q], Points.pick, ghost.a, Main.it.view.yaw if Main.it else 0.0)

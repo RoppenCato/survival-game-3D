@@ -207,7 +207,7 @@ func _points() -> void:
 	# every kind and every point of it can be brought to a corner of the floor
 	var corner := f.X * Vector3(1, 0, -1)
 	for k: String in Build.LIST:
-		if k == "slip" or k in Build.HUNG or Faces.knows(k) or not Builder.may(k): continue
+		if k == "slip" or k in Build.HUNG or Faces.knows(k) or Decor.has(k) or not Builder.may(k): continue      # decorations have no points: they lie where he looks
 		Builder.choose(k)
 		await see(corner)
 		tap(KEY_Q)
@@ -327,7 +327,7 @@ func _thing() -> void:
 	await tp(c.x, c.z + 4.0, c.x, c.z)
 	var t := await lay("table", c)
 	if not want(t != null, "a table: " + told()): return
-	var top := t.y + t.K.box_half[0].y * 2.0
+	var top := t.y + Build.top_of(t)
 	Builder.choose("chest")
 	await see(Vector3(t.x, top, t.z))
 	want(Builder.state == "good" and absf(Builder.ghost.y - top) < 0.03, "a chest goes on the table: " + told())

@@ -743,7 +743,14 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 			if not K.k in Build.FLAT and K.k != "slip": _out_of_walls(K, g, him)
 		g.y = maxf(Build.ground_at(g.x, g.z), Build.deck(g.x, g.z, at.y + 0.3))
 		if at.rock != null: g.y = maxf(g.y, _over_rock(K, g, at))
-		elif at.p != null and at.p.k in Build.SHELVES and K.k != "slip": g.y = maxf(g.y, Build.shelf(g.x, g.z, at.y + 0.6))
+		elif at.p != null and at.p.k in Build.SHELVES and K.k != "slip":
+			if at.y > at.p.y + Build.top_of(at.p) - 0.05 and Build.shelf(g.x, g.z, at.y + 0.6) < at.p.y:      # looked at over its edge: on it all the same
+				var l: Vector3 = at.p.inv * Vector3(g.x, at.p.y, g.z)
+				var half: Vector3 = at.p.K.box_half[0] - Vector3.ONE * 0.02
+				l = at.p.X * Vector3(clampf(l.x, -half.x, half.x), 0.0, clampf(l.z, -half.z, half.z))
+				g.x = l.x
+				g.z = l.z
+			g.y = maxf(g.y, Build.shelf(g.x, g.z, at.y + 0.6))
 		if K.k == "slip": Shipyard.settle(g, a, free)
 	elif K.y > 0.0:
 		if at.ground:

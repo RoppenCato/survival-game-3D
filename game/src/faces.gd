@@ -551,9 +551,9 @@ static func on_wall(k: String, v: int, at: Snap.Sight, him: Vector3, was: Snap.G
 	var l := q.inv * on
 	var L := []
 	var wide := rect(k, v).size.x
-	var far := 0.85 if wide < 2.0 else 1.15
+	var far := 1.6 if q.K.fam == "G" else 0.85 if wide < 2.0 else 1.15      # a gable narrows upward: what is wide finds its room lower than one looks
 	for i in range(-5, 6):
-		for j in range(-5, 6):
+		for j in range(-7 if q.K.fam == "G" else -5, 6):
 			var x := (roundf(l.x / GRID) + i) * GRID
 			var y := (roundf(l.y / GRID) + j) * GRID
 			var e := Vector2(x - l.x, y - l.y).length()
