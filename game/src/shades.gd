@@ -49,7 +49,7 @@ static func _of_shape(n: String) -> String:
 	if n.begins_with("piece.found"): return "stone"
 	if n.contains("leaf"): return "door"
 	if n.begins_with("propStone"): return "stone"      # what is on a wall's face (faces.gd)
-	if n.begins_with("hung") or n.begins_with("roundShield"): return ""
+	if n.begins_with("hung") or n.begins_with("roundShield") or n.begins_with("deco") or n.begins_with("piece.whites"): return ""      # as they are made (decor.py)
 	return "timber"
 
 ## A shape of the building pieces in its shade.
