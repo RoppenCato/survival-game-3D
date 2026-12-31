@@ -881,7 +881,7 @@ func _keep() -> void:
 	posts([[0, 4], [4, 4]])
 	for x: int in [1, 3]:
 		P("beam", x, W, 4)
-		P("stoneT", x, W, 4)
+		P("daub", x, W, 4, 0.0, 0)
 		for z: int in [4, 8]: P("window", x, W * 2, z, 0.0, 0)
 	for z: int in [5, 7]: for x: int in [0, 4]: P("daub", x, W * 2, z, H, 0)
 	for x: int in [1, 3]: push(x, W * 2, 8, 2)
