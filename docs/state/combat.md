@@ -154,7 +154,7 @@ Hammering eight times a second with a sword, blows land at 0.13, 0.80, 1.43, 2.2
 | 75% | 59 | 0.06 | 0.23 | 0.52 | 0.93 | 20 | 33 |
 | 100% | 66 | 0.05 | 0.18 | 0.41 | 0.73 | 30 | 51 |
 
-**The table below is from 2026-12-28**, spears as they still are, axes at the pace they had until 2026-12-31. For men it still holds; for beasts see "The beasts, weighed".
+**The table below is from 2026-12-28.** For men it still holds (measured again 2026-12-31 with the axes a little slower: within a few points of health); for beasts see "The beasts, weighed".
 
 | Fight | with | seconds | won, of 24, at skill 0 / .35 / .70 / 1 | health lost at the same |
 | --- | --- | --- | --- | --- |
@@ -234,7 +234,7 @@ In the south its boar takes 26 in wolf-skin, 23 in mail, 17 in the jarl's (it wa
 | The Old Man, wolf-skin, shield | 0/2/11 > 0/4/11 (-136/128/51 > -127/120/39) | 0/5/11 > 0/8/12 (-147/114/44 > -152/96/46) | 0/0/12 > 0/3/12 (-115/130/57 > -118/106/44) | 0/1/12 > 0/1/11 (-147/133/55 > -147/145/38) |
 | An axeman and a spearman, wolf-skin, shield | 12/12/12 > 12/12/12 (-9/26/2 > -32/17/1) | 12/12/12 > 12/12/12 (-13/17/2 > -17/21/2) | 12/12/12 > 12/12/12 (-24/26/5 > -34/34/6) | 12/12/12 > 12/12/12 (-29/22/8 > -29/26/8) |
 
-Against a lone wolf, a farmer and a swordsman all four won every time, before and now. In chapter 2 (forged sword, seaxes, bearded and Dane axe, broad spear, two-handed sword against a boar of the south, a captain, three wolves of the north) a middling and a good hand came out as before; who only hammers with a forged sword now falls to the three wolves of the north.
+Against a lone wolf, a farmer and a swordsman all four won every time, before and now. In chapter 2 (forged sword, seaxes, bearded and Dane axe, broad spear, two-handed sword against a boar of the south, a captain, three wolves of the north) a middling and a good hand came out as before; who only hammers with a forged sword now falls to the three wolves of the north. **What came out easier:** a brute of the trolls falls to an iron sword in 29 s (it was 37, twelve of twelve won both times), because the sword now gives its whole weight in the short while he can be reached; with a flint axe 45 (49), a flint spear as before. The raids came out as before for his part: at Vesterborg with twelve men he felled 8 (8.5), each of them after 2.6 blows (3.9), at Skarvik 4 (4).
 
 - **Who only stands there among three wolves** in leather is dead after 8 s (12 before); with a torch held they come no nearer than 7.7 m and take nothing.
 - **Played by Wayne's man** (`wayne1`, he sees a blow a third of a second late): the wolves' cave in a ragged shirt with a wooden sword, seven wolves by ones and twos: through, 91 health lost, one meal (with the home wolves' numbers he fell to two at once: those under the mountain are therefore leaner).
