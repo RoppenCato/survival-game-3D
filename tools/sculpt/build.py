@@ -85,7 +85,6 @@ if want('wall'):
         n = (8, 7, 9)[v]; L = upright(-.88, .88, .15, WT - .13, n, 20 + v) + wallframe(WT, mid=1.42)
         if v == 1: L += brace((-.82, .24), (.10, 1.36)) + pegs([(-.70, .38), (0, 1.24)], -.082)
         if v == 0: L += [plank((x, -.040, .17), (x, -.040, 1.36), .05, .026, knots=0) for x in [a for a, b in widths(-.88, .88, n, 20)][1:]]
-        if v == 2: L += [plank((-.44, -.046, .52), (.03, -.046, .50), .19, .03, c=['#93683d'])] + pegs([(-.38, .52), (-.03, .50)], -.06, .009, .01)
         out('bWall_%d' % (v + 1), L)
 if want('half'):
     for v in range(3): L = upright(-.88, .88, .15, WH - .13, (8, 7, 9)[v], 30 + v) + wallframe(WH); L += brace((-.82, .24), (.82, 1.20)) if v == 1 else []; out('bHalf_%d' % (v + 1), L)
@@ -102,12 +101,10 @@ def panel(x0, x1, z0, z1, seed, hole=None, nu=9, nv=12):
     return L
 if want('daub'):
     for v in range(3):
-        L = wallframe(WT, d=.18) + [timber((0, 0, .15), (0, 0, WT - .13), .125, .165)]; mid = (1.42, 1.42, 1.42)[v]
-        for s in (-1, 1): L += [timber((s * .07, 0, mid), (s * .87, 0, mid), .115, .15)] + pegs([(s * .035, mid)], -.084)
+        L = wallframe(WT, d=.18) + [timber((0, 0, .15), (0, 0, WT - .13), .125, .165)]      # upright timbers and rails only: slanting ones between clay look like a later age's (2026-12-31)
+        for mid in ((1.42,), (.98,), (1.42,))[v]:
+            for s in (-1, 1): L += [timber((s * .07, 0, mid), (s * .87, 0, mid), .115, .15)] + pegs([(s * .035, mid)], -.084)
         L += panel(-.88, .88, .15, WT - .13, 40 + v, (.46, .62, .27) if v == 2 else None, 19, 26)
-        if v != 0: L += brace((-.84, 1.52), (-.10, 2.60), 0, .11, .15)
-        if v == 1: L += brace((.84, 1.52), (.10, 2.60), 0, .11, .15)
-        if v == 0: L += brace((-.84, .22), (-.10, 1.34), 0, .11, .15) + brace((.84, .22), (.10, 1.34), 0, .11, .15)
         out('bDaub_%d' % (v + 1), L)
 if want('logs'):
     for v in range(2):

@@ -74,6 +74,7 @@ static func _out(a: float) -> Vector3: return Vector3(sin(a), 0, cos(a))
 ## The upper edge of a wall or a gable at a place along it, on its line; body: of what stands there, which is lower where it is pushed out under the eaves.
 static func _top(q: Build.Piece, x: float, body := false) -> float:
 	var K := q.K if body or q.K0 == null else q.K0
+	if K.fam == "G" and K.cut != null: return K.cut.high(x)
 	var y: float = K.s[2].y if K.fam == "W" else Build.KIND[q.k].s[2].y * (1.0 - x) / 2.0
 	return y if K.cut == null else minf(y, K.cut.high(x))
 

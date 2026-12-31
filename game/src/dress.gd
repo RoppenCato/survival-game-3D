@@ -82,6 +82,7 @@ class Bay:
 	var on_right := 0.0
 	var post_left := false     ## whether the post there is this one's
 	var post_right := false
+	var tops := PackedVector2Array()      ## how high it goes from its one end to its other: (along, up); more than two where it goes up under a slope
 	func key() -> String: return "%.1f %.2f %.1f %d%d%d%d%d%d %.1f %.1f %d%d" % [deep, high, steep, int(roof), int(lid), int(sill), int(knees), int(left), int(right), on_left, on_right, int(post_left), int(post_right)]
 
 ## The pushed wall round the corner at its end, or null. to: they go away from each other there, and the corner between them is to be closed; else toward each other.
@@ -96,11 +97,30 @@ static func _corner(p: Build.Piece, side: float, R: Array[Build.Piece], to := tr
 			if a < 0.0 and b < 0.0 if to else a > 0.0 and b > 0.0: return q
 	return null
 
+## How high a wall goes, from its one end to its other: at its ends and where the line of its top bends.
+static func _tops(K: Build.Kind) -> PackedVector2Array:
+	var x0 := K.s[0].x
+	var x1 := K.s[1].x
+	var o := PackedVector2Array([Vector2(x0, K.s[2].y)])
+	if K.cut != null:
+		var tall := float(Build.KIND[K.k].w[0][3]) if not Fit.OPENING.has(K.k) else 2.8
+		var t := K.cut.top
+		var X := []
+		for q: Vector2 in [Vector2(t.x - tall, t.y), Vector2(t.z - tall, t.w), Vector2(t.x - t.z, t.y - t.w)]:
+			if absf(q.y) > 0.01: X.append(-q.x / q.y)
+		X.sort()
+		for x: float in X: if x > maxf(x0, o[-1].x) + 0.05 and x < x1 - 0.05: o.append(Vector2(x, clampf(K.cut.high(x), 0.05, tall)))
+	o.append(Vector2(x1, K.s[3].y))
+	return o
+
 static func bay(p: Build.Piece, R: Array[Build.Piece]) -> Bay:
 	var b := Bay.new()
 	var side := signf(p.out)
 	b.deep = out(p)
 	b.high = p.K0.s[2].y
+	if absf(p.K0.s[2].y - p.K0.s[3].y) > 0.02 or p.K0.s.size() > 4:      # it goes up under a slope, which is over it where it stands now as well
+		b.tops = _tops(p.K0)
+		for t in b.tops: b.high = maxf(b.high, t.y)
 	for s: float in [-1.0, 1.0]:
 		var q := beside(p, s, R)
 		if q != null and alike(p, q):
@@ -124,7 +144,7 @@ static func bay(p: Build.Piece, R: Array[Build.Piece]) -> Bay:
 	b.knees = low < p.y - 0.62
 	b.sill = not _stands(p, -1.0, R) and (b.knees or covered(p, -side, R.filter(func(q: Build.Piece) -> bool: return q.K.fam in ["F", "f"])))
 	b.knees = b.knees and b.sill
-	if b.lid:
+	if b.lid and b.tops.is_empty():
 		b.steep = under_eaves(p, side, R)
 		b.roof = b.steep == 0.0
 		if b.roof: b.steep = 0.8
@@ -152,17 +172,27 @@ static func kind(K0: Build.Kind, b: Bay) -> Build.Kind:
 		K.cut = c
 	K.box_inv = []
 	K.box_half = PackedVector3Array()
-	Fit._box(K, Vector3(mid, b.high / 2.0, b.deep), Vector3(half, b.high / 2.0, thick))
-	Fit._box(K, Vector3(mid, tall - 0.10, 0), Vector3(half, 0.10, thick))
+	if b.tops.is_empty():
+		Fit._box(K, Vector3(mid, b.high / 2.0, b.deep), Vector3(half, b.high / 2.0, thick))
+		Fit._box(K, Vector3(mid, tall - 0.10, 0), Vector3(half, 0.10, thick))
+	else:
+		for i in K0.box_inv.size():      # its body in steps under the slope, and what bears the slope on its line
+			var at := K0.box_inv[i].affine_inverse().origin
+			var h := K0.box_half[i]
+			Fit._box(K, at + Vector3(0, 0, b.deep), h)
+			if at.y + h.y > 0.2: Fit._box(K, Vector3(at.x, at.y + h.y - 0.10, 0), Vector3(h.x, 0.10, thick))
 	Fit._box(K, Vector3(mid, 0.03, 0), Vector3(half, 0.03, thick))
-	for x: float in [x0 + 0.06, x1 - 0.06]: Fit._box(K, Vector3(x, tall / 2.0, 0), Vector3(0.06, tall / 2.0, thick))
+	for i in 2:
+		var up := K0.s[2 + i].y / 2.0
+		Fit._box(K, Vector3(x1 - 0.06 if i else x0 + 0.06, up, 0), Vector3(0.06, up, thick))
 	K.w = []
 	for w: Array in K0.w: K.w.append([w[0], w[1], w[2], minf(w[3], b.high), w[4], w[5] + b.deep, w[6] + b.deep])
 	for i in 2:
 		if not (b.right if i else b.left): continue
 		var x := x1 - 0.045 if i else x0 + 0.045
-		Fit._box(K, Vector3(x, b.high / 2.0, b.deep / 2.0), Vector3(0.045, b.high / 2.0, absf(b.deep) / 2.0))
-		K.w.append([x, x, 0.0, b.high, 0.05, 0.0, b.deep])
+		var high := b.high if b.tops.is_empty() else K0.s[2 + i].y
+		Fit._box(K, Vector3(x, high / 2.0, b.deep / 2.0), Vector3(0.045, high / 2.0, absf(b.deep) / 2.0))
+		K.w.append([x, x, 0.0, high, 0.05, 0.0, b.deep])
 	for i in 2:
 		var on := b.on_right if i else b.on_left
 		if on == 0.0: continue
@@ -185,9 +215,9 @@ static func kind(K0: Build.Kind, b: Bay) -> Build.Kind:
 static func why(p: Build.Piece, R: Array[Build.Piece]) -> String:
 	if p.out == 0: return ""
 	if p.slot >= 0: return "That is Arnor's"
-	if p.K0.cut != null and (p.K0.cut.top.x < 98.0 or p.K0.cut.top.z < 98.0): return "It goes up under a slope"
 	var b := bay(p, R)
-	if p.K0.leaf and b.high < DOOR: return "The door would be too low there"
+	if absi(p.out) > 1 and not b.tops.is_empty() and not covered(p, signf(p.out), R): return "No farther under the gable's boards"
+	if p.K0.leaf and b.tops.is_empty() and b.high < DOOR: return "The door would be too low there"
 	for s: float in [-1.0, 1.0]: if _corner(p, s, R, false) != null: return "It would meet the wall beside it"
 	var K := kind(p.K0, b)
 	for q in R:      # what stands where its body is to be
@@ -222,7 +252,7 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 	var n := "3" if absf(b.deep) < 0.45 else "6"
 	var over := tall - (0.06 if b.steep > 0.0 else 0.02)
 	if b.left: _add(L, _cheek(n, over, b), Transform3D(Basis.IDENTITY, Vector3(x0 + 0.045, 0, 0)) * T)
-	if b.right: _add(L, _cheek(n, over, b), Transform3D(Basis.IDENTITY, Vector3(x1 - 0.045, 0, 0)) * T)
+	if b.right: _add(L, _cheek(n, over if b.tops.is_empty() else K.s[3].y - 0.02, b), Transform3D(Basis.IDENTITY, Vector3(x1 - 0.045, 0, 0)) * T)
 	for i in 2:      # round a corner of the house: its front goes on to the other's, and a round post stands where they meet
 		var on := b.on_right if i else b.on_left
 		if on == 0.0: continue
@@ -230,7 +260,14 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 		_add(L, _cheek("3" if on < 0.45 else "6", b.high, b, false), Transform3D(Basis(Vector3.UP, s * PI / 2.0), Vector3(x1 if i else x0, 0, b.deep)))
 		if b.post_right if i else b.post_left:
 			_add(L, Shades.mesh("wallPost"), Transform3D(Basis.from_scale(Vector3(1, (b.high + 0.02) / 2.74, 1)), Vector3((x1 if i else x0) + s * on, 0, b.deep)))
-	if b.lid:
+	if b.lid and not b.tops.is_empty():      # under a slope: boards along it, and what bears it on the line of the wall
+		for i in b.tops.size() - 1:
+			var q := b.tops[i]
+			var w := b.tops[i + 1]
+			var A := Transform3D(Basis(Vector3((w.x - q.x) / 2.0, (w.y - q.y) / 2.0, 0), Vector3.UP, Vector3.BACK), Vector3((q.x + w.x) / 2.0, (q.y + w.y) / 2.0, 0))
+			_add(L, Shades.mesh("bayLid" + n), A.translated_local(Vector3(0, -0.02, 0)) * T)
+			for y: float in [0.07, 0.19]: _add(L, Shades.mesh("bayHead"), A.translated_local(Vector3(0, -y, 0)))
+	elif b.lid:
 		var slope := Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, -b.steep, 1)), Vector3(0, over, 0))
 		_add(L, Shades.mesh("bayLid" + n), F * T * slope)
 		if b.roof:
@@ -245,7 +282,7 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 
 static var _cheeks := {}
 
-## The boards of a cheek end under what lies over them.
+## The boards of a cheek end in what lies over them, and the outermost in the wall itself: where they ended before both there was a crack at the upper corner, between the beam along the head and the boards over it.
 static func _cheek(n: String, over: float, b: Bay, slanted := true) -> ArrayMesh:
 	var steep := b.steep if slanted else 0.0
 	var low := 0.32 if b.sill and not b.knees else 0.0      # into the ground, between the stones
@@ -253,7 +290,10 @@ static func _cheek(n: String, over: float, b: Bay, slanted := true) -> ArrayMesh
 	if _cheeks.has(key): return _cheeks[key]
 	var a := Shades.mesh("bayCheek" + n).surface_get_arrays(0)
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	for i in V.size(): V[i].y = minf(V[i].y, over - 0.02 - maxf(0.0, V[i].z) * steep) - (low if V[i].y < 0.13 else 0.0)
+	var edge := float(n) / 10.0 - 0.07
+	for i in V.size():
+		if V[i].z > edge: V[i].z += 0.055
+		V[i].y = minf(V[i].y, over - (0.0 if slanted else 0.02) - maxf(0.0, V[i].z) * steep) - (low if V[i].y < 0.13 else 0.0)
 	a[Mesh.ARRAY_VERTEX] = V
 	a[Mesh.ARRAY_TANGENT] = null
 	var m := ArrayMesh.new()

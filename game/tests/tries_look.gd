@@ -1,10 +1,13 @@
 extends "res://tests/tries_plans.gd"
 ## The ten builds stood up and looked at: from two sides at eye height, from above, from inside, all at eleven, and of an evening with their lights.
-##   GODOT="--fixed-fps 60" W=3440 H=1440 T=110 sh tools/run.sh ground=build bot=tries_look only=hut,long out=C:/folder most=100 [see=a,b,c,d,e,f] [near=name:eye x,y,z,to x,y,z/...]
+##   GODOT="--fixed-fps 60" W=3440 H=1440 T=110 sh tools/run.sh ground=build bot=tries_look only=hut,long out=C:/folder most=100 [see=a,b,c,d,e,f] [season=winter] [near=name:eye x,y,z,to x,y,z/...]
 
 func play() -> void:
 	main.building(false)
 	main.hud.visible = false
+	if main.args.has("season"):
+		Play.S.season = str(main.args.season)
+		Sky3.set_season(str(main.args.season), true)
 	for name_: String in str(main.args.get("only", ",".join(ALL))).split(","):
 		build(name_)
 		await tp(O.x + man.x + 20.0, O.z + 30.0, O.x, O.z)
