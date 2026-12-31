@@ -753,7 +753,7 @@ static func _mitred(m: ArrayMesh, turn: int, dx: float) -> ArrayMesh:
 	return o
 const MITRE := 0.72
 
-## An outer corner whose peak a ridge goes round over: the roll of straw along its hip comes out from under that ridge, and does not lie on it with a knob.
+## An outer corner whose peak a ridge goes round over: what swells along its hip comes out from under that ridge, and does not lie on it with a knob.
 static func under_ridge(k: String, v: int) -> ArrayMesh:
 	var key := [k, v]
 	if _bent.has(key): return _bent[key]
