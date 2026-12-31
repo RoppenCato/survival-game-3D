@@ -6,7 +6,7 @@ extends "res://tests/tries_plans.gd"
 func play() -> void:
 	main.building(false)
 	var parts_: PackedStringArray = str(main.args.get("part", "save,falls,walk,leaks")).split(",")
-	for q: String in ["step", "post", "gap", "foot"]:
+	for q: String in ["step", "post", "gap", "foot", "low", "stone"]:
 		if q in parts_:
 			await call("_" + q)
 			return
@@ -279,12 +279,12 @@ func _gap() -> void:
 				await pic("gap")
 	say("   short posts under a roof 1.8 over the floor: %d of %d end below it: %s" % [bad.size(), n, bad.slice(0, 8)])
 
-# ---- how often a stair whose foot hangs over the ground stops him at a run, from forty starts:  part=foot
+# ---- how often a stair whose foot hangs over the ground stops him at a run, from forty starts:  part=foot      and when it goes down into the ground:  part=foot sunk=1
 
 func _foot() -> void:
 	for sprint: bool in [false, true]:
 		var told_ := []
-		for up: float in [0.0, 0.15, 0.2, 0.25, 0.3, 0.32]:
+		for up: float in ([-0.2, -0.4, -0.6, -0.9, -1.2, -1.6] if main.args.has("sunk") else [0.0, 0.15, 0.2, 0.25, 0.3, 0.32]):
 			Build.clear()
 			flat(0.0, 10.0, up)
 			for x: int in [-1, 1]: for z: int in [-1, 1]: Build.place("post", O.x + x, O.y, O.z - 3.0 + z, 0.0)
@@ -302,6 +302,78 @@ func _foot() -> void:
 				key(KEY_W, false)
 				if sprint: key(KEY_SHIFT, false)
 				await step(2)
-				if h().p.y < O.y + 0.6: held += 1
+				if h().p.y < (O.y + 0.6 if up >= 0.0 else O.y + W - 0.5): held += 1
 			told_.append("%.2f over the ground: %d of 40" % [up, held])
 		say("   stopped at the foot of a stair, %s: %s" % ["sprinting" if sprint else "running", "; ".join(told_)])
+
+# ---- what stands up through a lean-to's roof, 1.8 at its foot: walls of each kind under its edge and at its end, posts that were there before it:  part=low out=C:/folder
+
+func _low() -> void:
+	for first: bool in [true, false]:      # what stands there, then the roof; and the roof first
+		for k: String in ["wall", "daub", "logs", "logBig", "elmW", "stoneT", "half", "window", "door", "post", "rail"]:
+			Build.clear()
+			rows = []
+			flat()
+			floors("floor", -2, 4, -2, 2)
+			room("wall", -2, 2, -2, 2, {Vector2i(1, 2): "door"})
+			roof_z("roof", -2, 2, -2, 2, W)
+			var them := []
+			if k == "post": them = [[4, 0, 0.0], [4, 2, 0.0]]
+			elif k == "rail": them = [[4, 1, H], [3, 2, 0.0]]
+			else: them = [[4, 1, H], [3, 2, 0.0]]
+			if not first: for z: int in [-1, 1]: P("roofL", 3, W - 1, z, H)
+			for t: Array in them: P(k, t[0], 0, t[1], t[2])
+			if first: for z: int in [-1, 1]: P("roofL", 3, W - 1, z, H)
+			stand_all()
+			var over := []
+			for p in Build.parts:
+				if p.k != k or p.at.x < O.x + 2.5: continue
+				var up: float = p.mesh.get_aabb().end.y      # its top at its outer end, over the roof there: a wall's cut says it, a post's shape
+				if p.K.fam == "W":
+					var its: float = p.K.s[2].y
+					var end := signf((p.inv * (O + Vector3(4, 0, t_of(p).z))).x) if absf(sin(p.a)) < 0.5 else 0.0
+					up = minf(its, p.K.cut.high(end)) if p.K.cut else its
+				over.append("%.2f" % (up - (W - 1)))
+			say("   %s, %s: its top %s over the roof's foot (under its edge, at its end)" % [k, "there before the roof" if first else "laid under the roof", ", ".join(over)])
+			if first and k in ["window", "post"]:
+				main.hud.visible = false
+				main.free_eye = true
+				main.cam.look_at_from_position(O + Vector3(8.0, 2.6, 5.5), O + Vector3(3, 1.4, 0))
+				await step(20)
+				await pic("low_%s" % k)
+				main.free_eye = false
+			if not first and k in ["window", "door"]:
+				for p: Build.Piece in Build.parts.filter(func(r: Build.Piece) -> bool: return r.k == k and r.at.x > O.x + 2.5): Build._drop(p)
+				main.building(true, k)
+				Builder.choose(k)
+				for t: Array in them:
+					h().place(O + Vector3(7.0, 0, 5.0), 0.0)
+					h().p.y = Land.height(h().p.x, h().p.z)
+					main.view.y = NAN
+					await _see(O + Vector3(t[0], 0.3, t[1]))
+					var g := Builder.ghost
+					say("      in his hand at %s: %s" % [Vector2(t[0], t[1]), "no place" if g == null else "offered %.2f off, %s %s" % [Vector2(g.x - O.x - t[0], g.z - O.z - t[1]).length(), Builder.state, Builder.why]])
+				main.building(false)
+
+func t_of(p: Build.Piece) -> Vector3: return p.at - O
+
+# ---- how high stone can be built, and with what within it:  part=stone
+
+func _stone() -> void:
+	for how: String in ["stone alone", "posts within the wall", "on a post at its middle"]:
+		Build.clear()
+		flat()
+		var n := 0
+		for i in 9:
+			if how == "posts within the wall": Build.place("post", O.x - 1.0, O.y + W * i, O.z, 0.0)
+			var p := Build.place("stoneT", O.x, O.y + W * i, O.z, 0.0)
+			if how == "on a post at its middle": Build.place("post", O.x, O.y + W * i, O.z, 0.0)
+			if p == null: break
+			n += 1
+		say("   %s: %d storeys" % [how, n])
+	for deck: String in ["floor", "found"]:
+		Build.clear()
+		flat()
+		for i in 2: Build.place("stoneT", O.x, O.y + W * i, O.z, 0.0)
+		var f := Build.place(deck, O.x, O.y + W * 2, O.z - 1.0, 0.0)
+		say("   %s on two storeys of stone: held %.0f" % [deck, f.h if f else 0.0])
