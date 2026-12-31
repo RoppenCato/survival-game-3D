@@ -368,7 +368,8 @@ def fuller(x0, x1, y0, y1, z, drop, bulge=.03, seed=0, m=26, n=22):
     x = x0 + u * (x1 - x0) + .035 * (noise(u * 5 + seed, v * 5) - .5) * (np.abs(u - .5) > .3); e = np.minimum(np.minimum(u, 1 - u) * (x1 - x0), np.minimum(v, 1 - v) * l)
     return np.stack([x, y0 - flat - .018 * q - .012 * noise(x * 6, down * 9 + seed), z + .006 + bulge * ss(0, .10, e) * (1 - q) + .018 * noise(x * 5 + seed, s * 5) * (1 - q) - down], -1)
 def wallbench(v):
-    """two metres of the raised bench along a hall's wall: a front of upright boards under a carved rail, a seat of three planks. v 0: a grey pelt and a white, v 1: a striped blanket and a brown pelt"""
+    """two metres of the raised bench along a hall's wall: a front of upright boards under a carved rail, a seat of three planks. v 0: a grey pelt and a white, v 1: a striped blanket and a brown pelt.
+    He lies on it with his head at -x (game/src/rest.gd): the flat pillow is where that comes, the other stands behind it against the wall"""
     F_, B_, T = -.33, .33, .44; R = np.random.RandomState(61 + v); L = [plank((-1, y, T - .02), (1, y, T - .02), .212, .040, (0, 0, 1), c=PALE, knots=1, seg=8) for y in (-.236, -.012, .212)]
     for a, b in widths(-1, 1, 7, 61, .22): x = (a + b) / 2; L.append(plank((x, F_ + .045, 0), (x, F_ + .045, T - .10), b - a - .006, .030, FROMWALL, c=['#7d6549', '#6f583f'], knots=1, seg=4))
     L += [timber((-1, F_ + .030, T - .100), (1, F_ + .030, T - .100), .125, .052, FROMWALL, c=DARKW, ch=.010, seg=8), timber((-1, F_ + .030, .040), (1, F_ + .030, .040), .080, .048, FROMWALL, c=DARKW, ch=.010, seg=8)]
@@ -376,12 +377,12 @@ def wallbench(v):
     for x in (-.985, 0, .985): L.append(timber((x, F_ + .024, 0), (x, F_ + .024, T - .035), .050 if x else .070, .062, FROMWALL, c=DARKW, ch=.008, seg=3)); L.append(nail((x * .985, F_ - .009, T - .10), r=.011))
     if v == 0:
         L += [pelt(fuller(-.93, -.02, .30, F_, T, .17, .035, 3), WOLF, 1700, .062, lambda a, b: (np.zeros_like(a) + .15, np.ones_like(b)), 5, wid=.018, lift=.004, out_=.16), pelt(fuller(.06, .90, .28, F_, T, .13, .035, 8), SHEEP, 1500, .055, lambda a, b: (np.zeros_like(a) - .15, np.ones_like(b)), 9, wid=.020, lift=.004, out_=.20)]
-        L += [pillow((-.70, .09, T + .125), (.22, .16, .085), '#8e3f30', 2), pillow((.70, .12, T + .115), (.20, .15, .080), '#4a6072', 5)]
+        L += [pillow((-.77, -.03, T + .080), (.17, .21, .055), '#8e3f30', 2), pillow((-.70, .265, T + .165), (.21, .062, .130), '#4a6072', 5)]
     else:
         P = fuller(-.36, .92, .29, F_, T, .20, .016, 4, 40, 26); d = np.linspace(0, 1, 40)[:, None] * np.ones((1, 26)); C = np.broadcast_to(hx('#c9b893'), P.shape).copy()      # undyed wool, woven bands of madder and woad across it
         for a, b, c in ((.06, .12, RED), (.14, .16, BLUE), (.30, .33, BLUE), (.35, .43, RED), (.45, .48, BLUE), (.62, .64, RED), (.68, .76, BLUE), (.80, .82, RED), (.90, .95, RED)): C = np.where(((d > a) & (d < b))[..., None], hx(c), C)
         L.append(sheet(P, C * (.80 + .26 * noise(P[..., 0] * 60, P[..., 1] * 20 + P[..., 2] * 20))[..., None], .012)); L += fringe(lambda t: V(-.34 + t * 1.24, F_ - .030, T - .195), 34, .065, BONE, (0, -.05, -1), 4, .0055)
-        L += [pelt(fuller(-.94, -.24, .30, F_, T, .12, .035, 6), BEAR, 1500, .062, lambda a, b: (np.zeros_like(a) + .1, np.ones_like(b)), 7, wid=.018, lift=.006, out_=.18), pillow((-.70, .10, T + .135), (.22, .16, .085), '#a5803f', 7), pillow((.70, .12, T + .100), (.20, .15, .080), '#8e3f30', 8)]
+        L += [pelt(fuller(-.94, -.24, .30, F_, T, .12, .035, 6), BEAR, 1500, .062, lambda a, b: (np.zeros_like(a) + .1, np.ones_like(b)), 7, wid=.018, lift=.006, out_=.18), pillow((-.77, -.03, T + .085), (.17, .21, .055), '#a5803f', 7), pillow((-.70, .265, T + .165), (.21, .062, .130), '#8e3f30', 8)]
     s = join(L); s.p[:, 0] = np.clip(s.p[:, 0], -1.0, 1.0); return [s]
 for v_ in range(2):
     if want('decoBench%d' % v_): out('decoBench%d' % v_, wallbench(v_), .03, .50, 0.0)

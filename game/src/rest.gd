@@ -51,7 +51,7 @@ static func go(L: Array) -> void:
 	else: r.go.call()
 
 ## How high he lies in a bed.
-static func high(b: Dictionary) -> float: return {"bedC": Keeps.BED_HIGH, "benchW": 0.50, "benchB": 0.49}.get(b.get("k", ""), 0.40)
+static func high(b: Dictionary) -> float: return {"bedC": Keeps.BED_HIGH, "benchW": 0.53, "benchB": 0.53}.get(b.get("k", ""), 0.40)
 
 ## He lies down in it: where, and which way (Play.sleep has the same).
 static func laid(b: Dictionary) -> Dictionary:

@@ -1,6 +1,6 @@
 extends "res://tests/faces_look.gd"
 ## The decorations (decor.gd) looked at: a house with a yard round it and every form of them in its place (decor_plan.gd), from outside, from within and each of them close.
-##   GODOT="--fixed-fps 60" W=3440 H=1440 T=170 sh tools/run.sh ground=build bot=decor_look out=C:/folder [view=around,yard,inside,each,board] [form=lampW,tubA (each: only these)] [clock=19.6] [why=1]
+##   GODOT="--fixed-fps 60" W=3440 H=1440 T=170 sh tools/run.sh ground=build bot=decor_look out=C:/folder [view=around,yard,inside,each,board,lying,cost] [form=lampW,tubA (each: only these)] [clock=19.6] [why=1]
 
 var plan: Variant
 
@@ -60,6 +60,22 @@ func _on_each() -> void:
 		var e := c + way * far
 		h().place(e + way * 3.0 if Decor.how(p.k) != "under" else Vector3(e.x, O.y - 1.5, e.z), 0.0)      # what is between the eye and him is thinned
 		await from("each_%s" % name_, e, c)
+
+## He lies on each of the benches, and in a bed beside them for the measure.
+func _on_lying() -> void:
+	put("bed", 0.0, 0.0, 2.6)
+	await step(4)
+	for k: String in ["benchW", "benchB", "bed"]:
+		for p: Build.Piece in Build.parts.duplicate():
+			if p.k != k: continue
+			var b: Dictionary = Build.pieces.filter(func(q: Dictionary) -> bool: return q.k == k and Vector2(q.x - p.x, q.z - p.z).length() < 0.1)[0]
+			h().place(p.at + p.X.basis.z * 1.0, p.a + PI)
+			await secs(0.4)
+			Rest.rest(b)
+			await secs(2.0)
+			for q: Array in [["side", Vector3(0.6, 1.5, 2.1)], ["over", Vector3(0.05, 2.1, 0.7)]]: await from("lying_%s_%s" % [k, q[0]], p.X * q[1], p.X * Vector3(0, 0.5, 0))
+			Rest.up()
+			await secs(1.0)
 
 ## What they ask of the card: the same eye with them and without, in turn (nothing else may use the card meanwhile).
 func _on_cost() -> void:
