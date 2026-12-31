@@ -1,6 +1,6 @@
 """KEEP=1 blender -b --factory-startup -P tools/sculpt/hearths.py -- <work>/hearths : what his fire gets by itself indoors (Robin, 2026-12-31): a small raised roof over the ridge where the smoke goes out, and a bed of flat stones and clay
 with an edge of stones on a floor of boards: whole for one fire, or two ends and as much between them as a row of fires asks.
-Laid out by game/src/hearths.gd. smokeHole: x along the ridge, nought where the two slopes meet; hearth*: x along the row, nought under the fire, z nought the boards. Brought in by tools/sculpt/one.sh."""
+Laid out by game/src/hearths.gd. smokeHole: x along the ridge, nought where the two slopes meet; smokeHat: nought the tip of a pointed roof; hearth*: x along the row, nought under the fire, z nought the boards. Brought in by tools/sculpt/one.sh."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 _a = sys.argv[sys.argv.index('--') + 1:]; sys.argv = ['x', '--', _a[0], 'none']
 import build as B
@@ -64,7 +64,37 @@ def bed(x0, x1, seed, ends=()):
             L.append(cobble((e, y + w / 2, .040), (.072, w * .52, .066 + r.uniform(-.008, .014)), None, ROCK, 11, 7, 3.4)); y += w
     return L
 
-B.out('smokeHole', smoke_hole(), .03, .5, None)
-B.out('hearthOne', bed(-W2, W2, 21, (-W2, W2)), .02, .5); B.out('hearthEnd', bed(-W2, .0, 22, (-W2,)), .02, .5)
-for v in range(2): B.out('hearthMid%d' % v, bed(-.5, .5, 23 + v), .02, .5)
+def smoke_hat():
+    """the same where the slopes of a roof meet in a point: four posts through the thatch, boards up past the tip, a gap, and a round hat of straw bound together at its top"""
+    L = []; h, lo, hi = .33, .60, .78; WOOD = ['#74553a', '#6a4d33', '#7e5d40']      # redder than oak: that is how the game tells wood from straw
+    for x in (-h, h):
+        for y in (-h, h): L.append(timber((x, y, -.30), (x, y, hi + .06), .080, .080, c=WOOD, ch=.012, seg=3))
+    for s in (-1, 1):
+        for i, z in enumerate((lo - .085, lo - .235, lo - .385, lo - .535, lo - .685)):
+            e = .012 * (i % 2); L.append(timber((-h - .02, s * (h + e), z), (h + .02, s * (h + e), z), .162, .032, (0, s, 0), c=WOOD, seg=3)); L.append(timber((s * (h + .006 + e), -h - .03, z), (s * (h + .006 + e), h + .03, z), .162, .032, (s, 0, 0), c=WOOD, seg=3))
+        L += [timber((-h - .11, s * h, hi + .03), (h + .11, s * h, hi + .03), .07, .08, (0, s, 0), c=WOOD, seg=3), timber((s * h, -h - .11, hi + .055), (s * h, h + .11, hi + .055), .07, .08, (s, 0, 0), c=WOOD, seg=3)]
+    L.append(facing(skin(np.array([[V(x, y, lo - .02) for y in (-h, h)] for x in (-h, h)]), hx('#1f1712')), (0, 0, 1)))
+    r = np.random.RandomState(641); up = .86; run = .64; z0 = hi + .05; A = np.linspace(0, 2 * math.pi, 41); ca = 1 / math.hypot(1, up); sa = up * ca; E = run / ca
+    def P(a, u, n): R = np.maximum(ca * np.asarray(u, float) + sa * np.asarray(n, float), .004); z = z0 + run * up + ca * np.asarray(n, float) - sa * np.asarray(u, float); return np.stack(np.broadcast_arrays(R * np.cos(a), R * np.sin(a), z), -1)
+    nz = lambda a, f, k: noise(np.cos(a) * f + 7, np.sin(a) * f + k)      # the same where it closes
+    for i, (u0, u1, n0, n1, b) in enumerate(((0, .46, .075, .100, .045), (.34, E, .055, .090, .005))):
+        a, t = np.meshgrid(A, np.linspace(0, 1, 5), indexing='ij'); rag = .036 * (nz(A, 4.5, i) - .5) * 2; u = u0 + t * (u1 + rag[:, None] - u0); n = n0 + (n1 - n0) * t + .016 * (nz(a, 4, i + 3) - .5)
+        c = lerp(np.broadcast_to(hx('#c6a55d'), a.shape + (3,)), hx('#94773c'), ss(.35, .75, nz(a, 13, i) * .7 + nz(a, 3, i) * .4)[..., None] * .8) * (.88 + .16 * t)[..., None]; L.append(facing(skin(P(a, u, n), c), (0, 0, 1)))
+        aa, s = np.meshgrid(A, np.linspace(0, 1, 2), indexing='ij'); L.append(facing(skin(P(aa, u[:, -1:] - .02 * s, n[:, -1:] + (b - n[:, -1:]) * s), hx('#c4a65f') * ((1.0 - .4 * s) * (.72 + .5 * nz(aa, 21, i + s)))[..., None]), (0, 0, -1)))
+        k = 90; xs = r.uniform(0, 2 * math.pi, k); ue = np.interp(xs, A, u[:, -1]); D = np.stack([ca * np.cos(xs), ca * np.sin(xs), np.full(k, -sa)], 1); N = np.stack([sa * np.cos(xs), sa * np.sin(xs), np.full(k, ca)], 1); L.append(straws(P(xs, ue - .03, n1 - r.uniform(.0, .06, k)), D + r.normal(0, .10, (k, 3)), N, .07, .009, 641 + i, ['#d3b56d', '#b89a55', '#9c7f43']))
+    a, u = np.meshgrid(A[::5], [0, E - .02], indexing='ij'); L.append(facing(skin(P(a, u, .0), hx('#2c2019')), (0, 0, -1)))
+    top = z0 + run * up; straw = lambda t, A, p: lerp(np.broadcast_to(hx('#c2a159'), (len(t), 3)), hx('#90743b'), (ss(.35, .75, noise(A * 5, t * 3)) * .8)[:, None])
+    L.append(tube([V(.004 * i, .003 * i, top + z) for i, z in enumerate((-.10, .02, .10, .15, .22, .29))], [.150, .125, .072, .058, .078, .100], 12, 16, straw, lambda q, A: .10 * np.sin(A * 4 + q * 5), cap=True))      # the straw's upper ends, bound
+    L += [cord([V((R + .010) * math.cos(a), (R + .010) * math.sin(a), top + z + .012 * math.sin(a * 2)) for a in np.linspace(0, 2 * math.pi, 12)], .012) for z, R in ((.128, .062), (.158, .062))]
+    k = 60; xs = r.uniform(0, 2 * math.pi, k); q = np.sqrt(r.uniform(0, 1, k)) * .095; at = np.stack([.02 + q * np.cos(xs), .015 + q * np.sin(xs), np.full(k, top + .27)], 1); L.append(straws(at, np.stack([np.cos(xs) * q * 4, np.sin(xs) * q * 4, np.ones(k)], 1) + r.normal(0, .10, (k, 3)), np.stack([np.cos(xs), np.sin(xs), 0 * xs], 1), .11, .012, 644, ['#d3b56d', '#b89a55', '#9c7f43']))
+    for e in range(8): a = e * math.pi / 4 + .2; L.append(cord([P(np.array(a), u, .105 + (.0 if u < .44 else -.012)) for u in np.linspace(.06, .50, 5)], .010))
+    L.append(cord([P(np.array(a), .30, .112) for a in np.linspace(0, 2 * math.pi, 25)], .011))
+    return L
+
+ONLY = _a[1].split(',') if len(_a) > 1 else None
+def out(n, make, *a):
+    if ONLY is None or n in ONLY: B.out(n, make(), *a)
+out('smokeHole', smoke_hole, .03, .5, None); out('smokeHat', smoke_hat, .03, .5, None)
+out('hearthOne', lambda: bed(-W2, W2, 21, (-W2, W2)), .02, .5); out('hearthEnd', lambda: bed(-W2, .0, 22, (-W2,)), .02, .5)
+for v in range(2): out('hearthMid%d' % v, lambda: bed(-.5, .5, 23 + v), .02, .5)
 O.save()

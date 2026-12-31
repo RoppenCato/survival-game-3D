@@ -279,13 +279,14 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 	var T := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if b.deep < 0.0 else Transform3D.IDENTITY      # the shapes look toward +z
 	var n := "3" if absf(b.deep) < 0.45 else "6"
 	var over := tall - (0.06 if b.steep > 0.0 else 0.02)
-	if b.left and not b.knot_left: _add(L, _cheek(n, over, b), Transform3D(Basis.IDENTITY, Vector3(x0 + 0.045, 0, 0)) * T)
-	if b.right and not b.knot_right: _add(L, _cheek(n, over if b.tops.is_empty() else K.s[3].y - 0.02, b), Transform3D(Basis.IDENTITY, Vector3(x1 - 0.045, 0, 0)) * T)
+	var logs := Opening.like(p) in Joinery.LOGS
+	if b.left and not b.knot_left: _add(L, _cheek(n, over, b, true, logs), Transform3D(Basis.IDENTITY, Vector3(x0 + 0.045, 0, 0)) * T)
+	if b.right and not b.knot_right: _add(L, _cheek(n, over if b.tops.is_empty() else K.s[3].y - 0.02, b, true, logs), Transform3D(Basis.IDENTITY, Vector3(x1 - 0.045, 0, 0)) * T)
 	for i in 2:      # round a corner of the house: its front goes on to the other's, and a round post stands where they meet
 		var on := b.on_right if i else b.on_left
 		if on == 0.0 or (b.knot_right if i else b.knot_left): continue
 		var s := 1.0 if i else -1.0
-		_add(L, _cheek("3" if on < 0.45 else "6", b.high, b, false), Transform3D(Basis(Vector3.UP, s * PI / 2.0), Vector3(x1 if i else x0, 0, b.deep)))
+		_add(L, _cheek("3" if on < 0.45 else "6", b.high, b, false, logs), Transform3D(Basis(Vector3.UP, s * PI / 2.0), Vector3(x1 if i else x0, 0, b.deep)))
 		if b.post_right if i else b.post_left:
 			_add(L, Shades.mesh("wallPost"), Transform3D(Basis.from_scale(Vector3(1, (b.high + 0.02) / 2.74, 1)), Vector3((x1 if i else x0) + s * on, 0, b.deep)))
 	if b.lid and not b.tops.is_empty():      # under a slope: boards along it, and what bears it on the line of the wall
@@ -332,13 +333,14 @@ static func _to_corner(n: String, wide: float, l: float, r: float, x0: float, x1
 
 static var _cheeks := {}
 
+## logs: beside logs it is of their shade.
 ## The boards of a cheek end in what lies over them, and the outermost in the wall itself: where they ended before both there was a crack at the upper corner, between the beam along the head and the boards over it.
-static func _cheek(n: String, over: float, b: Bay, slanted := true) -> ArrayMesh:
+static func _cheek(n: String, over: float, b: Bay, slanted := true, logs := false) -> ArrayMesh:
 	var steep := b.steep if slanted else 0.0
 	var low := 0.32 if b.sill and not b.knees else 0.0      # into the ground, between the stones
-	var key := "%s %.2f %.2f %.2f" % [n, over, steep, low]
+	var key := "%s %.2f %.2f %.2f%s" % [n, over, steep, low, " logs" if logs else ""]
 	if _cheeks.has(key): return _cheeks[key]
-	var a := Shades.mesh("bayCheek" + n).surface_get_arrays(0)
+	var a := (Shades.like("bayCheek" + n, "log") if logs else Shades.mesh("bayCheek" + n)).surface_get_arrays(0)
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var edge := float(n) / 10.0 - 0.07
 	for i in V.size():
@@ -365,6 +367,11 @@ static func _foot(L: Eaves.Look, p: Build.Piece, b: Bay, R: Array[Build.Piece]) 
 	for q in R: if q.k == "found" and absf(q.y - p.y) < 0.6 and absf((q.inv * p.at).x) < 1.1 and absf((q.inv * p.at).z) < 1.1: return
 	var x0 := p.K0.s[0].x
 	var x1 := p.K0.s[1].x
+	for i in 2:      # and on to where the logs run
+		var q := knot(p, -1.0 if i == 0 else 1.0, R)
+		if q == null: continue
+		if i: x1 += STEP * absi(q.out)
+		else: x0 -= STEP * absi(q.out)
 	var z := side * (OUTSIDE + 0.055) + (b.deep if b != null else 0.0)
 	var A := p.X * Vector3(x0, 0, z)
 	var B := p.X * Vector3(x1, 0, z)

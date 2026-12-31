@@ -1,6 +1,6 @@
 class_name Hearths
 ## What a fire brings with it in a house he has built, with no piece more on the board and nothing to choose (Robin, 2026-12-30: "It would be nice if the roofs automatically helped lean out a bit and to give it more depth and volume"):
-## a small raised roof over the ridge above it, where the smoke goes out; a bed of flat stones and clay under it where it stands on boards, one long hearth where several stand in a row; and of an evening the light in the windows of the room it
+## a small raised roof over the ridge above it, where the smoke goes out, or a hat of straw where the roof goes up to a point; a bed of flat stones and clay under it where it stands on boards, one long hearth where several stand in a row; and of an evening the light in the windows of the room it
 ## is in, as the villages' houses have it. The bed and the smoke hole are drawn as a part of the fire (Build.Piece.trim, as a roof's eaves are), so they go when it goes. Nothing of it is saved and nothing of it is in his way:
 ## all is reckoned anew when anything has been laid or taken, a little of it each frame. The shapes are tools/sculpt/hearths.py.
 
@@ -12,9 +12,10 @@ const HOLE := 0.95          ## a smoke hole's middle stands so far from the ridg
 const WIDE := 6.0           ## over a house no wider than this a smoke hole is of the smaller size:
 const SMALL := 0.75         ## three quarters, and so much higher up, or its opening would lie in the thatch
 const HIGHER := 0.125
+const HIPS := 0.35          ## and so much nearer to where it ends over a hip
 const OFF := 1.7            ## a fire so far from under the ridge still smokes out through it
 const HIGHEST := 9.5        ## and no higher than this over it
-const NAMES := ["smokeHole", "hearthOne", "hearthEnd", "hearthMid0", "hearthMid1"]
+const NAMES := ["smokeHole", "smokeHat", "hearthOne", "hearthEnd", "hearthMid0", "hearthMid1"]
 
 static var _seen := -1
 static var _wait := 0.0
@@ -223,7 +224,42 @@ static func ridge_over(at: Vector3) -> Dictionary:
 		for r in runs:
 			if r.x < to + 0.1 and r.y > to: to = r.y
 			if r.y > from - 0.1 and r.x < from: from = r.x
+	for q in Build.near(o.x, o.z, 7.0):      # where it ends over a sloping end there are no boards of a gable in its way
+		if q.K.corner != 1: continue
+		var l := q.X * Vector3(-1, q.K.up, -1) - o
+		if absf(l.y) > 0.15 or absf(l.dot(z)) > 0.15: continue
+		if absf(l.dot(x) - from) < 0.1: from -= HIPS
+		elif absf(l.dot(x) - to) < 0.1: to += HIPS
 	return {} if to - from < 2.0 * HOLE + 0.4 else {"at": o, "x": x, "from": from, "to": to, "sod": sod or _of_sod(best), "wide": _wide(o, z)}
+
+## The tip of a roof that goes up to a point over a place: the four corners of a pyramid, or the slopes round a tower (Neil, 2026-12-31: "a fire in the tower's top room burns under straw and no smoke comes out"). {}: there is none, or a floor lies between.
+static func point_over(at: Vector3) -> Dictionary:
+	var over := Build.ceiling(at.x, at.z, at.y + 0.3)
+	if over > 1e8: return {}
+	var tips := []
+	for q in Build.near(at.x, at.z, 5.0):
+		var wide := 0.0
+		var t := Vector3.ZERO
+		if q.K.corner == 1:
+			t = q.X * Vector3(-1, q.K.up, -1)
+			wide = 4.0
+		elif Askew.pointed(q.K):
+			var run := Askew.run(Build.KIND[q.k], q.K.cut)
+			t = q.X * Vector3(0, run * Fit._pitch(q.k), q.K.s[0].z - run)
+			wide = run * 2.0
+		else: continue
+		var off := Vector2(t.x - at.x, t.z - at.z).length()
+		if off > OFF or t.y - at.y > HIGHEST or over < t.y - off * 1.05 - 0.9: continue
+		var one: Array = [t, 0, wide, false, q.y]
+		for o: Array in tips: if o[0].distance_squared_to(t) < 0.02: one = o
+		if one[1] == 0: tips.append(one)
+		one[1] += 1
+		one[3] = one[3] or _of_sod(q)
+	for o: Array in tips:
+		if o[1] < 4: continue      # the end of a ridge, a corner of the house
+		var goes_on := Build.near(o[0].x, o[0].z, 5.0).any(func(q: Build.Piece) -> bool: return q.K.corner == 1 and absf(q.y + q.K.up - o[4]) < 0.1)
+		return {"at": o[0], "wide": o[2] + (4.0 if goes_on else 0.0), "sod": o[3]}
+	return {}
 
 static func _of_sod(q: Build.Piece) -> bool: return q.k.begins_with("roofT") or Looks.turf(q.k, q.v)
 
@@ -260,7 +296,14 @@ static func _smoke_holes(row: Array, L: Eaves.Look, by: Build.Piece) -> Array:
 	for i in n:
 		var at := a.lerp(b, (i + 0.5) / n)
 		var r := ridge_over(at)
-		if r.is_empty(): continue
+		if r.is_empty():
+			var t := point_over(at)
+			if t.is_empty() or _holes.any(func(h: Vector3) -> bool: return h.distance_to(t.at) < 2.0): continue
+			var m := SMALL if t.wide < WIDE + 0.3 else 1.0
+			_holes.append(t.at)
+			_add(L, by, Shades.in_sod("smokeHat") if t.sod else Shades.mesh("smokeHat"), Transform3D(Basis.from_scale(Vector3.ONE * m), t.at + Vector3(0, HIGHER if m < 1.0 else 0.0, 0)))
+			out.append(t.at + Vector3(0, 0.85 * m + (HIGHER if m < 1.0 else 0.0), 0))
+			continue
 		var o: Vector3 = r.at + r.x * clampf((at - r.at).dot(r.x), r.from + HOLE, r.to - HOLE)
 		var k := SMALL if r.wide < WIDE + 0.3 else 1.0
 		var up := HIGHER if k < 1.0 else 0.0

@@ -181,7 +181,7 @@ func all_of(p: Build.Piece) -> Array:
 	for i in p.trim.size():
 		var q: Array = p.lean.more[i]
 		var n: String = _named.get(q[0].get_instance_id(), "")
-		if n == "smokeHole":
+		if n in ["smokeHole", "smokeHat"]:
 			o.append([q[0], p.X * (q[1] as Transform3D), q[2], q[3], no, Vector4(-1, 0, 0, 0), "roof", p.trim[i]])
 			continue
 		var at := (p.X * (q[1] as Transform3D)).origin - O

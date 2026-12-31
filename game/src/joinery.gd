@@ -21,7 +21,7 @@ const OPEN := ["rail", "wattle", "stair"]      ## what no wall's post minds
 const ON_STONES := 4         ## added to how it ends on the left: it stands on a stone footing, and its sill, or its lowest log, goes down between the stones: a log that only lay on them let a line of daylight in all along the floor
 const BOARDED := 8           ## the same: a floor lies on it, and its thick top log, which stands 3 cm over the wall's height, does not come up through the boards
 const RUNS := 16             ## added to how the logs of a wall end: they run on past the corner to those of the wall round it, which is pushed out so many steps (dress.gd, `knot`),
-const UPTO := 64             ## the rows of them that lie no higher than so many times 0.1 m
+const UPTO := 64             ## the rows of them whose middle lies no higher than so many times 0.1 m, and no part of them higher
 const TWO_BAYS := 1.30       ## a wall narrower than this has no stud in its middle
 const POSTS := 0.085         ## half a post
 const KEPT := 260            ## so many are kept; what stands keeps its own besides
@@ -105,8 +105,12 @@ static func _put_together(src: ArrayMesh, name_: String, L: PackedVector3Array, 
 		if on[e * 3 + 1] == 0.0: continue
 		var s := -1.0 if e == 0 else 1.0
 		for i in P.size() / 10:
-			if P[i * 10 + 7] > on[e * 3 + 2]: continue
-			for j in range(int(P[i * 10]), int(P[i * 10 + 1])): out[j].x += s * on[e * 3 + 1] * clampf((out[j].x * s - x * s + 0.35) / 0.35, 0.0, 1.0)      # its last foot is drawn out: a window's frame stays where it is
+			if (P[i * 10 + 6] + P[i * 10 + 7]) / 2.0 > on[e * 3 + 2]: continue
+			for j in range(int(P[i * 10]), int(P[i * 10 + 1])):
+				var far := (out[j].x - x) * s + 0.35      # its last foot is drawn out: a window's frame stays where it is
+				if far <= 0.0: continue
+				out[j].x += s * on[e * 3 + 1] * minf(far / 0.35, 1.0)
+				if far > 0.30: out[j].y = minf(out[j].y, on[e * 3 + 2] + 0.07)
 	a[Mesh.ARRAY_VERTEX] = out
 	if logs:
 		var o := [out, a[Mesh.ARRAY_NORMAL].duplicate(), a[Mesh.ARRAY_CUSTOM0].duplicate(), a[Mesh.ARRAY_INDEX].duplicate()]
