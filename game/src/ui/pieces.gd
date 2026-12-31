@@ -15,6 +15,8 @@ static func start() -> void:
 	_sheet = null
 	_inked = null
 	_at = {}
+	_small = []
+	_looks = {}
 
 static func ready() -> bool: return _inked != null
 
@@ -115,10 +117,46 @@ static func put(c: CanvasItem, k: String, at: Vector2, w: float, tint := Color.W
 	else: _put(c, "%s %d" % Builder.form(k) if Decor.has(k) else k + " 0", at, w, tint)      # a decoration as he last chose it
 
 static func _put(c: CanvasItem, form: String, at: Vector2, w: float, tint: Color) -> void:
-	if not ready() or not _at.has(form): return
-	var i: int = _at[form]
-	var r := Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w))
-	RenderingServer.canvas_item_add_texture_rect_region(c.get_canvas_item(), r, _inked.get_texture().get_rid(), Rect2(i % ACROSS * _cell, i / ACROSS * _cell, _cell, _cell), tint)
+	if ready() and _at.has(form): _cut(c, _inked, _at[form], ACROSS, _cell, at, w, tint)
+
+static func _cut(c: CanvasItem, from: SubViewport, i: int, across: int, cell_: float, at: Vector2, w: float, tint: Color) -> void:
+	RenderingServer.canvas_item_add_texture_rect_region(c.get_canvas_item(), Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w)), from.get_texture().get_rid(), Rect2(i % across * cell_, i / across * cell_, cell_, cell_), tint)
+
+# ---- the looks of a wall, a window, a gate: a smaller sheet, each picture made when it is first wanted ----
+
+const MANY := Vector2i(12, 14)      ## more than there are
+
+static var _small: Array = []       ## the shapes in their light, the same with their ink line, how large a place is
+static var _looks := {}             ## a look as Looks.row says it -> its place on the sheet
+static var _last_made := -1
+
+## The picture of a look about a point. False: it is yet to be made, one each frame.
+static func _look(c: CanvasItem, e: Array, at: Vector2, w: float, tint: Color) -> bool:
+	if not _looks.has(e):
+		if _last_made == Engine.get_process_frames(): return false
+		_last_made = Engine.get_process_frames()
+		if _small.is_empty() or _looks.size() >= MANY.x * MANY.y:
+			if _small: _small[1].queue_free()
+			_looks = {}
+			var big := cell(FORM)
+			_small = sheet(MANY.x, MANY.y, big) + [big]
+		var i := _looks.size()
+		_looks[e] = i
+		var turn := Basis(Vector3.RIGHT, 0.30) * Basis(Vector3.UP, _yaw(e[0]) + (PI if e[3] else 0.0))
+		var mesh := _of_look(e)
+		var box := _seen(mesh.get_aabb(), turn)
+		stand(_small[0], mesh, turn, box, 0.90 / maxf(box.size.x, box.size.y), Vector2(i % MANY.x, i / MANY.x))
+		for v: SubViewport in [_small[0], _small[1]]: v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_cut(c, _small[1], _looks[e], MANY.x, _small[2], at, w, tint)
+	return true
+
+## Its shape, by itself.
+static func _of_look(e: Array) -> ArrayMesh:
+	if e[0] == "gate": return Gate.shape(e[2], e[1])
+	var p := Build.make(e[0], 0.0, 0.0, 0.0, 0.0)
+	p.v = e[1]
+	p.skin = e[2]
+	return Build.mesh_of(p)
 
 ## A patch of ground: a ragged round of its colour with a few specks.
 static func _earth(c: CanvasItem, k: String, at: Vector2, w: float, tint: Color) -> void:
@@ -145,10 +183,13 @@ const STEP := 74.0
 
 const FORM := 44.0        ## from one form to the next
 
-## Whether the forms of the decoration in his hand stand over its name: when there is more than one.
-static func row_up() -> bool: return Builder.on and not Builder.is_open and not Builder.wreck and not Moved.on() and Decor.has(Builder.k) and Decor.known(Builder.k).size() > 1
+## Whether the forms of the piece in his hand stand over its name, when there is more than one: those of a decoration, or the looks of a wall, a window, a gate.
+static func row_up() -> bool:
+	if not Builder.on or Builder.is_open or Builder.wreck or not Builder.may(Builder.k): return false
+	if Decor.has(Builder.k): return not Moved.on() and Decor.known(Builder.k).size() > 1
+	return Looks.has(Builder.k) and Builder.looks.size() > 0 and Builder.looks[1].size() > 1 and Builder.looks[1][0][0] == Builder.k
 
-## So much higher stands what has its place right over the bar of six: over a piece's name, and over the forms of a decoration.
+## So much higher stands what has its place right over the bar of six: over a piece's name, and over its forms.
 static func over() -> float: return (54.0 if Builder.on else 0.0) + (50.0 if row_up() else 0.0)
 
 ## All the forms he knows of the tile in his hand, small, over its name: the one he has is lit, those the wheel goes through where he looks are clear, and what belongs somewhere else is faint.
@@ -156,16 +197,33 @@ static func _forms(c: Control, mid: Vector2) -> void:
 	var L := Decor.known(Builder.k)
 	var now := Builder.form(Builder.k)
 	var here: Array = Builder.ghost.kinds if Builder.ghost != null else []
-	var r := Rect2(mid - Vector2(L.size() * FORM, FORM) / 2.0, Vector2(L.size() * FORM, FORM))
+	var lit := -1
+	for i in L.size(): if L[i][0] == now[0] and (L[i][1] == now[1] or not L[i][0] in Faces.KINDS): lit = i
+	_pockets(c, mid, L.size(), lit, func(i: int, at: Vector2) -> void:
+		var goes: bool = i == lit or here.any(func(e: Array) -> bool: return e[0] == L[i][0] and (e[1] == L[i][1] or e[1] < 0 or not e[0] in Faces.KINDS))
+		_pocket(c, at, goes)
+		_put(c, "%s %d" % L[i], at + Vector2(0, 1), FORM * 0.90, Color(1, 1, 1, 1.0 if goes else 0.28)))
+
+## The looks of the wall, the window, the gate in his hand as they would stand there and as he would see them from where he is; only those the wheel goes through there. The one it has is lit. Where the wheel turns the piece instead, all are faint and none is lit.
+static func _forms_of_wall(c: Control, mid: Vector2) -> void:
+	var L: Array = Builder.looks[1]
+	var goes: bool = Builder.looks[2]
+	_pockets(c, mid, L.size(), Builder.looks[0] if goes else -1, func(i: int, at: Vector2) -> void:
+		_pocket(c, at, goes)
+		if not _look(c, L[i], at + Vector2(0, 1), FORM * 0.92, Color(1, 1, 1, 1.0 if goes else 0.28)): _next_frame(c))
+
+## Drawn once more in the next frame. (Deferred, it would come round again and again within this one, and the game would stand still meanwhile.)
+static func _next_frame(c: Control) -> void:
+	var f := c.get_tree().process_frame
+	if not f.is_connected(c.queue_redraw): f.connect(c.queue_redraw, CONNECT_ONE_SHOT)
+
+static func _pocket(c: Control, at: Vector2, clear: bool) -> void: UiLook.put(c, "pocket", at, FORM / UiLook.measure("pocket").x * 1.03, 0.0, Color(1, 1, 1, 1.0 if clear else 0.72))
+
+static func _pockets(c: Control, mid: Vector2, n: int, lit: int, one: Callable) -> void:
+	var r := Rect2(mid - Vector2(n * FORM, FORM) / 2.0, Vector2(n * FORM, FORM))
 	UiLook.nine(c, "shadow", r.grow(18.0), Color(1, 1, 1, 0.55))
-	for i in L.size():
-		var at := r.position + Vector2((i + 0.5) * FORM, FORM / 2.0)
-		var on: bool = L[i][0] == now[0] and (L[i][1] == now[1] or not L[i][0] in Faces.KINDS)
-		var goes: bool = here.any(func(e: Array) -> bool: return e[0] == L[i][0] and (e[1] == L[i][1] or e[1] < 0 or not e[0] in Faces.KINDS))
-		UiLook.put(c, "pocket", at, FORM / UiLook.measure("pocket").x * 1.03, 0.0, Color(1, 1, 1, 1.0 if on or goes else 0.72))
-		_put(c, "%s %d" % L[i], at + Vector2(0, 1), FORM * 0.90, Color(1, 1, 1, 1.0 if on or goes else 0.28))
-	for i in L.size():
-		if L[i][0] == now[0] and (L[i][1] == now[1] or not L[i][0] in Faces.KINDS): UiLook.put(c, "pocket_now", r.position + Vector2((i + 0.5) * FORM, FORM / 2.0), FORM / 58.0)
+	for i in n: one.call(i, r.position + Vector2((i + 0.5) * FORM, FORM / 2.0))
+	if lit >= 0: UiLook.put(c, "pocket_now", r.position + Vector2((lit + 0.5) * FORM, FORM / 2.0), FORM / 58.0)
 
 static func belt_at(size: Vector2, i: int) -> Vector2:
 	return Vector2(size.x / 2.0 + (i - 2.5) * STEP, size.y - 27.0 - CELL / 2.0)
@@ -186,7 +244,7 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 		var since: int = Time.get_ticks_msec() - int(Builder.fresh_in.get(i, -9999))
 		if since < 450:      # just put there
 			c.draw_rect(Rect2(at - Vector2(CELL, CELL) / 2.0, Vector2(CELL, CELL)).grow(-1.0), Color(UiLook.GOLD, 1.0 - since / 450.0), false, 3.0)
-			c.queue_redraw.call_deferred()
+			_next_frame(c)
 	if (Moved.on() or not Builder.k in six and Builder.may(Builder.k)) and not Builder.wreck:
 		var at := belt_at(size, 0) - Vector2(STEP + 30.0, 0)
 		var r := Rect2(at - Vector2(CELL, CELL) / 2.0, Vector2(CELL, CELL))
@@ -202,16 +260,22 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	var x := size.x / 2.0 - (nw + pw) / 2.0
 	UiLook.write(c, name, Vector2(x, y + 7.0), 22, Color("ff9a7c") if Builder.wreck else UiLook.BRIGHT, UiLook.bold, 0.0, 2.6)
 	if cost: Hud.price(c, cost, Vector2(x + nw + 20.0 + (pw - 20.0) / 2.0, y), false, Builder.wreck)
-	if row_up(): _forms(c, Vector2(size.x / 2.0, y - 44.0))
+	if row_up():
+		if Decor.has(Builder.k): _forms(c, Vector2(size.x / 2.0, y - 44.0))
+		else: _forms_of_wall(c, Vector2(size.x / 2.0, y - 44.0))
 	if not keys and not Builder.wreck: return
 	var brush := Builder.is_brush(Builder.k)
 	var rows := [["Right mouse", "Pieces"], ["Wheel", "Wider" if brush else "Turn"], ["Z", "Undo"], ["V", "The same"], ["F", "Take down"], ["B", "Done"]]
 	if Builder.wreck: rows = [["Left mouse", "Take it down"], ["Z", "Undo"], ["F", "Build again"], ["Right mouse", "Pieces"], ["B", "Done"]]
-	elif Moved.on(): rows = [["Left mouse", "Set it down"], ["Wheel", "Turn"], ["G", "Put it back"]]
+	elif Moved.on(): rows = [["Left mouse", "Set it down"], ["Wheel", "Another look" if Builder.to_looks() else "Turn"], ["G", "Put it back"]]
 	elif Builder.is_open: rows = [["Left mouse", "Take it"], ["1 to 6", "Put it there"], ["Right mouse", "Shut"]]
 	elif not brush:
 		if Decor.has(Builder.k): rows = [["Right mouse", "Pieces"], ["Wheel", "Another kind"], ["Alt + wheel", "Turn"], ["V", "The same"], ["Z", "Undo"], ["X", "Free"], ["Ctrl + wheel", "Higher, lower"], ["F", "Take down"], ["G", "Move"], ["B", "Done"]]
-		else: rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"], ["G", "Move"]])
+		else:
+			if Builder.to_looks():
+				rows[1][1] = "Another look"
+				if not Skirts.knows(Builder.k): rows.insert(2, ["Alt + wheel", "Turn"])
+			rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"], ["G", "Move"]])
 		if Dress.can(Builder.k): rows.append(["Shift + wheel", "Out, in"])
 	var side := plate.end.x + 34.0
 	var most := 0.0
