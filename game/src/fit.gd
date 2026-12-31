@@ -62,7 +62,7 @@ static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own :
 	match K.fam:
 		"W": some = _between(K, X, c, R, own) and (own or _under(K, X, c, R))
 		"E": some = _between(K, X, c, R, true)
-		"P": some = own or _under(K, X, c, R)
+		"P": some = own or _over_post(K, X, c, R)
 		"B": some = _in_line(X, c, R)
 		"F", "f": some = _floor(K, X, c, R)
 		"R": some = own or _roof(K, X, a, c, R)
@@ -133,12 +133,39 @@ static func _floored(at: Vector3, R: Array[Build.Piece]) -> bool:
 		if absf(l.x - q.K.ox) < q.K.dx and l.z > minf(q.K.dz0, q.K.dz1) and l.z < maxf(q.K.dz0, q.K.dz1): return true
 	return false
 
-## A wall or a post goes up to the roof or the floor over it.
+## A post goes up to the lowest of what lies over it, at its very edge too: a beam, a roof, a floor. Where a wall goes on up beside it, it goes with the wall.
+static func _over_post(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece]) -> bool:
+	var at := X.origin
+	var high: float = K.w[0][3]
+	var top := INF
+	for q in R:
+		var l := q.inv * at
+		var h := INF
+		match q.K.fam:
+			"B":
+				if absf(l.z) < 0.08 and l.x > q.K.s[0].x - 0.06 and l.x < q.K.s[1].x + 0.06 and -l.y > 1.0: h = -l.y
+			"F", "f":
+				var in_ := minf(q.K.dx - absf(l.x - q.K.ox), minf(l.z - minf(q.K.dz0, q.K.dz1), maxf(q.K.dz0, q.K.dz1) - l.z))
+				if in_ > -0.08: h = -l.y - (0.14 if in_ > 0.12 else 0.0)      # at its rim its head stands in the floor's own frame
+			"R", "r", "H", "V":
+				var z0 := minf(q.K.s[0].z, q.K.s[2].z) if q.K.corner == 0 else q.K.oz - q.K.rz
+				var z1 := maxf(q.K.s[0].z, q.K.s[2].z) if q.K.corner == 0 else q.K.oz + q.K.rz
+				if absf(l.x - q.K.ox) > q.K.dx + 0.10 or l.z < z0 - 0.08 or l.z > z1 + 0.08: continue
+				if q.K.corner: h = -l.y + q.K.roof_at(l.x, l.z)
+				else: h = -l.y + lerpf(q.K.s[0].y, q.K.s[2].y, (q.K.s[0].z - l.z) / (q.K.s[0].z - q.K.s[2].z))
+				h += 0.03
+		if h > high - 0.05 or h < 0.12 or h >= top: continue      # over it, or it stands on that
+		if R.any(func(w: Build.Piece) -> bool: return w.K.fam == "W" and w.y < at.y + h - 0.3 and w.y + w.K.s[2].y > at.y + h + 0.3 and minf(Timbers._flat(w.X * w.K.s[0], at), Timbers._flat(w.X * w.K.s[1], at)) < 0.01): continue
+		top = h
+	if is_inf(top): return true
+	c.top = Vector4(top, 0, top, 0)
+	return top > LEAST
+
+## A wall goes up to the roof or the floor over it.
 static func _under(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece]) -> bool:
-	var post := K.fam == "P"
 	var high := K.w[0][3] as float
-	var lo := maxf(-1.0, c.x0) if not post else -0.05
-	var hi := minf(1.0, c.x1) if not post else 0.05
+	var lo := maxf(-1.0, c.x0)
+	var hi := minf(1.0, c.x1)
 	var L: Array[Vector2] = []
 	var under := 0.0
 	for q in R:
@@ -179,7 +206,6 @@ static func _under(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece])
 		if l.x + l.y * hi < b.x + b.y * hi: b = l
 	if under < 0.86:
 		# only part of it is under the roof: it ends where the slope comes down to its foot, or it goes up beside it, whole
-		if post: return true
 		var low := a if a.x + a.y * lo < b.x + b.y * hi else b
 		var foot := -low.x / low.y if absf(low.y) > 0.1 else INF
 		if foot < lo + LEAST or foot > hi - 0.05 and low.y < 0.0 or foot > hi - LEAST: return true

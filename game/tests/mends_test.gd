@@ -1,11 +1,12 @@
 extends "res://tests/tries_test.gd"
 ## What was mended of the faults the ten builds showed (Dale, 2026-12-31), each with a check that failed before:
 ##   GODOT="--fixed-fps 60" W=960 H=400 T=175 sh tools/run.sh ground=build bot=mends_test part=stairs out=C:/folder most=160
+## posts: under a lean-to, a beam and a floor a post of either length stands on what is there and goes up to what is over it, one on another is not sunk into it, and a wall on a footing is offered on its top.
 ## stairs: from floors half a metre to four and a half over the ground a stair stands on it, goes up and down under his feet, and grows and shrinks as a floor is laid under it and taken again.
 
 func play() -> void:
 	main.building(false)
-	for q: String in str(main.args.get("part", "stairs,offered")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "stairs,offered,posts")).split(","): await call("_" + q)
 
 func eye(o: Vector3, to: Vector3, name_: String) -> void:
 	main.hud.visible = false
@@ -99,5 +100,73 @@ func _offered() -> void:
 				main.hud.visible = false
 				await pic("offered_%.0f" % (up * 100.0))
 		want(good >= 2, "a floor %.1f up: a stair to its edge at %d of 3 looks %s" % [up, good, told_])
+		main.building(false)
+	Build.clear()
+
+## He stands there and looks at a point: what is offered him of that kind.
+func offer(k: String, from: Vector3, to: Vector3) -> Snap.Ghost:
+	main.building(true, k)
+	Builder.choose(k)
+	var g := Vector3(O.x + from.x, 0, O.z + from.z)
+	g.y = maxf(Land.height(g.x, g.z), Build.deck(g.x, g.z, O.y + from.y))
+	h().place(g, atan2(O.x + to.x - g.x, O.z + to.z - g.z))
+	main.view.y = NAN
+	await _see(O + to)
+	return Builder.ghost
+
+func said(g: Snap.Ghost) -> String: return "nothing" if g == null else "%s at %s turned %.2f held %s %s, %.2f high" % [g.k, (g.at() - O).snapped(Vector3.ONE * 0.01), g.a, g.held, Builder.state, Build.make(g.k, g.x, g.y, g.z, g.a, g.cut).K.s[1].y]
+
+func _posts() -> void:
+	# a lean-to low over the ground, a beam and a floor higher up: [name, how high it is over the ground, what lies there]
+	for q: Array in [["a lean-to", 1.6], ["a lean-to", 1.8], ["a lean-to", 2.0], ["a beam", 1.8], ["a beam", 2.3], ["a floor", 2.2]]:
+		Build.clear()
+		rows = []
+		flat(0.0, 10.0, 0.2)
+		var up: float = q[1] - 0.2
+		if q[0] == "a lean-to":
+			floors("floor", -2, 2, -2, 2)
+			room("wall", -2, 2, -2, 2)
+			for z: int in [-1, 1]: P("roofL", 3, up, z, H)
+		elif q[0] == "a beam":
+			P("stoneT", 3, -0.2, -2)      # what bears it at its far end
+			for z: int in [-1, 1]: P("beam", 4, up, z, H)
+			P("post", 4, up - 2.8, -2)
+		else:
+			P("post", 2, up - 2.8, -2)
+			P("post", 2, up - 2.8, 2)
+			P("floor", 3, up, -1)
+			P("floor", 3, up, 1)
+		stand_all()
+		for k: String in ["post", "postS"]:
+			var gap: float = q[1]
+			if k == "postS" and gap > 1.84: continue
+			var g := await offer(k, Vector3(7.6, 0, 3.4), Vector3(4, 0.4, 2))
+			var ok := g != null and Builder.state == "good" and Vector2(g.x - O.x - 4.0, g.z - O.z - 2.0).length() < 0.1
+			var p := Build.place(k, g.x, g.y, g.z, g.a, 0, g.cut) if ok else null
+			var body: AABB = p.X * p.mesh.get_aabb() if p else AABB()
+			var over := body.end.y - O.y - up
+			want(p != null and body.position.y < O.y - 0.15 and over > -0.35 and over < 0.12, "under %s %.2f over the ground, a %s one: from %.2f under its foot to %.2f over what it bears; %s" % [q[0], gap, "tall" if k == "post" else "short", O.y - 0.2 - body.position.y, over, said(g)])
+			if p: Build._drop(p)
+		main.building(false)
+	# one on another
+	Build.clear()
+	flat(0.0, 10.0, 0.2)
+	Build.place("floor", O.x + 1, O.y, O.z + 1, 0.0)
+	Build.place("post", O.x + 2, O.y, O.z + 2, 0.0)
+	var g := await offer("post", Vector3(5.0, 0, 6.0), Vector3(2, W + 0.5, 2))
+	want(g != null and absf(g.y - O.y - W) < 0.05, "one on another: " + said(g))
+	main.building(false)
+	# a wall on a footing: looked at the middle of it, from outside and from on top
+	for up: float in [0.25, 0.6, 1.1]:
+		Build.clear()
+		flat(0.0, 10.0, up)
+		for x: int in [-1, 1]: for z: int in [-1, 1]: Build.place("found", O.x + x, O.y, O.z + z, 0.0)
+		var good := 0
+		var other := []
+		for from: Array in [[Vector3(0.5, 0, 7), 1.0], [Vector3(3, 0, 6), 1.4], [Vector3(-2, 0, 7), 0.7], [Vector3(-1, 0, -1), 1.0], [Vector3(1, 0, -1.4), 1.3]]:
+			g = await offer("logs", from[0], Vector3(1, from[1], 2))
+			if g != null and absf(g.y - O.y) < 0.05: good += 1
+			else: other.append(said(g))
+		want(good == 5, "a wall on a footing %.2f high: on its top at %d of 5 looks %s" % [up, good, other])
 		main.building(false)
 	Build.clear()
