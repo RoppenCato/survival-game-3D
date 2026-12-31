@@ -166,10 +166,10 @@ func lay_row(r: Row) -> bool:
 		g.v = maxi(0, r.v)
 		Faces._by_for = -1
 		var no := ""
-		if r.k == "hung":
+		if r.k == "hung" or Decor.how(r.k) == "wall":
 			var n := Faces._fits(r.k, g.v, at, r.a, Faces._plane(Transform3D(Basis(Vector3.UP, r.a), at), R), R)
 			if n: no = "no room (%d)" % n
-		else: no = Faces._look_for_room(g, R)
+		elif Decor.how(r.k) != "under": no = Faces._look_for_room(g, R)
 		if no != "":
 			say("!! %s: %s" % [told(r), no])
 			return false

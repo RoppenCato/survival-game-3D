@@ -1,7 +1,7 @@
 extends Bot
 ## What he builds in stone, and windows, doors and the gate that take on the wall they stand in (Robin, 2026-12-31: "Do a big update on castle looks and castle towns"): each in each kind of wall, changed when the walls change, chosen with the wheel, saved and read;
 ## storeys of stone; the breastwork's gaps; the gate opened with E and gone through.
-##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,slope,arrows,gate,hand,odd]
+##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,slope,arrows,gate,hand,moved,odd]
 
 const WALLS := [["wall", 0, ""], ["daub", 0, "daub.0"], ["daub", 1, "daub.1"], ["elmW", 0, "elmW.0"], ["logs", 0, "logs.0"], ["logBig", 0, "logBig.0"], ["stoneT", 0, "stone"], ["stoneT", 3, "lime"]]
 
@@ -12,7 +12,7 @@ func lay(k: String, x: float, y := 0.0, z := 0.0, a := 0.0, v := -1) -> Build.Pi
 func play() -> void:
 	c = Grounds.spot(0.0, 26.0)
 	await tp(c.x + 9.0, c.z + 9.0, c.x, c.z)
-	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,slope,arrows,gate,hand,odd")).split(","):
+	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,slope,arrows,gate,hand,moved,odd")).split(","):
 		Build.clear()
 		Looks.chosen = {}
 		await call("_" + q)
@@ -326,6 +326,51 @@ func _hand() -> void:
 		want(Build.parts.size() == n + 1 and b.k == "stoneW" and absf(b.y - c.y - 2.8) < 0.06 and Masonry.gaps(b.k, b.v) and Build.parts[2].K.box_half.size() == 3, "a breastwork with gaps on it, its head gone: %s" % [b.at - c])
 		main.building(false)
 		Looks.chosen = {}
+	main.building(false)
+
+## G: the gate is taken up out of a wall of stone, put back, set down in one of clay, and brought back with Z; with a breastwork on it it stays (moved.gd).
+func _moved() -> void:
+	for q: Array in [["stoneT", -1.0, 0.0], ["stoneT", 5.0, 0.0], ["daub", -1.0, 6.0], ["daub", 5.0, 6.0]]: lay(q[0], q[1], 0, q[2], 0.0, 0)
+	var g := lay("gate", 2, 0, 0, 0.0, 1)
+	var id := g.id
+	var was := JSON.stringify(Build.save())
+	want(g.skin == "stone" and Moved.why_not(g) == "", "a gate can be taken up: %s" % Moved.why_not(g))
+	await tp(c.x + 2.0, c.z + 3.4, c.x + 2.0, c.z)
+	main.building(true, "bench")
+	for by in 2:
+		await see(c + Vector3(1.3, 1.2, 0.0))
+		Builder._key(KEY_G)
+		await secs(0.2)
+		if not want(Moved.on() and Build.of({"id": id}) == null and Builder.k == "gate", "G takes it to hand: %s" % Builder.k): return
+		want(JSON.stringify(Build.save()) == was, "in hand it is still in the save, where it stood")
+		if by == 0:
+			Builder._key(KEY_G)
+			await secs(0.2)
+			var p := Build.of({"id": id})
+			want(not Moved.on() and p != null and p.skin == "stone" and p.v == 1 and JSON.stringify(Build.save()) == was, "G again: back as it was")
+	await tp(c.x + 2.0, c.z + 11.0, c.x + 2.0, c.z + 6.0)
+	main.building(true, "gate") if not Builder.on else null
+	await see(c + Vector3(1.8, 0.3, 6.2))
+	if want(Moved.on() and Builder.ghost != null and Builder.state == "good", "it has a place between the walls of clay: %s" % Builder.state):
+		click()
+		await secs(0.5)
+		var p := Build.of({"id": id})
+		want(p != null and not Moved.on() and p.at.distance_to(c + Vector3(2, 0, 6)) < 0.06 and p.skin == "" and p.v == 1, "set down there it has its frame of timber, the look he had chosen: %s" % (p.skin if p else "gone"))
+		Builder.undo()
+		await secs(0.3)
+		p = Build.of({"id": id})
+		want(p != null and p.at.distance_to(c + Vector3(2, 0, 0)) < 0.01 and p.skin == "stone" and JSON.stringify(Build.save()) == was, "Z: back in its wall of stone")
+	# F and V find it by its leaves, shut or open
+	for open in 2:
+		await tp(c.x + 2.0, c.z + 3.4, c.x + 2.0, c.z)
+		await see(c + (Vector3(1.6, 1.2, -0.1) if not open else Vector3(0.62, 1.2, -0.9)))
+		var q := Builder._under_cross()
+		want(q != null and q.k == "gate", "he looks at its leaf, %s: %s" % ["open" if open else "shut", q.k if q else "nothing"])
+		if not open: Build.swing(Build.of({"id": id}).d)
+		await secs(1.0)
+	# what stands on it holds it there
+	lay("stoneW", 2, 2.8, 0, 0.0, 3)
+	want(Moved.why_not(Build.of({"id": id})) == "Other things rest on it", "with a breastwork on it: %s" % Moved.why_not(Build.of({"id": id})))
 	main.building(false)
 
 ## A window and a door under a slope: they end under it and are of their wall all the same, whichever was there first, through a save, and whole again when the roof is gone (Fit.beneath, Opening.kind).
