@@ -32,6 +32,8 @@ func play() -> void:
 	if "bend" in only: await bends()
 	if "slope" in only: await slopes()
 	if "seen" in only: await seen()
+	if "logs" in only: await logs()
+	if "foot" in only: await feet()
 
 ## A front of stone with every opening, as it is and limewashed, a breastwork over the one half.
 func masonry() -> void:
@@ -170,3 +172,50 @@ func slopes() -> void:
 	for p in Build.parts.duplicate(): if Opening.knows(p.k): for s: int in [-1, 1]: Build.place("roofL", p.x + s, c.y + 2.0, p.z, 0.0)
 	await step(30)
 	for n in 4: await snap("slope_%d" % n, Vector3(-9.0 + n * 6.0 + 5.4, 1.7, 3.0), Vector3(-9.0 + n * 6.0 + 1.6, 1.6, 0.2))
+
+## A house of each kind of log: whole logs past the joints, a wall of clay in the line and across, a post in the wall, a door and a window.
+func logs() -> void:
+	for h in 2:
+		var x := -6.0 + 12.0 * h
+		var k: String = ["logBig", "logs"][h]
+		for i in 4:
+			add(["window", k, "door", k][i], x - 3 + i * 2, 0, 3, 0.0, i / 3)
+			add(k, x - 3 + i * 2, 0, -3, 0.0 if i % 2 else PI, i % 2)
+		for i in 3: add(k if i < 2 else "daub", x - 4, 0, -2 + i * 2, PI / 2, i % 2)
+		for i in 3: add(k, x + 4, 0, -2 + i * 2, -PI / 2, i % 2)
+		for i in 2: add("daub" if h else "wall", x + 1, 0, -2 + i * 2, PI / 2)
+		add("post", x - 2, 0, -3)
+		add("post", x + 4, 0, 1)
+	for i in 5: add("window" if i == 2 else "logBig", -4 + i * 2, 0, -13, 0.0, i % 2 if i != 2 else 0)      # a bay in the middle
+	for i in 3: add("stoneT" if i == 1 else ["logBig", "", "logs"][i], 8 + i * 2, 0, -13)
+	add("logs", -6, 0, -13)
+	rows[-7].append(2)
+	await set_up()
+	await snap("logs_h", Vector3(0, 1.7, -8.5), Vector3(0, 1.4, -13))
+	await snap("logs_i", Vector3(3, 1.7, -16), Vector3(-0.5, 1.4, -13))
+	await snap("logs_j", Vector3(9, 1.7, -9), Vector3(9.6, 1.4, -13))
+	await snap("logs_a", Vector3(-6.0, 1.7, 10.5), Vector3(-6.0, 1.5, 0))
+	await snap("logs_b", Vector3(6.0, 1.7, 10.5), Vector3(6.0, 1.5, 0))
+	await snap("logs_c", Vector3(-12.5, 1.7, -8.0), Vector3(-7.0, 1.3, -2.0))
+	await snap("logs_d", Vector3(1.0, 1.7, -8.0), Vector3(4.6, 1.3, -2.5))
+	await snap("logs_e", Vector3(-6.0, 1.7, 1.8), Vector3(-9.0, 1.3, -2.6))
+	await snap("logs_f", Vector3(6.0, 1.7, 1.8), Vector3(3.0, 1.3, -2.6))
+	await snap("logs_g", Vector3(9.0, 1.7, -1.8), Vector3(8.6, 1.3, 3.0))
+
+## Stone under the houses: a terrace with an inner corner, a wall of stone on its edge and one beside it, a step, one alone.
+func feet() -> void:
+	for i in 4: for j in 3:
+		if i < 2 or j < 2: add("found", -7 + i * 2, 1.9, -5 + j * 2)
+	for i in 2: add("stoneT", -7 + i * 2, 1.9, 0)
+	for j in 3: add("stoneT", -8, 1.9, -5 + j * 2, PI / 2)
+	add("logs", -1, 1.9, -4 + 2, 0)
+	for i in 3: add("found", 3 + i * 2, 0.5 + 0.4 * i, -3)
+	for i in 2: add("logBig", 3 + i * 2, 0.5, -2)
+	add("found", 12, 0.35, -2, 0.5)
+	for i in 3: add("stoneT", 1 + i * 2 - 1, -0.9, -7)
+	await set_up()
+	await snap("foot_a", Vector3(-3.0, 1.7, 6.5), Vector3(-4.0, 1.5, -2))
+	await snap("foot_b", Vector3(-12.0, 1.7, 3.0), Vector3(-7.0, 1.4, -2))
+	await snap("foot_c", Vector3(6.0, 1.7, 3.0), Vector3(6.0, 0.5, -3))
+	await snap("foot_d", Vector3(-1.5, 3.7, 0.6), Vector3(-4.5, 1.7, -3.5))
+	await snap("foot_e", Vector3(2.0, 3.6, 7.0), Vector3(-2.0, 0.6, -3))
