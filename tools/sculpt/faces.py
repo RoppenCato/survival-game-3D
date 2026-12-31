@@ -1,6 +1,6 @@
 """KEEP=1 blender -b --factory-startup -P tools/sculpt/faces.py -- <work>/faces : what stands and hangs on the face of a wall he builds (Robin, 2026-12-30: "What if we had pieces that go well with the walls, floors etc that add depth
 to them?", and "its important we have it rather "simple" and dont cause too much bloat"): three pieces, laid out by game/src/faces.gd.
-  hoodA thatch, hoodB boards, hoodC a small gable: a roof over a door (..0) or a window (..1), whose brackets stand clear of the door's leaf and of the shutters. y nought is the wall's middle line, z nought its foot.
+  hoodA thatch, hoodB boards, hoodC a small gable, hoodD turf: a roof over a door (..0) or a window (..1), whose brackets stand clear of the door's leaf and of the shutters. y nought is the wall's middle line, z nought its foot.
   propStone, propFork: the flat stone a leaning prop stands on and the grown fork that takes the beam's end; the rest of it is a round timber (roundwood.py).
   hungPeg, hungAntlers, hungNet, hungFish: y nought is the wall's face, z nought the middle of the thing. The shields are shields2.py's.
 x along the wall, z up, the outside toward -y. Brought in by tools/sculpt/one.sh."""
@@ -8,6 +8,7 @@ import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file_
 _a = sys.argv[sys.argv.index('--') + 1:]; sys.argv = ['x', '--', _a[0], 'none']
 import build as B
 from build import *
+ONE = set(_a[1].split(',')) if len(_a) > 1 else None; _out = B.out; B.out = lambda name, *a, **k: _out(name, *a, **k) if ONE is None or name in ONE else None      # only the named ones (one.sh's third argument)
 HALF = .84; Y0, Z0 = .05, 2.42; TH = math.atan(.51); CA, SA = math.cos(TH), math.sin(TH); LONG = .80 / CA      # the slope of the two that lean on the wall
 q = lambda x, u, n: np.stack(np.broadcast_arrays(np.asarray(x, float), -(Y0 + CA * np.asarray(u, float) + SA * np.asarray(n, float)), Z0 - SA * np.asarray(u, float) + CA * np.asarray(n, float)), -1)
 OUT, UP = V(0, -SA, CA), V(0, 0, 1); BX = (.665, .49)
@@ -37,11 +38,24 @@ def lean(which, v):
         for s in (-1, 1): u, t = np.meshgrid(np.linspace(-.02, E - .025, 26), np.linspace(0, 1, 4), indexing='ij'); L.append(facing(B.skin(q(np.full(u.shape, s * (HALF - .004)), u, .035 + t * (lid(u) - .035)), hx('#ab8c49') * (.55 + .7 * noise(t * 9, u * 26))[..., None]), (s, 0, 0)))
         for j, uo in enumerate((.20, .36)): L.append(tube([q(a, E - uo, h0 + .040 - .016 * j) for a in np.linspace(-HALF + .02, HALF - .02, 8)], [.0105], 5, 9, hx(HAZEL[j]) * 1.1))      # hazel rods along it, pinned with crossed spars
         for k in range(5): a = -HALF + (k + .5) * HALF * .4; L += [tube([q(a - .09 * s, E - .37, h0 + .032), q(a, E - .28, h0 + .046), q(a + .09 * s, E - .19, h0 + .046)], [.0078], 4, 4, hx(HAZEL[(k + s) % 3])) for s in (-1, 1)]
+    elif which == 'D':      # sod on birch bark over boards, held by a log on two wooden hooks, as the turf roofs of build.py
+        E = LONG + .05; h0 = .175; n = 3; w = E / n; e = lambda x: ss(HALF, HALF - .08, np.abs(x)); X = np.linspace(-HALF, HALF, 26); hue = lambda *c: np.array([hx(z) for z in c])
+        L += [plank(q(-HALF, (i + .5) * w, .014), q(HALF, (i + .5) * w, .014), w - .012, .022, OUT, c=PINE, knots=1, seg=4) for i in range(n)]
+        for k in range(4): wd = .46; x = -HALF + (k + .5) * HALF / 2; u, t = np.meshgrid(np.linspace(E - .34, E + .055 + r.uniform(0, .03), 4), np.linspace(-.5, .5, 5), indexing='ij'); P = q(np.clip(x + t * wd, -HALF, HALF), u, .036 + .010 * (k % 2)); L.append(sheet(P, lerp(np.broadcast_to(hx('#cfc3ae'), P.shape), hx('#5f4a38'), (ss(.60, .72, noise(P[..., 0] * 5 + k, u * 22)) * .85)[..., None]), .010))
+        x, t = np.meshgrid(X, np.linspace(0, 1, 12), indexing='ij'); uu = -.02 + t * (E - .02) + (t == 1) * .024 * (noise(x * 6 + v, 1) - .5) * e(x); nn = h0 + (.050 * (noise(x * 2.6 + v, uu * 2.4) - .5) + .028 * (noise(x * 7 + v, uu * 7) - .5)) * e(x) - .035 * ss(.90, 1, t) - .030 * ss(HALF - .06, HALF, np.abs(x)); b_ = noise(x * 3 + v, uu * 3)
+        c = lerp(np.broadcast_to(hx('#6f8240'), x.shape + (3,)), hx('#828a47'), ss(.5, .8, noise(x * 5 + v, uu * 5))[..., None]); c = lerp(c, hx('#566c34'), ss(.45, .2, b_)[..., None]) * (.80 + .40 * noise(x * 13, uu * 13 + v))[..., None]; L.append(facing(B.skin(q(x, uu, nn), c), OUT))
+        earth = lambda s_, a_: lerp(np.broadcast_to(hx('#5b6a34'), s_.shape + (3,)), hx('#4a3627'), ss(.05, .35, s_)[..., None]) * (.7 + .6 * noise(a_ * 20, s_ * 9))[..., None]
+        xx, t = np.meshgrid(X, np.linspace(0, 1, 5), indexing='ij'); L.append(facing(B.skin(q(xx, uu[:, -1:] - .02 * t + .014 * (noise(xx * 12, t * 5 + v) - .5) * e(xx), nn[:, -1:] + (.050 - nn[:, -1:]) * t), earth(t, xx)), (0, -CA, -SA)))
+        for s in (-1, 1): u, t = np.meshgrid(np.linspace(-.02, E - .04, 10), np.linspace(0, 1, 5), indexing='ij'); L.append(facing(B.skin(q(np.full(u.shape, s * (HALF - .003)), u, (h0 - .03) + (.040 - (h0 - .03)) * t), earth(t, u)), (s, 0, 0)))
+        L += [log(q(-HALF + .01, E + .012, .110), q(HALF - .01, E + .012, .110), .052, .050, ['#8a6a48'], 31 + v, 9, 6, .05, end=ENDW, knots=1)] + [tube([q(a, E - .10, .000), q(a, E + .06, .030), q(a, E + .080, .110), q(a, E + .045, .185)], [.020, .019, .014], 6, 8, hx(OAK[0])) for a in (-.52, .52)]
+        k = 230; xs, us = r.uniform(-HALF + .03, HALF - .03, k), r.uniform(.03, E - .05, k); cl = noise(xs * 3 + v, us * 3); keep = r.rand(k) < 1.6 * ss(.30, .75, cl) + .12; xs, us, cl = xs[keep], us[keep], cl[keep]; k = len(xs); D = np.stack([r.normal(0, .35, k), r.normal(-.15, .3, k), np.ones(k)], 1); gc = hue('#758a42', '#8a9450', '#5f7638', '#a09a58')[r.randint(4, size=k)] * r.uniform(.8, 1.15, (k, 1))
+        g_ = cards(q(xs, us, np.full(k, h0 - .025)), D, np.tile(OUT, (k, 1)), r.uniform(.013, .024, k), r.uniform(.06, .13, k) * (.7 + .8 * cl), gc, 0, .1, 1.18); b2 = Skin(g_.p.copy(), g_.f[:, ::-1].copy()); b2.c, b2.w, b2.n = g_.c * .9, g_.w, g_.n; L += [g_, b2]
+        for j in range(5): p_ = q(r.uniform(-.7, .7), r.uniform(.15, E - .15), h0 + .07); L += [ball(p_ + V(0, 0, .02), (.018, .018, .010), j, hx(('#e6e0cf', '#d9b23f', '#a884a0')[r.randint(3)]), 6, 3, .1, 0), ball(p_ + V(0, 0, .028), .007, j, hx('#c99b34'), 5, 3, 0, 0)]
     else:
         n = 4; w = (LONG + .06) / n; L += [timber(q(s * (HALF - .035), -.01, .004), q(s * (HALF - .035), LONG + .035, .004), .06, .045, OUT, c=OAK, ch=.010, seg=3) for s in (-1, 1)]
         for i in range(n): u = i * w; a, b = q(-HALF, u + w * .5 + .01, .046 + .012 * (i % 2)), q(HALF, u + w * .5 + .01, .046 + .012 * (i % 2)); d = CA * .017; s = plank(a, b, w + .055, .024, OUT, c=PINE, knots=2, seg=6); t = ((s.p - q(0, u, 0)) @ V(0, -CA, -SA)) / w; s.p = s.p + OUT * ((t - .5) * .030)[:, None]; L.append(s)
         L += [stud(q(s * x, (i + .82) * w, .078 + .012 * (i % 2)), OUT, .0095, .009, '#4a4a4c') for i in range(n) for s in (-1, 1) for x in (BX[v], .20)]
-    L += [log(q(-HALF + .06, LONG - .02, -.012), q(HALF - .06, LONG - .02, -.012), .040, .037, ['#8d7252', '#80664a', '#9a7f5c'], 21 + v, 9, 7, .05, end=ENDW, knots=2)] if which == 'A' else [timber(q(-HALF - .01, LONG + .045, .022), q(HALF + .01, LONG + .045, .022), .095, .030, (0, -CA, -SA), c=['#94754d'], ch=.010, seg=6)] + knot(q(-HALF + .03, LONG + .062, .022), q(HALF - .03, LONG + .062, .022), .060, (0, -CA, -SA), '#bd9a68', .20, 8)
+    L += [log(q(-HALF + .06, LONG - .02, -.012), q(HALF - .06, LONG - .02, -.012), .040, .037, ['#8d7252', '#80664a', '#9a7f5c'], 21 + v, 9, 7, .05, end=ENDW, knots=2)] if which in 'AD' else [timber(q(-HALF - .01, LONG + .045, .022), q(HALF + .01, LONG + .045, .022), .095, .030, (0, -CA, -SA), c=['#94754d'], ch=.010, seg=6)] + knot(q(-HALF + .03, LONG + .062, .022), q(HALF - .03, LONG + .062, .022), .060, (0, -CA, -SA), '#bd9a68', .20, 8)
     return L
 
 def gable(v):
@@ -62,7 +76,9 @@ def gable(v):
     return L
 
 for v in range(2):
-    B.out('hoodA%d' % v, lean('A', v), .03, .5, None); B.out('hoodB%d' % v, lean('B', v), .03, .5, None); B.out('hoodC%d' % v, gable(v), .03, .5, None)
+    B.out('hoodA%d' % v, lean('A', v), .03, .5, None); B.out('hoodB%d' % v, lean('B', v), .03, .5, None); B.out('hoodC%d' % v, gable(v), .03, .5, None); B.out('hoodD%d' % v, lean('D', v), .03, .5, None)
+
+B.pitch(1, 1); B.turf(1, 290, 'piece.roofS.2'); B.turf(1, 297, 'piece.roofS.3')      # the short roof of sod, a look of the short roof
 
 # ---- the leaning prop
 for v in range(2):      # its flat stone, the top at nought

@@ -50,10 +50,13 @@ static func go(L: Array) -> void:
 	if r.why: UI.note(r.why)
 	else: r.go.call()
 
+## How high he lies in a bed.
+static func high(b: Dictionary) -> float: return {"bedC": Keeps.BED_HIGH, "benchW": 0.50, "benchB": 0.49}.get(b.get("k", ""), 0.40)
+
 ## He lies down in it: where, and which way (Play.sleep has the same).
 static func laid(b: Dictionary) -> Dictionary:
 	var a: float = b.get("a", 0.0) + PI / 2.0
-	return {"x": b.x + sin(a) * 0.9, "y": b.y + (0.40 if b.get("k") != "bedC" else Keeps.BED_HIGH), "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
+	return {"x": b.x + sin(a) * 0.9, "y": b.y + high(b), "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
 
 ## The day goes by: he has slept through it, and wakes when it is dark. It is no new day, and nothing that comes with one comes.
 static func wait(b: Dictionary) -> void:

@@ -21,7 +21,7 @@ static func ready() -> bool: return _inked != null
 ## Set up all of them and draw the sheet once.
 static func bake() -> void:
 	if ready() or Build.LIST.is_empty(): return
-	var kinds: Array = Build.LIST.filter(func(k): return Build.shape_of(k) != null)
+	var kinds: Array = Build.LIST.filter(func(k): return not Decor.hidden(k) and Build.shape_of(k) != null)
 	_cell = cell(104.0)
 	var two := sheet(ACROSS, ceili(kinds.size() / float(ACROSS)), _cell)
 	_sheet = two[0]
@@ -95,8 +95,9 @@ static func stand(where: SubViewport, mesh: Mesh, turn: Basis, box: AABB, s: flo
 
 ## How a piece is turned to its picture: what is flat a little aslant, what is long nearly side on.
 static func _yaw(k: String) -> float:
-	if k in ["wall", "daub", "logs", "half", "window", "door", "logBig", "elmW", "gable", "gableL", "stoneT", "stoneW", "fence", "wattle", "rail", "skirt", "skirtS", "hood", "hung"]: return -0.42
+	if k in ["wall", "daub", "logs", "half", "window", "door", "logBig", "elmW", "gable", "gableL", "stoneT", "stoneW", "fence", "wattle", "rail", "skirt", "skirtS", "hood", "hung", "weave", "shelfP", "lampW"]: return -0.42
 	if k == "leanTo": return PI - 1.15      # from behind, where the boughs are
+	if k in ["stackA", "benchW", "dryF"]: return -0.35
 	if k in ["bed", "bedC", "loom", "bench", "elmTable", "table"]: return 0.60
 	return -0.62
 
@@ -180,7 +181,8 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	if Builder.wreck: rows = [["Left mouse", "Take it down"], ["Z", "Undo"], ["F", "Build again"], ["Right mouse", "Pieces"], ["B", "Done"]]
 	elif Builder.is_open: rows = [["Left mouse", "Take it"], ["1 to 6", "Put it there"], ["Right mouse", "Shut"]]
 	elif not brush:
-		rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"]])
+		if Decor.has(Builder.k): rows = [["Right mouse", "Pieces"], ["Wheel", "Another kind"], ["Alt + wheel", "Turn"], ["V", "The same"], ["Z", "Undo"], ["X", "Free"], ["Ctrl + wheel", "Higher, lower"], ["F", "Take down"], ["B", "Done"]]
+		else: rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"]])
 		if Dress.can(Builder.k): rows.append(["Shift + wheel", "Out, in"])
 	var side := plate.end.x + 34.0
 	var most := 0.0

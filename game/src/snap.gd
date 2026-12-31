@@ -32,6 +32,8 @@ class Ghost:
 	var inward := 0
 	var out := 0                           ## a wall: how far it is pushed along its own z (dress.gd)
 	var block: Variant = null              ## what it would stand in: a Bed.Lump or a Build.Piece
+	var mode := -1                         ## a decoration: the kind of place it goes to there, and which of its forms do (decor.gd)
+	var kinds: Array = []
 
 	func at() -> Vector3:
 		return Vector3(x, y, z)
@@ -336,11 +338,11 @@ static func _turns(K: Build.Kind, c: Knot) -> PackedFloat32Array:
 ## it keeps its place until another is clearly nearer, or it would flicker. row: the first piece of a row laid with the button held.
 static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
 	if k == "rake": k = Timbers.leaning(at)
-	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version, Points.pick, Looks.chosen.get(k)]
+	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version, Points.pick, Looks.chosen.get(k), Decor.turns]
 	if _last == ask and _last_ghost != null: return _last_ghost
 	_last = ask
-	if Faces.knows(k):
-		_last_ghost = Faces.aim(Build.KIND[k], at, o, d, him, was)
+	if Decor.has(k):
+		_last_ghost = Decor.aim(k, at, o, d, him, a, free, was, row)
 		return _last_ghost
 	var g := _aim(k, at, o, d, him, a, free, was, row) if not Skirts.knows(k) else Skirts.aim(Build.KIND[k], at, o, d, him, a, was)
 	_last_ghost = g
