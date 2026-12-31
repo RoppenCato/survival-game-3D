@@ -141,6 +141,18 @@ func _t_smoke() -> void:
 	fire(0, 0)
 	settled()
 	ok(drawn("sod") == 1, "over a roof of turf it is of turf")
+	for v: int in [2, 0]:      # a house six metres wide, its topmost metre of short roof pieces: of turf, of thatch
+		Build.clear()
+		floors("floorP", -3, 3, -3, 3)
+		room("wall", -3, 3, -3, 3)
+		for z: int in [-2, 0, 2]: for s: int in [-1, 1]:
+			put("roofT" if v else "roof", s * 2, W, z, H * s)
+			put("roofS", s * 0.5, W + 2, z, H * s, v)
+		fire(0, 0)
+		settled()
+		ridge = Hearths.ridge_over(Hearths._on(fire(1, 0)))
+		ok(drawn("sod" if v else "smokeHole") == 1 and drawn("smokeHole" if v else "sod") == 0, "short pieces at the top, %s: the same over them" % ("turf" if v else "thatch"))
+		ok(not ridge.is_empty() and absf(ridge.wide - 6.0) < 0.8, "and all of its width is seen: %.1f" % ridge.get("wide", 0.0))
 	# low roofs
 	Build.clear()
 	_low()
