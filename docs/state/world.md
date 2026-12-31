@@ -179,39 +179,66 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
 
 ## The villages' houses
 
-Robin, 2026-12-31: "Go update all the villages/cities/castles to have much nicer houses and places. So that they can be generated well with new worlds also." How it is done is mine (Earl), nothing Checked. **So far two of them stand, both in Brynjasmark**: a weaver's
-longhouse at 352, 79 and a fisher's log house with a wing at 382, 73. All other houses are still the old lists of parts (`assets/world/houses.json.gz`).
+Robin, 2026-12-31: "Go update all the villages/cities/castles to have much nicer houses and places. So that they can be generated well with new worlds also." How it is done is mine (Earl), nothing Checked. **All 29 houses of home water are new since that day**: Brynjasmark 5, Dagnysnes 14,
+Torstensdal 2, Saltvik 6, Tangholm 2, out of 25 different ones. Arnor's steading and Old Aslak's yard are as they were; the south and the north still have the old lists of parts.
 
 - **They are built of the player's own pieces by the player's own rules**, so that what is bettered in the building is bettered in the villages when the houses are made anew. A plan comes out of a kind, a craft, a rank (0 poor, 1 plain, 2 rich) and a seed;
   it is laid with `Build` on the building ground, furnished by craft and written out.
-  - `game/tests/homes_plan.gd`: how masses, aisles, lean-tos, roofs, gables, frames and trusses are laid. `homes_kinds.gd`: the kinds themselves and their colours, which are laid over those of `shades.gd` and never in place of them. `homes_inside.gd`: hearth,
+  - `game/tests/homes_plan.gd`: how masses, aisles, lean-tos, roofs, gables, frames and trusses are laid. `homes_kinds.gd`: the kinds themselves and their colours, which are laid over those of `shades.gd` and never in place of them; a door has a colour of its own, by house. `homes_inside.gd`:
     beds, table, chests, what hangs and what each craft has. `homes_make.gd`: lays, looks, bakes, writes. `homes_bake.gd`: thins the shapes and takes away what nobody can see.
+  - **Nothing is set where it shuts the way in** (`_leaves_way`): from the door one comes, a man's breadth and half a square of the net to each side (0.52 m), to all of the floor one came to before, and to the side of every bed; else it goes to the next best place, or is left out. Without that a stool, a
+    table and a chest between them had closed whole rooms.
+  - The hearth, its bed of stones, the smoke hole over it and the soot are the player's own (`hearths.gd`), laid by its rules; the light in the windows and what the thatch does by night too (the marks of `shades.gd`, `THATCH` and `DRY`, in the colour's alpha). A villages' roof has moss besides, most at the ridge and to the north
+    (`thing.gdshaderinc`, `MOSSY`): it goes by the place on the house and in the world, never by the piece, so that no roof shows squares.
   - Horns and red carved boards are only on one gable a house, and only if its kind names it (`proud`): the hall and one or two proud houses a village. All other boards, on small roofs and porches always, are plain wood (`Bake.plain`; Angus, after three who judged blind: `docs/testing/builds-judged.md`).
+- **One command makes them all anew**, after any change in the building or its colours: `sh tools/world/homes.sh` (a quarter of an hour for all with the computer free; `sh tools/world/homes.sh long1,house1` for some). It lays and bakes, puts the shapes among the game's and sets the world down.
+  They do not follow a change by themselves. **Seldom, and last of all**: the shapes are about 64 MB, and every whole run that is committed adds as much to the repository.
+  Looking at one before that: `GODOT="--fixed-fps 60" W=3440 H=1440 T=170 L=400 sh tools/run.sh ground=build bot=homes_make out=C:/folder most=160 only=long1 view=round,near,in,top`, with `bake=near cull=1` as it is baked, `bake=far` as it is seen from afar.
 - **What is written:** `assets/models/home_buildings.json`, a row a house in the kits' format (`tools/world/buildings.py`, `of_kit`), and `home_shapes.json` with the shapes. For whoever sets things round a house:
-  `size` (its box), `reach` (with the eaves and its top: x0, z0, x1, z1, top), `doors` (`at`, `yaw`; the main one first), `what` (the craft), `kind`, `rank`, `south`, `foot` (stones along its walls), and `free`: the lengths of wall that something may stand against from outside,
+  `size` (its box), `reach` (with the eaves and its top: x0, z0, x1, z1, top), `doors` (`at`, `yaw`; the main one first), `what` (the craft), `kind`, `rank`, `south`, `foot` (stones along its walls), `covers` (low roofs one goes under), and `free`: the lengths of wall that something may stand against from outside,
   [x0, z0, x1, z1, the way it looks, how high it is free over the floor]. All in the house's own axes, its door to the south (+z).
-- **Setting them down:** at home `tools/world/homes.py`, last in `make.py`: `LOTS` says which old house gives way to which new one. The old one's parts, walls and furniture go, the lot's number stays, for people, beds, quests and `indoors.gd` know it by that;
-  under its floors the ground is bare and grows no grass, before them half a metre is trodden. In a made water: `p.house('homes_long1', x, z)`.
-- **How they are drawn: near as the pieces, far as one shape.** Within 38 m of its middle a house is rows of baked pieces (`home_<hash>`: thinned, already cut and leant, one for each colour a piece has, shared by all houses); over the last 5 m it melts into one shape for afar (`homes_<id>`), which
-  throws its shadow at every distance. All pieces of a house melt by the distance to the house's middle, not their own: a row's last number under nought holds where that lies (`Things.heart_of`).
+- **The list of kinds** (width by depth in metres, the door to the south; `reach` in the file says how far the eaves go, 0.6 to 1.9 m further):
 
-| | near, triangles | far | rows |
-| --- | --- | --- | --- |
-| The old longhouse, its parts alone | 645,000 to 657,000 | 106,000 | |
-| The old house | 422,000 to 517,000 | | |
-| The player's own pieces for the new longhouse | about 1,000,000 | | |
-| The new longhouse | 280,000 | 34,000 | 262 |
-| The new house | 246,000 | 33,000 | 238 |
-
-  The other way, each house one merged shape near too, was reckoned and not made: about 3 MB more a house, against 4.0 MB for these two together with all their pieces (105 shapes for the first, 56 more for the second, so each further one adds less). `game/shapes` is about 310 MB in all.
-
-  **What they cost** (3440 by 1440, the card shared with other builders' games, old and new data in turn): running and looking round by the two houses (`bot=frames`, the tenth of the frames that took the card least, four turns) 7.9 to 8.1 ms with the old, 8.4 to 8.7 with the
-  new by the longhouse; 8.5 to 8.9 and 9.1 by the log house: **6 and 8% more, though there are less than half the triangles**. Standing still it is 0.2 to 0.4 ms. What it goes to is not found: the pieces, the far shapes, the smoke, the light through the smoke holes and the windows, each taken
-  away by itself, gave nothing one can measure. It wants to be found before every house is one of these. Ready to play in 3.9 to 4.0 s; with the old 3.4 to 4.5.
-- **Making them:** `GODOT="--fixed-fps 60" T=280 L=400 sh tools/run.sh ground=build bot=homes_make out=C:/folder most=260 view=none bake=write [only=long1,house1]` (about 45 seconds a house, most of it the far shape), then `python tools/world/homes.py shapes`, then
-  `sh tools/world/world.sh`. Looking at one before that: the same with `W=3440 H=1440 view=round,near,in,top`, `bake=far` for how it is seen from afar.
-- **Tests:** `bot=world`, `bot=footing`, `bot=door_look all=1 only=none`, the parts `village back blot old` of `play1`. `bot=world` counts the fires at home and looks for the floor a metre inside each door: where the houses change, so may the count.
-- **Known:** clay walls still have slanting timbers inside and on the gables, as the player's own piece has them, and are to have upright ones and rails only. The houses in the world do not follow a change in `shades.gd` or in a piece until they are made anew.
+| Name | Size | Top | What it is | Beds |
+| --- | --- | --- | --- | --- |
+| `homes_long1` | 18 by 8 | 7.0 | longhouse, weaver's, rich: clay walls, a porch gable by the door, a low aisle behind | 4 |
+| `homes_long2` | 22 by 8 | 7.0 | longhouse, farmer's, rich: grey boards, leaning posts, a carved gable with horns, a storehouse of logs under sod at one end (a door of its own) | 4 |
+| `homes_long3` | 18 by 8 | 7.0 | longhouse, plain, of logs: hipped at one end, a wing with a porch | 3 |
+| `homes_long4` | 14 by 8 | 7.0 | longhouse, smith's: low walls of stone under sod, a gable of boards before | 5 |
+| `homes_house1` | 18 by 8 | 8.2 | house of logs with a wing, fisher's: a red gable, two doors | 4 |
+| `homes_house2` | 8 by 10 | 7.0 | house of logs, fisher's: gable to the south, a low roof along one side | 3 |
+| `homes_veranda1` | 6 by 8 | 8.0 | small house, fisher's: a veranda under its own roof | 2 |
+| `homes_veranda2` | 8 by 10 | 8.0 | house of boards, fisher's: a veranda along the whole front | 3 |
+| `homes_veranda3` | 16 by 8 | 8.0 | longhouse, fisher's: clay, a veranda along the whole front | 4 |
+| `homes_loft1` | 10 by 10 | 8.4 | house, merchant's, rich: clay, a loft on posts over a place to sit | 3 |
+| `homes_cross1` | 10 by 14 | 7.0 | house, merchant's, rich: clay, a red gable and a porch, a wing across | 3 |
+| `homes_turf1` | 8 by 10 | 7.0 | poor man's house: logs, stone aisles both sides, sod nearly to the ground | 3 |
+| `homes_store1` | 4 by 4 | 5.9 | store on short posts, boards |  |
+| `homes_store2` | 4 by 4 | 5.6 | store, clay, hipped at the back |  |
+| `homes_store3` | 4 by 4 | 5.7 | store, logs under sod |  |
+| `homes_store4` | 4 by 4 | 8.7 | store of two storeys on short posts, logs below, boards above, pushed out over them |  |
+| `homes_store5` | 4 by 4 | 5.6 | store, boards, a low roof for firewood to the east |  |
+| `homes_store6` | 4 by 4 | 5.8 | store, boards, its ridge along, hipped to the west, on low posts |  |
+| `homes_byre1` | 6 by 8 | 6.6 | byre, logs, gable to the south |  |
+| `homes_byre2` | 6 by 6 | 6.6 | byre, its ridge along, a low roof over hay to the west |  |
+| `homes_byre2t` | 6 by 6 | 6.7 | the same of logs under sod, the low roof to the east |  |
+| `homes_smithy1` | 6 by 6 | 7.6 | smithy: stone to the west, an open front under a low roof |  |
+| `homes_boathouse1` | 10 by 6 | 6.6 | boathouse, open at its east end |  |
+| `homes_boathouse1t` | 10 by 6 | 6.7 | the same, tarred, under sod |  |
+| `homes_lean1` | 4 by 4 | 4.7 | lean-to, boards |  |
+  Not made yet, for the south: `hall1` (26 by 12, a jarl's hall with bowed walls) and `inn1` (18 by 10, two storeys at one end). Their plans stand and were looked at as pieces.
+- **Setting them down:** at home `tools/world/homes.py`, last in `make.py`: `LOTS` says which old house gives way to which new one. The old one's parts, walls and furniture go, the lot's number stays, for people, beds, quests and `indoors.gd` know it by that (stores, byres, the smithy, the boathouses and the
+  lean-to are as large within as the old ones and are filled by `indoors.gd`). Under its floors the ground is bare and grows no grass, before them half a metre is trodden, and where the old house reached further there is grass again. What stood across a door goes along the wall to the freer side
+  (`ways_clear`; five stores had a rack of fish across theirs since the world was made). In a made water: `p.house('homes_long1', x, z)`.
+- **How they are drawn:** a house is one shape near (`homes_<id>.0`) and one for afar and for its shadow (`.1`); within 38 m of its middle the first, over the last 5 m one melts into the other. The near one has what its pieces hide of each other taken away. The one for afar lies 12 cm lower in its roof, or its shadow falls in blots on the fine one; its boards are as light behind as before, or they show in broad stripes.
+  **What they cost** (`bot=frames`, 3440 by 1440, old and new in turns twice, 2026-12-31, other builders' games on the same card): Brynjasmark 102 and 103 a second with the old houses, 109 and 105 with the new; Dagnysnes 91 and 67 (something else ran then) against 96 and 93. A house has 47,000 to 323,000 triangles
+  near and 9,000 to 45,000 far; the old longhouse had 650,000 and 106,000. Ready to play in 3.0 and 3.2 s with the old, 3.2 and 4.5 with the new.
+- **Tests:** **`bot=homes_ways`** walks from each village's middle to every bed and door and counts how much of each floor is walked on (`all=1` draws every house in letters, `water=south`); `plans=1` with `homes_make` says which houses would stand otherwise within than they are written, so that no more than those are built again (`plans=floor` draws where one comes). `bot=world`, `bot=footing`, `bot=door_look all=1 only=none`, the parts `village back blot old` of `play1`. `bot=world` counts the fires at home and looks for the floor a metre inside each door: where the houses change, so may the count.
+- **Lines of others this asks for:** `village.gd` (`_floors`: the old islands' earth under the houses is drawn at Old Aslak's yard only), `net.gd` (what is overhead, the wall over a door or a gable, is no wall to who finds his way: the way in ended a step inside the door), `thing.gdshaderinc` (`MOSSY`), `buildings.py` (`of_kit`).
+- **Known:**
+  - Eyvind and the seat log (for Howard, who mends the middles): once in seven runs of `bot=world` Eyvind brushed the log to sit on by the great fire of Brynjasmark, from (373.9, 105.6) to (375.8, 105.3), by two centimetres.
+  - `hall1` and `inn1` are plans, not built: the hall's bowed walls want a closer look, and its ridge has no crest where the porch's ridge meets it.
+  - The bark under the sod and the far shapes were judged on seven kinds, the others only as they stand in their villages.
 
 ## Old Aslak's yard
 
