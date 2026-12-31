@@ -39,7 +39,7 @@ func play() -> void:
 	say(", ".join(names.map(func(n): return "%s %d (%.2f)" % [n, by[n][0], by[n][1]])))
 
 ## A piece of a house (bRoof_1) or of its furnishing (iFood_2): it stands on the piece under it, hangs on a wall or lies in the loft.
-static func _built(n: String) -> bool: return n[0] in ["b", "h", "i"] and n[1] == n[1].to_upper()
+static func _built(n: String) -> bool: return n[0] in ["b", "h", "i"] and n[1] == n[1].to_upper() or n.begins_with("home")
 
 ## Driftwood and kelp out in the water lie on it.
 static func _afloat(n: String, p: Vector3) -> bool: return (n.begins_with("driftwood") or n.begins_with("kelpHeap")) and Land.height(p.x, p.z) < -0.1

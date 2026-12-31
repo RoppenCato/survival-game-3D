@@ -1,8 +1,8 @@
 """The world as the game has it, from the world as it was exported (assets/world/):   python tools/world/make.py ; then   sh tools/export/settle.sh
-Here the starter island grew (start.py), the big island got its mountain (mountain.py), what holds for every island is seen to (tidy.py: ponds, paths, loose stones), and the rivers get their valleys (rivers.py). Run after tools/export/pack.js and pack_home.js, whose land it replaces."""
+Here the starter island grew (start.py), the big island got its mountain (mountain.py), what holds for every island is seen to (tidy.py: ponds, paths, loose stones), the rivers get their valleys (rivers.py) and the villages their houses (homes.py). Run after tools/export/pack.js and pack_home.js, whose land it replaces."""
 import sys, time
 from base import *
-import mountain, rivers, start, tidy
+import homes, mountain, rivers, start, tidy
 
 
 def coarse(info, lands):
@@ -39,6 +39,7 @@ if __name__ == '__main__':
         part.dress(*lands[-1], w)
     made = {l.i: l for l, _ in lands}
     tidied = rivers.home(info, w, tidy.all_lands(info, w, made, start))
+    homes.set_down(w, {l.i: l for l, _ in tidied})      # last of all: a house's rooms beyond its first come after the others in the row
     info['wreck'] = list(start.WRECK)
     sq = json.load(open(os.path.join(FROM, 'squares.json')))
     done = {l.i: l.squares() for l, _ in tidied}

@@ -163,18 +163,20 @@ def of_kit(name, q, stock):
     y0 = q.get('floor') or 0.
     o.update(id=q.get('id') or next((ID[k] for k in words if k in ID), 'house'), what=q.get('what') or next((WHAT[k] for k in words if k in WHAT), ''), w=float(w), d=float(d), m=1., big=float(w * d > 100), floor=y0 > 0, win=[[p['at'][0], p['at'][2]] for p in q.get('panes', [])])
     for n in q['shapes']: o['things'].append(_row(n, 0, 0, 0))
+    for n, x, y, z, a, *c, heart in q.get('parts', {}).get('rows', []):      # a house of many pieces (homes.py): the last number says where the middle of the house lies, which all of them melt by (Things.heart_of)
+        o['things'].append(_row(q['parts']['names'][n], x, y, z, np.degrees(a), 1., c)[:-1] + [float(heart)])
     for p in q.get('doors', []):
         x, y, z = p['at']
         e = dict(x=x, z=z, y=y, a=p['yaw'], leaf=-1)
         if p.get('leaf'):
             long, tall = (stock.box(p['leaf'])[k] for k in (1, 5))
-            b, s = p['yaw'] + SWING, (p['w'] + .06) / long
+            b, s, high = p['yaw'] + SWING, *(((p['w'] + .06) / long, (p['h'] + .06) / tall) if 'w' in p else (1., 1.))
             e['leaf'] = len(o['things'])
-            o['things'].append([p['leaf'], np.cos(b) * s, 0, -np.sin(b) * s, 0, (p['h'] + .06) / tall, 0, np.sin(b), 0, np.cos(b), *p['hinge'], 1, 1, 1, 0.])
+            o['things'].append([p['leaf'], np.cos(b) * s, 0, -np.sin(b) * s, 0, high, 0, np.sin(b), 0, np.cos(b), *p['hinge'], *p.get('tint', (1, 1, 1)), 0.])
         o['doors'].append(e)
     for p in q.get('fires', []):
         x, y, z = p['at']
-        o['fires'].append(dict(x=x, y=y, z=z, k=1., size=p['size'], big=False, high=.24, e=p.get('e', 1.5), reach=p.get('reach', 9.5), **({'forge': 1} if 'smithy' in name else {})))
+        o['fires'].append(dict(x=x, y=y, z=z, k=1., size=p['size'], big=False, high=p.get('high', .24), e=p.get('e', 1.5), reach=p.get('reach', 9.5), **({'forge': 1} if 'smithy' in name else {})))
     for k in ('smokes', 'shafts'):
         for p in q.get(k, []): o[k].append(dict(zip(('x', 'y', 'z', 'top'), p)) if isinstance(p, list) else {'x': p['at'][0], 'y': p['at'][1], 'z': p['at'][2], 'top': p.get('top', p['at'][1] + 4)})
     for p in q.get('panes', []): o['panes'].append(dict(x=p['at'][0], y=p['at'][1], z=p['at'][2], a=p['yaw']))
@@ -187,13 +189,16 @@ def of_kit(name, q, stock):
     for r in q.get('rooms', []): o['rooms'].append({**r, 'y': r['y'] + .02, 'along': float(r.get('along', 0)), 'loft': None})
     if y0 > 0 and not any(abs(s['y'] - y0) < .02 for s in o['slabs']): o['slabs'].append(dict(x0=-w / 2 + .2, x1=w / 2 - .2, z0=-d / 2 + .2, z1=d / 2 - .1, y=y0))
     for p in q.get('things', []):
-        n, x, y, z, a, s = tuple(p) + (0., 1.)[len(p) - 4:]
+        n, x, y, z, a, s, flat = tuple(p) + (0., 1., 0)[len(p) - 4:]
         o['things'].append(_row(n, x, y, z, np.degrees(a), s))
+        if flat: o['things'][-1][4:10] = [np.sin(a) * s, 0, np.cos(a) * s, 0, -s, 0]      # a shield is made lying: on a wall its face looks along a
         for key in ('use', 'seats'):
             e = stock.use.get((n, key))
             if e and not (key == 'seats' and o['seats']):
                 u, v = _spun(e['dx'], e['dz'], a)
                 o[key].append({**{m: b for m, b in e.items() if m not in ('dx', 'dz', 'da')}, 'x': x + u, 'z': z + v, 'a': a + e['da']})
+    o['lit'] = [dict(p) for p in q.get('lit', [])]
+    for r in q.get('roofs', []): o['roofs'].append(list(r))
     r = q.get('roof')
     if r: o['roofs'].append([0., (r.get('z0', -r['half']) + r.get('z1', r['half'])) / 2, r['half'] * 2, r.get('z1', r['half']) - r.get('z0', -r['half']), 0.])
     if not o['doors']: o['door'], o['leaf'] = dict(x=0., z=d / 2, y=y0), -1
