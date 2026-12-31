@@ -1876,6 +1876,7 @@ static func warm() -> void:
 		_come = ResourceLoader.load_threaded_get(f)
 	if _come != null and not Shades.beside(_coming): return
 	_come = null
+	if _coming.begins_with("piece.found."): Footing._cobbles(_coming.right(1).to_int())      # or the first one laid would take that long
 	_warm.pop_back()
 	_coming = ""
 

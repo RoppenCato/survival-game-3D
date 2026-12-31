@@ -202,7 +202,7 @@ static func face(v: int, x0: float, x1: float, l: int, r: int, down: int, both :
 ## The cobbles on top of it, as much of each as stands out of the dark they lie in.
 static func _cobbles(v: int) -> Array:
 	if _tops.has(v): return _tops[v]
-	var a := rubble(v).surface_get_arrays(0)
+	var a := Shades.mesh("piece.found.%d" % v).surface_get_arrays(0)
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var C: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
@@ -217,7 +217,8 @@ static func _cobbles(v: int) -> Array:
 				new[j] = o[0].size()
 				o[0].append(V[j])
 				o[1].append(N[j])
-				o[2].append_array([C[j * 4], C[j * 4 + 1], C[j * 4 + 2], C[j * 4 + 3]])
+				var grey := (C[j * 4] + C[j * 4 + 1] + C[j * 4 + 2]) / 6.0
+				o[2].append_array([roundi((C[j * 4] * 0.5 + grey) * SHADE.x), roundi((C[j * 4 + 1] * 0.5 + grey) * SHADE.y), roundi((C[j * 4 + 2] * 0.5 + grey) * SHADE.z), C[j * 4 + 3]])
 			o[3].append(new[j])
 	for q: Vector2 in [Vector2(-1.02, -1.02), Vector2(1.02, -1.02), Vector2(1.02, 1.02), Vector2(-1.02, 1.02)]:
 		o[0].append(Vector3(q.x, BED, q.y))
