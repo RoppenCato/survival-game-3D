@@ -142,12 +142,12 @@ def ways_clear(w, kit):
         for d in q['doors']:
             if d['at'][1] > 1.5 or abs(np.sin(d['yaw'])) > .1 or np.cos(d['yaw']) < 0: continue      # the ones to the south
             x, z = X + d['at'][0], Z + d['at'][2]
-            for n, i, r in near:
+            for n, i, r in sorted(near, key=lambda t: -box(t[0], t[2])[0]):      # the broad ones first
                 a, b = box(n, r)
                 if not (abs(r[9] - x) < a + .65 and z - .1 < r[11] + b and r[11] - b < z + 1.7 and abs(r[10] - lot['y']) < 1.2) or r[11] < z: continue
                 way = []
-                for side in (-1, 1):
-                    at = x + side * (a + .80)
+                for side in (-1, 1, -2, 2, -3, 3):
+                    at = x + np.sign(side) * (a + .80 + 1.2 * (abs(side) - 1))
                     zz = max(r[11], z + b + .15)
                     way.append((sum(1 for m, j, o in near if (m, j) != (n, i) and abs(o[9] - at) < a + box(m, o)[0] - .1 and abs(o[11] - zz) < b + box(m, o)[1] - .1), abs(at - r[9]), at, zz))
                 _, _, at, zz = min(way)

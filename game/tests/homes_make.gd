@@ -301,6 +301,7 @@ func bake() -> void:
 	near_ = Bake.welded(near_)
 	var was := whole.i.size() / 3
 	if main.args.bake != "near": whole = Bake.welded(Bake.outside(Bake.bold(whole, 0.12)))
+	for j in whole.v.size(): if whole.n[j].y > 0.4 and whole.v[j].y > 2.2: whole.v[j].y -= 0.12      # the shape for afar throws the shadow near by as well: where its roof lay higher than the fine one it threw a dark blot on it
 	say("%s: %d triangles near of %d, %d far of %d; %d ms, %d ms" % [plan.id, near_.i.size() / 3, had, whole.i.size() / 3, was, t1 - t0, Time.get_ticks_msec() - t1])
 
 ## Where the shapes say it themselves (Shades.THATCH, DRY): what is straw, and what lies under the little roof of a smoke hole, sooty and dry.
@@ -322,7 +323,7 @@ func weathered(h: Bake.Heap, from: int, g: String) -> void:
 			a = plan.moss + 0.42 * (1.0 - smoothstep(0.15, 1.9, top - v.y)) if plan.moss > 0.0 else 0.0
 		else:
 			var f := 1.0 + 0.16 * _noise.get_noise_3d(v.x * 0.45, v.y * 0.30, v.z * 0.45 + plan.no * 31.0)
-			if g == "turf" and h.c[j * 4 + 1] < 80 and h.n[j].y > 0.0 and plan.sods.any(func(q: Array) -> bool: return plan.height(q[0], v.x, v.z, v.x, v.z) > 0.0):      # a bare spot in the sod is black as a hole where no blades stand round it any more
+			if g == "turf" and h.n[j].y > 0.0 and (h.c[j * 4 + 1] < 34 or h.c[j * 4 + 1] < 90 and h.c[j * 4 + 1] >= h.c[j * 4] or h.c[j * 4 + 1] < 80 and plan.sods.any(func(q: Array) -> bool: return plan.height(q[0], v.x, v.z, v.x, v.z) > 0.0)):      # a bare spot in the sod is black as a hole where no blades stand round it any more. (Out over the eaves the lighter brown is the log that holds it.)
 				h.c[j * 4] = roundi(sod.r8 * 0.94)
 				h.c[j * 4 + 1] = roundi(sod.g8 * 0.92)
 				h.c[j * 4 + 2] = roundi(sod.b8 * 0.90)
