@@ -332,6 +332,7 @@ MORE = [('birch_', 5, (2.2, 9)), ('bush_', 6, (1.4, 8)), ('fern', 16, (1.2, 9)),
 def things(l, w, c, s, a, g):
     """Trees come out of the water and up or down with their ground; reeds go to the shallows of slow water, lilies to the pond, stones to where it is quick; the shelves of rock that hid the old walls go where there is no wall left."""
     rng = np.random.default_rng(c['seed'])
+    low = lambda p, r: min(f(H, p[0] + u * r, p[1] + v * r) for u in (-1, 0, 1) for v in (-1, 0, 1))      # so that no side of it hangs
     x, z, out, y, K, H, H0 = g['x'], g['z'], g['out'], g['y'], g['K'], l.H[a], g['H0']
     cs = x[0, 1] - x[0, 0]
     f = lambda F, X, Z: float(bil(F, (X - x[0, 0]) / cs, (Z - z[0, 0]) / cs))
@@ -397,7 +398,7 @@ def things(l, w, c, s, a, g):
             continue
         if n.startswith('kelp'):
             p = spot((H > .1) & (H < .5) & (l.C[a] > 0) & (l.C[a] < 5), 2.)
-            if p and rng.random() < .4: w.move(n, i, p[0], f(H, *p), p[1], float(rng.uniform(0, 6))); tell('weed on the shore')
+            if p and rng.random() < .4: w.move(n, i, p[0], low(p, 1.2), p[1], float(rng.uniform(0, 6))); tell('weed on the shore')
             else: hide(n, i)
             continue
         if n.startswith(('rock', 'boulder', 'rockFormation', 'driftwood')) and not n.startswith('rockF') and o < 6 and abs(dh) > 1.5:
@@ -448,7 +449,7 @@ def things(l, w, c, s, a, g):
             off = float(np.clip(r0[10] - l.at(l.H, r0[9], r0[11]), -.35, .05))
             j = w.twin(n, i, l.i)
             size = float(rng.uniform(.8, 1.2))
-            w.move(n, j, p[0], f(H, *p) + off - (.08 if word in ('rock_', 'boulder') else 0), p[1], float(rng.uniform(0, 6.28)), size)
+            w.move(n, j, p[0], (low(p, .5) if word == 'bush_' else f(H, *p)) + off - (.08 if word in ('rock_', 'boulder') else 0), p[1], float(rng.uniform(0, 6.28)), size)
             put.append((n, *p, size))
             tell('more: ' + word)
     print('  ', told)

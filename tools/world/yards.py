@@ -602,7 +602,8 @@ class Yards:
                 R = [b]
             else: R.append(b)
         if len(R) > 1: runs.append(R)
-        for R in runs: s.rail[h] = s.rail[h] + s.fence(kind, R, own=h)
+        if sum(len(s.fence(kind, R, own=h, least=3, dry=True)) for R in runs) < 4: runs = []                # a stub of a fence is worse than none
+        for R in runs: s.rail[h] = s.rail[h] + s.fence(kind, R, own=h, least=3)
         s.said += [] if s.rail[h] else [f'no fence round {q.id}']
 
     def by_fence(s, k, h, pad=.15, door=None):
