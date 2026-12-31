@@ -86,9 +86,12 @@ func _fellow() -> void:
 		t = main.clock
 		ok = await until(func() -> bool: return at(f.b.p).y > 1.0, 14.0)
 		want(ok, "%s: and out in %.1f s: %s; the gate stands %s" % ["open" if open else "shut", main.clock - t, at(f.b.p), "open" if g.open else "shut"])
+		await secs(1.6)
+		want(g.open == int(open), "%s: it stands as it stood once he is through" % ["open" if open else "shut"])
 	Fellow.order = {"k": "home"}
 
 func _beasts() -> void:
+	Play.S.hird = {}      # (this is the gate's own: with one of them there he opens it and goes out to the wolf)
 	Play.S.hird_home = 0
 	for f: Fellow in Fellow.crew.duplicate(): if is_instance_valid(f.b): Beasts.gone(f.b)
 	Fellow.crew = []
@@ -109,7 +112,7 @@ func _beasts() -> void:
 				if at(b.p).y < -1.0 and absf(at(b.p).x) < 5.6:
 					in_ = true
 					break
-			say("   a %s, the gate %s: it %s after %.1f s, at %s (%s)" % [k, "open" if open else "shut", "is in" if in_ else "is without", main.clock - t, at(b.p), b.st])
+			say("   a %s, the gate %s: it %s after %.1f s, at %s (%s); the gate stands %s, home %s, %d fellows" % [k, "open" if open else "shut", "is in" if in_ else "is without", main.clock - t, at(b.p), b.st, "open" if g.open else "shut", HirdHome.on(), Fellow.crew.size()])
 			if not open: want(not in_, "a shut gate keeps a %s out" % k)
 			elif k == "wolf": want(in_, "through an open one it comes")
 			Beasts.gone(b)
