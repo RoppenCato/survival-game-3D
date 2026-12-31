@@ -5,7 +5,7 @@ extends Bot
 
 const H := PI / 2
 const W := 2.8
-const ALL := ["hut", "long", "loft", "farm", "cross", "tower", "smithy", "slope", "keep", "cottage"]
+const ALL := ["hut", "long", "loft", "farm", "cross", "tower", "smithy", "slope", "keep", "cottage", "castle"]
 
 ## One thing he does: lays a piece (k), pushes a wall (k "push", v: so many notches out), or paints (k: a brush, way: along these points).
 class Row:
@@ -615,10 +615,10 @@ func _tower() -> void:
 	walk = [Vector3(1, 0, 5), Vector3(1, 0, 1.2), Vector3(-0.4, 0, 1.6), Vector3(-1.5, 0, 1.6), Vector3(-1.5, 1.4, 0.2), Vector3(-1.5, W, -1.6), Vector3(1.5, W, -1.6), Vector3(1.5, W + 1.4, -0.2), Vector3(1.5, W * 2, 1.6), Vector3(-1.5, W * 2, 1.6), Vector3(-1.5, W * 2 + 1.4, 0.2), Vector3(-1.5, W * 3, -1.6), Vector3(1.0, W * 3, -0.8)]
 
 ## A floor four by four with a way up through it, a metre wide and three long, along the side s; its head at the other end.
-func _well(y: float, s: int) -> void:
-	for z: int in [-1, 1]: P("floor", -s, y, z)
-	for i in 4: P("floorS", s * 0.5, y, -1.5 + i)
-	P("floorS", s * 1.5, y, 1.5 * s)
+func _well(y: float, s: int, x := 0.0, mid := 0.0) -> void:
+	for z: int in [-1, 1]: P("floor", x - s, y, mid + z)
+	for i in 4: P("floorS", x + s * 0.5, y, mid - 1.5 + i)
+	P("floorS", x + s * 1.5, y, mid + 1.5 * s)
 
 ## Round timbers laid side by side on the ground: they cannot be stacked, a beam lies 0.3 under its line and its line may be 0.32 over the ground.
 func logs_by(x: float, z: float, turn := 0.0, n := 3) -> void:
@@ -1034,3 +1034,265 @@ func _cottage() -> void:
 	eyes = {"a": [Vector3(8.2, 1.7, 12.6), Vector3(0.6, 1.7, 1)], "b": [Vector3(-11, 1.7, 8.0), Vector3(-0.6, 1.9, 0.4)], "c": [Vector3(9, 109, 13), Vector3(0.4, 0.3, 1.6)], "d": [Vector3(3.6, 101.65, 0.9), Vector3(-2.8, 1.0, -0.4)], "e": [Vector3(-4.6, 1.7, 12.6), Vector3(0.7, 1.7, 1)]}
 	man = Vector3(1.0, 0, 4.9)
 	walk = [Vector3(1, 0, 12), Vector3(1, 0, 5), Vector3(1, 0, 1.2), Vector3(-1.0, 0, -0.6), Vector3(-1.0, 0, -2.8), Vector3(-1.0, 0, -1.4), Vector3(0.8, 1.4, -1.4), Vector3(2.6, W, -0.6)]
+
+const S8 := 1.41421356      ## what a round tower's corner lies aside of the wall it stands on
+const R8 := 1.0 + S8        ## from its middle to its sides, which are one wall wide
+
+## The eight sides of a round tower, or what lies on them nearer its middle (r); other: at a side (0 to the south, then round by the east) another kind, [kind, look].
+func _round(k: String, x: float, z: float, y: float, other := {}, v := -1, r := R8) -> void:
+	for i in 8:
+		var o: Array = other.get(i, [k, v])
+		P(o[0], x + sin(TAU * i / 8.0) * r, y, z + cos(TAU * i / 8.0) * r, TAU * i / 8.0, o[1])
+
+## 11. A castle on a hill's foot (Murdoch, 2026-12-31), as one builds it who has the stone: the wall on the flat with a gatehouse and two round towers, the yard behind it with a stable, a smithy and a well; one storey up the hill a terrace, on it the keep, four storeys,
+## its hall as high as two of them, and a square tower; walks along every wall, a wooden gallery round the court. The lines of the wall follow the corners of the round towers, so they lie on no common grid: floors and walls are cut to what is left.
+func _castle() -> void:
+	flat(-4.0, -33.6, 0.12)
+	var e := 10.0 + S8                 # the walls at the sides
+	var b := 10.0 - S8 - 18.0          # the wall at the back
+	var f := b + 8.0                   # the terrace's edge
+	var m := 9.0 + S8                  # the middle of the round towers' floors
+	path("earth", 3.2, [[-7, 5], [7, 5], [7, 1.5], [-7, 1.5]])
+	path("earth", 1.7, [[-10, 6.5], [-10, 0]])
+	path("earth", 1.7, [[10, 6.5], [10, 0]])
+	path("gravel", 1.5, [[0, 2], [0, 14], [1.5, 20], [0, 30]])
+	path("earth", 1.2, [[-6, 12.4], [6, 12.4]])
+	# the round towers: the one to the west is higher and has a roof
+	for s: int in [-1, 1]:
+		var cx := s * (11.0 + S8)
+		var i := 3 if s < 0 else 5      # the side to the yard
+		for n in 3 if s < 0 else 2: _round("stoneT", cx, 11.0, W * n, {i: ["door", 0]} if n < 2 else {i: ["window", 0], (i + 2) % 8: ["window", 0], (i + 4) % 8: ["window", 0], (i + 6) % 8: ["window", 0]})
+		for n in 3:
+			for t: Array in [[0, 1], [-1, 1], [1, 1], [0, 0], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1]]:      # from the wall that lies along it
+				var x: int = t[0]
+				var z: int = t[1]
+				if n == 0 or x != 0 or z != 0: P("found" if n == 0 else "floor", cx + 2 * x, W * n, m + 2 * z)      # the way up is in the middle
+		for n in 2: P("stair", cx, W * n, m + 0.2)
+	_round("roof", -11.0 - S8, 11.0, W * 3, {}, -1, R8 - 1.0)
+	_round("stoneW", 11.0 + S8, 11.0, W * 2, {}, 3)
+	# the wall
+	for s: int in [-1, 1]:
+		for x: int in [9, 7, 5, 3]: P("stoneT", x * s, 0, 10)
+		for i in 9: P("stoneT", e * s, 0, 9.0 - S8 - 2 * i, H)
+	for x: int in [-9, -7, -5, -3, -1, 1, 3, 5, 7, 9, -11, 11]: P("stoneT", x, 0, b)
+	# the gatehouse
+	P("gate", 0, 0, 10, 0.0, 0)
+	for x: int in [-2, 2]: for z: int in [7, 9]: P("stoneT", x, 0, z, H)
+	for x: int in [-1, 1]: P("window", x, W, 10, 0.0, 2)
+	for x: int in [-2, 2]: for z: int in [7, 9]: P("door" if z == 9 else "stoneT", x, W, z, H, 0 if z == 9 else -1)
+	for x: int in [-1, 1]:
+		P("beam", x, W, 6)
+		P("daub", x, W, 6, 0.0, 0)
+	for y: float in [W, W * 2]: floors("floor", -2, 2, 6, 10, y)
+	room("wall", -2, 2, 6, 10, {Vector2i(-1, 10): ["window", 0], Vector2i(1, 10): ["window", 0], Vector2i(-2, 7): ["window", 0], Vector2i(2, 7): ["window", 0]}, W * 2, 0)
+	for x: int in [-1, 1]: push(x, W * 2, 10, 2)
+	for x: int in [-2, 2]: for z: int in [7, 9]: push(x, W * 2, z, 1)
+	roof_z("roofT", -2, 2, 6, 10, W * 3)
+	for z: int in [6, 10]: gables("gable", 0, W * 3, z)
+	# the terrace, a cellar under it
+	for x: int in [-9, -7, -5, -3, -1, 1, 3, 5, 7, 9, -11, 11]: P("door" if x == -5 else "stoneT", x, 0, f, 0.0, 0 if x == -5 else -1)
+	# the wall round it, a storey higher
+	for s: int in [-1, 1]:
+		for z in 4: P("stoneT", e * s, W, f - 1 - 2 * z, H)
+	for x: int in [-9, -7, -5, 5, -11]: P("stoneT", x, W, b)
+	for x: float in [e - 3, e - 1]: P("stoneT", x, W, b)
+	for x in range(-9, 10, 2): for z in 4: P("floor" if x in [-5, -7] and z < 2 else "found", x, W, f - 1 - 2 * z)      # boards over the cellar: a footing is stone all the way down
+	for s: int in [-1, 1]: for z in 4: P("found", s * 11, W, f - 1 - 2 * z)
+	for x: int in [-1, 1]: P("stair", x, 0, f + 1.2)
+	# the square tower at its corner
+	var q := e - 4.0
+	for n in 3:
+		for x: float in [q + 1, q + 3]:
+			if n: P("stoneT" if n != 1 else "window", x, W * (n + 1), b, 0.0, -1 if n != 1 else 2)
+			P("door" if n < 2 and x == q + 3 else "stoneT", x, W * (n + 1), b + 4)
+		for z: float in [b + 1, b + 3]:
+			P("door" if n == 1 and z == b + 1 else "stoneT", q, W * (n + 1), z, H)
+			if n: P("window" if z == b + 1 else "stoneT", e, W * (n + 1), z, H, 2 if z == b + 1 else -1)
+		_well(W * (n + 2), -1 if n % 2 == 0 else 1, q + 2, b + 2)
+	for x: float in [q + 1, q + 3]: for z: float in [b, b + 4]: P("stoneW", x, W * 4, z, 0.0, 3)
+	for z: float in [b + 1, b + 3]: for x: float in [q, e]: P("stoneW", x, W * 4, z, H, 3)
+	P("stair", q + 0.5, W, b + 2.2)
+	P("stair", q + 3.5, W * 2, b + 1.8, PI)
+	P("stair", q + 0.5, W * 3, b + 2.2)
+	# the keep: white, over everything
+	for n in 4:
+		var y := W * (n + 1)
+		var k := "stoneT" if n < 3 else "wall"
+		var v := 3 if n < 3 else 0
+		for x: int in [-3, -1, 1, 3]:
+			P("window" if n > 0 and absi(x) == 3 or n == 3 else k, x, y, b, 0.0, (2 if n < 3 else 0) if n > 0 and absi(x) == 3 or n == 3 else v)
+			if n == 0 and absi(x) == 1: P("door", x, y, b + 6, 0.0, 0)
+			elif n > 0 and (absi(x) == 1 or n == 3): P("window", x, y, b + 6, 0.0, 0)
+			else: P(k, x, y, b + 6, 0.0, v)
+		for x: int in [-4, 4]: for z in 3:
+			if n == 1 and z == 0: P("door", x, y, b + 1, H, 0)
+			elif n > 0 and z == 1: P("window", x, y, b + 3, H, 0)
+			else: P(k, x, y, b + 1 + 2 * z, H, v)
+	for x: int in [-3, -1, 1, 3]: for z in 3:
+		if absi(x) == 3 and not (x == 3 and z > 0) or z == 0: P("floor", x, W * 2, b + 1 + 2 * z)      # the gallery in the hall
+		if not (x == -3 and z == 1): P("floor", x, W * 3, b + 1 + 2 * z)
+		if not (x == 3 and z == 1): P("floor", x, W * 4, b + 1 + 2 * z)
+	P("stair", 3, W, b + 3.2)
+	P("stair", -3, W * 2, b + 2.8, PI)
+	P("stair", 3, W * 3, b + 3.2)
+	for x: int in [-3, -1, 1, 3]: for z: float in [b, b + 6]: push(x, W * 4, z, 2)
+	for x: int in [-4, 4]: for z in 3: push(x, W * 4, b + 1 + 2 * z, 2)
+	for x: int in [-3, -1, 1, 3]:
+		for s: int in [-1, 1]: P("roof", x, W * 5, b + 3 + 2 * s, 0.0 if s > 0 else PI)
+		P("roof", x, W * 5 + 2, b + 3)
+	for x: int in [-4, 4]:
+		P("wall", x, W * 5, b + 3, H, 2)
+		for s: int in [-1, 1]: P("gable", x, W * 5, b + 3 + 2 * s, -H * s)
+	# the walks
+	for s: int in [-1, 1]:
+		for x: int in [3, 5, 7, 9]: P("floor", x * s, W, 9)
+		for z: int in [9, 7, 5, 3, 1, -1]: P("floor", (e - 1) * s, W, z)
+		for x: int in [3, 5, 7, 9]: P("stoneW", x * s, W, 10, 0.0, 3)
+		for i in 5: P("stoneW", e * s, W, 9.0 - S8 - 2 * i, H, 3)
+	P("stair", 7, 0, 6.8, PI)
+	# the wooden gallery round the court, from the keep to the square tower the other way
+	for z in 4: P("floor", 1 - e, W * 2, f - 1 - 2 * z)
+	for x: int in [-5, -7, -9]: P("floor", x, W * 2, b + 1)
+	for z in 2: P("floor", e - 1, W * 2, f - 1 - 2 * z)
+	for x: int in [5, 7]: P("floor", x, W * 2, b + 1)
+	for z in 4: P("stoneW", -e, W * 2, f - 1 - 2 * z, H, 3)
+	for z in 2: P("stoneW", e, W * 2, f - 1 - 2 * z, H, 3)
+	for x: int in [-11, -9, -7, -5, 5, 7]: P("stoneW", x, W * 2, b, 0.0, 3)
+	for s: int in [-1, 1]: P("stair", (e - 0.6) * s, W, f + 1.2)
+	# what bears them, and what one leans on
+	var g := -0.12
+	for s: int in [-1, 1]:
+		for x: int in [6, 8]: P("post", x * s, g, 8)
+		for x: int in [5, 7]: P("beam", x * s, W, 8)
+		for z: int in [6, 4, 2, 0]: P("post", (e - 2) * s, g, z)
+		for z: int in [5, 3, 1]: P("beam", (e - 2) * s, W, z, H)
+	P("post", 2 - e, W, f - 2)
+	for z in 3: P("beam", 2 - e, W * 2, f - 1 - 2 * z, H)
+	P("post", 2 - e, W, b + 2)
+	P("post", -6, W, b + 2)
+	P("post", e - 2, W, f - 2)
+	P("beam", e - 2, W * 2, f - 1, H)
+	for z in 3: P("rail", 2 - e, W * 2, f - 1 - 2 * z, H, 1)
+	for x: int in [-5, -7]: P("rail", x, W * 2, b + 2, 0.0, 1)
+	P("rail", 5, W * 2, b + 2, 0.0, 1)
+	for z in 2: P("rail", e - 2, W * 2, f - 1 - 2 * z, H, 1)
+	for x: int in [3, 5, 7]: for s: int in [-1, 1]: P("rail", x * s, W, f, 0.0, 1)
+	for x: int in [-1, 1]: P("rail", x, W * 2, b + 2, 0.0, 0)
+	for z in 2: P("rail", -2, W * 2, b + 3 + 2 * z, H, 0)
+	# the stable to the west, the smithy to the east, both under the walk and a low roof grown on
+	for s: int in [-1, 1]:
+		for z: int in [1, 3, 5]: P("roofL", (e - 3) * s, W - 1, z, -H * s)
+		for z: int in [0, 2, 4, 6]: P("post", (e - 4) * s, g, z)
+		for z: int in [1, 3, 5]: P("beam", (e - 4) * s, W - 1, z, H)
+	for z: int in [2, 4]: for x: float in [1 - e, 3 - e]: P("wattle", x, g, z)
+	for z: int in [1, 5]: P("fence", 4 - e, g, z, H)
+	for z: int in [1, 3, 5]: P("mat", 1.2 - e, g, z, 0.3 * z)
+	P("sacks", 0.8 - e, g, 7.1, H)
+	P("toolsW", -e, 1.75, 3, H)
+	P("barrel", 3.4 - e, g, 6.7)
+	P("smithHearth", e - 0.95, g, 3.0, -H)
+	P("anvil", e - 2.5, g, 3.2, 0.5)
+	P("bench", e - 0.75, g, 5.4, -H)
+	P("barrel", e - 2.6, g, 5.2)
+	P("stackA", e - 0.62, g, 1.0, -H)
+	P("seat", e - 3.2, g, 1.1, H)
+	# the well
+	for s: int in [-1, 1]:
+		P("stoneW", -3.4, g, 3 + s)
+		P("stoneW", -3.4 + s, g, 3, H)
+		P("post", -3.4 + s, g, 3)
+		P("beam", -3.4 + s, g + W, 3, H)
+	P("beam", -3.4, g + W, 3)
+	for s: int in [0, 1]: P("roofL", -3.4, g + W, 3, PI * s)
+	P("casks", -4.9, g, 3.2, -H)
+	# before the gate
+	for s: int in [-1, 1]:
+		P("bannerA" if s < 0 else "bannerB", 3 * s, 1.75, 10)
+		P("lampP", 2.6 * s, ground(2.6 * s, 12.6), 12.6, H * -s)
+		P("poleB" if s < 0 else "poleA", 6.4 * s, ground(6.4 * s, 13.4), 13.4)
+		P("rose", 5.0 * s, ground(5.0 * s, 10.9), 10.9, 0.4 * s)
+		P("juniper", 8.6 * s, ground(8.6 * s, 11.0), 11.0)
+	P("hops", -7, 0, 10)
+	P("woodbine", 7, 0, 10)
+	# the yard
+	for x: int in [-9, 3]: P("woodbine" if x < 0 else "hops", x, 0, f)
+	P("rose", 6.4, ground(6.4, f + 0.9), f + 0.9)
+	P("benchB", 9.0, g, f + 0.72, 0.0)
+	P("lampW", -3.9, 1.75, f)
+	P("herbs", 4.6, ground(4.6, 0.6), 0.6)
+	P("torch", 2.6, ground(2.6, 5.4), 5.4)
+	# the terrace
+	P("hood", 1, W, b + 6, 0.0, 1)
+	P("hood", -1, W, b + 6, 0.0, 1)
+	for s: int in [-1, 1]:
+		P("bannerA" if s < 0 else "bannerB", 3 * s, W + 1.55, b + 6)
+		P("tubA" if s < 0 else "tubB", 2.5 * s, W, b + 6.6)
+		P("lampW", 2.2 * s, W + 1.75, b + 6)
+	P("benchW", -7, W, b + 0.72, 0.0)
+	P("stackA", -9, W, b + 0.62, 0.0)
+	P("skeps", -5.4, W, f - 1.2, 0.0)
+	P("table", -7.0, W, b + 4.4)
+	P("seat", -7.0, W, b + 3.5)
+	P("seat", -7.0, W, b + 5.3)
+	P("tubA", 4.8, W, b + 1.0)
+	P("casks", 6.3, W, b + 0.8)
+	# the hall
+	P("hearth", 0.0, W, b + 3.4)
+	P("highS", 0.0, W, b + 0.75)
+	P("elmTable", -2.2, W, b + 3.4, H)
+	P("elmBench", -2.9, W, b + 3.4, H)
+	P("elmBench", -1.5, W, b + 3.4, H)
+	P("weave", 0.0, W + 2.1, b)
+	P("bannerA", -2.6, W + 1.6, b)
+	P("bannerB", 2.6, W + 1.6, b)
+	P("clothB", -4, W + 1.75, b + 3, H)
+	P("bearRug", 0.0, W, b + 1.9)
+	P("barrel", 3.4, W, b + 0.6)
+	for s: int in [-1, 1]: P("lampW", 1.6 * s, W + 1.75, b)
+	P("bench", -2.6, W * 2, b + 0.75)
+	# over the hall
+	P("bedC", 2.6, W * 3, b + 1.4)
+	P("chest", 1.2, W * 3, b + 0.5)
+	P("elmTable", 0.6, W * 3, b + 4.6)
+	P("elmBench", 0.6, W * 3, b + 3.9)
+	P("rug", 0.4, W * 3, b + 2.4)
+	P("loom", -1.0, W * 3, b + 0.6)
+	for x: int in [-3, -1]: P("bed", x, W * 4, b + 1.1)
+	P("chest", 0.6, W * 4, b + 0.5)
+	P("table", -2.0, W * 4, b + 4.4)
+	P("seat", -2.0, W * 4, b + 3.5)
+	# in the towers and over the gate
+	for s: int in [-1, 1]:
+		P("casks", (11.0 + S8) * s, 0, m + 2.3, PI)
+		P("bed", (11.0 + S8) * s, W, m + 1.9, H)
+		P("lampO", (11.0 + S8) * s, W * 2, m - 1.0)
+	P("table", -11.0 - S8, W * 2, m + 2.0)
+	P("seat", -9.9 - S8, W * 2, m + 2.0)
+	P("torch", 13.1 + S8, W * 2, 11.0)
+	P("sacks", q + 3.0, W, b + 0.8)
+	P("torch", q + 3.2, W * 4, b + 0.8)
+	P("rackW", 2, W + 1.75, 7, -H)
+	P("seat", 0.0, W, 6.6)
+	P("bed", -1.2, W * 2, 7.4)
+	P("chest", 1.4, W * 2, 6.7, -H)
+	P("lampO", 1.0, W * 2, 7.0)
+	# a light in every storey, for its windows
+	P("torch", 1.4, W * 2, 9.2)
+	P("torch", -13.1 - S8, W * 2, 11.0)
+	P("lampO", -1.0, W * 4, b + 3.0)
+	P("torch", 3.2, W * 4, b + 5.2)
+	eyes = {"a": [Vector3(-8.5, 1.7, 24.5), Vector3(0.6, 5.6, 0)], "b": [Vector3(24, 1.7, 17), Vector3(1.0, 5.4, -1)], "c": [Vector3(15, 119, 21), Vector3(-0.4, 3.0, -1)], "d": [Vector3(8.6, W + 101.8, 4.5), Vector3(-5, 2.2, -3)], "e": [Vector3(5, 1.7, 26), Vector3(-0.2, 6.0, 0)],
+		"f": [Vector3(8.6, W + 101.8, 4.5), Vector3(-5, 2.2, -3)]}
+	man = Vector3(0.6, 0, 16)
+	walk = [Vector3(0.8, 0, 14), Vector3(0.8, 0, 8), Vector3(0.8, 0, 4), Vector3(-5, 0, 0.6), Vector3(-5, 0, -3.4), Vector3(-5, 0, 0.6), Vector3(1, 0, 1.6), Vector3(1, W, -2.2), Vector3(1, W, -4.6), Vector3(3, W, -4.6), Vector3(3, W * 2, -8.2),
+		# by the gallery to the square tower, up to its top and down on the other side
+		Vector3(5, W * 2, b + 1), Vector3(8.4, W * 2, b + 1), Vector3(9.2, W * 2, b + 0.8), Vector3(q + 3.5, W * 2, b + 0.5), Vector3(q + 3.5, W * 3, b + 3.4), Vector3(q + 2, W * 3, b + 3.4), Vector3(q + 0.5, W * 3, b + 3.6), Vector3(q + 0.5, W * 4, b + 0.6), Vector3(q + 0.5, W * 3, b + 3.6),
+		Vector3(q + 2, W * 3, b + 3.4), Vector3(q + 3.5, W * 3, b + 3.4), Vector3(q + 3.5, W * 2, b + 0.5), Vector3(q + 2.2, W * 2, b + 1.6), Vector3(q + 2.6, W * 2, b + 3.4), Vector3(e - 1, W * 2, b + 4.8), Vector3(e - 0.6, W * 2, f - 0.5), Vector3(e - 0.6, W, f + 2.9),
+		# round on the walls, up in either tower and down
+		Vector3(e - 1, W, 5), Vector3(10.3, W, 8.9), Vector3(11.4, W, 9.6), Vector3(10.75, W, 10.8), Vector3(11.3, W, 12.6), Vector3(12.41, W, 12.6), Vector3(12.41, W * 2, 8.98), Vector3(14.0, W * 2, 10.6), Vector3(12.41, W * 2, 8.98),
+		Vector3(12.41, W, 12.6), Vector3(11.3, W, 12.6), Vector3(10.75, W, 10.8), Vector3(11.4, W, 9.6), Vector3(10.3, W, 8.9), Vector3(5, W, 9), Vector3(0, W, 9), Vector3(-5, W, 9), Vector3(-10.3, W, 8.9),
+		Vector3(-11.4, W, 9.6), Vector3(-10.75, W, 10.8), Vector3(-11.3, W, 12.6), Vector3(-12.41, W, 12.6), Vector3(-12.41, W * 2, 8.98),
+		Vector3(-12.41, W, 12.6), Vector3(-11.3, W, 12.6), Vector3(-10.75, W, 10.8), Vector3(-11.4, W, 9.6), Vector3(-10.3, W, 8.9), Vector3(2 - e, W, 3), Vector3(2.2 - e, W, 0.5), Vector3(1.6 - e, W, f - 1.0),
+		Vector3(-2, W, f - 1.0), Vector3(-1, W, b + 5), Vector3(0.6, W, b + 5), Vector3(3, W, b + 4.8), Vector3(3, W * 2, b + 1.2),
+		# up in the keep
+		Vector3(-3, W * 2, b + 1), Vector3(-3, W * 3, b + 4.4), Vector3(-1, W * 3, b + 5.4), Vector3(3, W * 3, b + 5), Vector3(3, W * 4, b + 1.4), Vector3(1, W * 4, b + 3)]

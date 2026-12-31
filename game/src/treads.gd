@@ -18,6 +18,17 @@ static var _own := []             ## the shape's own [corners, normals, colours,
 
 static func knows(k: String) -> bool: return k == "stair"
 
+# ---------------------------------------------------------------- over the wall at its head
+
+const OVER := 1.1                 ## so far under a wall's top he can be, and still be carried over it
+
+## Whether who stands there goes up a stair whose head comes up to a wall's top at that place: the wall is as thick as an arm is long, and its side stopped him two steps under it (a stair up to a walk or a terrace that lies on a wall).
+static func leads_over(at: Vector3, x: float, z: float, top: float) -> bool:
+	if top - at.y > OVER or top < at.y: return false
+	for p in Build.near(at.x, at.z, 2.6):
+		if p.k == "stair" and absf(Build._top(p, at, 0.06, 0.1) - at.y) < 0.4 and Build._top(p, Vector3(x, 0, z), 0.06, 0.03) > top - 0.12: return true
+	return false
+
 # ---------------------------------------------------------------- how far down it goes
 
 static func settle(p: Build.Piece) -> void:

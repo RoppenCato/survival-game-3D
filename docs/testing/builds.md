@@ -2,12 +2,12 @@
 
 Robin: "Try building diffrerent builds and find bugs to fix." Ten builds, of all the kinds of pieces there are. **All ten stand**: hut, longhouse, loft, farm round a corner, hall with cross gables, watch tower; then, after the judges' word on those six (`builds-judged.md`), smithy, house on a slope, keep and cottage. Nothing in the game was changed for this.
 
-| What | Command (`only=hut,long,loft,farm,cross,tower,smithy,slope,keep,cottage`) |
+| What | Command (`only=hut,long,loft,farm,cross,tower,smithy,slope,keep,cottage`; since 2026-12-31 `castle` too, below) |
 | --- | --- |
 | Pictures: two sides, above, inside at 11, and one at 19.6 (`see=f`: at 21) | `GODOT="--fixed-fps 60" W=3440 H=1440 T=110 sh tools/run.sh ground=build bot=tries_look only=hut,long,loft out=C:/folder most=100` |
 | Save, what falls, a walk through, daylight through cracks | `GODOT="--fixed-fps 60" W=960 H=400 T=115 sh tools/run.sh ground=build bot=tries_test only=hut out=C:/folder most=100` |
 | One fault by itself | the same with `part=step`, `part=foot` (`T=175 most=160`; `sunk=1`: a stair that goes into the ground), `part=gap`, `part=post`, `part=low` (what goes up through a low roof), `part=stone` (how high stone holds) |
-| Every piece laid by looking and pressing | `GODOT="--fixed-fps 60" T=290 sh tools/run.sh ground=build bot=tries_hand only=hut most=270 why=1` (`L=900` for the whole log; the keep takes 13 minutes) |
+| Every piece laid by looking and pressing | `GODOT="--fixed-fps 60" T=290 sh tools/run.sh ground=build bot=tries_hand only=hut most=270 why=1` (`L=900` for the whole log; the keep takes 13 minutes; `from=0 to=60` some of its rows alone, what goes before them laid by itself; `wheel=1` he turns the wheel as well and its notches are counted; `why=2` what else was offered) |
 | What it costs | `W=3440 H=1440 T=115 sh tools/run.sh ground=build bot=tries_test part=cost most=100` |
 
 The plans are in `game/tests/tries_plans.gd`. For the pictures and the tests a piece is laid at its place by the game's own rules (cut, look, hold), not by the mouse; `tries_hand` does it by the mouse.
@@ -67,7 +67,7 @@ From the last four:
 
 ## What a builder in stone misses (the keep)
 
-This list is to decide what is added; first what gives most. What I did instead stands behind it. **1 to 4 stand since 2026-12-31** (Murdoch; `docs/state/building.md`, "Walls of stone", "The gate"), and of 7 so much that eight walls turned by 45 degrees close to a tower of eight sides; keep, smithy and cross hall use them. 5, 6 and 8 are open.
+This list is to decide what is added; first what gives most. What I did instead stands behind it. **1 to 4 stand since 2026-12-31** (Murdoch; `docs/state/building.md`, "Walls of stone", "The gate"), and of 7 so much that eight walls turned by 45 degrees close to a tower of eight sides; keep, smithy and cross hall use them. **5, 7 and 8 stand since the castle** (below): a tower of eight sides, its floors and a roof to a point, out of the pieces there are; the banners are Walter's. Of 6 the walk on the wall is boards; the rest is open, and so is a roof of shingle.
 
 1. **A breastwork with gaps, for the top of a wall.** Low stone walls and railings by turns, low walls doubled for the teeth.
 2. **A gate**: an opening 4 m wide with a stone arch or a heavy beam over it, and leaves. Two house doors side by side, with boards round them: it is the weakest thing in the pictures.
@@ -97,6 +97,16 @@ One who stands 3 to 7 m off and looks at the lower third of the place:
 | cottage | 38 | 8 | 21 | loose beams 10, short posts 5, low roof turned another way 3 |
 
 The longhouse and the cross hall were not laid that way. Short posts under a low roof are counted as "never" where they were offered 0.3 to 0.4 higher than planned; they are drawn down to the ground by themselves and look right.
+
+## A castle, as a player would build it (Murdoch, 2026-12-31)
+
+Robin: "Try to think what would improve castle builds". Built rather than thought: a curtain wall some 24 by 20 m with walks and a breastwork, a gatehouse, two towers of eight sides and one square, a keep of four storeys with a hall and a cellar, galleries, a yard on a slope with well, smithy, stable, banners and climbers; 663 pieces (`only=castle`). It stands, nothing falls, he comes through all of it (70 of 70 places), a save gives it back the same.
+
+By hand 495 pieces of it came **444 at the first look, 33 at another, 18 never in four**. An eight-sided tower takes one turn of the wheel for its three storeys of walls; before the mending it was 76 notches. Of what never came most is what begins in the open or beside something nearer: the first wall of a tower that touches nothing (X lays it freely), two stairs side by side, posts and beams of the galleries 5, floors of half a tile 2.
+
+What was tiresome or ugly, and is mended (`docs/state/building.md`, "Walls of stone", "The gate"): every wall of a round tower had to be turned; its floors stuck out of it or left gaps; no roof closed over it; a floor went out through the far side of a wall; a stair to the walk ended two steps under the top; a door in stone held who came aslant; E at a shut gate with a beast on his shoulders set the beast down; tops of stone hung in the air when a wall dissolved; lamps lit the storey over them and put out windows behind them.
+
+Where the count of cracks looks out it is up through the open holes of the stairs in the two towers without a roof (looked at). Not mended: beasts and fellows do not climb stairs he has built.
 
 ## What they cost
 

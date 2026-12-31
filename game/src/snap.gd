@@ -51,6 +51,11 @@ class Knot:
 	var places: Array = []
 	var stamp := -1
 
+	## Nothing but walls that stand on the ground meet here.
+	func on_ground() -> bool:
+		for q: Array in who: if not q[0] is Build.Piece or not q[0].K.fam in ["W", "P"] or q[0].y < at.y - 0.1: return false
+		return Build.ground_at(at.x, at.z) > at.y - 0.02
+
 ## A place a piece could take.
 class Place:
 	var at := Vector3.ZERO
@@ -96,12 +101,12 @@ static func _bent(k: String) -> bool:
 
 static func add(p: Build.Piece) -> void:
 	if p.K.thing != "" or p.k in Build.HUNG or p.K.fam in ["U", "N"]: return
-	for q in p.K.s: _add(p, p.X * q, p.a, false, _bent(p.k), p.at)
+	for q in p.K.s: if not Askew.on_line(p.K, q): _add(p, p.X * q, p.a, false, _bent(p.k), p.at)
 	for q in p.K.m: _add(p, p.X * q, p.a, true, false, p.at)
 
 static func remove(p: Build.Piece) -> void:
 	if p.K.thing != "" or p.k in Build.HUNG or p.K.fam in ["U", "N"]: return
-	for q in p.K.s: _remove(p, p.X * q, _bent(p.k))
+	for q in p.K.s: if not Askew.on_line(p.K, q): _remove(p, p.X * q, _bent(p.k))
 	for q in p.K.m: _remove(p, p.X * q, false)
 
 ## A place on Arnor's rafters takes hold as a piece that lay there would.
@@ -326,16 +331,27 @@ static func _round_corner(K: Build.Kind, c: Knot, turns: PackedFloat32Array) -> 
 			if _bent(K.k):
 				var g := Build.bed_at(at.x, at.z)
 				if absf(g - at.y) < 0.7: at.y = g
+			elif levels(K) and at.y < c.at.y + 0.01 and c.on_ground(): at.y = _clear(K, at, b)
 			o.append(_place(K, at, b))
 	if K.fam == "P":      # under what is there, on what is under that: it is cut to the room between them
 		var g := maxf(Build.bed_at(c.at.x, c.at.z), Build.deck(c.at.x, c.at.z, c.at.y - 0.9))
 		if c.at.y - g > 1.2 and c.at.y - g < K.s[1].y + 0.05: o.append(_place(K, Vector3(c.at.x, g, c.at.z), turns[0]))
 	return o
 
+## A floor laid within walls that were there first, their feet a little in the ground: it lies clear of the grass, as it would in the open.
+static func _clear(K: Build.Kind, at: Vector3, a: float) -> float:
+	var hi := at.y
+	var b := Basis(Vector3.UP, a)
+	for q in Build.POSTS:
+		var w := at + b * (q * K.s[1].x * 0.9)
+		hi = maxf(hi, Build.ground_at(w.x, w.z) + 0.05)
+	return hi if hi < at.y + 0.35 else at.y
+
 static func _turns(K: Build.Kind, c: Knot) -> PackedFloat32Array:
 	var o := PackedFloat32Array()
 	for b in c.ways:
 		for i in (2 if K.alike == 2 else 4 if K.alike == 1 else 1): o.append(b + i * PI / 2.0)
+	if K.fam == "W": o.append_array(Askew.goes_on(c))      # on round, as the last two walls bent
 	return o
 
 ## The ghost. Beside what stands it takes the place that fits and lies nearest his line of sight (of all the ways its corners can meet theirs), turned by
@@ -556,6 +572,7 @@ static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vecto
 	var half := (K.line_b - K.line_a).length() / 2.0
 	var aside := (SIDES + 0.3 + half) * (SIDES + 0.3 + half) * (6.25 if bend and row != null else 1.0)
 	var back := T + 0.5 + (SIDES + 0.3) / 0.55 * (2.5 if bend and row != null else 1.0) + half
+	var down := levels(K) and d.y < -0.4 and not at.air and at.y < him.y + 0.7      # he looks down at the ground he stands on: he means no floor over his head
 	var found: Array[Place] = []
 	# the cells his look goes through
 	var e0 := o
@@ -599,6 +616,7 @@ static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vecto
 						if a == null and Vector2(at.x - c.at.x, at.z - c.at.z).dot(g) < 0.0: continue
 					p.seen = _look_no
 					var e := _off(K, o, d, T, N, p) * (0.4 if bend and row != null else 1.0)
+					if down and p.at.y > him.y + 2.0: e += 0.6
 					if e > SIDES + 0.3: continue
 					if row != null and not bend and not _in_row(K, p, row): continue
 					if was != null and was.held and was.at().distance_squared_to(p.at) < 0.0025 and absf(sin((was.a - p.a) * K.alike / 2.0)) < 0.05: e -= 0.12
@@ -677,6 +695,7 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 		var c := corner_at(f.X * q)
 		if c != null and not c.mid: meet += 1
 	p.good -= 0.09 * mini(4, meet)
+	p.good += Askew.weigh(K, f, R)
 	if fam in ["R", "r", "H", "V", "I"] and absf(p.at.x) < 6.0 and absf(p.at.z - 24.0) < 7.0: p.good += -0.4 if Build.framed(f) else 0.7
 	match fam:
 		"W":
@@ -839,6 +858,7 @@ static func taken(K: Build.Kind, at: Vector3, a: float, R: Array[Build.Piece]) -
 		if absf(q.x - at.x) > 0.14 or absf(q.y - at.y) > 0.14 or absf(q.z - at.z) > 0.14: continue
 		if roof:
 			if q.K.fam in ["R", "H", "V"] and not (K.fam == "R" and q.K.fam == "R" and q.K.corner == 0 and cos(q.a - a) < -0.98): return true      # two that lean against each other in one place meet halfway
+		elif q.K.askew and K.fam in ["F", "f"]: continue      # there may be room beside it (Askew.floor_)
 		elif q.K.fam == K.fam and (K.fam == "P" or absf(sin((q.a - a) * K.alike / 2.0)) < 0.1): return true
 	return false
 

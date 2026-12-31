@@ -17,11 +17,13 @@ class Cut:
 	var top := Vector4(99, 0, 99, 0)     ## it ends under y = x + y * x and under y = z + w * x
 	var peak := NAN                      ## both slopes of a roof in one piece: where along it its top is
 	var wide := 0.0                      ## a ridge over a gap so wide
+	var sides := Askew.NONE              ## and a line on either side that need not go along it: where walls stand askew (askew.gd)
 
 	func row() -> Array:
-		return [x0, x1, z0, z1, top.x, top.y, top.z, top.w, 9.0 if is_nan(peak) else peak, wide].map(func(q: float) -> float: return snappedf(q, 0.001))
+		return ([x0, x1, z0, z1, top.x, top.y, top.z, top.w, 9.0 if is_nan(peak) else peak, wide] + ([sides.x, sides.y, sides.z, sides.w] if askew() else [])).map(func(q: float) -> float: return snappedf(q, 0.001))
+	func askew() -> bool: return sides != Askew.NONE
 	func box() -> Vector4: return Vector4(x0, x1, z0 if is_nan(peak) else peak, z1)
-	func whole() -> bool: return x0 < -8.0 and x1 > 8.0 and z0 < -8.0 and z1 > 8.0 and top.x > 98.0 and top.z > 98.0 and is_nan(peak) and wide == 0.0
+	func whole() -> bool: return x0 < -8.0 and x1 > 8.0 and z0 < -8.0 and z1 > 8.0 and top.x > 98.0 and top.z > 98.0 and is_nan(peak) and wide == 0.0 and not askew()
 	## The same seen from the other side: a wall turned half round where it stands.
 	func turned() -> Cut:
 		var c := Cut.new()
@@ -32,6 +34,7 @@ class Cut:
 		c.top = Vector4(top.z, -top.w, top.x, -top.y)
 		c.peak = peak
 		c.wide = wide
+		if askew(): c.sides = Vector4(-sides.z, sides.w, -sides.x, sides.y)
 		return c
 	func high(x: float) -> float: return minf(top.x + top.y * x, top.z + top.w * x)
 	func twin() -> Cut: return Fit.read(row())
@@ -46,6 +49,7 @@ static func read(a: Array) -> Cut:
 	c.top = Vector4(a[4], a[5], a[6], a[7])
 	if a[8] < 8.0: c.peak = a[8]
 	c.wide = a[9]
+	if a.size() > 13: c.sides = Vector4(a[10], a[11], a[12], a[13])
 	return c
 
 static var NO := Cut.new()               ## there is no room for it at all
@@ -75,8 +79,10 @@ static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own :
 			if K.k == "rail" and some and not own: _to_slope(K, X, c, R)
 		"P": some = own or _over_post(K, X, c, R)
 		"B": some = _in_line(X, c, R)
-		"F", "f": some = _floor(K, X, c, R)
-		"R": some = own or _roof(K, X, a, c, R)
+		"F", "f": some = Askew.floor_(K, X, c, R) and _floor(K, X, c, R)
+		"R":
+			some = own or _roof(K, X, a, c, R)
+			if some and is_nan(c.peak): Askew.roof(K, X, c, R)
 		"G": some = own or _fill(K, X, c, R)
 	if not some: return NO
 	return null if c.whole() else c
@@ -187,7 +193,7 @@ static func _floored(at: Vector3, R: Array[Build.Piece]) -> bool:
 	for q in R:
 		if q.K.fam != "F" and q.K.fam != "f" or absf(q.y - at.y) > 0.2: continue
 		var l := q.inv * at
-		if absf(l.x - q.K.ox) < q.K.dx and l.z > minf(q.K.dz0, q.K.dz1) and l.z < maxf(q.K.dz0, q.K.dz1): return true
+		if absf(l.x - q.K.ox) < q.K.dx and l.z > minf(q.K.dz0, q.K.dz1) and l.z < maxf(q.K.dz0, q.K.dz1) and (not q.K.askew or Askew.within(q.K.cut.sides, l.x, l.z)): return true
 	return false
 
 ## A post goes up to the lowest of what lies over it, at its very edge too: a beam, a roof, a floor. Where a wall goes on up beside it, it goes with the wall.
@@ -368,15 +374,17 @@ static func _within(a: float, b: float, lo: float, hi: float, u: Vector2) -> Vec
 static func _floor(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece]) -> bool:
 	var inv := X.affine_inverse()
 	var side := K.s[1].x
-	var x0 := -side
-	var x1 := side
-	var z0 := -side
-	var z1 := side
+	var x0 := maxf(-side, c.x0)
+	var x1 := minf(side, c.x1)
+	var z0 := maxf(-side, c.z0)
+	var z1 := minf(side, c.z1)
 	for q in R:
 		if q.K.fam != "F" and q.K.fam != "f" or absf(q.y - X.origin.y) > 0.12: continue
-		var A := inv * (q.X * q.K.s[0])
-		var B := inv * (q.X * q.K.s[2])
-		var D := inv * (q.X * q.K.s[1])
+		if Askew.apart(K, c, X, q): continue
+		var S := q.K.s if not q.K.askew else PackedVector3Array([Vector3(q.K.ox - q.K.dx, 0, q.K.dz0), Vector3(q.K.ox + q.K.dx, 0, q.K.dz0), Vector3(q.K.ox + q.K.dx, 0, q.K.dz1)])
+		var A := inv * (q.X * S[0])
+		var B := inv * (q.X * S[2])
+		var D := inv * (q.X * S[1])
 		if absf(D.x - A.x) > 0.04 and absf(D.z - A.z) > 0.04: continue      # turned askew to it
 		var a0 := minf(A.x, B.x)
 		var a1 := maxf(A.x, B.x)
@@ -495,6 +503,7 @@ static func cut_of(O: Build.Kind, c: Cut) -> Build.Kind:
 	for q in O.get_property_list():
 		if q.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: K.set(q.name, O.get(q.name))
 	K.cut = c
+	K.askew = c.askew()
 	K.box_inv = []
 	K.box_half = PackedVector3Array()
 	K.s = PackedVector3Array()
@@ -628,7 +637,9 @@ static func _cut_floor(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 	var x1 := minf(side, c.x1)
 	var z0 := maxf(-side, c.z0)
 	var z1 := minf(side, c.z1)
-	for q in O.s: K.s.append(Vector3(x0 if q.x < 0.0 else x1, q.y, z0 if q.z < 0.0 else z1))
+	if K.askew:
+		for q in Askew.corners(Askew.trim(Askew.box(x0, x1, z0, z1), c.sides), x0, x1, z0, z1): K.s.append(Vector3(q.x, 0, q.y))
+	else: for q in O.s: K.s.append(Vector3(x0 if q.x < 0.0 else x1, q.y, z0 if q.z < 0.0 else z1))
 	for q in O.m: K.m.append(Vector3(clampf(q.x, x0, x1) if q.x else (x0 + x1) / 2.0, q.y, clampf(q.z, z0, z1) if q.z else (z0 + z1) / 2.0))
 	var y := O.box_inv[0].affine_inverse().origin.y
 	_box(K, Vector3((x0 + x1) / 2.0, y, (z0 + z1) / 2.0), Vector3((x1 - x0) / 2.0, O.box_half[0].y, (z1 - z0) / 2.0))
@@ -636,7 +647,7 @@ static func _cut_floor(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 	K.dx = (x1 - x0) / 2.0
 	K.dz0 = z0
 	K.dz1 = z1
-	if O.w: K.w = O.w.map(func(w: Array) -> Array: return [clampf(w[0], x0, x1), clampf(w[1], x0, x1), w[2], w[3], w[4], clampf(w[5], z0, z1), clampf(w[6], z0, z1)])
+	if O.w and not K.askew: K.w = O.w.map(func(w: Array) -> Array: return [clampf(w[0], x0, x1), clampf(w[1], x0, x1), w[2], w[3], w[4], clampf(w[5], z0, z1), clampf(w[6], z0, z1)])
 
 static func _pitch(k: String) -> float: return 0.5 if k.begins_with("roofL") or k in ["ridgeL", "gableL", "rakeL"] else 1.0
 
@@ -660,10 +671,12 @@ static func _cut_roof(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 		K.dz1 = c.peak - run
 		for s: float in [1.0, -1.0]: _box(K, Vector3(K.ox, h / 2.0 + 0.05, c.peak + s * run / 2.0), Vector3(K.dx, 0.12, Vector2(run, h).length() / 2.0 + 0.05), lean * s)
 		return
-	var z0 := maxf(O.s[2].z, c.z0)
+	var z0 := maxf(O.s[2].z, c.z0) if not K.askew or c.z0 > -8.0 else foot - Askew.run(O, c)
 	var z1 := minf(foot, c.z1)
 	var y := func(z: float) -> float: return (foot - z) * pitch
 	K.s = PackedVector3Array([Vector3(x0, y.call(z1), z1), Vector3(x1, y.call(z1), z1), Vector3(x0, y.call(z0), z0), Vector3(x1, y.call(z0), z0)])
+	if K.askew:      # it narrows toward its top
+		for i in 4: K.s[i].x = clampf(K.s[i].x, minf(c.sides.z + c.sides.w * K.s[i].z, 0.0), maxf(c.sides.x + c.sides.y * K.s[i].z, 0.0))
 	var end := z1 if c.z1 < 8.0 else O.dz0      # its eaves hang over where they are not cut
 	K.dz0 = end
 	K.dz1 = z0
@@ -676,6 +689,7 @@ static func _cut_roof(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 ## A ridge over a gap is broader and higher.
 static func stretch(K: Build.Kind) -> Transform3D:
 	if K.fam == "N": return Transform3D(Basis.IDENTITY, Vector3(0, K.oy, K.oz))      # so far out is the face of its wall (faces.gd)
+	if K.askew: return Askew.stretch(K)
 	if K.cut == null or K.cut.wide == 0.0: return Transform3D.IDENTITY
 	var s := maxf(1.0, (K.cut.wide / 2.0 + 0.24) / 0.45)
 	return Transform3D(Basis.from_scale(Vector3(1.0, s, s)), Vector3.ZERO)

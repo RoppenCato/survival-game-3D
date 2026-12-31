@@ -83,7 +83,7 @@ func _walk() -> void:
 		var hp: Vector3 = h().p - O
 		if not ok:
 			var by := Build.near(h().p.x, h().p.z, 1.3).filter(func(p: Build.Piece) -> bool: return p.y > h().p.y - 1.0 and p.y < h().p.y + 1.9 and not p.K.fam in ["F", "f"]).map(told_of)
-			say("!! stuck on the way to %s, at %s; round him %s" % [to, hp.snapped(Vector3.ONE * 0.01), by.slice(0, 7)])
+			say("!! stuck on the way to %s, at %s, he is offered '%s'; doors open %s; round him %s" % [to, hp.snapped(Vector3.ONE * 0.01), label(), Build.near(h().p.x, h().p.z, 1.6).filter(func(p: Build.Piece) -> bool: return p.K.leaf).map(func(p: Build.Piece) -> Array: return [p.open, p.inward]), by.slice(0, 7)])
 			await pic("walk_%d" % i)
 			h().p = O + to
 		elif absf(hp.y - to.y) > 0.75: say("!! came to %s but stands at %.2f" % [to, hp.y])

@@ -268,6 +268,7 @@ var _lit := Vector4.ZERO
 static func _cut(m: MeshInstance3D, c: Fit.Cut, k := "") -> void:
 	m.set_instance_shader_parameter("cutBox", c.box() if c != null and not Joinery.knows(k) and not Skirts.knows(k) else Vector4(-99, 99, -99, 99))
 	m.set_instance_shader_parameter("cutTop", c.top if c != null else Vector4(99, 0, 99, 0))
+	m.set_instance_shader_parameter("cutSide", Askew.card(k, c) if c != null and k != "" else Askew.NONE)
 
 func shake() -> void:
 	no = 0.22
