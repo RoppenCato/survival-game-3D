@@ -349,6 +349,10 @@ func weathered(h: Bake.Heap, from: int, g: String) -> void:
 				h.c[j * 4] = roundi(sod.r8 * 0.94)
 				h.c[j * 4 + 1] = roundi(sod.g8 * 0.92)
 				h.c[j * 4 + 2] = roundi(sod.b8 * 0.90)
+			if g == "turf" and h.c[j * 4] > 150 and h.c[j * 4] > h.c[j * 4 + 1] * 1.25:      # the bark under the sod: brown, in these shades it came out pink
+				h.c[j * 4] = 124
+				h.c[j * 4 + 1] = 92
+				h.c[j * 4 + 2] = 68
 			for z in 3: h.c[j * 4 + z] = clampi(roundi(h.c[j * 4 + z] * f), 0, 255)
 		h.c[j * 4 + 3] = clampi(roundi(a * 255.0), 0, 255)
 
@@ -388,7 +392,7 @@ func _backed(p: Build.Piece, to: Bake.Heap, near := false) -> void:
 	var mean := Vector3.ZERO
 	for j in range(0, q.size(), 400): mean += Vector3(q[j], q[j + 1], q[j + 2]) / (q.size() / 400.0)
 	var by := tint(p, p.d.get("paint", ""))
-	mean = Vector3(mean.x * pow(by.x, 0.45), mean.y * pow(by.y, 0.45), mean.z * pow(by.z, 0.45)) * (0.55 if near else 0.65)
+	mean = Vector3(mean.x * pow(by.x, 0.45), mean.y * pow(by.y, 0.45), mean.z * pow(by.z, 0.45)) * (0.55 if near else 0.5 if p.k in ["window", "door"] else 0.92)      # far off the boards lie as much as a hand out of their place, and what is behind them shows in broad stripes: it is as light as they are; an opening stays dark
 	var h := Bake.Heap.new()
 	var u := 1.0 if near else 1.02
 	var y0 := 0.0 if near else -0.05
@@ -397,7 +401,7 @@ func _backed(p: Build.Piece, to: Bake.Heap, near := false) -> void:
 		var at := h.v.size()
 		for e: Vector2 in [Vector2(-u, y0), Vector2(u, y0), Vector2(u, y1), Vector2(-u, y1)]:
 			var x := clampf(e.x, c.x0, c.x1)
-			h.v.append(Vector3(x, maxf(y0, minf(e.y, minf(top.x + top.y * x, top.z + top.w * x) + (-0.03 if near else 0.10))), z))
+			h.v.append(Vector3(x, maxf(y0, minf(e.y, minf(top.x + top.y * x, top.z + top.w * x) + (-0.03 if near else -0.08))), z))
 			h.n.append(Vector3(0, 0, signf(z)))
 			h.c.append_array([clampi(int(mean.x), 0, 255), clampi(int(mean.y), 0, 255), clampi(int(mean.z), 0, 255), 0])
 		h.i.append_array([at, at + 2, at + 1, at, at + 3, at + 2] if z > 0.0 else [at, at + 1, at + 2, at, at + 2, at + 3])
