@@ -275,6 +275,7 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 		if decor or Looks.has(Builder.k) and not Skirts.knows(Builder.k): rows.append(["Alt + wheel", "Turn"])
 		rows.append(["Ctrl + wheel", "Higher, lower"])
 		if Dress.can(Builder.k): rows.append(["Shift + wheel", "Out, in"])
+		elif Eaves.knows(Build.KIND[Builder.k]): rows.append(["Shift + wheel", "Gable boards"])
 		rows.append_array([["Right mouse", "Pieces"], ["V", "The same"], ["Z", "Undo"], ["F", "Take down"], ["G", "Move"]])
 		if not decor: rows.append(["Q", "Next point"])
 		rows.append_array([["X", "Free"], ["B", "Done"]])

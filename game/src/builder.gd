@@ -44,7 +44,7 @@ static var _still := 0.0                 ## how long the ghost has stood in one 
 static var _spot := ""
 static var _form := ""
 static var _kept := -1.0
-static var _deeds: Array = []            ## what he did last, for Z: {"laid": the piece's number}, {"gone": [[its number, its row as a save has it]]}, {"pushed": .., "was": ..} or {"moved": the same as gone}, forty of them
+static var _deeds: Array = []            ## what he did last, for Z: {"laid": the piece's number}, {"gone": [[its number, its row as a save has it]]}, {"pushed": .., "was": ..}, {"boards": [[number, what they were]]} or {"moved": the same as gone}, forty of them
 static var _pen: Variant = null          ## where the brush was
 static var _save_in := -1.0
 static var _quiet := 0.0                 ## until then a press is nothing: he has just set something down
@@ -441,6 +441,7 @@ static func _push(by: int) -> bool:
 		Snd.say("swish" if out != was else "tap", 0.14, 1.4 + 0.1 * absi(out))
 		return true
 	var p: Build.Piece = sight.p if sight != null else null
+	if p != null and to_boards(p): return _boards(p)
 	if p == null or not Dress.can(p.k): return false
 	var was := p.out
 	var no := Build.push(p.d, by * _away(p.X))
@@ -453,6 +454,20 @@ static func _push(by: int) -> bool:
 	knock(p.k, 0.7)
 	_puff(p, "dust", 2)
 	ghost = null
+	_dirty()
+	return true
+
+## The end of a roof that leans out past its gable: Shift and the wheel gives all of that gable carved boards and horns, or plain boards (which it has by itself: Eaves.carved).
+static func to_boards(p: Build.Piece) -> bool: return p.K.fam in ["R", "r"] and p.eaves & (Eaves.LEFT | Eaves.RIGHT) != 0 and p.slot < 0
+
+static func _boards(p: Build.Piece) -> bool:
+	var L := Eaves.gable_of(p)
+	var was := L.map(func(q: Build.Piece) -> Array: return [q.id, q.boards])
+	Build.board(L, 1 if p.eaves & Eaves.PLAIN else -1)
+	_note({"boards": was})
+	Play.S.seen.pushes = 1
+	knock(p.k, 0.7)
+	_puff(p, "dust", 2)
 	_dirty()
 	return true
 
@@ -568,6 +583,7 @@ static func _judge() -> void:
 		elif Skirts.knows(k): why = Skirts.why(ghost)
 		elif Build.KIND[k].thing != "": why = "It needs a floor or the ground to stand on"
 		else: why = "Nothing would hold it there"
+	if why == "" and Build.KIND[k].thing != "" and Eaves.through(Build.KIND[k], Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())): why = "The roof leans out there"
 	if why == "" and ghost.out:
 		var p := Build.make(ghost.k, ghost.x, ghost.y, ghost.z, ghost.a, ghost.cut)
 		p.out = ghost.out
@@ -760,6 +776,18 @@ static func undo() -> void:
 			_deeds.pop_back()
 			if p != null: return
 			continue
+		if d.has("boards"):
+			_deeds.pop_back()
+			var some := false
+			for q: Array in d.boards:
+				var p := Build.of({"id": q[0]})
+				if p == null or p.boards == q[1]: continue
+				Build.board([p] as Array[Build.Piece], q[1])
+				some = true
+			if not some: continue
+			knock("roof", 0.7)
+			_dirty()
+			return
 		if d.has("pushed"):
 			_deeds.pop_back()
 			var p := Build.of({"id": d.pushed})

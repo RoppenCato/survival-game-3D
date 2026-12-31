@@ -269,16 +269,38 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 			for y: float in [0.07, 0.19]: _add(L, Shades.mesh("bayHead"), A.translated_local(Vector3(0, -y, 0)))
 	elif b.lid:
 		var slope := Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, -b.steep, 1)), Vector3(0, over, 0))
-		_add(L, Shades.mesh("bayLid" + n), F * T * slope)
+		_add(L, _to_corner("bayLid" + n, F.basis.x.x, l, r, x0, x1, b), F * T * slope)
 		if b.roof:
 			var up := T * slope.translated(Vector3(0, 0.03, 0))
-			_add(L, Shades.mesh("bayRoof" + n), F * up)
+			_add(L, _to_corner("bayRoof" + n, F.basis.x.x, l, r, x0, x1, b), F * up)
 			for i in 2:
 				if b.right if i else b.left: _add(L, Shades.mesh("bayRim" + n), Transform3D(Basis.IDENTITY, Vector3(x1 + 0.012 if i else x0 - 0.012, 0, 0)) * up)
 		if b.steep > 0.0: _add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, b.high - 0.07, b.deep)))
 		elif not b.roof: for y: float in [0.07, 0.19]: _add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, tall - y, 0)))      # set back: what is over it keeps its line, down to a round beam there
 	if b.sill: _add(L, Shades.mesh("baySill" + n), F * T)
 	if b.knees: for x: float in [-0.72, 0.72]: _add(L, Shades.mesh("bayKnee" + n), Transform3D(Basis.IDENTITY, F * Vector3(x, 0, 0)) * T)
+
+## The boards over a pushed wall that go on round a corner of the house end in the slanting line where the other wall's begin: whole, both stood up through each other there in jagged ends (three judges, 2026-12-31).
+static func _to_corner(n: String, wide: float, l: float, r: float, x0: float, x1: float, b: Bay) -> ArrayMesh:
+	if b.on_left == 0.0 and b.on_right == 0.0: return Shades.mesh(n)
+	var turned := b.deep < 0.0      # the shape stands turned round (T): its left is the wall's right
+	var a := (r - x1 if turned else x0 - l) / wide      # how far past the wall's end it goes on either side, in its own measure
+	var c := (x0 - l if turned else r - x1) / wide
+	var key := "%s %.3f %.3f %.2f" % [n, a, c, b.deep]
+	if _cheeks.has(key): return _cheeks[key]
+	var A := Shades.mesh(n).surface_get_arrays(0)
+	var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
+	var deep := absf(b.deep)
+	for i in V.size():
+		var u := clampf(V[i].z / deep, 0.0, 1.3)
+		if a > 0.0: V[i].x = maxf(V[i].x, -1.0 + a * (1.0 - u) - 0.012 / wide)
+		if c > 0.0: V[i].x = minf(V[i].x, 1.0 - c * (1.0 - u) + 0.012 / wide)
+	A[Mesh.ARRAY_VERTEX] = V
+	A[Mesh.ARRAY_TANGENT] = null
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Data.COLOUR)
+	_cheeks[key] = m
+	return m
 
 static var _cheeks := {}
 
@@ -331,6 +353,45 @@ static func _foot(L: Eaves.Look, p: Build.Piece, b: Bay, R: Array[Build.Piece]) 
 		return
 	var w := (x1 - x0) / 2.0
 	_add(L, Shades.mesh("footRow%d" % (p.id % 3)), T * Transform3D(Basis(Vector3(w, (yb - ya) / 2.0, 0), Vector3.UP, Vector3.BACK), Vector3(0, (ya + yb) / 2.0, 0)))
+
+const JOISTS := ["floor", "floorS", "floorE", "floorBig"]
+const HANGS := 0.8         ## so high over the ground is the edge of a floor seen from under it
+
+## Where the joists of an upper floor end in the open, at the well of a stair or on the line a wall was pushed away from, a beam goes across their ends (three judges, 2026-12-31: "ceiling joists cut off by a stair"): 1 its near edge (+z), 2 the far one.
+static func edges(p: Build.Piece, R: Array[Build.Piece]) -> int:
+	var o := 0
+	var K := p.K
+	for i in 2:
+		var z := maxf(K.dz0, K.dz1) if i == 0 else minf(K.dz0, K.dz1)
+		var n := 1.0 if i == 0 else -1.0
+		var m := p.X * Vector3(K.ox, 0, z)
+		if Build.ground_at(m.x, m.z) > p.y - HANGS: continue
+		var open := false
+		for x: float in [-0.8, 0.0, 0.8]:
+			var e := p.X * Vector3(K.ox + x * K.dx, 0, z)
+			var on := e + p.X.basis.z * n * 0.15
+			var held := false
+			for q in R:
+				if q == p: continue
+				match q.K.fam:
+					"F", "f":
+						if absf(q.y - p.y) > 0.12: continue
+						var l := q.inv * on
+						held = absf(l.x - q.K.ox) < q.K.dx + 0.02 and l.z > minf(q.K.dz0, q.K.dz1) - 0.02 and l.z < maxf(q.K.dz0, q.K.dz1) + 0.02
+					"W", "B":
+						if q.out or absf(q.y + (q.K0.s[2].y if q.K.fam == "W" else 0.0) - p.y) > 0.25: continue
+						var l := q.inv * e
+						held = absf(l.z) < 0.2 and l.x > q.K0.s[0].x - 0.1 and l.x < q.K0.s[1].x + 0.1
+				if held: break
+			open = open or not held
+		if open: o |= 1 << i
+	return o
+
+static func trimmers(p: Build.Piece, e: int) -> Eaves.Look:
+	var L := Eaves.Look.new()
+	var z := Vector2(maxf(p.K.dz0, p.K.dz1) - 0.06, minf(p.K.dz0, p.K.dz1) + 0.06)
+	for i in 2: if e & (1 << i): _add(L, Shades.mesh("bayHead"), Transform3D(Basis.from_scale(Vector3(p.K.dx, 1, 1)), Vector3(p.K.ox, -0.127, z[i])))
+	return L
 
 ## The walls in its row from its end on, as many as there are.
 static func row(p: Build.Piece, side: float) -> Array[Build.Piece]:

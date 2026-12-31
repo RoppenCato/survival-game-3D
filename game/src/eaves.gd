@@ -11,6 +11,7 @@ const FAMS := ["R", "r", "H", "V", "I"]
 enum {LEFT = 1, RIGHT = 2, LOW = 4, LOW2 = 8, ARM = 16, ARM_R = 32, ARM2 = 64, ARM2_R = 128, TOP = 256, LAST = 512, LAST2 = 1024}
 const WALLED := 1 << 20     ## a wall or a gable stands at its top edge: its thatch ends in that, not in the room behind it
 const HID := 12            ## from this bit on: how much of its left end lies under a lower roof beside it, in steps of an eighth of a metre from the foot up (4 bits), and of its right
+const PLAIN := 2048        ## the boards of its gable are plain ones
 ## LOW2: the foot of a piece's other slope (over the top, or round the corner); LAST: no roof goes on below, though it cannot bend out there
 
 static func knows(k: Build.Kind) -> bool: return k.fam in FAMS
@@ -33,6 +34,7 @@ static func ends_of(p: Build.Piece) -> int:
 static func at_once(yes: bool) -> void:
 	_keeps = yes
 	_known.clear()
+	_ridges.clear()
 
 ## How a piece ends, seen among those round it.
 static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
@@ -89,6 +91,86 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 		var by := 0
 		for i in 3: by += int(_full(p, p.X * Vector3(lerpf(x0, x1, 0.15 + 0.35 * i), K.s[2].y + 0.2, top), W))
 		if by > 1: o |= WALLED
+	if o & (LEFT | RIGHT) and not carved(p, o): o |= PLAIN
+	return o
+
+# ---------------------------------------------------------------- which gables have the carved boards and the horns
+
+const SEEKS := 9           ## a ridge is followed so many metres in from its gable
+const RISES := 0.9         ## and what goes so much higher there is the house, and this one only something at it (a raised roof over the smoke is no more than 0.8)
+
+## Only a house's great gable is carved (three judges of whole houses, 2026-12-31: on every gable, gate and lean-to "They stop meaning anything"; how it is told, mine): a slope that goes up to a ridge, under which there are walls, and which does
+## not run into something higher. So a lean-to, a gate on posts, a porch and a wing have plain boards. Shift and the wheel on it changes that (Builder), and what he has chosen stays (Piece.boards).
+static func carved(p: Build.Piece, e: int) -> bool:
+	if p.boards: return p.boards > 0
+	var top: Variant = _peak(p, e)
+	if top == null: return false
+	var s := 1.0 if e & LEFT and not e & RIGHT else -1.0      # in from its free end
+	var w := p.X.basis.x * s
+	var at: Vector3 = top + p.X.basis.x * (p.K.ox - s * p.K.dx)
+	var key := (at * 8.0 + w).round()
+	if not _ridges.has(key): _ridges[key] = _great(p, at, w)
+	var yes: bool = _ridges[key]
+	if not _keeps: _ridges.clear()
+	return yes
+
+static var _ridges := {}      ## the same of a whole gable, while many are asked at once
+static func _great(p: Build.Piece, at: Vector3, w: Vector3) -> bool:
+	var walls := false
+	var d := Vector3(-w.z, 0, w.x) * 1.7      # and a roof no wider than a smoke hole's is a small one
+	var by := at + w * 0.45
+	if not Build.near(by.x, by.z, 3.0).any(func(q: Build.Piece) -> bool: return q.K.fam in ["R", "r"] and maxf(Build._top(q, by + d, 0.05, 0.0), Build._top(q, by - d, 0.05, 0.0)) > at.y - 2.1): return false
+	for i in SEEKS:
+		var u := at + w * (0.45 + i)
+		var on := false
+		for q in Build.near(u.x, u.z, 3.4):
+			if q == p:
+				on = on or i < 2
+				continue
+			if q.K.fam in ["R", "r", "H", "V"]:
+				var h := Build._top(q, u, 0.05, 0.0)
+				if h > u.y + RISES: return false
+				if h > u.y - 0.5: on = true
+			elif q.K.fam in ["W", "G"] and q.y < u.y:
+				if q.y + q.K.s[2].y > u.y + RISES and Build._by(q, u + Vector3.UP * RISES, 0.5): return false
+				if q.y > u.y - 6.0 and Vector2(q.x - u.x, q.z - u.z).length() < 3.4: walls = true
+		if not on: break
+	return walls
+
+## Whether its boards are to be others than they are, since something went up or was taken farther in.
+static func turns(p: Build.Piece) -> bool: return p.K.fam in ["R", "r"] and p.eaves & (LEFT | RIGHT) != 0 and carved(p, p.eaves) == (p.eaves & PLAIN != 0)
+
+## Where the slope it is of meets its other side at the top, over its own middle; null where it ends against a wall or in the air.
+static func _peak(p: Build.Piece, e: int) -> Variant:
+	if e & TOP: return p.X * (Fit.crest(p.K).origin * Vector3(0, 1, 1))
+	var q := p
+	for i in 6:
+		var at := q.X * Vector3(0, q.K.s[2].y, q.K.s[2].z)
+		var R := Build.near(at.x, at.z, 3.0)
+		if q != p and (q.K.corner == 3 or _meets(q, R)): return p.X * Vector3(0, (p.inv * at).y, (p.inv * at).z)
+		var up: Build.Piece = null
+		for r in R:
+			if r == q or not r.K.fam in ["R", "r"] or absf(r.y + r.K.s[0].y - at.y) > 0.12: continue
+			for way in (2 if r.K.corner == 3 else 1):      # (one that goes over the top has a foot on either side)
+				var F := r.X if way == 0 else r.X * Fit.other_half(r.K)
+				var f := F * Vector3(0, r.K.s[0].y, r.K.s[0].z)
+				if F.basis.z.dot(q.X.basis.z) > 0.95 and absf((f - at).dot(q.X.basis.z)) < 0.12 and absf((f - at).dot(q.X.basis.x)) < 1.2: up = r
+		if up == null: return null
+		q = up
+	return null
+
+## A gable's own: all the pieces whose ends stand in the one plane, one over the other and on both sides of its ridge.
+static func gable_of(p: Build.Piece) -> Array[Build.Piece]:
+	var o: Array[Build.Piece] = [p]
+	var i := 0
+	while i < o.size():
+		var q := o[i]
+		i += 1
+		for r in Build.near(q.x, q.z, 3.6):
+			if r in o or not r.eaves & (LEFT | RIGHT) or not r.K.fam in ["R", "r"] or absf(sin(r.a - q.a)) > 0.05: continue
+			for a: Vector2 in [Vector2(q.K.ox - q.K.dx, LEFT), Vector2(q.K.ox + q.K.dx, RIGHT)]: for b: Vector2 in [Vector2(r.K.ox - r.K.dx, LEFT), Vector2(r.K.ox + r.K.dx, RIGHT)]:
+				if not q.eaves & int(a.y) or not r.eaves & int(b.y) or r in o: continue
+				if absf((r.X * Vector3(b.x, 0, 0) - q.X * Vector3(a.x, 0, 0)).dot(q.X.basis.x)) < 0.05: o.append(r)
 	return o
 
 ## The frame in which a corner's foot lies toward +z: 0 its own, 1 the one round the corner.
@@ -264,6 +346,7 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 	var low := K.k == "roofL"
 	var tag := "S" if K.fam == "r" else "L" if low else ""
 	var box := K.cut.box() if K.cut != null else NO_CUT
+	var wind := "plain" if e & PLAIN else "wind"
 	for i in (2 if K.corner == 3 else 1):
 		var F := Transform3D.IDENTITY if i == 0 else Fit.other_half(K)
 		var out := foot if e & (LOW2 if i else LOW) else 0.0
@@ -280,12 +363,12 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 			_strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, say, high, s), Vector2(maxf(box.z, from), box.w))
 			L.more[-1].append(_in(under, L.more[-1][1]))
 			var tip := F * Transform3D(Basis.IDENTITY, Vector3(edge + s * OUT, 0, 0))
-			var board := ("windFoot" if e & (LAST2 if i else LAST) else "windUp") + tag
+			var board := wind + ("Foot" if e & (LAST2 if i else LAST) else "Up") + tag
 			L.more.append([_facing(board, s), tip, Vector4(out, say, high, s * 2.0), Vector4(-99, 99, maxf(box.z, from), box.w), _in(under, tip)])
 			if e & TOP:
 				var peak := Fit.crest(K).origin
 				var over := 0.052 if i or _second(p) else 0.0
-				L.more.append([_facing("windTopL" if low else "windTop", s), tip * Transform3D(Basis.IDENTITY, Vector3(s * over, peak.y - (1.0 if low else 2.0), peak.z + 1.0)), Vector4(0, pitch, high, s * 6.0), NO_CUT])
+				L.more.append([_facing(wind + ("TopL" if low else "Top"), s), tip * Transform3D(Basis.IDENTITY, Vector3(s * over, peak.y - (1.0 if low else 2.0), peak.z + 1.0)), Vector4(0, pitch, high, s * 6.0), NO_CUT])
 		if out > 0.0:
 			var a := x0 - (OUT + 0.05 if e & ((RIGHT if i else LEFT)) else 0.0)
 			var b := x1 + (OUT + 0.05 if e & ((LEFT if i else RIGHT)) else 0.0)
@@ -337,6 +420,21 @@ static func _facing(n: String, s: float) -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
 	_mirror[n] = m
 	return m
+
+## Whether something high that stands there would go up through what a roof leans out: a ship's post at a porch had its head in the wind-board (three judges, 2026-12-31).
+static func through(K: Build.Kind, X: Transform3D) -> bool:
+	var R := Build.near(X.origin.x, X.origin.z, 3.6).filter(func(q: Build.Piece) -> bool: return q.K.fam in FAMS and q.past != Vector4.ZERO)
+	if R.is_empty(): return false
+	for i in K.box_half.size():
+		var b := K.box_inv[i].affine_inverse()
+		var h := K.box_half[i]
+		if b.origin.y + h.y < 1.9: continue
+		for z: float in [-h.z, 0.0, h.z]: for x: float in [-h.x, h.x]:
+			var w := X * (b * Vector3(x, h.y, z))
+			for q: Build.Piece in R:
+				var on := Build._over_the_edge(q, w)
+				if on > -1e8 and w.y > on - 0.42 and w.y - 2.0 * h.y < on: return true
+	return false
 
 ## How far past its own edges he can stand on it: left, right, below, below on the other side.
 static func reach(e: int) -> Vector4:

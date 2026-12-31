@@ -49,6 +49,7 @@ static func _of_part(name_: String, role: int, q: PackedFloat32Array) -> String:
 ## Which group a whole shape is of, straw and sod apart from the wood in it.
 static func _of_shape(n: String) -> String:
 	if n.begins_with("wind"): return "board"
+	if n.begins_with("plain"): return "frame"
 	if n.begins_with("gable"): return "plank"
 	if n.begins_with("piece.post") or n.begins_with("piece.beam") or n.begins_with("piece.rake") or n.begins_with("eave") or n.begins_with("log") or n in ["wallPost", "bayHead", "bayEdge", "bayKnee3", "bayKnee6"]: return "timber"
 	if n.begins_with("foot"): return "stones"

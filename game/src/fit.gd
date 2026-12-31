@@ -662,6 +662,23 @@ static func other_half(K: Build.Kind) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI), o) * Transform3D(Basis.IDENTITY, -o)
 
 ## Where the thatch closes over the top of a roof.
+const BOARDS := 0.045      ## so thick are a floor's
+
+## A thing that goes into the ground, a torch's foot, a fire's pit, as it stands on a floor of boards: no deeper than they are, or it hung out of the ceiling under it.
+static var _on := {}
+static func on_boards(m: Mesh) -> ArrayMesh:
+	if _on.has(m): return _on[m]
+	var a := m.surface_get_arrays(0)
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in V.size(): V[i].y = maxf(V[i].y, -BOARDS)
+	a[Mesh.ARRAY_VERTEX] = V
+	a[Mesh.ARRAY_TANGENT] = null
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	for k in m.get_meta_list(): o.set_meta(k, m.get_meta(k))
+	_on[m] = o
+	return o
+
 static func crest(K: Build.Kind) -> Transform3D:
 	var o := Vector3(K.ox, K.up, K.oz) if K.corner == 3 else Vector3(K.ox, K.s[2].y, K.s[2].z)
 	return Transform3D(Basis.from_scale(Vector3(K.dx, 1, 1)), o)

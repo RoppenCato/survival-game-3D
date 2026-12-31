@@ -144,6 +144,7 @@ class Piece:
 	var more: Array[RID] = []        ## its other half (corner 3), the courses under a footing
 	var crest := RID()               ## the thatch over the top where two slopes meet, borne by one of them
 	var eaves := 0                   ## where a roof ends and leans out (eaves.gd),
+	var boards := 0                  ## what boards he has chosen for its gable: 1 carved, -1 plain, 0 as Eaves.carved says
 	var past := Vector4.ZERO         ## how far he can stand past its edges there,
 	var lean := Eaves.Look.new()     ## and what the card draws of it
 	var lean_crest := false
@@ -841,7 +842,7 @@ static func row(p: Piece) -> Array:
 	var K := p.K0 if p.out else p.K
 	o.append(K.cut.row() if K.cut != null else 0)
 	o.append(p.v if p.K.fam != "B" else p.v + ROUND)
-	if p.out or p.holds != "" or p.base != null: o.append(p.out)
+	if p.out or p.boards or p.holds != "" or p.base != null: o.append(p.boards if Eaves.knows(p.K) else p.out)
 	if p.holds != "" or p.base != null: o.append(p.holds)
 	if p.base != null: o.append(p.base.row())      # what it was before the roof over it came: whole again when that goes (a save from before 2026-12-31 has none, and there it stays as it is)
 	return o
@@ -854,6 +855,7 @@ static func _read(r: Array) -> Piece:
 	p.open = int(r[5]) if r.size() > 5 else 0
 	if r.size() > 7: p.v = int(r[7]) - (ROUND if p.K.fam == "B" else 0)
 	if r.size() > 8 and Dress.can(p.k): p.out = clampi(int(r[8]), -Dress.MOST, Dress.MOST)
+	if r.size() > 8 and Eaves.knows(p.K): p.boards = clampi(int(r[8]), -1, 1)
 	if r.size() > 10 and r[10] is Array: p.base = Fit.read(r[10])
 	return p
 
@@ -952,6 +954,7 @@ static func load_saved(a: Array) -> void:
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
 	Eaves.at_once(false)
 	for p in parts: if p.K.fam == "W": _dress(p)
+	for p in parts: if p.k in Dress.JOISTS and not p.rests: _joists(p)
 	for p in parts: if p.K.fam == "N": Faces.anew(p)      # the walls it hangs on and the eaves over them stand now
 	for p in parts: p.h = 100.0 if p.rests else 0.0
 	for p in parts:
@@ -1231,6 +1234,7 @@ static func _instance(m: Mesh, cut := false) -> RID:
 static func _draw(p: Piece) -> void:
 	if it == null: return
 	p.mesh = Shipyard.shape(p) if p.k == "slip" else mesh_of(p)      # the slipway follows the slope of the shore, on posts where it falls away; the lean-to stands upright
+	if p.K.thing != "" and not p.rests and p.mesh.get_aabb().position.y < -Fit.BOARDS and Hearths._boards(p.at) != null: p.mesh = Fit.on_boards(p.mesh)
 	p.rid = _instance(p.mesh, to_cut(p.k, p.K.cut) or p.k == "floorP")
 	var own := Decor.mat(p.k)      # its horn shines of an evening, its cloth moves in the wind
 	if own != null: RenderingServer.instance_geometry_set_material_override(p.rid, own.get_rid())
@@ -1370,8 +1374,10 @@ static func _round(p: Piece) -> void:
 	for q in R: if q.out and q.K.fam == "W": _dress(q)      # how a pushed wall is closed, before the eaves over it
 	Eaves.at_once(true)
 	for q in R: if Eaves.knows(q.K) and Eaves.sees(q, p): _eaves(q)
+	if p.K.fam in ["R", "r", "H", "V", "W", "G"]: for q in near(p.x, p.z, Eaves.SEEKS + 1.0): if q.eaves and Eaves.turns(q): _eaves(q)
 	Eaves.at_once(false)
 	for q in R: if q.K.fam == "W": _dress(q)
+	_trims_by(p, R)
 	if p.K.fam == "W": for s: float in [-1.0, 1.0]: for q in Dress.row(p, s): if not q in R: _dress(q)      # the posts of a long side
 	Faces.refresh(p)      # last: it asks how far a wall stands out, and where its posts are
 
@@ -1411,6 +1417,33 @@ static func _dress(p: Piece) -> void:
 	p.trim = []
 	for q: Array in L.more: p.trim.append(_instance(q[0]))
 	_pose(p)
+
+## The beam across the ends of an upper floor's joists where nothing else is.
+static func _joists(p: Piece) -> void:
+	if it == null or not p.rid.is_valid(): return
+	var e := Dress.edges(p, near(p.x, p.z, 2.6))
+	if e == maxi(p.dressed, 0) and (p.trim.size() > 0) == (e > 0): return
+	p.dressed = e
+	p.lean = Dress.trimmers(p, e)
+	for r in p.trim: RenderingServer.free_rid(r)
+	p.trim = []
+	for q: Array in p.lean.more: p.trim.append(_instance(q[0]))
+	_pose(p)
+
+static func _trims_by(p: Piece, R: Array[Piece]) -> void:
+	if not p.K.fam in ["F", "f", "W", "B"]: return
+	var top := p.y + (p.K0.s[2].y if p.K.fam == "W" else 0.0)
+	for q in R: if q.k in Dress.JOISTS and not q.rests and absf(q.y - top) < 0.3: _joists(q)
+
+## A gable gets the boards he wants for it: 1 carved, -1 plain, 0 what it has by itself. What it has by itself is not kept, so that it goes on by the house.
+static func board(L: Array[Piece], to: int) -> void:
+	version += 1
+	for p in L: p.boards = 0
+	Eaves.at_once(true)
+	for p in L: if to and Eaves.carved(p, p.eaves) != (to > 0): p.boards = to
+	Eaves.at_once(true)
+	for p in L: _eaves(p)
+	Eaves.at_once(false)
 
 ## One that stands is pushed a step along its own z (by: 1 or -1). Gives why not, or nothing.
 static func push(one: Variant, by: int) -> String:
