@@ -126,6 +126,21 @@ def farmyard(p, lots, much=.8, gone=False):
     if gone: ak.ghosts += ak.todo[n0:]
 
 
+def moved(ak, n, at, to, turn=None):
+    """What was set down at one place stands at another. The wild round both grows as if nothing had been moved (the water's one stream of numbers: Isle.by_rule), and only what would stand in it is left out (yards.dress)."""
+    k = min((k for k, q in enumerate(ak.todo) if q[0] == 'set' and q[1] == n), key=lambda k: np.hypot(ak.todo[k][2] - at[0], ak.todo[k][3] - at[1]))
+    q = ak.todo[k]
+    ak.todo[k] = (*q[:2], *to, q[4] if turn is None else float(np.radians(turn)), *q[5:])
+    ak.__dict__.setdefault('shifted', []).append((*to, 2.6))
+
+
+def heart(p, x, z):
+    """The fire and the logs about it, laid before the houses were, are moved to where the houses have left an open middle."""
+    fx, fz = p.focus
+    for q in [q for q in p.isle.todo if q[0] == 'set' and q[1] in ('campfire_base', 'logSeat') and np.hypot(q[2] - fx, q[3] - fz) < 3]: moved(p.isle, q[1], q[2:4], (q[2] + x - fx, q[3] + z - fz))
+    p.focus = (x, z)
+
+
 def villages(w, ak, R):
     H = ak.place('humleby', 'village', -322, 236, r=70)
     H.hearth(-322, 233.5)
@@ -135,6 +150,7 @@ def villages(w, ak, R):
     L += houses(H, [(-362, 239), (-384, 230), (-410, 208)], [('city_poor_2', {}), ('city_narrow_4', {})], 1, start=1)
     farmyard(H, L, gone=True)
     H.put('well', -311, 236.5, 200).put('stall_1', -330, 238.6, 180)
+    moved(ak, 'stall_1', (-330, 238.6), (-327.6, 236.9), 121)          # on the trodden earth by the fire, its face to it
     for x, z, a, wd, dp, k in ((-292, 208, 8, 30, 20, 'plough'), (-300, 268, -8, 26, 18, 'plough'), (-392, 262, 30, 30, 20, 'plough'), (-404, 168, 40, 34, 24, 'hay'), (-380, 190, 32, 24, 16, 'plough')): ak.field(x, z, wd, dp, k, a)
     hops(ak, -331, 268, 4); hops(ak, -280, 254, -6, 3)
     H.sound('orchard', -322, 240, 40).sound('field', -396, 240, 40)
@@ -145,6 +161,8 @@ def villages(w, ak, R):
     L += houses(E, [(262, 244), (290, 248), (330, 241), (372, 220)], [('city_broad_1', {'name': 'dunstan'}), ('byre', {}), ('city_narrow_4', {}), ('store', {}), ('city_poor_2', {})], 1, start=6)
     farmyard(E, L, gone=True)
     E.put('well', 314, 240, 150).put('cart', 292, 252.5, 100).put('stall_2', 309, 234, 0)
+    heart(E, 311.8, 235.4)
+    moved(ak, 'well', (314, 240), (315.6, 239.8)); moved(ak, 'stall_2', (309, 234), (308.2, 231.6), 45)
     for x, z, t, r, n in ((282, 208, 6, 5, 4), (338, 200, -14, 5, 5), (352, 264, 20, 5, 4), (262, 276, -10, 4, 4)): orchard(ak, x, z, t, r, n)
     for x, z, a, wd, dp, k in ((262, 218, 0, 18, 16, 'plough'), (396, 238, 40, 30, 20, 'hay'), (440, 170, 50, 26, 18, 'plough')): ak.field(x, z, wd, dp, k, a)
     E.sound('orchard', 306, 244, 44).sound('orchard', 338, 204, 30)

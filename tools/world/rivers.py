@@ -432,9 +432,10 @@ def things(l, w, c, s, a, g):
                 w.move(n, len(w.rows[n]) - 1, p[0], f(H, *p) if n[0] == 'r' else f(y, *p) + .01, p[1], float(rng.uniform(0, 6)), float(rng.uniform(.9, 1.1)))
                 tell(n)
     long = s.t[s.sea] / 100 + .7 * bool(c.get('still'))
+    own = w.home.get('yards') if hasattr(w, 'water') else None              # what was laid by rule about the houses (yards.py) is not copied: a change there moved the pond's flowers
     for word, many, (lo, hi) in c.get('more', MORE):
         K0 = [n for n in w.rows if n.startswith(word) and not n.endswith('_bare') and not n.startswith('rockF')]
-        have = [(n, i) for n in K0 for i, r in enumerate(w.rows[n]) if r[15] < .5 and (n, i) not in w.after and l.x0 < r[9] < l.x0 + l.q['W'] * l.step and l.z0 < r[11] < l.z0 + l.q['H'] * l.step]
+        have = [(n, i) for n in K0 for i, r in enumerate(w.rows[n]) if r[15] < .5 and not (own and own.get(n, 0) <= i < w.home['things'].get(n, (0, 0))[1]) and (n, i) not in w.after and l.x0 < r[9] < l.x0 + l.q['W'] * l.step and l.z0 < r[11] < l.z0 + l.q['H'] * l.step]
         if not have: continue
         like = river & (out > lo) & (out < hi) & (flat > .84) & g['moved']
         if word == 'reeds': like = reedy

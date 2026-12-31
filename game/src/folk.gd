@@ -534,7 +534,7 @@ static func _ring(v: Place, f: Dictionary, n: int, r: float, turn: float) -> Arr
 		var a := turn + float(i) / n * TAU
 		var x: float = f.x + sin(a) * r
 		var z: float = f.z + cos(a) * r
-		if not v.net.is_free(x, z): continue
+		if not v.net.is_free(x, z) or Things.near(x, z).any(func(q: Array) -> bool: return q.size() > 5 and q[5] == "stool" and Vector2(q[0] - x, q[1] - z).length() < 0.6): continue      # nor on top of one that stands there already
 		var s := Spot.new()
 		s.x = x
 		s.z = z

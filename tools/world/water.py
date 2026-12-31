@@ -268,6 +268,7 @@ class Water:
         """Lays out all that was asked for and writes it. show: a path without its ending, for a picture of each island from above."""
         os.makedirs(os.path.join(TO, s.id), exist_ok=True)
         for f in ('_finish', '_stand', '_late', '_paint'):
+            if f == '_late': own = {n: len(L) for n, L in s.rows.items()}       # from which number on a thing was laid by rule (home.json's own word for it: yards)
             for l in s.isles: getattr(l, f)()
         for p in s.places: p._people()
         for f in getattr(s, 'last', []): f(s)      # what a water changes when all of it stands
@@ -291,6 +292,7 @@ class Water:
             f += len(L)
             R += L
         out('things.bin', np.array(R, np.float32).tobytes())
+        if any(l.late for l in s.isles): h['yards'] = own
         out('home.json', dump(h))
         x0, z0, x1, z1 = s.edges
         wide = float(np.ceil(max(x1 - x0, z1 - z0) / 256) * 256)
@@ -619,7 +621,7 @@ class Isle:
 
     def _foot(s, n, x, z, a, size):
         """The ground's height in a thing's middle, and how far it sinks so that no side of its foot is over the ground."""
-        b = [v * size * .8 for v in s.w.stock.box(n)[:4]]
+        b = [v * size * (1. if s.w.by_rule else .8) for v in s.w.stock.box(n)[:4]]      # what the rules set down (yards.py): to its very corners
         if n.startswith(buildings.TREES): b = [-.6 * size, .6 * size, -.6 * size, .6 * size]      # its trunk, not its crown
         X, Z = np.array([b[0], b[1], b[0], b[1], 0, 0, b[0], b[1]]), np.array([b[2], b[2], b[3], b[3], b[2], b[3], 0, 0])
         u, v = spun(X, Z, a)

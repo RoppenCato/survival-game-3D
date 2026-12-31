@@ -95,7 +95,9 @@ farms = country.villages(w, ak, R)
 raids.torgnes(w, ak)
 country.signs(ak)
 country.growth(ak)
-for q in farms: farmyards.dress(q)                                          # what lies round the houses of the countryside, by rule and seed
+GROUND = farmyards.kept('south')
+for q in farms: farmyards.dress(q, ground=GROUND.get(q.name))                                          # what lies round the houses of the countryside, by rule and seed
+ak.by_rule(lambda: None, [(-35.8, 372.9, 1.2)])                       # a boulder stood in the way along the Long Quay: people brushed it as they went by
 isles = {k: island(k, r) for k, r in (('skarvey', 'hamlet'), ('lammey', 'farm'), ('kirkey', 'farm'), ('havrey', 'village'), ('vestrey', 'town'))}
 later = [f for f in (getattr(raids, k)(w, i) for k, i in isles.items()) if f]      # what is built of the walls' pieces when the ground lies as it will
 
@@ -140,6 +142,7 @@ if __name__ == '__main__':
         isles[k]._stand = lambda f=f, was=isles[k]._stand: (was(), f())
     show = [a for a in sys.argv[1:] if not a.startswith('--')]
     w.save(show[0] if show else None)
+    farmyards.told_game('south', GROUND, [q.name for q in farms])
     # every way there is, for him who walks them all (game/tests/qa_south.gd)
     ways = [['street ' + k, [[round(float(v), 1) for v in q[:2]] for q in city.street(k)[::3]]] for k in city.STREETS] + [['road ' + k, [[round(float(v), 1) for v in q] for q in water.along(np.array(P, float), 3.)[:, :2]]] for k, P in R.items()]
     for x in town.JETTIES:
