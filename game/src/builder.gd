@@ -755,7 +755,7 @@ static func undo() -> void:
 		var c := {}
 		for q: Array in d.gone:
 			if Build.falling(q[0]): continue      # it has not come down yet: he has had nothing back for it
-			if q[1].size() > 9: q[1].resize(9)      # nor does what hung on it, which he has, come back with it
+			if q[1].size() > 9: q[1][9] = ""      # nor does what hung on it, which he has, come back with it
 			var one := price(q[1][0], 0, int(q[1][7]))
 			for it_: String in one: c[it_] = c.get(it_, 0) + one[it_]
 		if not Play.can(c):

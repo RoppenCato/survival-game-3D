@@ -251,6 +251,37 @@ func _under() -> void:
 	Build.clear()
 	Build.load_saved(JSON.parse_string(text))
 	want(JSON.stringify(Build.save()) == text, "a save keeps it so")
+	# read again, and then the roof gone: whole as they were laid, those of a save that says nothing of it as they stood
+	var heights := func() -> Dictionary:
+		var o_ := {}
+		for p in Build.parts: if p.K.fam in ["W", "P"]: o_["%s %s" % [p.k, (p.at - O).snapped(Vector3.ONE * 0.05)]] = snappedf(high(p), 0.05)
+		return o_
+	var none_of := func() -> void: for p: Build.Piece in Build.parts.filter(func(q: Build.Piece) -> bool: return q.k == "roofL"): Build._drop(p)
+	var cut: Dictionary = heights.call()
+	none_of.call()
+	var short := Build.parts.filter(func(p: Build.Piece) -> bool: return p.K.fam in ["W", "P"] and absf(high(p) - W) > 0.02)
+	want(short.is_empty(), "read from a save and the roof then taken, all are as high as they were: %s" % [short.map(func(p: Build.Piece) -> String: return "%s %.2f" % [told_of(p), high(p)])])
+	var older: Array = JSON.parse_string(text)
+	for r: Array in older: if r.size() > 10: r.resize(8 if int(r[8]) == 0 else 9)
+	Build.clear()
+	Build.load_saved(older)
+	var had: Dictionary = heights.call()
+	none_of.call()
+	want(had == cut and heights.call() == cut, "a save from before says nothing of it: read as it stood, and so it stays")
+	Build.clear()
+	Build.load_saved(JSON.parse_string(text))
+	var up := the("post", 4, 0, 0)
+	Moved.take_up(up)
+	want(Moved.rows[0][1].size() > 10, "one cut short is taken up with what it was")
+	var g := Snap.Ghost.new()
+	g.k = "post"
+	g.x = O.x - 6.0
+	g.y = O.y - 0.2
+	g.z = O.z
+	g.h = 1.0
+	var why: String = Moved.set_down(g)
+	var there := the("post", -6, -0.2, 0)
+	want(why == "" and there != null and there.base == null and high(there) > W - 0.05, "and set down in the open it is whole, and nothing is left of that: %s" % (why if there == null else "%.2f" % high(there)))
 	Build.clear()
 	stand_all()
 	low = []

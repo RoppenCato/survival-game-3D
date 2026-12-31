@@ -841,8 +841,9 @@ static func row(p: Piece) -> Array:
 	var K := p.K0 if p.out else p.K
 	o.append(K.cut.row() if K.cut != null else 0)
 	o.append(p.v if p.K.fam != "B" else p.v + ROUND)
-	if p.out or p.holds != "": o.append(p.out)
-	if p.holds != "": o.append(p.holds)
+	if p.out or p.holds != "" or p.base != null: o.append(p.out)
+	if p.holds != "" or p.base != null: o.append(p.holds)
+	if p.base != null: o.append(p.base.row())      # what it was before the roof over it came: whole again when that goes (a save from before 2026-12-31 has none, and there it stays as it is)
 	return o
 
 const ROUND := 10      ## added to how a beam lies, in a save: one from before they were round says nothing of it
@@ -853,6 +854,7 @@ static func _read(r: Array) -> Piece:
 	p.open = int(r[5]) if r.size() > 5 else 0
 	if r.size() > 7: p.v = int(r[7]) - (ROUND if p.K.fam == "B" else 0)
 	if r.size() > 8 and Dress.can(p.k): p.out = clampi(int(r[8]), -Dress.MOST, Dress.MOST)
+	if r.size() > 10 and r[10] is Array: p.base = Fit.read(r[10])
 	return p
 
 ## Whether a piece is on its way down.

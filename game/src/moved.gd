@@ -108,6 +108,7 @@ static func set_down(g: Snap.Ghost) -> String:
 			r[7] = g.v + (Build.ROUND if Timbers.knows(g.k) and Build.KIND[g.k].fam == "B" else 0)
 			if r.size() > 8: r[8] = g.out
 			elif g.out: r.append(g.out)
+			if r.size() > 10: r.resize(10)      # what it was under another roof is nothing here
 		var p: Build.Piece = Build.stand(was[i][0], r) if i == 0 or _has_room(r) else null
 		if p == null:
 			laid.reverse()
