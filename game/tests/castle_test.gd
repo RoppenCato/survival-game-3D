@@ -1,7 +1,7 @@
 extends Bot
 ## What he builds in stone, and windows, doors and the gate that take on the wall they stand in (Robin, 2026-12-31: "Do a big update on castle looks and castle towns"): each in each kind of wall, changed when the walls change, chosen with the wheel, saved and read;
 ## storeys of stone; the breastwork's gaps; the gate opened with E and gone through.
-##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,slope,arrows,gate,hand,moved,odd]
+##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,slope,arrows,doors,gate,hand,moved,odd]
 
 const WALLS := [["wall", 0, ""], ["daub", 0, "daub.0"], ["daub", 1, "daub.1"], ["elmW", 0, "elmW.0"], ["logs", 0, "logs.0"], ["logBig", 0, "logBig.0"], ["stoneT", 0, "stone"], ["stoneT", 3, "lime"]]
 
@@ -12,7 +12,7 @@ func lay(k: String, x: float, y := 0.0, z := 0.0, a := 0.0, v := -1) -> Build.Pi
 func play() -> void:
 	c = Grounds.spot(0.0, 26.0)
 	await tp(c.x + 9.0, c.z + 9.0, c.x, c.z)
-	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,slope,arrows,gate,hand,moved,odd")).split(","):
+	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,slope,arrows,doors,gate,hand,moved,odd")).split(","):
 		Build.clear()
 		Looks.chosen = {}
 		await call("_" + q)
@@ -237,6 +237,32 @@ func _arrows() -> void:
 	lay("stoneT", 2)
 	var hit: Dictionary = Flight.hits(c + Vector3(0, 1.6, 4), c + Vector3(0, 1.6, -4))
 	want(hit.is_empty() or not hit.get("built", false) and absf(hit.at.z - c.z) > 0.5, "through a window in stone: %s" % hit)
+
+## A door in every kind of wall, open: he comes through it straight and aslant, both ways.
+func _doors() -> void:
+	for q: Array in WALLS:
+		Build.clear()
+		for x: int in [-2, 2]: lay(q[0], x, 0, 0, 0.0, q[1])
+		var d := lay("door", 0)
+		Build.swing(d.d)
+		await secs(0.7)
+		var held := []
+		for a: int in [0, 20, -20, 35, -35]:
+			for s: int in [1, -1]:
+				var way := Vector3(sin(deg_to_rad(a)), 0, -cos(deg_to_rad(a))) * s
+				h().place(c - way * 1.3, atan2(way.x, way.z))
+				main.view.y = NAN
+				await step(2)
+				var to := c + way * 1.3
+				key(KEY_W)
+				var ok := await until(func() -> bool:
+					look(to.x, to.z)
+					return (h().p - c).dot(way) > 0.8, 1.5)
+				key(KEY_W, false)
+				await step(3)
+				if not ok: held.append("%d %s" % [a, "in" if s > 0 else "out"])
+		held.erase("35 in")      # there the leaf stands
+		want(held.is_empty(), "through an open door in %s, straight and aslant%s" % [q[0], "" if held.is_empty() else ": held at %s" % str(held)])
 
 func _gate() -> void:
 	lay("stoneT", -3)

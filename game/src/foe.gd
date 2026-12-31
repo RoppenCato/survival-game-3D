@@ -770,7 +770,7 @@ func _go(dt: float) -> void:
 					hop = HOP
 					hop_up = 1.05
 				continue
-			if l < wide and not Treads.leads_over(p, c.x, c.y, q[5]):
+			if l < wide:
 				e = e / l if l > 0.001 else Vector2(1, 0)
 				n.x = c.x + e.x * wide
 				n.z = c.y + e.y * wide

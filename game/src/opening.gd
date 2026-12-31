@@ -135,6 +135,10 @@ static func kind(k: String, v: int, to: String, c: Fit.Cut = null) -> Build.Kind
 	for w: Array in K0.w:
 		var one := w.duplicate()
 		one[4] = maxf(one[4], like_.w[0][4])
+		if k == "door":      # a thick wall's end is round, as wide as it is thick, and no farther into the doorway than the jamb one sees: he was held in every door of stone he did not come straight through
+			var more: float = one[4] - w[4]
+			if one[0] < -0.9 and one[1] < 0.0: one[1] -= more
+			elif one[1] > 0.9 and one[0] > 0.0: one[0] += more
 		K.w.append(one)
 	if k == "window":
 		var H: Rect2 = CLEAR["slit" if hatch and stone else "stone" if stone else "hatch" if hatch else "window"]

@@ -1096,7 +1096,7 @@ func _castle() -> void:
 		for z in 4: P("stoneT", e * s, W, f - 1 - 2 * z, H)
 	for x: int in [-9, -7, -5, 5, -11]: P("stoneT", x, W, b)
 	for x: float in [e - 3, e - 1]: P("stoneT", x, W, b)
-	for x in range(-9, 10, 2): for z in 4: P("found", x, W, f - 1 - 2 * z)
+	for x in range(-9, 10, 2): for z in 4: P("floor" if x in [-5, -7] and z < 2 else "found", x, W, f - 1 - 2 * z)      # boards over the cellar: a footing is stone all the way down
 	for s: int in [-1, 1]: for z in 4: P("found", s * 11, W, f - 1 - 2 * z)
 	for x: int in [-1, 1]: P("stair", x, 0, f + 1.2)
 	# the square tower at its corner
@@ -1266,9 +1266,9 @@ func _castle() -> void:
 		P("casks", (11.0 + S8) * s, 0, m + 2.3, PI)
 		P("bed", (11.0 + S8) * s, W, m + 1.9, H)
 		P("lampO", (11.0 + S8) * s, W * 2, m - 1.0)
-	P("table", -11.0 - S8, W * 2, m + 0.9)
-	P("seat", -11.0 - S8, W * 2, m + 1.9)
-	P("torch", 11.0 + S8, W * 2, 11.0)
+	P("table", -11.0 - S8, W * 2, m + 2.0)
+	P("seat", -9.9 - S8, W * 2, m + 2.0)
+	P("torch", 13.1 + S8, W * 2, 11.0)
 	P("sacks", q + 3.0, W, b + 0.8)
 	P("torch", q + 3.2, W * 4, b + 0.8)
 	P("rackW", 2, W + 1.75, 7, -H)
@@ -1276,8 +1276,8 @@ func _castle() -> void:
 	P("bed", -1.2, W * 2, 7.4)
 	P("chest", 1.4, W * 2, 6.7, -H)
 	P("lampO", 1.0, W * 2, 7.0)
-	eyes = {"a": [Vector3(-14, 1.7, 33), Vector3(0.0, 6.2, 0)], "b": [Vector3(27, 1.7, 20), Vector3(0.0, 6.0, 0)], "c": [Vector3(20, 126, 28), Vector3(0.0, 4.2, 0)], "d": [Vector3(8.0, 102.0, 5.5), Vector3(-4, 4.4, -4)], "e": [Vector3(6, 1.7, 33), Vector3(-0.4, 6.0, 0)],
-		"f": [Vector3(-9, W + 101.7, 3.0), Vector3(4, 4.0, -5)]}
+	eyes = {"a": [Vector3(-8.5, 1.7, 24.5), Vector3(0.6, 5.6, 0)], "b": [Vector3(24, 1.7, 17), Vector3(1.0, 5.4, -1)], "c": [Vector3(15, 119, 21), Vector3(-0.4, 3.0, -1)], "d": [Vector3(-8.4, W + 101.8, 8.6), Vector3(2.6, 2.6, -4)], "e": [Vector3(5, 1.7, 26), Vector3(-0.2, 6.0, 0)],
+		"f": [Vector3(8.6, W + 101.8, 8.6), Vector3(-2.6, 3.2, -4)]}
 	man = Vector3(0.6, 0, 16)
 	walk = [Vector3(0.8, 0, 14), Vector3(0.8, 0, 8), Vector3(0.8, 0, 4), Vector3(-5, 0, 0.6), Vector3(-5, 0, -3.4), Vector3(-5, 0, 0.6), Vector3(1, 0, 1.6), Vector3(1, W, -2.2), Vector3(1, W, -4.6), Vector3(3, W, -4.6), Vector3(3, W * 2, -8.2),
 		# by the gallery to the square tower, up to its top and down on the other side

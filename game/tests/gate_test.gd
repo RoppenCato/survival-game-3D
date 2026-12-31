@@ -1,7 +1,7 @@
 extends Bot
-## The gate in play (Robin, 2026-12-31: "Do a big update on castle looks and castle towns"): at his home in chapter 2, in a wall of stone round a yard; open and shut: he, a fellow of his, a wolf and a boar that hunt him, and he with a deer on his shoulders.
+## The gate in play (Robin, 2026-12-31: "Do a big update on castle looks and castle towns"): at his home in chapter 2, in a wall of stone round a yard; open and shut: he, a fellow of his, a wolf and a boar that hunt him, and he with a deer on his shoulders; and he up a stair to a terrace behind a wall of stone.
 ## Told is who gets through, and how long it took.
-##   T=170 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh chapter=2 bot=gate_test most=160 [part=he,fellow,beasts,load]
+##   T=170 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh chapter=2 bot=gate_test most=160 [part=he,fellow,beasts,load,stair]
 
 var c := Vector3.ZERO
 var g: Build.Piece
@@ -48,7 +48,7 @@ func play() -> void:
 	if not want(g != null and g.skin == "stone", "the yard and its gate stand: %d pieces" % Build.parts.size()): return
 	await tp(c.x, c.z + 6.0, c.x, c.z)
 	await secs(4.0)
-	for q: String in str(main.args.get("part", "he,fellow,beasts,load")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "he,fellow,beasts,load,stair")).split(","): await call("_" + q)
 
 func goes(z: float, x := 0.0, t := 8.0) -> bool:
 	var ok := await until(func() -> bool:
@@ -140,3 +140,13 @@ func _load() -> void:
 		await secs(1.0)
 		Beasts.gone(b)
 
+## Up to a terrace behind a wall of stone by the stair before it.
+func _stair() -> void:
+	for x: int in [-3, -1, 1, 3]: for z: int in [-7, -9]: lay("found", x, 2.8, z)
+	for x: int in [-5, -3, -1, 1, 3, 5]: lay("stoneT", x, 0, -6)
+	var st := lay("stair", 1, 0, -4.8)
+	if not want(st != null, "a stair up to a terrace stands"): return
+	h().place(Vector3(c.x + 1.0, c.y, c.z - 2.0), PI)
+	main.view.y = NAN
+	await step(4)
+	want(await goes(-8.6, 1.0), "he is up on the terrace: %s, %.2f up" % [at(h().p), h().p.y - c.y])
