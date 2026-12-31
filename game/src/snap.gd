@@ -412,6 +412,10 @@ static func loosely(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, 
 	if K.fam == "N": w.y -= Faces.handle(k, maxi(v, 0), not at.air and d.y < 0.0 and (at.p == null or at.p.K.fam != "W"))
 	elif K.fam == "B": w.y += Timbers.BEAM - Timbers.DY[Timbers.UNDER] if not at.air else 0.0
 	elif K.fam == "U": w.y += 1.0 if not at.air else 0.0
+	elif K.fam == "R" and not at.ground:      # a roof by the middle of its slope, on the ground by its foot
+		var up := Vector2(9.0, -9.0)
+		for q in K.s: up = Vector2(minf(up.x, q.y), maxf(up.y, q.y))
+		w.y -= (up.x + up.y) / 2.0
 	elif K.y > 0.0 and not at.air and (at.ground or at.p != null and at.p.K.deck): w.y += K.y
 	w.y += lift
 	var g := _ghost(k, w, wrapf(turn_, -PI, PI), 0.0)

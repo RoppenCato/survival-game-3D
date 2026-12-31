@@ -53,6 +53,7 @@ func play() -> void:
 	var c := Grounds.spot(0.0, 26.0)
 	for q: String in str(main.args.get("part", ",".join(PART))).split(","):
 		Builder.freely = false
+		if q == "small": main.building(false)
 		await call("_" + q, c)
 		main.building(false)
 
@@ -250,18 +251,18 @@ func _free(c: Vector3) -> void:
 	Build.parts[-1].pop = 1.0
 	Build.parts[-2].pop = 1.0
 	var firm := Build.parts.map(Build.row)
-	await see(Vector3(c.x + 4.3, c.y + 0.2, c.z - 0.8))
+	await see(Vector3(c.x + 4.3, c.y + 0.2, c.z - 0.42))
 	tap(KEY_X)
 	await step(3)
-	await wheel(5, false, true)
+	await wheel(9, false, true)
 	var w := await lay()
 	want(w != null and w.loose and absf(sin(w.a)) > 0.3 and Build.parts.slice(0, 17).map(Build.row) == firm, "a wall through another, %.0f degrees aslant, and no other has changed" % (rad_to_deg(w.a) if w else 0.0))
 	if w == null: return
 	# one held to it alone, high up on it, and in the bare air
 	main.building(true, "chest")
 	var far_ := signf((w.X * Vector3(-0.7, 0, 0)).z - (w.X * Vector3(0.7, 0, 0)).z)      # the end of it that comes toward him, clear of the other
-	await see(w.X * Vector3(-0.72 * far_, 1.5, 0.1))
-	want(Builder.freely and Builder.ghost.loose and Builder.state == "good", "a chest against its face, a man's breast up: %s" % told())
+	await see(w.X * Vector3(-0.72 * far_, 0.6, 0.1))
+	want(Builder.freely and Builder.ghost.loose and Builder.state == "good", "a chest against its face, a man's knee up: %s" % told())
 	await lay()
 	await see(Vector3(c.x + 1.0, c.y + 4.4, c.z - 0.5))
 	want(Builder.state == "bad" and Builder.why == Why.say("holds"), "and in the bare air nothing holds it: %s, he looks at %s" % [told(), eyed()])
@@ -270,7 +271,7 @@ func _free(c: Vector3) -> void:
 	await step(3)
 	want(not Builder.freely and not Builder.ghost.loose, "X again, and it finds its place by itself")
 	main.building(true, "hung")
-	await see(w.X * Vector3(-0.35 * far_, 1.9, 0.1))
+	await see(w.X * Vector3(-0.1 * far_, 2.0, 0.1))
 	want(Builder.state == "good" and Builder.ghost.held, "a shield finds its place on the slanting wall by itself: %s" % told())
 	var shield := await lay()
 	want(shield != null, "   and hangs there")
@@ -295,6 +296,8 @@ func _free(c: Vector3) -> void:
 	if not Builder.freely: tap(KEY_X)
 	await step(3)
 	var r := await lay()
+	await see(Vector3(r.x, r.y + 0.05, r.z)) if r else null
+	want(Builder.state == "good", "and one more on the edge of its straw: %s, he looks at %s" % [told(), eyed()])
 	want(r != null and r.loose and Build.parts.slice(0, 17).map(Build.row) == before, "a roof right through two walls cuts neither: %s, he looks at %s" % [told(), eyed()])
 	# the ordinary way goes on beside it as if it were not there
 	main.building(false)
@@ -364,19 +367,39 @@ func _loose(c: Vector3) -> void:
 	await pic("free_all", {"yaw": 0.6, "pitch": 0.25, "dist": 10.0})
 
 func _small(c: Vector3) -> void:
-	Build.clear()
-	var z := 0.0
 	for t: String in Sorts.SIZES:
+		if main.args.has("k") and not t in str(main.args.k).split(","): continue
+		Build.clear()
 		var x := 0.0
+		var z := c.z
 		for s: Array in Sorts.SIZES[t]:
+			if t == "floorP" and x > 0.0:
+				x = 0.0
+				z -= 2.6
 			for e: Array in s[2]:
 				if not Build.KIND.has(e[0]): continue
-				Build.place(e[0], c.x + x, c.y + (0.6 if t == "floorP" else 0.2), c.z + z, 0.0, 0, Sorts.cut(e[1]) if e[1] else null)
-				x += 2.6
-		z -= 4.0
+				var p := Build.place(e[0], c.x + x, c.y + (0.6 if t == "floorP" else 0.2 if t != "post" else 0.0), z, 0.0, 0, Sorts.cut(e[1]) if e[1] else null, e[2] if e.size() > 2 else 0)
+				if p == null: say("!! %s in the size %s does not lie" % [e[0], s[0]])
+				x += 2.0 if e[1] else 2.8
+		for p in Build.parts: p.pop = 1.0
+		var mid := c.x + (x - 2.0) / 2.0
+		await tp(mid + 0.5, c.z + 2.6 + x * 0.32, mid, c.z)
+		await secs(0.8)
+		await pic("small_" + t, {"pitch": 0.3, "dist": 4.0})
+	var P := Joinery.parts(Shades.mesh("joined.floorP.0"), "joined.floorP.0")
+	for i in P.size() / 10: if P[i * 10 + 6] < -0.12: say("   part %d: %s" % [i, P.slice(i * 10, i * 10 + 10)])
+	# as he would use them: a house of three metres by three, its odd metre closed with halves
+	Build.clear()
+	for q: Array in [["floorP", 0.0, 0.0, 0], ["floorP", 1.5, 0.0, 1], ["floorP", 1.5, 1.5, 2]]: Build.place(q[0], c.x + q[1], c.y + 0.6, c.z + q[2], 0.0, 0, Sorts.cut(q[3]) if q[3] else null)
+	Build.place("floorP", c.x, c.y + 0.6, c.z + 1.5, PI / 2, 0, Sorts.cut(1))
+	for q: Array in [["wall", 0.0, 0, 0], ["wall", 1.5, 1, 1]]: Build.place(q[0], c.x + q[1], c.y + 0.6, c.z - 1.0, 0.0, 0, Sorts.cut(q[2]) if q[2] else null, q[3])
+	Build.place("wall", c.x - 1.0, c.y + 0.6, c.z, PI / 2)
+	Build.place("wall", c.x - 1.0, c.y + 0.6, c.z + 1.5, PI / 2, 0, Sorts.cut(1))
+	for q: Array in [["roofL", 0.0, 0], ["roofL", 1.5, 1]]: Build.place(q[0], c.x + q[1], c.y + 0.6 + Build.WALL, c.z, PI, 0, Sorts.cut(q[2]) if q[2] else null)
 	for p in Build.parts: p.pop = 1.0
+	await tp(c.x + 1.2, c.z + 5.6, c.x + 0.5, c.z)
 	await secs(1.0)
-	z = 0.0
-	for t: String in Sorts.SIZES:
-		await pic("small_" + t, {"p": Vector3(c.x + 9.0, c.y + 4.0, c.z + z + 8.0), "to": Vector3(c.x + 9.0, c.y + 0.6, c.z + z)})
-		z -= 4.0
+	await pic("small_house", {"pitch": 0.16, "dist": 4.0})
+	await tp(c.x + 3.2, c.z - 5.2, c.x + 0.5, c.z)
+	await secs(1.0)
+	await pic("small_house2", {"pitch": 0.1, "dist": 4.0})

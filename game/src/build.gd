@@ -452,7 +452,8 @@ static func touches(a: Piece, b: Piece) -> bool:
 		if _by(a, b.X * q, TOUCH): return true
 	return false
 
-const NEAR := 0.07         ## what is laid freely is held by what its body comes so near to
+const NEAR := 0.07         ## what is laid freely is held by what its body comes so near to,
+const PAST := 0.5          ## and so near to a roof, whose straw goes on past it (eaves.gd)
 
 ## Whether the bodies of two pieces meet, however they are turned.
 static func _meet(a: Piece, b: Piece) -> bool:
@@ -469,11 +470,11 @@ static func _meet(a: Piece, b: Piece) -> bool:
 		return false
 	for i in a.bi.size():
 		for j in b.K.box_half.size():
-			if _boxes_meet(a.bi[i] * b.X * b.K.box_inv[j].affine_inverse(), a.K.box_half[i], b.K.box_half[j]): return true
+			if _boxes_meet(a.bi[i] * b.X * b.K.box_inv[j].affine_inverse(), a.K.box_half[i], b.K.box_half[j], PAST if a.K.fam == "R" or b.K.fam == "R" else NEAR): return true
 	return false
 
 ## Two boxes, the second as it stands before the first: apart if some line there is that they lie apart on.
-static func _boxes_meet(X: Transform3D, h: Vector3, g: Vector3) -> bool:
+static func _boxes_meet(X: Transform3D, h: Vector3, g: Vector3, near_ := NEAR) -> bool:
 	var t := X.origin
 	var A := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
 	var B := [X.basis.x, X.basis.y, X.basis.z]
@@ -481,7 +482,7 @@ static func _boxes_meet(X: Transform3D, h: Vector3, g: Vector3) -> bool:
 	for u: Vector3 in A: for v: Vector3 in B: if u.cross(v).length_squared() > 1e-4: L.append(u.cross(v).normalized())
 	for n: Vector3 in L:
 		var m := n.abs()
-		if absf(t.dot(n)) > m.x * h.x + m.y * h.y + m.z * h.z + absf(n.dot(B[0])) * g.x + absf(n.dot(B[1])) * g.y + absf(n.dot(B[2])) * g.z + NEAR: return false
+		if absf(t.dot(n)) > m.x * h.x + m.y * h.y + m.z * h.z + absf(n.dot(B[0])) * g.x + absf(n.dot(B[1])) * g.y + absf(n.dot(B[2])) * g.z + near_: return false
 	return true
 
 ## Whether it is held by what it touches, and not by standing on a floor: all that is built, and a thing laid freely.
@@ -1100,8 +1101,8 @@ static func _solid(p: Piece) -> void:
 	for i in p.deep.size():
 		if p.k == "found":
 			if p.deep[i] > 1.0:
-				_wall(p, p.X * (POSTS[i] * 0.9), p.X * (POSTS[(i + 1) % 4] * 0.9), 0.12, -p.deep[i], -0.98)
-		elif p.deep[i] > 0.7: _wall(p, p.X * (POSTS[i] * 0.98), p.X * POSTS[i], 0.10, -p.deep[i], -0.12)
+				_wall(p, p.X * (corner(p.K.cut, i) * 0.9), p.X * (corner(p.K.cut, (i + 1) % 4) * 0.9), 0.12, -p.deep[i], -0.98)
+		elif p.deep[i] > 0.7: _wall(p, p.X * (corner(p.K.cut, i) * 0.98), p.X * corner(p.K.cut, i), 0.10, -p.deep[i], -0.12)
 
 static func _leaf_end(p: Piece) -> Vector3:
 	return Vector3(-0.5, 0, 0.98 * _leaf_side(p)) if p.open else Vector3(0.52, 0, 0)
@@ -1388,13 +1389,19 @@ static func _cut_so(r: RID, c: Fit.Cut, only_top := false, k := "") -> void:
 	if not only_top: RenderingServer.instance_geometry_set_shader_parameter(r, "cutBox", c.box())
 	RenderingServer.instance_geometry_set_shader_parameter(r, "cutTop", c.top)
 
+## Where the post under each corner of a floor stands: a half or a quarter of one (Sorts.SIZES) has them under its own corners.
+static func corner(c: Fit.Cut, i: int) -> Vector3:
+	var q := POSTS[i]
+	return q if c == null or Sorts.part_of(c) == Sorts.WHOLE else Vector3(clampf(q.x, c.x0, c.x1), 0, clampf(q.z, c.z0, c.z1))
+
 static func _courses(p: Piece) -> int:
 	return clampi(ceili(maxf(maxf(p.deep[0], p.deep[1]), maxf(p.deep[2], p.deep[3])) - 1.0), 0, COURSES)
 
 ## How far down it is to what a floor on posts, or a footing, would stand on, under each of its corners.
-static func depths(X: Transform3D, k: String) -> PackedFloat32Array:
+static func depths(X: Transform3D, k: String, c: Fit.Cut = null) -> PackedFloat32Array:
 	var o := PackedFloat32Array()
-	for q in POSTS:
+	for i in 4:
+		var q := corner(c, i)
 		var w := X * (q if k == "floorP" else q * 0.95)
 		if k == "floorP" and _borne(w):
 			o.append(0.0)
@@ -1412,13 +1419,13 @@ static func _borne(w: Vector3) -> bool:
 
 static func _down_to_earth(p: Piece) -> void:
 	if p.k != "floorP" and p.k != "found": return
-	p.deep = depths(p.X, p.k)
+	p.deep = depths(p.X, p.k, p.K.cut)
 	if p.k == "found": return
 	# one post where the corners of several floors meet: the first laid of them has it
 	for i in 4:
-		var w := p.X * POSTS[i]
+		var w := p.X * corner(p.K.cut, i)
 		for q in near(w.x, w.z, 1.6):
-			if q.k == "floorP" and q.id < p.id and absf(q.y - p.y) < 0.1 and POSTS.any(func(c: Vector3) -> bool: return (q.X * c).distance_squared_to(w) < 0.01): p.deep[i] = 0.0
+			if q.k == "floorP" and q.id < p.id and absf(q.y - p.y) < 0.1 and range(4).any(func(j: int) -> bool: return (q.X * corner(q.K.cut, j)).distance_squared_to(w) < 0.01): p.deep[i] = 0.0
 
 ## A slope laid against another that went on past where they meet: that one ends there too.
 static func _lean(p: Piece) -> void:

@@ -155,7 +155,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 	_eaves(ghost, L, mat_cut, stretch)
 	half.set_instance_shader_parameter("lean", L.half if L != null else Vector4.ZERO)
 	if g.k == "floorP":
-		var deep := Build.depths(Transform3D(Basis(Vector3.UP, g.a), g.at()), g.k)
+		var deep := Build.depths(Transform3D(Basis(Vector3.UP, g.a), g.at()), g.k, cut)
 		ghost.set_instance_shader_parameter("reach", Vector4(deep[0], deep[1], deep[2], deep[3]))
 
 ## From a piece's own place to where its shape stands: drawn out over a gap, or a wall pushed aside.

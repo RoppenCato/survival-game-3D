@@ -108,7 +108,6 @@ func play() -> void:
 	var b := mini(int(main.args.get("to", "9999")), rows.size())
 	Play.S.q = "free"
 	Play.S.seen.builds = 1
-	for k in ["wood", "timber", "stone", "fiber", "flax", "leather", "hide", "berries", "iron", "flint", "meat", "fish", "feather", "sinew", "elm", "wolfskin", "coal"]: Play.give(k, 900)
 	Build.clear()
 	for i in a: Build.place(rows[i][0], rows[i][1], rows[i][2], rows[i][3], rows[i][4], 0, null, int(rows[i][7]))
 	var mid := Vector3(rows[a][1], 0, rows[a][3])
@@ -122,6 +121,8 @@ func play() -> void:
 		if not await take(q[0]):
 			say("!! he does not find %s: he has %s" % [q[0], Builder.k])
 			continue
+		var cost := Builder.price(Builder.k)
+		for it: String in cost: if Play.count(it) < cost[it]: Play.give(it, cost[it] * 3, true)
 		if Builder.freely != free: tap(KEY_X)
 		var ok := await come(q, free)
 		if not ok and not free:
