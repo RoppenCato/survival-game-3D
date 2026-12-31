@@ -130,8 +130,8 @@ func _row(c: Vector3) -> void:
 	for q: Array in [["daub", -4.0, 0], ["daub", -2.0, 0], ["stoneT", 2.0, 0], ["stoneT", 4.0, 0], ["stoneT", 6.0, 0], ["logs", -9.0, 0]]: Build.place(q[0], c.x + q[1], c.y, c.z, 0.0, 0, null, q[2])
 	Build.place("stoneT", c.x + 8.0, c.y + 0.0, c.z, 0.0, 0, null, 3)
 	for p in Build.parts: p.pop = 1.0
-	for q: Array in [["stoneT", Vector3(10, 0.6, 0), 2, "of stone"], ["stoneW", Vector3(6, 3.0, 0), 4, "of stone, on a wall"], ["stoneW", Vector3(10, 0.3, 0), 4, "of stone, on the ground"], ["window", Vector3(0, 1.0, 0), 12, "between clay and stone"], ["door", Vector3(0, 1.0, 0), 8, "between clay and stone"],
-			["gate", Vector3(11, 0.8, 0), 0, "beside white stone"], ["wall", Vector3(-6, 0.8, 0), 3, "beside clay"], ["daub", Vector3(-6, 0.8, 0), 4, "beside clay"]]:
+	for q: Array in [["stoneT", Vector3(10, 0.6, 0), 2, "of stone", ["High stone wall", "Limewashed wall"]], ["stoneW", Vector3(6, 3.0, 0), 4, "of stone, on a wall", ["Battlement", "Breastwork", "Limewashed battlement", "Limewashed breastwork"]], ["stoneW", Vector3(10, 0.3, 0), 4, "of stone, on the ground", ["Battlement", "Dry stone wall", "Limewashed battlement", "Limewashed breastwork"]], ["window", Vector3(0, 1.0, 0), 12, "between clay and stone", ["Arrow slit", "Hatch", "Window"]], ["door", Vector3(0, 1.0, 0), 8, "between clay and stone", ["Door"]],
+			["gate", Vector3(11, 0.8, 0), 0, "beside white stone", ["Gate"]], ["wall", Vector3(-6, 0.8, 0), 3, "beside clay", ["Board wall"]], ["daub", Vector3(-6, 0.8, 0), 4, "beside clay", ["Daub wall"]]]:
 		Looks.chosen = {}
 		var to: Vector3 = c + q[1]
 		await tp(to.x, to.z + 5.0, to.x, to.z)
@@ -151,6 +151,20 @@ func _row(c: Vector3) -> void:
 				await pic("row_%s_%d" % [q[0], int(q[1].x)])
 			await notch(false)
 		want(wrong == 0 and Builder.looks[0] == at, "   the wheel goes through all of them, and lit is what he has in hand")
+		var said := []
+		for i in n:
+			var name := Builder.label(q[0])
+			if not name in said: said.append(name)
+			await notch(false)
+		said.sort()
+		want(said == q[4], "   and over the bar stands %s" % [said])
+	for p in Build.parts: if p.k == "stoneT" and Masonry.limed(p.k, p.v):      # what he would take down is called so too
+		Builder._eyed = p
+		want(Builder.goes().begins_with("Limewashed wall"), "to go: %s" % Builder.goes())
+	Builder._eyed = null
+	for k: String in Looks.NAME:      # one word or two, and every look of the table is there
+		var L := Looks.all(k).map(func(e: Array) -> String: return Looks.name_of(k, e[0] * Looks.PAIRS.get(k, 1)))
+		want(Looks.NAME[k].values().all(func(n: String) -> bool: return n in L and n.count(" ") < 2), "%s: %s" % [k, L])
 	# loose on the open ground the wheel turns it, and the row says so
 	await tp(c.x, c.z + 16.0, c.x, c.z + 22.0)
 	main.building(true, "stoneT")

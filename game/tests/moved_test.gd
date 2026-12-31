@@ -98,6 +98,27 @@ func _all_of(name_: String) -> void:
 		var no4 := same(was, rows())
 		if no4 != "": bad.append("%s set down and Z: %s" % [p.k, no4])
 	print("   %d roofs set down and undone" % undone)
+	# taken down with F and all of it back with Z, what fell with it as well: every piece, and what had been cut by it is as it was
+	var down := 0
+	var fell := 0
+	var ill := {}
+	for id: int in Build.parts.map(func(p: Build.Piece) -> int: return p.id):
+		var p := Build.of({"id": id})
+		Builder._deeds.clear()
+		Builder.take_away(p)
+		if Build.of(p) != null: continue      # a chest his bag has no room for, and the like
+		down += 1
+		fell += was.size() - Build.parts.size() - 1
+		Builder.undo()
+		var no5 := same(was, rows())
+		if no5 != "":
+			if not ill.has(p.k): ill[p.k] = [0, no5]
+			ill[p.k][0] += 1
+		var no6 := same(look_, looks_like())
+		if no5 == "" and no6 != "":
+			if not ill.has(p.k + " to look at"): ill[p.k + " to look at"] = [0, no6]
+			ill[p.k + " to look at"][0] += 1
+	want(ill.is_empty(), "%s: %d taken down with F and back with Z, %d fell with them; %s" % [name_, down, fell, ill])
 	await step(3)
 	var now := looks_like()
 	for i in now.size():
