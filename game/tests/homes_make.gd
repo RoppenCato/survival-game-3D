@@ -221,6 +221,7 @@ const MELT := 5.0
 const LATER := 0.5               ## the pieces go a little after the whole has come: their middle is known to a quarter of a metre only, and the sky shone through in dots
 var forms := {}                   ## name -> ArrayMesh, of all houses
 var rows := []                    ## of this house: [name, where, tint]
+var footed := false               ## whether stones lie along the foot of its walls
 var whole: Bake.Heap              ## this house in one, as it is seen from afar
 
 static var _cut_of := {}
@@ -229,6 +230,7 @@ static var _cut_of := {}
 func bake() -> void:
 	var t0 := Time.get_ticks_msec()
 	rows = []
+	footed = false
 	whole = Bake.Heap.new()
 	var tris := 0
 	for p in Build.parts:
@@ -246,6 +248,7 @@ func bake() -> void:
 			if not _cut_of.has(n): _cut_of[n] = Bake.welded(Bake.seen(Bake.bold(h, 0.03), 1.2, ground or g == "foot"))
 			h = _cut_of[n]
 			if h.i.is_empty(): continue
+			footed = footed or g == "foot"
 			n = "home_" + Bake.name_of(h)
 			if not forms.has(n): forms[n] = Bake.mesh(h)
 			tris += h.i.size() / 3
@@ -397,6 +400,8 @@ func write() -> void:
 	for q: Array in plan.solids: o.solids.append([_r(q[0]), _r(q[1]), q[2], _r(q[3])])
 	_floors(o)
 	for q: Dictionary in plan.slabs: o.slabs.append(q)
+	o.free = _free(o)
+	o.foot = footed
 	o.rooms = []
 	for r: Dictionary in plan.rooms: o.rooms.append({"x0": _r(r.x0), "x1": _r(r.x1), "z0": _r(r.z0), "z1": _r(r.z1), "y": r.y, "eave": _r(r.eave), "ridge": _r(r.ridge), "along": r.along})
 	o.roofs = o.rooms.map(func(r: Dictionary) -> Array: return [_r((r.x0 + r.x1) / 2.0), _r((r.z0 + r.z1) / 2.0), _r(r.x1 - r.x0 + 1.2), _r(r.z1 - r.z0 + 1.2), 0.0])
@@ -407,6 +412,48 @@ func write() -> void:
 	o.lamps = plan.lamps.map(func(q: Array) -> Dictionary: return {"at": q})
 	o.beds = plan.beds.map(func(q: Array) -> Dictionary: return {"at": [_r(q[0]), _r(q[1]), _r(q[2])], "yaw": _r(q[3])})
 	kit[name_] = o
+
+## Where a thing may lean or stand against the house from outside, for the yards (tools/world/yards.py): [x0, z0, x1, z1, which way it looks, how high it is free over the floor].
+## Under a window that is its sill, under eaves 0.45 m less than the wall. A door leaves out its own two metres, what leans on a wall those it stands in.
+func _free(o: Dictionary) -> Array:
+	var under := func(x: float, z: float) -> bool: return o.slabs.any(func(q: Dictionary) -> bool: return q.y < 1.0 and x > q.x0 - 0.05 and x < q.x1 + 0.05 and z > q.z0 - 0.05 and z < q.z1 + 0.05)
+	var runs := {}
+	for p in Build.parts:
+		if p.K.fam != "W" or p.y > O.y + 1.0 or p.k == "door" or p.k.begins_with("gable"): continue
+		var X := Transform3D(Basis.IDENTITY, -O) * p.X
+		if p.out != 0: X = X.translated_local(Vector3(0, 0, Dress.out(p)))
+		var c: Fit.Cut = p.K.cut if p.K.cut != null else Fit.Cut.new()
+		var x0 := maxf(-1.0, c.x0)
+		var x1 := minf(1.0, c.x1)
+		var mid := (x0 + x1) / 2.0
+		for side: float in [1.0, -1.0]:
+			var on := X * Vector3(mid, 0, 0.7 * side)
+			var in_ := X * Vector3(mid, 0, -0.7 * side)
+			if under.call(on.x, on.z) or not under.call(in_.x, in_.z): continue
+			var at := X * Vector3(mid, 0, 0)
+			if plan.hang.any(func(q: Array) -> bool: return q[0] == "prop" and Vector2(q[1] - at.x, q[2] - at.z).length() < 1.0): continue
+			var high := minf(W, minf(c.top.x + c.top.y * mid, c.top.z + c.top.w * mid)) - 0.45
+			if p.k == "window": high = hole(p).position.y - 0.1
+			var a := X * Vector3(x0 if side > 0.0 else x1, 0, 0.12 * side)
+			var b := X * Vector3(x1 if side > 0.0 else x0, 0, 0.12 * side)
+			var yaw := _r(wrapf(p.a + (0.0 if side > 0.0 else PI), -PI + 0.01, PI + 0.01))
+			var way := (b - a).normalized()
+			var key := "%.2f %.1f %.2f" % [yaw, a.x * sin(yaw) + a.z * cos(yaw), high]
+			if not runs.has(key): runs[key] = []
+			runs[key].append([a.x * way.x + a.z * way.z, a, b, yaw, high])
+	var L := []
+	for key: String in runs:
+		var R: Array = runs[key]
+		R.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+		var from: Vector3 = R[0][1]
+		var to: Vector3 = R[0][2]
+		for i in R.size():
+			if i and to.distance_to(R[i][1]) > 0.1:
+				L.append([_r(from.x, 0.01), _r(from.z, 0.01), _r(to.x, 0.01), _r(to.z, 0.01), R[0][3], _r(R[0][4], 0.01)])
+				from = R[i][1]
+			to = R[i][2]
+		L.append([_r(from.x, 0.01), _r(from.z, 0.01), _r(to.x, 0.01), _r(to.z, 0.01), R[0][3], _r(R[0][4], 0.01)])
+	return L
 
 ## What one stands on: the floors, those that lie in a row as one.
 func _floors(o: Dictionary) -> void:
