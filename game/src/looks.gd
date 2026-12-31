@@ -4,8 +4,8 @@ class_name Looks
 ## looks as the one it goes on from does, its better face outward: away from the floor, the way its neighbour's face looks, or toward him.
 
 const OF := {"wall": 3, "half": 3, "daub": 3, "elmW": 2, "window": 2, "door": 2, "rail": 2, "skirt": 4, "prop": 3, "hood": 3, "hung": 4}      ## these have looks, so many of each
-const TWO_FACES := {"wall": [2], "half": [1], "daub": [2], "window": [0, 1], "door": [0, 1], "rail": [1]}      ## and of these the two faces differ
-const EVEN := {"wall": [0], "half": [0, 2]}      ## either way round will do: every other stands turned, so that no two side by side have the same knots
+const TWO_FACES := {"half": [1], "daub": [2], "window": [0, 1], "door": [0, 1], "rail": [1]}      ## and of these the two faces differ
+const EVEN := {"wall": [0, 2], "half": [0, 2]}      ## either way round will do: every other stands turned, so that no two side by side have the same knots
 
 static var chosen := {}      ## what he has chosen with the wheel: the kind -> [which, 1 if its better face looks in]
 

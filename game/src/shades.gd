@@ -24,7 +24,7 @@ static func _begin() -> void:
 		_to[g] = Vector3(b.r / a.r, b.g / a.g, b.b / a.b)
 
 const OF_ROLE := {Joinery.POST: "timber", Joinery.TONGUE: "frame", Joinery.PEG: "end", Joinery.SPAN: "frame", Joinery.OUTER: "frame", Joinery.PLANK: "plank", Joinery.BATTEN: "plank", Joinery.STUD: "frame", Joinery.BAY: "frame", Joinery.BRACE: "frame",
-	Joinery.WHEEL: "carve", Joinery.POINT: "carve", Joinery.PLAIT: "carve", Joinery.LINE: "carve", Joinery.STUB: "log", Joinery.LONG: "log", Joinery.CLAMP: "stone", Joinery.BOARD: "floor", Joinery.JOIST: "timber", Joinery.PATCH: "clay", Joinery.HOLE: "frame"}
+	Joinery.WHEEL: "carve", Joinery.POINT: "carve", Joinery.PLAIT: "carve", Joinery.LINE: "carve", Joinery.STUB: "log", Joinery.LONG: "log", Joinery.CLAMP: "stone", Joinery.BOARD: "floor", Joinery.JOIST: "timber", Joinery.PATCH: "clay", Joinery.HOLE: "log"}
 
 ## The group of one part of a wall: by its role, and round doors and windows by where it lies (q: from x, to x, from y, to y, from z, to z).
 static func _of_part(name_: String, role: int, q: PackedFloat32Array) -> String:
