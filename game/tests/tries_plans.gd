@@ -1281,8 +1281,8 @@ func _castle() -> void:
 	P("torch", -13.1 - S8, W * 2, 11.0)
 	P("lampO", -1.0, W * 4, b + 3.0)
 	P("torch", 3.2, W * 4, b + 5.2)
-	eyes = {"a": [Vector3(-8.5, 1.7, 24.5), Vector3(0.6, 5.6, 0)], "b": [Vector3(24, 1.7, 17), Vector3(1.0, 5.4, -1)], "c": [Vector3(15, 119, 21), Vector3(-0.4, 3.0, -1)], "d": [Vector3(-8.4, W + 101.8, 8.6), Vector3(2.6, 2.6, -4)], "e": [Vector3(5, 1.7, 26), Vector3(-0.2, 6.0, 0)],
-		"f": [Vector3(8.6, W + 101.8, 8.6), Vector3(-2.6, 3.2, -4)]}
+	eyes = {"a": [Vector3(-8.5, 1.7, 24.5), Vector3(0.6, 5.6, 0)], "b": [Vector3(24, 1.7, 17), Vector3(1.0, 5.4, -1)], "c": [Vector3(15, 119, 21), Vector3(-0.4, 3.0, -1)], "d": [Vector3(8.6, W + 101.8, 4.5), Vector3(-5, 2.2, -3)], "e": [Vector3(5, 1.7, 26), Vector3(-0.2, 6.0, 0)],
+		"f": [Vector3(8.6, W + 101.8, 4.5), Vector3(-5, 2.2, -3)]}
 	man = Vector3(0.6, 0, 16)
 	walk = [Vector3(0.8, 0, 14), Vector3(0.8, 0, 8), Vector3(0.8, 0, 4), Vector3(-5, 0, 0.6), Vector3(-5, 0, -3.4), Vector3(-5, 0, 0.6), Vector3(1, 0, 1.6), Vector3(1, W, -2.2), Vector3(1, W, -4.6), Vector3(3, W, -4.6), Vector3(3, W * 2, -8.2),
 		# by the gallery to the square tower, up to its top and down on the other side
