@@ -11,6 +11,7 @@ To the ideas below: "Yeah its important we have it rather "simple" and dont caus
 2. **What comes free on a wall** (`dress.gd`): stones along the foot where it stands on the ground, a flat one before a door; round posts against a side of four walls or more, at every second joint (every third left long sides of five bare).
 3. **A wall pushed out or in** (`dress.gd`): Shift and the wheel, 30 or 60 cm, in the hand or where it stands. Cheeks, sill, a lid under the eaves or a small roof of boards at a gable, knees where it stands out in the air, and corners where two meet, close by themselves. No piece of its own.
 4. **On the wall's face** (`faces.gd`), three pieces: a leaning prop, a small roof over a door or window, and one for what hangs there (shield, antlers, net, fish).
+5. **Castles** (2026-12-31, Robin: "Do a big update on castle looks and castle towns, like you did with the village/base building"; how, mine): one new piece, the gate. The rest is what the pieces do by themselves or a look on the wheel: a window and a door take on the wall they stand in, stone has squared corners and courses that go on, the low stone wall is a breastwork with or without gaps, the window a slit, limewash.
 
 ## Kept for later, not decided
 

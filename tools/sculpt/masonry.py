@@ -181,8 +181,12 @@ CARVED = '#c09345'
 def braid(x0, x1, y, z, h=.045, turns=9): return [tube([V(lerp(x0, x1, t), y - .006 * math.cos(t * turns * math.pi + p), z + h * math.sin(t * turns * math.pi + p)) for t in np.linspace(0, 1, turns * 6 + 1)], [.013], 4, turns * 6, hx(CARVED)) for p in (0, math.pi)]
 for v in range(2):
     L = []; W = [timber((s * 1.62, 0, -.35), (s * 1.62, 0, 2.79), .32, .32, c=BEAM_, ch=.03, seg=8) for s in (-1, 1)] + [timber((s * 1.875, .0, -.30), (s * 1.875, .0, 2.50), .17, .20, c=BEAM_, ch=.02, seg=6) for s in (-1, 1)]
-    W += [timber((-1.97, -.085, 2.62), (1.97, -.085, 2.62), .33, .21, c=BEAM_, ch=.028, seg=8), timber((-1.97, .10, 2.665), (1.97, .10, 2.665), .24, .15, c=BEAM_, ch=.02, seg=8)] + [timber((s * (1.46 if v else 1.50), -.10, 1.86), (s * (.98 if v else .92), -.10, 2.50), .15, .13, c=BEAM_, ch=.018, seg=4) for s in (-1, 1)] + braid(-1.42, 1.42, -.200, 2.62) + pegs([(s * x, z) for s in (-1, 1) for x, z in ((1.56, 2.55), (1.68, 2.69))], -.195, .02, .02)
-    L.append((WOOD, 32 * 3, W)); H = [timber((s * 1.62, 0, 2.70), (s * 1.62, 0, 3.26), .28, .28, c=BEAM_, ch=.03, seg=3) for s in (-1, 1)] + [timber((-2.06, 0, 3.16), (2.06, 0, 3.16), .20, .20, c=BEAM_, ch=.024, seg=8)] + [timber((x, 0, 2.74), (x, 0, 3.08), .11, .09, c=BEAM_, ch=.012, seg=2) for x in np.linspace(-1.2, 1.2, 7)]
+    W += [timber((-1.97, -.085, 2.62), (1.97, -.085, 2.62), .33, .21, c=BEAM_, ch=.028, seg=8), timber((-1.97, .10, 2.665), (1.97, .10, 2.665), .24, .15, c=BEAM_, ch=.02, seg=8)] + [timber((s * (1.46 if v else 1.50), -.10, 1.86), (s * (.98 if v else .92), -.10, 2.50), .15, .13, c=BEAM_, ch=.018, seg=4) for s in (-1, 1)] + ([] if v else braid(-1.42, 1.42, -.200, 2.62)) + pegs([(s * x, z) for s in (-1, 1) for x, z in ((1.56, 2.55), (1.68, 2.69))], -.195, .02, .02)
+    L.append((WOOD, 32 * 3, W))
+    if v:      # a plain one, as before a farm: its posts go up to one bar
+        H = [timber((s * 1.62, 0, 2.70), (s * 1.62, 0, 3.42), .28, .28, c=BEAM_, ch=.05, seg=3) for s in (-1, 1)] + [log((-2.02, 0, 3.14), (2.02, 0, 3.14), .105, c=BEAM_[0], sides=9, seg=8)]
+        L.append((HEAD, 0, H)); lay('masonry.gateW1', L, calm=9); continue
+    H = [timber((s * 1.62, 0, 2.70), (s * 1.62, 0, 3.26), .28, .28, c=BEAM_, ch=.03, seg=3) for s in (-1, 1)] + [timber((-2.06, 0, 3.16), (2.06, 0, 3.16), .20, .20, c=BEAM_, ch=.024, seg=8)] + [timber((x, 0, 2.74), (x, 0, 3.08), .11, .09, c=BEAM_, ch=.012, seg=2) for x in np.linspace(-1.2, 1.2, 7)]
     H += [plank((-2.16, s * .13, 3.265), (2.16, s * .13, 3.265), .30, .032, c=['#6f5236', '#63492f'], knots=3, seg=8) for s in (-1, 1)]
     for q, s in zip(H[-2:], (-1, 1)): q.p[:, 2] += .11 - (np.abs(q.p[:, 1])) * .62      # a little roof of two boards
     H.append(log((-2.18, 0, 3.375), (2.18, 0, 3.375), .042, c=BEAM_[0], sides=7, seg=6)); L.append((HEAD, 0, H)); lay('masonry.gateW%d' % v, L, calm=9)

@@ -91,6 +91,8 @@ halts for a moment at each round.
 `tools/art/to_shapes.gd` turns those into the game's packed meshes. The sets: `trees` `plants` `ch1nature` `cliffs` `stones` (nature), `home` `build` `village*` (houses, furniture), `hand`
 `ch1gear` `goods` `arms` (what is held and carried), `ships` (the six ships, near and far, their fittings; writes `game/data/ships.json` too, the measures the game steers and walks by), `shipyard` (the slip, the pier's yard, blocks, shores, tar and rivets), `karve` (the ship before 2026-12-29), `shore` (the wreck he wakes by, the fallen tree, the berry bushes, the campfire).
 
+- **What he builds in stone, the gate and its leaves, the hatch** (Murdoch, 2026-12-31): `sh tools/sculpt/masonry.sh <work folder>`, one minute, in one script (`masonry.py`) that writes, beside the shape, where each stone lies in it (`parts`) and a second coat of colour (limewash). The game lays a wall out of those parts for each width and end (`game/src/masonry.gd`),
+  so a new course height or colour is a number there (`BANDS`, which `masonry.gd` has as well, and `STONES`), never a change to a `.res`. Beside `joined.*` these too are laid by code and stand in no list.
 - **After any new or changed shape he could stand on or be stopped by: `sh tools/world/tops.sh`** (`docs/state/world.md`, "He stands on what looks as if one could stand on it").
 - **The small beasts:** `tools/sculpt/critters.py` (mouse, hedgehog, the same rolled up, squirrel running and sitting, crab, grasshopper, bumblebee) and `cave_life.py` (spider, centipede, rat, frog and others) are single
   meshes at their true size; legs, tails and wings are moved in the shader by the number painted in the vertex colour's alpha. `sh tools/world/cave_shapes.sh critters|life [name]`.
