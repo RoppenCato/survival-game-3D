@@ -58,14 +58,14 @@ static func _of_shape(n: String) -> String:
 	if n.begins_with("piece.found"): return "stone"
 	if n.contains("leaf"): return "door"
 	if n.begins_with("propStone"): return "stone"      # what is on a wall's face (faces.gd)
-	if n.begins_with("hung") or n.begins_with("roundShield"): return ""
+	if n.begins_with("hung") or n.begins_with("roundShield"): return ""      # as they are made (decor.py)
 	if n.begins_with("hearth"): return "stones"
 	return "timber"
 
 ## A shape of the building pieces in its shade.
 static func mesh(n: String, lod: Variant = 0) -> ArrayMesh:
 	var src := Data.mesh(n, lod)
-	if src == null: return src
+	if src == null or Decor.raw(n): return src      # a decoration keeps its own colours
 	if _to.is_empty(): _begin()
 	var key := "%s.%s" % [n, lod]
 	if _made.has(key): return _made[key]
@@ -105,7 +105,7 @@ static var _work := []
 static func beside(n: String) -> bool:
 	if _job < 0:
 		var src := Data.mesh(n)
-		if src == null or src.get_surface_count() == 0 or _made.has(n + ".0"): return true
+		if src == null or Decor.raw(n) or src.get_surface_count() == 0 or _made.has(n + ".0"): return true
 		if _to.is_empty(): _begin()
 		_work = [n, src, src.surface_get_arrays(0), PackedByteArray()]
 		_job = WorkerThreadPool.add_task(_reckon.bind(_work))
@@ -136,7 +136,7 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 			if CALM.has(g): _calm(c, _run(int(P[i * 10]), int(P[i * 10 + 1])), g)
 			elif f != Vector3.ONE: _some(c, int(P[i * 10]), int(P[i * 10 + 1]), f)
 		return c
-	if n.begins_with("piece.roof") or n.begins_with("piece.ridge") or n.begins_with("hoodA") or n == "smokeHole":
+	if n.begins_with("piece.roof") or n.begins_with("piece.ridge") or n.begins_with("hoodA") or n.begins_with("hoodD") or n == "smokeHole":
 		var straw: Vector3 = _to.straw
 		var sod: Vector3 = _to.sod
 		var wood: Vector3 = _to.timber

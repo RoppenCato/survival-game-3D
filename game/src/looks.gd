@@ -3,13 +3,21 @@ class_name Looks
 ## the looks"): beside what stands the wheel goes through the looks of a wall, turned round and the next of its kind, and what he has chosen holds for all he sets until he turns again. Left alone a wall
 ## looks as the one it goes on from does, its better face outward: away from the floor, the way its neighbour's face looks, or toward him.
 
-const OF := {"wall": 3, "half": 3, "daub": 3, "elmW": 2, "window": 2, "door": 2, "rail": 2, "skirt": 4, "prop": 3, "hood": 3, "hung": 4}      ## these have looks, so many of each
+const OF := {"wall": 3, "half": 3, "daub": 3, "elmW": 2, "window": 2, "door": 2, "rail": 2, "skirt": 4, "roofS": 2}      ## these have looks, so many of each
 const TWO_FACES := {"half": [1], "daub": [2], "window": [0, 1], "door": [0, 1], "rail": [1]}      ## and of these the two faces differ
 const EVEN := {"wall": [0, 2], "half": [0, 2]}      ## either way round will do: every other stands turned, so that no two side by side have the same knots
+
+const PAIRS := {"roofS": 2}      ## each look of these is one of so many alike, and which of them its place says: the short roof of thatch or of turf (2026-12-31)
 
 static var chosen := {}      ## what he has chosen with the wheel: the kind -> [which, 1 if its better face looks in]
 
 static func has(k: String) -> bool: return OF.has(k)
+
+## The look itself of one of its kind.
+static func look(k: String, v: int) -> int: return v / PAIRS.get(k, 1)
+
+## Sod lies on it, though its kind is thatched as well.
+static func turf(k: String, v: int) -> bool: return k == "roofS" and v > 1
 
 ## All the looks of a kind, in the order the wheel goes through them: [which, turned in].
 static func all(k: String) -> Array:
@@ -23,13 +31,13 @@ static func all(k: String) -> Array:
 static func turn(g: Snap.Ghost, by: int) -> void:
 	var L := all(g.k)
 	var i := 0
-	for j in L.size(): if L[j][0] == g.v and (L[j][1] == g.inward or L[j][1] == 0 and not g.v in TWO_FACES.get(g.k, [])): i = j
+	for j in L.size(): if L[j][0] == look(g.k, g.v) and (L[j][1] == g.inward or L[j][1] == 0 and not g.v in TWO_FACES.get(g.k, [])): i = j
 	chosen[g.k] = L[posmod(i + by, L.size())]
 
 ## The same as this one: its look comes to hand with it.
 static func like(p: Build.Piece) -> void:
 	if not has(p.k): return
-	chosen[p.k] = [p.v, inward(p, Build.near(p.x, p.z, 3.2)) if p.v in TWO_FACES.get(p.k, []) else 0]
+	chosen[p.k] = [look(p.k, p.v), inward(p, Build.near(p.x, p.z, 3.2)) if p.v in TWO_FACES.get(p.k, []) else 0]
 
 ## Whether its better face looks in.
 static func inward(p: Build.Piece, R: Array[Build.Piece]) -> int:
@@ -79,6 +87,13 @@ static func which(K: Build.Kind, X: Transform3D, R: Array[Build.Piece], but: Bui
 	if K.fam == "B": return Timbers.height(K, X, R, but)
 	if K.fam == "N": return Faces.which(K.k, R, but)
 	if not has(K.k): return Build.which(K, X.origin.x, X.origin.y, X.origin.z)
+	if PAIRS.has(K.k):
+		var e: int = chosen[K.k][0] if chosen.has(K.k) else 0
+		var last := -1
+		if not chosen.has(K.k): for p in R: if p != but and p.k == K.k and p.id > last:
+			last = p.id
+			e = look(p.k, p.v)
+		return e * PAIRS[K.k] + Build.which(K, X.origin.x, X.origin.y, X.origin.z)
 	if chosen.has(K.k): return chosen[K.k][0]
 	var q := beside(K, X, R, but, true)
 	if q == null:      # over or under it, or a window along the same wall
@@ -91,7 +106,7 @@ static func put(g: Snap.Ghost, K: Build.Kind, him: Vector3, by_hand: bool) -> vo
 	var X := Transform3D(Basis(Vector3.UP, g.a), g.at())
 	var R := Build.near(g.x, g.z, 3.2)
 	g.v = which(K, X, R)
-	if not has(g.k) or by_hand: return
+	if not has(g.k) or by_hand or K.fam == "r": return
 	var two: bool = g.v in TWO_FACES.get(g.k, [])
 	g.inward = 0
 	if chosen.has(g.k): g.inward = chosen[g.k][1] if two else 0

@@ -523,9 +523,9 @@ static func crest(K: Build.Kind) -> Transform3D:
 	var o := Vector3(K.ox, K.up, K.oz) if K.corner == 3 else Vector3(K.ox, K.s[2].y, K.s[2].z)
 	return Transform3D(Basis.from_scale(Vector3(K.dx, 1, 1)), o)
 
-static func crest_shape(K: Build.Kind, id: int) -> ArrayMesh:
+static func crest_shape(K: Build.Kind, id: int, turf := false) -> ArrayMesh:
 	var n := "piece.ridgeL.0" if _pitch(K.k) < 1.0 else "piece.ridge.%d" % (id % 2)
-	return Shades.in_sod(n) if K.k.begins_with("roofT") else Shades.mesh(n)
+	return Shades.in_sod(n) if turf or K.k.begins_with("roofT") else Shades.mesh(n)
 
 ## A floor with its posts under it, put together from the shapes there are: the floor, two girts, four posts with a brace each. The posts are marked (the colour's alpha), so that the card can make
 ## each as long as it has to be.

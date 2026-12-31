@@ -212,7 +212,7 @@ static func ridge_over(at: Vector3) -> Dictionary:
 	var sod := false
 	for q in Build.near(o.x, o.z, 7.0):
 		if not _tops(q):
-			sod = sod or q.k.begins_with("roofT") and best.K.fam == "I" and absf((q.at - o).dot(z)) < 1.3 and absf(q.y + q.K.s[2].y - o.y) < 0.4
+			sod = sod or _of_sod(q) and best.K.fam == "I" and absf((q.at - o).dot(z)) < 1.3 and absf(q.y + q.K.s[2].y - o.y) < 0.4
 			continue
 		var l := _top_of(q) - o
 		if absf(l.y) > 0.15 or absf(l.dot(z)) > 0.15 or absf(q.X.basis.x.dot(x)) < 0.98: continue
@@ -223,7 +223,9 @@ static func ridge_over(at: Vector3) -> Dictionary:
 		for r in runs:
 			if r.x < to + 0.1 and r.y > to: to = r.y
 			if r.y > from - 0.1 and r.x < from: from = r.x
-	return {} if to - from < 2.0 * HOLE + 0.4 else {"at": o, "x": x, "from": from, "to": to, "sod": sod or best.k.begins_with("roofT"), "wide": _wide(o, z)}
+	return {} if to - from < 2.0 * HOLE + 0.4 else {"at": o, "x": x, "from": from, "to": to, "sod": sod or _of_sod(best), "wide": _wide(o, z)}
+
+static func _of_sod(q: Build.Piece) -> bool: return q.k.begins_with("roofT") or Looks.turf(q.k, q.v)
 
 ## How wide the house is under a ridge: from foot to foot of its two slopes, each followed down from piece to piece. z: across it.
 static func _wide(o: Vector3, z: Vector3) -> float:

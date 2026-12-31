@@ -210,7 +210,7 @@ static func look(p: Build.Piece, e: int, crest: bool) -> Look:
 			if e & (ARM2_R if i else ARM_R): _arm(L, at, x1, pitch)
 	if crest:
 		for s: float in [-1.0, 1.0]:
-			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Fit.crest_shape(K, p.id), Transform3D(Basis.IDENTITY, Vector3(0, Fit.crest(K).origin.y, Fit.crest(K).origin.z)), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))
+			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v)), Transform3D(Basis.IDENTITY, Vector3(0, Fit.crest(K).origin.y, Fit.crest(K).origin.z)), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))
 	return L
 
 ## The outermost end of a shape once more, its own end at the tip.

@@ -10,15 +10,15 @@ func play() -> void:
 		say("== " + part)
 		Build.clear()
 		Builder._deeds = []
-		Looks.chosen.clear()
+		Decor.start()
 		main.building(false)
 		await call("_on_" + part)
 		for k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_SHIFT]: key(k, false)
 
 func faces(k := "") -> Array: return Build.parts.filter(func(p: Build.Piece) -> bool: return p.K.fam == "N" and (k == "" or p.k == k))
 
-## Every place outside for one of a kind: [where, the turn].
-func places(k: String) -> Array:
+## Every place outside for one of a kind: [where, the turn]. offered: those he is offered, a prop not where it would look wrong.
+func places(k: String, offered := false) -> Array:
 	var o := []
 	for q in Build.parts:
 		if q.K.fam != "W" or q.y > O.y + 1.0 or k == "hood" and not q.k in ["door", "window"]: continue
@@ -29,6 +29,7 @@ func places(k: String) -> Array:
 		for x: float in ([q.K.s[0].x, q.K.s[1].x] if k == "prop" else [0.0]):
 			var w := q.X * Vector3(x, 0, 0)
 			if o.any(func(r: Array) -> bool: return r[0].distance_to(w) < 0.1 and cos(r[1] - a) > 0.9): continue
+			if offered and k == "prop" and (Faces._top(q, x) < Faces.HIGH or Faces.bad_for_a_prop(q, w, a) != ""): continue
 			var g := Snap._ghost(k, w, a, 0.0)
 			if Faces._look_for_room(g, Build.near(w.x, w.z, 3.4)) == "": o.append([w, a])
 	return o
@@ -53,7 +54,7 @@ func _on_lay() -> void:
 			for k: String in str(main.args.get("with", "prop,hood")).split(","):
 				await house(where, part, 0.25)
 				take_hold(k)
-				var todo := places(k)
+				var todo := places(k, true)
 				var at_first := {}
 				var never := 0
 				for q: Array in todo:
@@ -75,7 +76,7 @@ func _on_lay() -> void:
 						want(false, "%s: a press at %s lays one: %s" % [k, (q[0] - O).snapped(Vector3.ONE * 0.01), _took()])
 						Build.place(k, q[0].x, q[0].y, q[0].z, q[1])
 				want(todo.size() > 0 and never == 0 and at_first.values().all(func(n: int) -> bool: return n >= todo.size() * 0.85), "%s, %s, %s: of %d places right at the first look: %s" % [where, part, k, todo.size(), at_first])
-				want(places(k).is_empty() and faces(k).size() == todo.size(), "   and each of them has one, no more: %d of %d" % [faces(k).size(), todo.size()])
+				want(places(k, true).is_empty() and faces(k).size() == todo.size(), "   and each of them has one, no more: %d of %d" % [faces(k).size(), todo.size()])
 				if k == "prop": _feet()
 				main.building(false)
 
@@ -103,7 +104,7 @@ func _on_hung() -> void:
 		await house("flat", part, 0.25)
 		take_hold("hung")
 		for v in 4:
-			Looks.chosen["hung"] = [v, 0]
+			Decor.take("hung", v)
 			for p: Build.Piece in faces(): Build.take(p)
 			var some := 0
 			var far := 0.0
@@ -156,20 +157,21 @@ func _on_wheel() -> void:
 	await house("flat", "plank", 0.25)
 	for k: String in ["prop", "hood", "hung"]:
 		take_hold(k)
-		var q: Array = places("hood" if k == "hung" else k)[0]
+		var q: Array = places("hood" if k == "hung" else k, true)[0]
 		if k == "hung":
 			for w in Build.parts: if w.k == "wall": q = [w.at, wrapf(w.a + (0.0 if Faces.side_of(w, w.at) > 0.0 else PI), -PI, PI)]
 		before(q, 4.0)
 		await see(q[0] + Vector3(0, 1.5, 0))
 		var at := Builder.ghost.at()
-		var seen := [Builder.ghost.v]
+		var forms := Decor.of(k, Decor.WALL if k == "hung" else Decor.SIDE)
+		var seen := [[Builder.ghost.k, Builder.ghost.v]]
 		var names := [Builder.label(k)]
-		for i in Looks.OF[k]:
+		for i in forms.size():
 			await wheel(1)
-			seen.append(Builder.ghost.v)
+			seen.append([Builder.ghost.k, Builder.ghost.v])
 			names.append(Builder.label(k))
 			if k != "hung" and Builder.ghost.at().distance_to(at) > 0.01: want(false, "the wheel moves it: %s" % _took())
-		want(seen == range(Looks.OF[k]) + [0], "%s: the wheel goes through its looks: %s %s" % [k, seen, names if k == "hung" else ""])
+		want(seen == forms + [forms[0]], "%s: the wheel goes through its looks: %s" % [k, names])
 		tap(KEY_Q)
 		await step(4)
 		button(MOUSE_BUTTON_WHEEL_UP)
@@ -178,9 +180,10 @@ func _on_wheel() -> void:
 		want(Points.pick < 0 and absf(Snap.lift) < 0.001 and Builder.turned == null and Builder.state == "good", "   Q does nothing, and it is neither turned nor raised")
 		var n := Build.parts.size()
 		var v := Builder.ghost.v
+		var kind_ := Builder.ghost.k
 		click()
 		await step(6)
-		want(Build.parts.size() == n + 1 and Build.parts[-1].k == k and Build.parts[-1].v == v, "   laid as it was seen: %d" % v)
+		want(Build.parts.size() == n + 1 and Build.parts[-1].k == kind_ and Build.parts[-1].v == v, "   laid as it was seen: %s %d" % [kind_, v])
 		await see(q[0] + Vector3(0, 1.5, 0))
 		want(Builder.ghost.at().distance_to(Build.parts[-1].at) > 0.2 or cos(Builder.ghost.a - Build.parts[-1].a) < 0.5 or Builder.state == "bad", "   no second in the same place: %s" % _took())
 		tap(KEY_Z)
@@ -193,7 +196,7 @@ func _on_wheel() -> void:
 		main.view.y = NAN
 		main.view.pitch = 0.2
 		await step(8)
-		want(Builder.state == "bad" and Builder.why == Faces.why(k), "%s on the open field: %s" % [k, Builder.why])
+		want(Builder.state == "bad" and Builder.why == Decor.TILES[k].why, "%s on the open field: %s" % [k, Builder.why])
 
 # ---- what holds it
 
@@ -207,7 +210,7 @@ func dressed(part := "plank", where := "flat") -> void:
 		var a := wrapf(q.a + (0.0 if side > 0.0 else PI), -PI, PI)
 		var X := Transform3D(Basis(Vector3.UP, a), q.X * Vector3(0, 1.5, 0))
 		var R := Build.near(q.x, q.z, 4.4)
-		if Faces._fits(X.origin, a, i % 4, Faces._plane(X, R), R) == 0:
+		if Faces._fits("hung", i % 4, X.origin, a, Faces._plane(X, R), R) == 0:
 			Build.place("hung", X.origin.x, X.origin.y, X.origin.z, a, 0, null, i % 4)
 			i += 1
 	for p in Build.parts: p.pop = 1.0
@@ -316,7 +319,7 @@ func floats(p: Build.Piece) -> String:
 		return "" if absf(foot.y - g - (0.05 if p.deep[6] > 0.5 else 0.0)) < 0.08 else "its foot is %.2f off the ground" % (foot.y - g)
 	var R := Build.near(p.x, p.z, 4.4)
 	if p.k == "hung":
-		var e := Faces._under(p.X, p.v, Faces._plane(p.X, R))
+		var e := Faces._under(p.X, p.k, p.v, Faces._plane(p.X, R))
 		return "" if absf(e.y - p.K.oz) < 0.02 and e.y - e.x < Faces.EVEN + 0.01 else "it hangs %.2f out, its wall is at %.2f to %.2f" % [p.K.oz, e.x, e.y]
 	for q in R: if Faces.hangs(p, q): return "" if absf(p.K.oz - maxf(Dress.out(q) * signf(cos(q.a - p.a)), -9.0)) < 0.02 else "it is %.2f out, its wall %.2f" % [p.K.oz, Dress.out(q)]
 	return "no wall"
@@ -433,7 +436,7 @@ func _on_posts() -> void:
 	want(not _posts_at().is_empty(), "the long house has posts of itself: %d" % _posts_at().size())
 	take_hold("hung")
 	for v in 4:
-		Looks.chosen["hung"] = [v, 0]
+		Decor.take("hung", v)
 		for p: Build.Piece in faces(): Build.take(p)
 		await step(4)
 		var some := 0
@@ -518,7 +521,5 @@ func _on_price() -> void:
 	want(["prop", "hood", "hung"].all(func(k: String) -> bool: return Builder.may(k)), "he may build them once he may build at all")
 	O = Vector3(h().p.x, h().p.y, h().p.z)
 	for v in 4:
-		Looks.chosen["hung"] = [v, 0]
-		want(Builder.price("hung") == Faces.COST[v] and Builder.price("hung", 1, v) == Faces.COST[v], "%s costs %s" % [Faces.NAME[v], Builder.price("hung")])
-	Looks.chosen.clear()
+		want(Builder.price("hung", 0, v) == Faces.COST[v] and Builder.price("hung", 1, v) == Faces.COST[v], "%s costs %s" % [Faces.NAME[v], Builder.price("hung", 0, v)])
 	want(Builder.price("hung", 1, Faces.FISH) == Faces.COST[Faces.FISH], "and is given back by what it is, not by what he has in hand")
