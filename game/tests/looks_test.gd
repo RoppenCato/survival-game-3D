@@ -27,11 +27,14 @@ func lay() -> Build.Piece:
 	return Build.parts[-1] if Build.parts.size() > n else null
 
 ## [which, whether its face looks in to him], as it is seen: the row stands along z = c.z - 1 and he on its floor.
-func shown() -> Array: return [Builder.ghost.v, 1 if cos(Builder.ghost.a) > 0.0 else 0]
+func shown() -> Array: return [Looks._first(Builder.ghost.k, Builder.ghost.v), 1 if cos(Builder.ghost.a) > 0.0 else 0]
+
+## Which look it has: walls of stone have three lays of each, by the place.
+func first_(p: Build.Piece) -> int: return Looks._first(p.k, p.v)
 
 func play() -> void:
 	var c := Grounds.spot(0.0, 26.0)
-	for k: String in main.args.get("k", "wall,half,daub,elmW,window,door,rail").split(","):
+	for k: String in main.args.get("k", "wall,half,daub,elmW,window,door,rail,stoneT,stoneW").split(","):
 		await _one(k, c)
 
 func _one(k: String, c: Vector3) -> void:
@@ -70,24 +73,24 @@ func _one(k: String, c: Vector3) -> void:
 		await tp(c.x + x * 2, c.z + 2.6, c.x + x * 2, c.z)
 		await see(edge.call(x))
 		var b := await lay()
-		want(b != null and b.v == a.v and (not a.v in two or cos(b.a - a.a) > 0.9), "%s: the next in the row has the same look" % k)
+		want(b != null and first_(b) == first_(a) and (not a.v in two or cos(b.a - a.a) > 0.9), "%s: the next in the row has the same look" % k)
 	tap(KEY_R)
 	await tp(c.x + 6, c.z + 2.6, c.x + 6, c.z)
 	await see(edge.call(3))
 	want(not Looks.chosen.has(k), "%s: R forgets it" % k)
 	var d := await lay()
-	want(d != null and d.v == a.v and (not a.v in two or cos(d.a - a.a) > 0.9), "%s: and it still goes on as its neighbour does" % k)
+	want(d != null and first_(d) == first_(a) and (not a.v in two or cos(d.a - a.a) > 0.9), "%s: and it still goes on as its neighbour does" % k)
 	# another look by hand, and V on the first brings that one's back
 	await notch()
-	Looks.chosen[k] = [(int(a.v) + 1) % int(Looks.OF[k]), 0]
+	Looks.chosen[k] = [(first_(a) + (3 if k in Joinery.STONES else 1)) % Build.KIND[k].vars, 0]
 	await tp(c.x, c.z + 2.6, c.x, c.z)
 	await see(Vector3(a.x + (0.62 if k == "door" else 0.75), a.y + (0.4 if k in ["rail", "half"] else 0.55), a.z))
 	tap(KEY_V)
 	await step(4)
-	want(Looks.chosen.get(k, []) == [a.v, 0 if two.is_empty() else 1], "%s: V takes its look too: %s" % [k, Looks.chosen.get(k)])
+	want(Looks.chosen.get(k, []) == [first_(a), 0 if two.is_empty() else 1], "%s: V takes its look too: %s" % [k, Looks.chosen.get(k)])
 	await tp(c.x + 8, c.z + 2.6, c.x + 8, c.z)
 	await see(edge.call(4))
-	want(shown()[0] == a.v and (not a.v in two or cos(Builder.ghost.a - a.a) > 0.9), "%s: and the next is as that one" % k)
+	want(shown()[0] == first_(a) and (not a.v in two or cos(Builder.ghost.a - a.a) > 0.9), "%s: and the next is as that one" % k)
 	var was := Builder.ghost.a
 	await notch(true, true)
 	want(absf(angle_difference(Builder.ghost.a, was)) > 0.3, "%s: Alt and the wheel turn it where it stands: %.2f" % [k, angle_difference(Builder.ghost.a, was)])

@@ -30,7 +30,7 @@ func _of_themselves(part: String) -> void:
 	await step(4)
 	var n := 0
 	for q in Build.parts: if q.K.fam == "W": for e: int in [q.ends.x, q.ends.y]: if e & 3 == Joinery.ROUND: n += 1
-	want(n >= (2 if part == "log" else 4), "%s: %d corners have a round post of themselves" % [part, n])
+	want(n == 0 if part == "log" else n >= 4, "%s: %d corners have a round post of themselves" % [part, n])      # in the house of logs its windows at the corners are of logs too (opening.gd), and logs cross
 
 func see(to: Vector3) -> void:
 	for i in 40:

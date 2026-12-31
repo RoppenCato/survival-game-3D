@@ -118,7 +118,7 @@ static func hits(a: Vector3, b: Vector3) -> Dictionary:
 	if not Cave.inside():
 		_walls(a, u, L, best)
 		_roofs(a, b, best)
-		var far := Build.sight(a, u / L, L, 0.02) if Build.pieces is Array and not Build.pieces.is_empty() else L
+		var far := Build.sight(a, u / L, L, 0.02, true) if Build.pieces is Array and not Build.pieces.is_empty() else L
 		if far < L and far / L < best.t:
 			var q := a + u * (far / L)
 			var lies := absf(Build.deck(q.x, q.z, q.y) - q.y) < 0.15
@@ -198,7 +198,7 @@ static func _walls(a: Vector3, u: Vector3, L: float, best: Dictionary) -> void:
 	for i in maxi(1, ceili(L / 3.5)) + 1:
 		var c := a + u * minf(1.0, i * 3.5 / L)
 		for w: Array in Things.walls_near(c.x, c.z):
-			if seen.has(w): continue
+			if seen.has(w) or w.size() > 8: continue      # his own window: its boxes say where the hole is (Build.sight)
 			seen[w] = true
 			var e := Vector2(w[2] - w[0], w[3] - w[1])
 			var long := e.length()

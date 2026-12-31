@@ -59,6 +59,7 @@ static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own :
 	var c := Cut.new()
 	var X := Transform3D(Basis(Vector3.UP, a), p)
 	var some := true
+	if K.k == "gate": return null if Gate.room(K, X, R) else NO
 	if K.leaf or K.k == "window":      # these are made to one width; what is over the opening ends under a roof as any wall does, and where the opening itself has no room there is no place for them
 		some = _between(K, X, c, R, true)
 		if not some or (c.x1 if c.x1 < 8.0 else 1.0) - (c.x0 if c.x0 > -8.0 else -1.0) <= 1.88: return NO
@@ -460,8 +461,12 @@ static func _free(p: Build.Piece, side: float, L: Array[Build.Piece], most: floa
 
 static func kind(k: String, c: Cut) -> Build.Kind:
 	var key := k + str(c.row())
-	if _kinds.has(key): return _kinds[key]
-	var O: Build.Kind = Build.KIND[k]
+	if not _kinds.has(key): _kinds[key] = cut_of(Build.KIND[k], c)
+	return _kinds[key]
+
+## That kind of piece with so much of it left.
+static func cut_of(O: Build.Kind, c: Cut) -> Build.Kind:
+	var k := O.k
 	var K := Build.Kind.new()
 	for q in O.get_property_list():
 		if q.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: K.set(q.name, O.get(q.name))
@@ -489,7 +494,6 @@ static func kind(k: String, c: Cut) -> Build.Kind:
 			for x: float in [-1.0, 1.0]:
 				for z: float in [-0.5, 0.5]: K.s.append(Vector3(x, -c.wide / 2.0 * _pitch(k), z * c.wide))
 			_box(K, Vector3(0, 0.02, 0), Vector3(1, 0.16, 0.30 + c.wide / 2.0))
-	_kinds[key] = K
 	return K
 
 static func _box(K: Build.Kind, mid: Vector3, half: Vector3, lean := 0.0) -> void:

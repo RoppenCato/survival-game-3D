@@ -83,7 +83,7 @@ static func tick(dt: float) -> void:
 
 static func _ground(s: Vector2) -> Array:
 	var box := Rect2(s, Vector2.ZERO).grow(Ch1.GROUND + 24.0)
-	var doors := Build.pieces.filter(func(p: Dictionary) -> bool: return str(p.k).begins_with("door")).map(func(p: Dictionary) -> Vector3: return Vector3(p.x, p.z, p.a))
+	var doors := Build.pieces.filter(func(p: Dictionary) -> bool: return str(p.k).begins_with("door") or p.k == "gate").map(func(p: Dictionary) -> Vector3: return Vector3(p.x, p.z, p.a))
 	return [Land.land_at(s.x, s.y), box, Things.walls_in(box), Things.solids.filter(func(q: Array) -> bool: return box.has_point(Vector2(q[0], q[1])) and q[4] < Land.height(q[0], q[1]) + 1.6), [], doors, s + Vector2(1.5, 1.5)]
 
 ## Where one of them is next, and what he does there.

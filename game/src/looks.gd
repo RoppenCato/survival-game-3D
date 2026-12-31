@@ -3,8 +3,8 @@ class_name Looks
 ## the looks"): beside what stands the wheel goes through the looks of a wall, turned round and the next of its kind, and what he has chosen holds for all he sets until he turns again. Left alone a wall
 ## looks as the one it goes on from does, its better face outward: away from the floor, the way its neighbour's face looks, or toward him.
 
-const OF := {"wall": 3, "half": 3, "daub": 3, "elmW": 2, "window": 2, "door": 2, "rail": 2, "skirt": 4, "roofS": 2}      ## these have looks, so many of each
-const TWO_FACES := {"half": [1], "daub": [2], "window": [0, 1], "door": [0, 1], "rail": [1]}      ## and of these the two faces differ
+const OF := {"wall": 3, "half": 3, "daub": 3, "elmW": 2, "window": 3, "door": 2, "gate": 2, "stoneT": 2, "stoneW": 4, "rail": 2, "skirt": 4, "roofS": 2}      ## these have looks, so many of each
+const TWO_FACES := {"half": [1], "daub": [2], "window": [0, 1, 2], "door": [0, 1], "rail": [1]}      ## and of these the two faces differ
 const EVEN := {"wall": [0, 2], "half": [0, 2]}      ## either way round will do: every other stands turned, so that no two side by side have the same knots
 
 const PAIRS := {"roofS": 2}      ## each look of these is one of so many alike, and which of them its place says: the short roof of thatch or of turf (2026-12-31)
@@ -19,25 +19,36 @@ static func look(k: String, v: int) -> int: return v / PAIRS.get(k, 1)
 ## Sod lies on it, though its kind is thatched as well.
 static func turf(k: String, v: int) -> bool: return k == "roofS" and v > 1
 
-## All the looks of a kind, in the order the wheel goes through them: [which, turned in].
-static func all(k: String) -> Array:
+## Whether a piece's kind has such a look: what a save says may be from a game that knew others.
+static func is_one(K: Build.Kind, v: int) -> bool: return Opening.look(v) < K.vars and v / 10 < Opening.TAKEN.size() if Opening.knows(K.k) else v < K.vars
+
+## Which look a number stands for: walls of stone have three stones' lays of each, by the place (masonry.gd), and to a window's is added what he has chosen it to be set in (opening.gd).
+static func _first(k: String, v: int) -> int: return v / 3 * 3 if k in Joinery.STONES else look(k, v)
+
+## All the looks of a kind, in the order the wheel goes through them: [which, turned in]. g: the one in his hand; where several kinds of wall meet, a window or a door shows itself in each of them.
+static func all(k: String, g: Snap.Ghost = null) -> Array:
 	var o := []
 	for v: int in OF[k]:
-		o.append([v, 0])
+		o.append([v * 3 if k in Joinery.STONES else v, 0])
 		if v in TWO_FACES.get(k, []): o.append([v, 1])
+	if g != null and Opening.knows(k):
+		var p := Build.make(k, g.x, g.y, g.z, g.a)
+		for to in Opening.choices(p): for v: int in OF[k]: o.append([to * 10 + v, 0])
 	return o
+
+static func _two(k: String, v: int) -> bool: return (Opening.look(v) if Opening.knows(k) else v) in TWO_FACES.get(k, [])
 
 ## The wheel: the look after the one that is shown, or before it.
 static func turn(g: Snap.Ghost, by: int) -> void:
-	var L := all(g.k)
+	var L := all(g.k, g)
 	var i := 0
-	for j in L.size(): if L[j][0] == look(g.k, g.v) and (L[j][1] == g.inward or L[j][1] == 0 and not g.v in TWO_FACES.get(g.k, [])): i = j
+	for j in L.size(): if L[j][0] == _first(g.k, g.v) and (L[j][1] == g.inward or L[j][1] == 0 and not _two(g.k, g.v)): i = j
 	chosen[g.k] = L[posmod(i + by, L.size())]
 
 ## The same as this one: its look comes to hand with it.
 static func like(p: Build.Piece) -> void:
 	if not has(p.k): return
-	chosen[p.k] = [look(p.k, p.v), inward(p, Build.near(p.x, p.z, 3.2)) if p.v in TWO_FACES.get(p.k, []) else 0]
+	chosen[p.k] = [_first(p.k, p.v), inward(p, Build.near(p.x, p.z, 3.2)) if _two(p.k, p.v) else 0]
 
 ## Whether its better face looks in.
 static func inward(p: Build.Piece, R: Array[Build.Piece]) -> int:
@@ -97,12 +108,22 @@ static func which(K: Build.Kind, X: Transform3D, R: Array[Build.Piece], but: Bui
 			last = p.id
 			e = look(p.k, p.v)
 		return e * PAIRS[K.k] + Build.which(K, X.origin.x, X.origin.y, X.origin.z)
-	if chosen.has(K.k): return chosen[K.k][0]
+	var stones := Build.which(K, X.origin.x, X.origin.y, X.origin.z) if K.k in Joinery.STONES else 0
+	if chosen.has(K.k): return chosen[K.k][0] + stones
 	var q := beside(K, X, R, but, true)
 	if q == null:      # over or under it, or a window along the same wall
-		for p in R: if p != but and p.k == K.k and (q == null or p.id > q.id): q = p
+		for p in R: if p != but and p.k == K.k and (q == null or p.id > q.id) and (K.k != "stoneW" or absf(p.y - X.origin.y) < 0.4): q = p      # a low wall in the yard is not as the breastwork over it
+	if K.k in Joinery.STONES: return stones + (_first(K.k, q.v) if q else _white(K, X, R, but))
+	if q and Opening.knows(K.k): return Opening.look(q.v)      # what that one was set in is its own affair
 	if q == null and K.fam == "U": return 0      # boards on end, until he has turned the wheel
 	return q.v if q else Build.which(K, X.origin.x, X.origin.y, X.origin.z)
+
+## A wall of stone is limewashed by itself where the one under it or beside it is.
+static func _white(K: Build.Kind, X: Transform3D, R: Array[Build.Piece], but: Build.Piece) -> int:
+	for q in R:
+		if q == but or not q.k in Joinery.STONES or not Masonry.limed(q.k, q.v) or q.y > X.origin.y + 0.1 or q.y < X.origin.y - Build.WALL - 0.1: continue
+		for e in Joinery.ends(q): for s: Vector3 in [K.s[0], K.s[1]]: if Timbers._flat(e, X * s) < Timbers.NEAR: return 6 if K.k == "stoneW" else 3
+	return 0
 
 ## The ghost takes its look; by hand he turns it himself, and only which of its kind it is follows.
 static func put(g: Snap.Ghost, K: Build.Kind, him: Vector3, by_hand: bool) -> void:
@@ -110,7 +131,7 @@ static func put(g: Snap.Ghost, K: Build.Kind, him: Vector3, by_hand: bool) -> vo
 	var R := Build.near(g.x, g.z, 3.2)
 	g.v = which(K, X, R)
 	if not has(g.k) or by_hand or K.fam == "r": return
-	var two: bool = g.v in TWO_FACES.get(g.k, [])
+	var two := _two(g.k, g.v)
 	g.inward = 0
 	if chosen.has(g.k): g.inward = chosen[g.k][1] if two else 0
 	elif two:
