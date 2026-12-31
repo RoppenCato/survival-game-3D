@@ -95,7 +95,7 @@ def fringe(at, n, ln, c, down=(0, -1, 0), seed=0, w=.006):
     R = np.random.RandomState(seed); L = []
     for i in range(n): p = at((i + .5) / n); d = unit(V(*down) + R.normal(0, .12, 3) * V(1, 1, .3)); L.append(tube([p, p + d * ln * .55 + V(0, 0, -.001), p + d * ln * R.uniform(.85, 1.1)], [w, w * .8, w * .9], 4, 2, hx(c) * R.uniform(.8, 1.1)))
     return L
-if want('rug'):
+if want('rug'):      # the woven rug the game has is decor.py's since 2026-12-31: do not lay this one over it
     W, D_ = .72, 1.05; f_ = lambda u, v: np.stack([(u - .5) * 2 * W, (v - .5) * 2 * D_, .012 + .010 * noise(u * 4 + 2, v * 5) + .010 * np.exp(-((v - .72 - .06 * u) / .03) ** 2)], -1); at = surface(f_, 0, 0); at_ = lambda u, v: at(u, v, .0095); u, v = np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 34), indexing='ij'); L = [sheet(f_(u, v), hx('#8f3a2d') * (.80 + .28 * noise(u * 40, v * 12) + .10 * noise(u * 5, v * 60))[..., None], .014)]
     B = lambda v0, v1, c: L.append(patch([(.0, v0), (1, v0), (1, v1), (0, v1)], at_, c, .07, .14))
     NV, MA = '#3f4f5e', '#8f3a2d'; P_ = lambda pts, c, k=1: L.append(patch(pts, lambda u, v, k=k: at(u, v, .0095 + .0010 * k), c, .05))
