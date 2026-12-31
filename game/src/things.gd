@@ -812,6 +812,26 @@ static func walls_near(x: float, z: float) -> Array:
 		_walls_near[k] = L
 	return L
 
+## A wall's other end set elsewhere, as an open door's leaf: in the same row, so that whoever holds it sees it, and it is found again by its new place when it is taken away.
+static func turn_wall(w: Array, x: float, z: float) -> void:
+	var was := _wall_keys(w)
+	w[2] = x
+	w[3] = z
+	var now := _wall_keys(w)
+	for k: int in was:
+		if now.has(k): continue
+		var L: Array = _wall_cells.get(k, [])
+		for i in L.size():
+			if is_same(L[i], w):
+				L.remove_at(i)
+				break
+		_stale(_walls_near, k)
+	for k: int in now:
+		if was.has(k): continue
+		if not _wall_cells.has(k): _wall_cells[k] = []
+		_wall_cells[k].append(w)
+		_stale(_walls_near, k)
+
 ## Whether a step from a to b goes over the middle of a wall. What stands close to one can shove him, and once past its middle the wall itself pushed him on out
 ## (a stone at the foot of the cave's rock did so, and he stood in the black outside it): such a step is not taken at all.
 static func through(ax: float, az: float, bx: float, bz: float, w: Array) -> bool:

@@ -1,7 +1,7 @@
 extends "res://tests/beams_look.gd"
 ## What a house of his gets by itself, with nothing more on the board: its shades, walls of clay in upright timbers, a smoke hole over the fire and a bed of stones under it (hearths.gd), light in the windows, and the ground trodden round it (trodden.gd).
 ## Each is laid, taken, saved and read again.
-##   T=120 L=600 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=lived_test most=100 [only=shades,clay,faces,smoke,hearth,light,ground,saved]
+##   T=120 L=600 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=lived_test most=100 [only=shades,clay,faces,smoke,hearth,forge,light,ground,saved]
 ## his=C:/copy.json only=cost: what it costs in his own hall. only=his out=C:/folder (with a window): his hall looked at.
 
 var wrong := 0
@@ -11,7 +11,7 @@ func ok(yes: bool, what: String) -> void: if not want(yes, what): wrong += 1
 func play() -> void:
 	main.building(false)
 	O = Grounds.spot(0.0, 10.0) + Vector3(0, 0.25, 0)
-	for part: String in str(main.args.get("only", "shades,clay,faces,smoke,hearth,light,ground,saved")).split(","):
+	for part: String in str(main.args.get("only", "shades,clay,faces,smoke,hearth,forge,light,ground,saved")).split(","):
 		say(part)
 		Build.clear()
 		Land.paint_back([])
@@ -23,6 +23,7 @@ func play() -> void:
 
 func settled() -> void:
 	Hearths.now()
+	Forge.tick(0.0)
 	Trodden.now()
 
 func fire(x: float, z: float, y := 0.0) -> Build.Piece: return put("hearth", x, y, z)
@@ -31,7 +32,7 @@ func fire(x: float, z: float, y := 0.0) -> Build.Piece: return put("hearth", x, 
 func drawn(n: String) -> int:
 	var m := Shades.in_sod("smokeHole") if n == "sod" else Shades.mesh(n)
 	var c := 0
-	for p in Build.parts: if p.k == "hearth": for q: Array in p.lean.more: c += int(q[0] == m)
+	for p in Build.parts: if p.k in ["hearth", Forge.KIND]: for q: Array in p.lean.more: c += int(q[0] == m)
 	return c
 
 func size_of_hole() -> float:
@@ -40,7 +41,7 @@ func size_of_hole() -> float:
 
 func smokes() -> int:
 	var c := 0
-	for p in Build.parts: if p.flame and p.k == "hearth": for n in p.flame.get_children(): c += int(not n.is_queued_for_deletion())
+	for p in Build.parts: if p.flame and p.k in ["hearth", Forge.KIND]: for n in p.flame.get_children(): c += int(not n.is_queued_for_deletion())
 	return c
 
 func at_(x: float, y: float, z: float, fam: String) -> Build.Piece:
@@ -91,6 +92,27 @@ func _t_shades() -> void:
 	ok(v["joined.wall.0"] > v.roundA0 * 1.35, "boards are plainly lighter than the posts beside them")
 	ok(v["joined.daub.0"] > v.roundA0 * 1.2, "and so is a wall of clay, its timbers with it")
 	ok(v["piece.roof.0"] > v.roundA0 * 1.35, "the thatch is told from the timbers")
+	for n: String in ["bayLid3", "bayLid6", "bayRoof3", "bayRoof6"]: ok(light_of(n) < v["joined.wall.0"] * 0.62, "%s: the boards over a pushed wall are stained as the frame: %.2f of the wall's" % [n, light_of(n) / v["joined.wall.0"]])
+	for n: String in ["baySill3", "baySill6"]: ok(light_of(n) < light_of("piece.floor.0") * 1.05, "%s is no paler than the floor it goes on: %.2f" % [n, light_of(n) / light_of("piece.floor.0")])
+	for n: String in ["bayLid3", "bayRoof3"]:
+		var b := Data.mesh(n).get_aabb()
+		ok(b.size.y < 0.12, "%s lies flat, thin: %.2f m through" % [n, b.size.y])
+	# a smoke hole over sod: its posts and boards brown, what is laid up against them green; it is closed down to the roof on all four sides
+	var green := [0, 0]
+	var brown := [0, 0]
+	var a := Shades.in_sod("smokeHole").surface_get_arrays(0)
+	var c: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
+	var was: PackedByteArray = Data.mesh("smokeHole").surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+	for i in range(0, c.size(), 4):
+		var straw := int(was[i + 3] > 64)
+		if c[i + 1] > c[i] * 0.93: green[straw] += 1
+		elif c[i] > c[i + 1] * 1.05: brown[straw] += 1
+	ok(green[0] < 5 and brown[1] < green[1] * 0.02, "on turf its straw is sod and its wood is wood: %s green, %s brown" % [green, brown])
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var low := 9.0
+		for q in V: if q.x * d.x + q.z * d.y > (0.53 if d.x else 0.32) and absf(q.x * d.y + q.z * d.x) < 0.25 and q.y < low: low = q.y
+		ok(low < 0.1, "closed down into the roof toward %s: %.2f" % [d, low])
 
 func _t_clay() -> void:
 	for i in 3:
@@ -230,6 +252,44 @@ func _t_hearth() -> void:
 	ok(Build.built(O.x + 0.0, O.z + 0.9, O.y + 0.5) < O.y + 0.1, "and one walks on it as on the floor")
 
 # ---------------------------------------------------------------- the light
+
+func its_lights() -> Array:
+	var n := Lights.sources.size()
+	Forge.lights()
+	var S := Lights.sources.slice(n)
+	for s: Lights.Source in S: Lights.drop(s)
+	return S
+
+## A smith's hearth: its coals and those in the furnace's mouth say that they glow, it has a light of its own without shadows, and its smoke goes out through the ridge; it is no fire for cooking.
+func _t_forge() -> void:
+	for n: String in ["smithHearth", "furnace"]:
+		var c: PackedByteArray = Build.shape_of(n, 0).surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+		var g := 0
+		var hot := 0
+		for i in range(0, c.size(), 4):
+			if c[i + 3] == Shades.EMBER:
+				g += 1
+				if c[i] - c[i + 2] > 90: hot += 1
+		ok(g > 100 and hot > g / 5, "%s: %d corners glow, %d of them hot" % [n, g, hot])
+	_low()
+	settled()
+	var p := put("smithHearth", -1.0, 0, -1.6)
+	settled()
+	var S := its_lights()
+	ok(S.size() == 1 and S[0].bare and S[0].under and S[0].day < 0.6 and S[0].at.distance_to(p.at) < 1.4, "one light, no shadows, less by day")
+	ok(Build.fires().is_empty(), "it is no fire of his")
+	ok(drawn("smokeHole") == 1 and smokes() == 1, "a hole in the ridge and smoke: %d %d" % [drawn("smokeHole"), smokes()])
+	fire(-1.0, 0)
+	settled()
+	ok(drawn("smokeHole") == 1, "a fire beside it: one for both: %d" % drawn("smokeHole"))
+	Build.take(p)
+	settled()
+	ok(its_lights().is_empty(), "taken: its light is gone")
+	Build.clear()
+	settled()
+	put("smithHearth", 0, -0.25, 0)
+	settled()
+	ok(drawn("smokeHole") == 0 and smokes() == 0, "in the open no hole and no smoke of a house")
 
 func _t_light() -> void:
 	_plank()

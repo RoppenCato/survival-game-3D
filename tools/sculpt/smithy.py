@@ -5,8 +5,9 @@ import ch1kit as KIT
 from ch1kit import *
 G = borrow('ch1gear', KIT, ['H', 'peg', 'haft', 'lash', 'grip', 'CORD', 'nz', 'lathed', 'HIDE', 'iron', 'rs']); iron, lathed, haft, lash, grip, peg, HIDE = G.iron, G.lathed, G.haft, G.lash, G.grip, G.peg, G.HIDE
 O = Set(sys.argv[sys.argv.index('--') + 1]); TAU = 6.283185; CLAY = ['#a88463', '#93704f', '#b8926c']; STONES = ['#8a847c', '#7a756f', '#968e83', '#6f6b66']
+GLOWS = 242 / 255      # the weight of what glows by itself, which the game's shader reads (game/shaders/thing.gdshaderinc, MARKED): how hot, its colour says
 def add(name, make, far=.24, vox=None, k=.6, ground=0.0):
-    if want(name): s = make(); s = join(s) if isinstance(s, list) else s; s.w[:] = 0; O.put(name, s, max(160, int(len(s.f) * far)), vox=vox, k=k, ground=ground)
+    if want(name): s = make(); s = join(s) if isinstance(s, list) else s; s.w = np.where(s.w == GLOWS, GLOWS, 0.); O.put(name, s, max(160, int(len(s.f) * far)), vox=vox, k=k, ground=ground)
 def lumpy(c, r, seed, tris, col, amp=.30, vox=None, flat=None):
     """a broken lump: an egg with its sides struck off"""
     R = np.random.RandomState(seed); r = np.array(r, float); vox = vox or r.max() / 11; f = Field(-r * 1.4, r * 1.4, vox); f.ell((0, 0, 0), r)
@@ -39,8 +40,15 @@ def coals(R, n, rx, ry, h, z0=0., r=(.016, .034), hot=None):
     L = []
     for i in range(n):
         a, d = R.uniform(0, TAU), math.sqrt(R.rand()) * .95; x, y = math.cos(a) * d * rx, math.sin(a) * d * ry; q = cobble((x, y, z0 + h * (1 - d * d) + R.uniform(0, .012) + .012), (R.uniform(*r), R.uniform(*r) * .8, R.uniform(*r) * .7), int(R.randint(9999)), CH, 6, 4, 5); L.append(q)
-        if hot: k = hot(d) * ss(.75, .35, noise(q.p[:, 0] * 60 + i, q.p[:, 1] * 60, q.p[:, 2] * 60)); q.c = np.clip(lerp(q.c, lerp(hx('#b5381a'), hx('#ffb347'), noise(q.p[:, 0] * 40, q.p[:, 1] * 40)[:, None]), k[:, None]), 0, 1)
+        if hot: k = hot(d) * ss(.75, .35, noise(q.p[:, 0] * 60 + i, q.p[:, 1] * 60, q.p[:, 2] * 60)); q.c = np.clip(lerp(q.c, lerp(hx('#b5381a'), hx('#ffb347'), noise(q.p[:, 0] * 40, q.p[:, 1] * 40)[:, None]), k[:, None]), 0, 1); q.w[:] = GLOWS if k.max() > .12 else 0
     return L
+def glede(rx, ry, h, z0, seed, at=(0, 0)):
+    """the bed of embers between the coals: brightest where the wind of the bellows goes, dull red toward its edge"""
+    a, d = np.meshgrid(np.linspace(0, TAU, 25), np.linspace(1, .04, 8), indexing='ij'); x, y = np.cos(a) * d * rx, np.sin(a) * d * ry; q = noise(x * 26 + seed, y * 26); k = np.clip(ss(1.05, .35, d) * (.35 + .9 * q), 0, 1)[..., None]
+    c = np.where(k < .5, lerp(hx('#5a1c0c'), hx('#d4501a'), k * 2), lerp(hx('#d4501a'), hx('#ffb950'), k * 2 - 1)); i, j = np.meshgrid(np.arange(24), np.arange(7), indexing='ij'); i = (i * 8 + j).ravel()
+    s = Skin(np.stack([x + at[0], y + at[1], z0 + h * .62 * (1 - d * d) + .012 * q], 2).reshape(-1, 3), np.concatenate([np.stack([i, i + 8, i + 9], 1), np.stack([i, i + 9, i + 1], 1)])); s.c = np.clip(c, 0, 1).reshape(-1, 3); s.normals()
+    if s.n[:, 2].mean() < 0: s.f = s.f[:, ::-1]; s.normals()
+    s.w[:] = GLOWS; return s
 def charcoal():
     R = np.random.RandomState(6); L = coals(R, 34, .11, .10, .055, 0, (.018, .032))
     for i in range(7): a = R.uniform(0, TAU); c = V(R.uniform(-.06, .06), R.uniform(-.05, .05), .045 + .022 * (i % 3)); d = V(math.cos(a), math.sin(a), R.uniform(-.25, .25)) * R.uniform(.05, .075); q = log(c - d, c + d, .0165, .0150, ['#2c2826', '#35302d'], 90 + i, 9, 5, .10, end='#4a4643', char=False); L.append(q)
@@ -107,6 +115,7 @@ def furnace():
     e, w = cells(a * 3.4, p[:, 2] * 6.5, 5); m.c = lerp(m.c, hx('#4a3429'), (ss(.075, .015, e) * .75 * (np.hypot(p[:, 0], p[:, 1]) > .2))[:, None]); inn = np.hypot(p[:, 0], p[:, 1]) < .19; m.c = np.where(inn[:, None], hx('#2b2422') * (.8 + .5 * q[:, None]), m.c); L = [m]
     L += ring_of(13, .455, .455, .07, (.115, .085, .095), 7, gap=(-math.pi / 2, .50)) + [cobble((s * .205, -.415, .09), (.075, .085, .115), 40 + s, STONES[1], 10, 7, 3.4) for s in (-1, 1)] + [cobble((0, -.375, .315), (.205, .070, .062), 44, STONES[0], 12, 7, 3.4)]
     R = np.random.RandomState(8); g = coals(R, 26, .13, .10, .06, .02, (.02, .036), lambda d: .9 * ss(1.0, .3, d))
+    g.append(glede(.125, .095, .06, .020, 9))
     for q_ in g: q_.p[:, 1] -= .28
     sl = [lumpy((.24 * math.cos(a_), -.62 + .16 * math.sin(a_), .02), (R.uniform(.03, .055), R.uniform(.03, .05), .028), 60 + i, 130, lambda p, n: np.tile(hx('#3b3836'), (len(p), 1)) * (.8 + .7 * noise(p[:, 0] * 60, p[:, 1] * 60, p[:, 2] * 60))[:, None]) for i, a_ in enumerate((.3, 1.5, 2.6, 4.4))]
     ty = tube([V(.62, .10, .30), V(.40, .06, .24), V(.26, .04, .20)], [.045, .036, .030], 9, 6, hx('#8a5a41'), cap=True); return L + g + sl + [ty]
@@ -129,7 +138,7 @@ def hearthsmith():
     L.append(board((-hxx + .06, 0, H - .05), (hxx - .06, 0, H - .05), hy * 1.8, .03, (0, 0, 1), '#5a5048', 3, 2, wear=0))
     for i in range(15): a = i / 15 * TAU; L.append(cobble((np.clip(math.cos(a) * .66, -hxx + .07, hxx - .07), np.clip(math.sin(a) * .52, -hy + .07, hy - .07), H), (.115, .100, .070), 500 + i, cc[i % 4], 10, 6, 3.6))
     for k, z in enumerate((.84, .98, 1.11)): L += [cobble((x, hy - .06, z), (.125, .090, .082), int(R.randint(9999)), cc[R.randint(4)], 11, 7, 4.0) for x in np.linspace(-.40, .40, 5 if k % 2 == 0 else 4)[: 5 - k]]
-    bed = lathe([(.40, H - .04), (.30, H + .015), (.16, H + .02), (.05, H - .01), (.001, H - .015)], 22, '#3a3532', sq=(1.05, .80)); bed.c = np.clip(bed.c * (.7 + .6 * noise(bed.p[:, 0] * 30, bed.p[:, 1] * 30))[:, None], 0, 1); L.append(bed); L += coals(R, 74, .25, .18, .070, H - .005, (.020, .038), lambda d: .95 * ss(.80, .15, d))
+    bed = lathe([(.40, H - .04), (.30, H + .015), (.16, H + .02), (.05, H - .01), (.001, H - .015)], 22, '#3a3532', sq=(1.05, .80)); bed.c = np.clip(bed.c * (.7 + .6 * noise(bed.p[:, 0] * 30, bed.p[:, 1] * 30))[:, None], 0, 1); L.append(bed); L += [glede(.27, .20, .070, H - .002, 5)] + coals(R, 92, .30, .215, .070, H - .005, (.020, .038), lambda d: .95 * ss(1.02, .40, d))
     # the bellows
     B = []; lf = lambda t: np.interp(t, [0, .15, .55, .9, 1], [.05, .11, .21, .17, .06])
     for k, tilt in ((0, 0), (1, .22)): q = board((0, 0, 0), (.74, 0, 0), .43, .026, (0, 0, 1), PL, 220 + k, 12); t = np.clip(q.p[:, 0] / .74, 0, 1); q.p[:, 1] = np.clip(q.p[:, 1] / .215, -1, 1) * lf(t); q.p[:, 2] += t * tilt * .74; q.normals(); B.append(q)
