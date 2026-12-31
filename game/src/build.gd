@@ -108,6 +108,7 @@ class Piece:
 	var K0: Kind                     ## a wall: the kind it is where it is not pushed out or in,
 	var out := 0                     ## how far it is pushed along its own z, in steps of Dress.STEP,
 	var bay: Dress.Bay               ## and how it is closed then (dress.gd)
+	var base: Fit.Cut                ## a wall or a post cut by a roof laid over it since: what it was before
 	var dressed := 0                 ## what was last drawn round it, as a number
 	var x := 0.0
 	var y := 0.0
@@ -686,6 +687,7 @@ static func _put(p: Piece) -> void:
 	if _reading: return
 	p.ends = _ends(p)
 	_draw(p)
+	_go_under(p)
 	_round(p)
 	if p.K.thing == "": _spread(p)
 
@@ -704,7 +706,9 @@ static func _drop(p: Piece) -> void:
 	if p.k == "hood": Faces.turn_leaf(p)
 	_unsolid(p)
 	_undraw(p)
-	if not _all_go: _round(p)
+	if not _all_go:
+		_go_under(p)
+		_round(p)
 	if p.k in ON_GROUND:
 		_ground_new = true
 		_bare.append(p.at)
@@ -1318,6 +1322,43 @@ static func push(one: Variant, by: int) -> String:
 	_round(p)
 	_pose(p)
 	return ""
+
+## A roof laid over walls and posts that stand there already: they end under it, as they do when they are laid under one; and are as they were when it is taken again (Fit.beneath).
+static func _go_under(p: Piece) -> void:
+	if not p.K.fam in ["R", "r", "H", "V"]: return
+	var gone := of(p) == null
+	for q in near(p.x, p.z, 3.2):
+		if q == p or q.slot >= 0 or q.K.fam != "W" and q.K.fam != "P" or gone and q.base == null or q.y + float(KIND[q.k].w[0][3]) < p.y + 0.05: continue
+		var now := q.K0.cut if q.K0.cut != null else Fit.Cut.new()
+		var was := q.base if q.base != null else now
+		var c := Fit.beneath(q, was, near(q.x, q.z, 3.2))
+		if c.same(now): continue
+		q.base = null if c.same(was) else was
+		_fit_anew(q, null if c.whole() else c)
+
+## One that stands, with another room for it: its corners, its body, what holds on to it and what is drawn are anew.
+static func _fit_anew(q: Piece, c: Fit.Cut) -> void:
+	Snap.remove(q)
+	_unsolid(q)
+	if q.K.deck: _deck_out(q)
+	for o in q.t: o.t.erase(q)
+	q.t = []
+	q.K0 = Fit.kind(q.k, c) if c != null else KIND[q.k]
+	_aside(q)
+	if q.K.deck: _deck_in(q)
+	Snap.add(q)
+	_solid(q)
+	for o in near(q.x, q.z, q.K.r + 3.2):
+		if o != q and o.K.thing == "" and touches(q, o):
+			q.t.append(o)
+			o.t.append(q)
+	if not q.rid.is_valid(): return
+	var was := q.pop
+	q.dressed = 0
+	q.ends = _ends(q)
+	_undraw(q)
+	_draw(q)
+	q.pop = was
 
 ## A stair, when a floor has been laid or taken where its foot is: how far down it goes now, what it touches and what holds it.
 static func _foot_anew(q: Piece) -> void:

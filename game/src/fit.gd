@@ -33,6 +33,8 @@ class Cut:
 		c.wide = wide
 		return c
 	func high(x: float) -> float: return minf(top.x + top.y * x, top.z + top.w * x)
+	func twin() -> Cut: return Fit.read(row())
+	func same(c: Cut) -> bool: return row() == c.row()
 
 static func read(a: Array) -> Cut:
 	var c := Cut.new()
@@ -56,9 +58,14 @@ static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own :
 	var c := Cut.new()
 	var X := Transform3D(Basis(Vector3.UP, a), p)
 	var some := true
-	if K.leaf or K.k == "window":      # these are made to one width
+	if K.leaf or K.k == "window":      # these are made to one width; what is over the opening ends under a roof as any wall does, and where the opening itself has no room there is no place for them
 		some = _between(K, X, c, R, true)
-		return null if some and (c.x1 if c.x1 < 8.0 else 1.0) - (c.x0 if c.x0 > -8.0 else -1.0) > 1.88 else NO
+		if not some or (c.x1 if c.x1 < 8.0 else 1.0) - (c.x0 if c.x0 > -8.0 else -1.0) <= 1.88: return NO
+		c = Cut.new()
+		if own: return null
+		if not _under(K, X, c, R): return NO
+		if c.x0 > -8.0 or c.x1 < 8.0 or c.whole(): return null
+		return c if opens(K.k, c) else NO
 	match K.fam:
 		"W": some = _between(K, X, c, R, own) and (own or _under(K, X, c, R))
 		"E": some = _between(K, X, c, R, true)
@@ -160,6 +167,58 @@ static func _over_post(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Pie
 	if is_inf(top): return true
 	c.top = Vector4(top, 0, top, 0)
 	return top > LEAST
+
+const OPENING := {"window": Vector2(0.5, 1.75), "door": Vector2(0.5, 2.2)}      ## half as wide, and so high over the wall's foot as it needs: a window may end under the eaves without its lintel, a door has its leaf
+static func opens(k: String, c: Cut) -> bool: return minf(c.high(-OPENING[k].x), c.high(OPENING[k].x)) > OPENING[k].y - 0.01
+
+## A wall or a post that stood there before the roof over it: what is left of it now, of what it was when it was laid (base). It ends under the roof as if it had been laid there after it, unless it bears something at its
+## top, or is the wall of a house beside that roof: one along the roof's top edge, or at its side with a floor beyond it or a wall that goes on away from it; or a post at a top edge no other slope comes up to, which goes on
+## up to what is over the smoke there.
+static func beneath(q: Build.Piece, base: Cut, all: Array[Build.Piece]) -> Cut:
+	var K: Build.Kind = Build.KIND[q.k]
+	var c := base.twin()
+	var post := K.fam == "P"
+	var R: Array[Build.Piece] = []
+	for r in all:
+		if r != q and (r.K.fam == "R" and not (_at_its_top(q, r, all) if post else _house_beside(q, r, all)) or post and r.K.fam in ["r", "H", "V", "W"]): R.append(r)
+	if R.is_empty() or _bears(q, K if base.whole() else kind(q.k, base), all): return c
+	c.top = Cut.new().top
+	if not (_over_post(K, q.X, c, R) if post else _under(K, q.X, c, R)) or c.top.x > 98.0 or c.x0 != base.x0 or c.x1 != base.x1: return base.twin()
+	if OPENING.has(q.k) and not opens(q.k, c): return base.twin()
+	for x: float in ([0.0] if post else [maxf(-1.0, c.x0), minf(1.0, c.x1)]):
+		if base.high(x) < c.high(x) - 0.01: return base.twin()
+	return c
+
+static func _bears(q: Build.Piece, K: Build.Kind, all: Array[Build.Piece]) -> bool:
+	for s: Vector3 in ([K.s[1]] if K.fam == "P" else [K.s[2], K.s[3]]):
+		var top := q.X * s
+		if not all.any(func(r: Build.Piece) -> bool: return r != q and r.y > q.y + 1.0 and r.K.fam in ["R", "r", "H", "V", "I", "B", "F", "f", "G", "W", "P"] and Array(r.K.s).any(func(c: Vector3) -> bool: return (r.X * c).distance_squared_to(top) < 0.015)): return false
+	return true
+
+static func _at_its_top(q: Build.Piece, r: Build.Piece, all: Array[Build.Piece]) -> bool:
+	if r.K.corner: return false
+	var l := r.inv * q.at
+	return absf(l.z - r.K.s[2].z) < 0.12 and not Eaves._goes_on(r, r.X * Vector3(l.x, r.K.s[2].y - 0.3 * _pitch(r.k), r.K.s[2].z - 0.3), all)
+
+static func _house_beside(q: Build.Piece, r: Build.Piece, all: Array[Build.Piece]) -> bool:
+	if r.K.corner: return false
+	var e: Array[Vector3] = [q.X * q.K.s[0], q.X * q.K.s[1]]
+	var A := r.inv * e[0]
+	var B := r.inv * e[1]
+	var top := r.K.s[2].z
+	if absf(A.z - top) < 0.12 and absf(B.z - top) < 0.12: return true
+	for s: float in [-1.0, 1.0]:
+		var edge := r.K.ox + s * r.K.dx
+		if absf(A.x - edge) > 0.12 or absf(B.x - edge) > 0.12: continue
+		var mid := (A + B) / 2.0
+		if Eaves._goes_on(r, r.X * Vector3(edge + s * 0.3, (r.K.s[0].z - mid.z) * _pitch(r.k), mid.z), all): return false      # it stands under the middle of the roof
+		var out := r.X.basis.x * s
+		if _floored((e[0] + e[1]) / 2.0 + out * 0.5, all): return true
+		var foot := e[0] if A.z > B.z else e[1]
+		for w in all:
+			if w == q or w.K.fam != "W" or absf(w.y - q.y) > 0.3: continue
+			for i in 2: if (w.X * w.K.s[i]).distance_squared_to(foot) < 0.01 and (w.X * w.K.s[1 - i] - foot).dot(out) > 0.5: return true
+	return false
 
 ## A wall goes up to the roof or the floor over it.
 static func _under(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece]) -> bool:
@@ -362,6 +421,18 @@ static func _cut_wall(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 	if absf(c.top.y - c.top.w) > 0.01:
 		var x := (c.top.z - c.top.x) / (c.top.y - c.top.w)
 		if x > x0 + 0.1 and x < x1 - 0.1: K.s.append(Vector3(x, h.call(x), 0))
+	if OPENING.has(O.k):      # it keeps its opening: only what goes up higher than the slope there is gone
+		for i in O.box_inv.size():
+			var at: Vector3 = O.box_inv[i].affine_inverse().origin
+			var half: Vector3 = O.box_half[i]
+			var top := minf(at.y + half.y, h.call(at.x))
+			if top - (at.y - half.y) > 0.05: _box(K, Vector3(at.x, (top + at.y - half.y) / 2.0, at.z), Vector3(half.x, (top - at.y + half.y) / 2.0, half.z))
+		K.w = []
+		for w: Array in O.w:
+			var t: float = h.call((w[0] + w[1]) / 2.0)
+			if minf(w[3], t) - w[2] > 0.05: K.w.append([w[0], w[1], w[2], minf(w[3], t), w[4], w[5], w[6]])
+		K.line_b = Vector3(0, maxf(0.2, h.call(mid) - 0.3), 0)
+		return
 	var thick := O.box_half[0].z
 	var n := 1 if absf(h.call(x0) - h.call(x1)) < 0.02 and K.s.size() == 4 else 5
 	K.w = []

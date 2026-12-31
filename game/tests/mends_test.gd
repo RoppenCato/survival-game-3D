@@ -3,11 +3,12 @@ extends "res://tests/tries_test.gd"
 ##   GODOT="--fixed-fps 60" W=960 H=400 T=175 sh tools/run.sh ground=build bot=mends_test part=stairs out=C:/folder most=160
 ## posts: under a lean-to, a beam and a floor a post of either length stands on what is there and goes up to what is over it, one on another is not sunk into it, and a wall on a footing is offered on its top.
 ## gables: no purlin of a wind-board stands in the room, a gable over a lower roof leans out as any other, that roof's thatch ends in the gable, no grass by a pushed wall, a log wall's foot between the stones of its footing.
+## under: what stood there before the roof ends under it, and is whole again when the roof is gone; a house beside a porch keeps its wall; a window under a slope keeps its opening; a save keeps all of it.
 ## stairs: from floors half a metre to four and a half over the ground a stair stands on it, goes up and down under his feet, and grows and shrinks as a floor is laid under it and taken again.
 
 func play() -> void:
 	main.building(false)
-	for q: String in str(main.args.get("part", "stairs,offered,posts,gables")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under")).split(","): await call("_" + q)
 
 func eye(o: Vector3, to: Vector3, name_: String) -> void:
 	main.hud.visible = false
@@ -204,3 +205,109 @@ func _gables() -> void:
 	for i in 9: for k in 2: by += int(Build.covers(O.x - 2.6 - 0.3 * k, O.z - 1.6 + 0.4 * i))
 	want(by == 18, "no grass within 0.3 of a pushed wall: %d of 18 places" % by)
 	Build.clear()
+
+func high(p: Build.Piece) -> float: return minf(p.K.s[2].y, p.K.s[3].y) if p.K.fam == "W" else p.K.s[1].y
+
+func the(k: String, x: float, y: float, z: float) -> Build.Piece:
+	for p in Build.parts: if p.k == k and p.at.distance_to(O + Vector3(x, y, z)) < 0.1: return p
+	return null
+
+func _under() -> void:
+	Build.clear()
+	rows = []
+	flat(0.0, 10.0, 0.2)
+	# the house, with a wing of its own beside where the porch will be, and the porch's walls and posts
+	floors("floor", -2, 2, -4, 2)
+	floors("floor", 2, 4, 2, 6)
+	room("wall", -2, 2, -4, 2)
+	P("logs", 3, 0, 2)                     # the wing's wall, beside the porch: the wing's floor lies behind it
+	P("logs", 4, 0, 3, H)
+	P("daub", 4, 0, -1, H)                 # under the porch's edge
+	P("window", 3, 0, -2)                  # at its end
+	P("window", 4, 0, -3, H)
+	P("post", 4, 0, 0)
+	P("post", 4, 0, -2)
+	P("post", 4, 0, 2)                     # at the wing's corner: it goes with the wing
+	roof_z("roof", -2, 2, -4, 2, W)
+	stand_all()
+	var was := {}
+	for p in Build.parts: was[p.id] = high(p) if p.K.fam in ["W", "P"] else 0.0
+	var low: Array[Build.Piece] = []
+	for z: int in [1, -1, -3]: low.append(Build.place("roofL", O.x + 3, O.y + W - 1, O.z + z, H))
+	want(not low.has(null), "the porch's roof is held")
+	var over := func(k: String, x: float, z: float) -> float: return high(the(k, x, 0, z)) - (W - 1)
+	want(absf(over.call("daub", 4, -1)) < 0.06 and absf(over.call("post", 4, 0)) < 0.08 and absf(over.call("post", 4, -2)) < 0.08, "the wall and the posts under its edge end there: %.2f, %.2f, %.2f over its foot" % [over.call("daub", 4, -1), over.call("post", 4, 0), over.call("post", 4, -2)])
+	want(absf(over.call("window", 4, -3)) < 0.06, "the window under its edge too: %.2f" % over.call("window", 4, -3))
+	want(over.call("logs", 3, 2) > 0.9 and over.call("logs", 4, 3) > 0.9 and over.call("post", 4, 2) > 0.9, "the wing beside it keeps its walls whole, and the post at its corner: %.2f, %.2f, %.2f" % [over.call("logs", 3, 2), over.call("logs", 4, 3), over.call("post", 4, 2)])
+	want(Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "wall").all(func(p: Build.Piece) -> bool: return high(p) > W - 0.05), "the house keeps its own")
+	var end := the("window", 3, 0, -2)      # between two of the roof's: inside
+	want(high(end) < W - 0.9 and end.K.cut != null, "the window between two slopes ends under them: %.2f" % high(end))
+	var o := O + Vector3(3, 1.5, -4.0)
+	want(Build.ray(end, o, Vector3.BACK, 0.0, 5.0, 0.05) > 4.9, "one sees through its opening")
+	var all := Build.save()
+	var text := JSON.stringify(all)
+	Build.clear()
+	Build.load_saved(JSON.parse_string(text))
+	want(JSON.stringify(Build.save()) == text, "a save keeps it so")
+	Build.clear()
+	stand_all()
+	low = []
+	for z: int in [1, -1, -3]: low.append(Build.place("roofL", O.x + 3, O.y + W - 1, O.z + z, H))
+	for p in low: Build._drop(p)
+	var other := Build.parts.filter(func(p: Build.Piece) -> bool: return p.K.fam in ["W", "P"] and (absf(high(p) - W) > 0.02 or p.K0.cut != null and not p.K0.cut.whole()))
+	want(other.is_empty(), "the roof gone again, all are as high as they were: %s" % [other.map(func(p: Build.Piece) -> String: return "%s %.2f" % [told_of(p), high(p)])])
+	# posts between two slopes that do not meet, which bear a small roof over the smoke; and one under a ridge
+	Build.clear()
+	rows = []
+	floors("floor", -2, 4, -3, 3)
+	for z: int in [-3, 3]: for x: int in [-1, 1, 3]: P("wall", x, 0, z)
+	for x: int in [0, 2]: for z: int in [-1, 1]: P("beam", x, W, z * 2, H)
+	for x: int in [0, 2]: P("beam", x, W, 0, H)
+	P("post", 0, W, -1)
+	P("post", 0, W, 1)
+	P("postS", 2, W, 0)
+	stand_all()
+	for x: int in [-1, 1]: for s: int in [-1, 1]: Build.place("roof", O.x + x, O.y + W, O.z + 2 * s, 0.0 if s > 0 else PI)
+	want(high(the("post", 0, W, -1)) > W - 0.05 and high(the("post", 0, W, 1)) > W - 0.05, "posts at the slopes' free top edges go on up: %.2f, %.2f" % [high(the("post", 0, W, -1)), high(the("post", 0, W, 1))])
+	# the gable of a great house: walls of the second storey first, then the roof
+	Build.clear()
+	rows = []
+	for x: int in [-3, -1, 1, 3]:
+		P("logs", x, 0, 0)
+		P("wall", x, W, 0)
+	roof_z("roof", -4, 4, -2, 2, W)
+	stand_all()
+	var tall := Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "wall").map(func(p: Build.Piece) -> String: return "%d: %.2f to %.2f" % [roundi(p.x - O.x), p.K.s[2].y, p.K.s[3].y])
+	want(tall == ["-3: 0.05 to 2.03", "-1: 2.03 to 2.80", "1: 2.80 to 2.03", "3: 2.03 to 0.05"], "a great gable's walls, laid first, end along the slopes: %s" % [tall])
+	Build.clear()
+
+## The mended places looked at at full size:  part=look out=C:/folder W=3440 H=1440
+func seen(name_: String, from: Vector3, to: Vector3) -> void:
+	main.hud.visible = false
+	main.free_eye = true
+	main.cam.look_at_from_position(O + from, O + to)
+	await step(24)
+	main.cam.look_at_from_position(O + from, O + to)
+	await pic(name_)
+	main.free_eye = false
+
+func _look() -> void:
+	Build.clear()
+	rows = []
+	flat(0.0, 10.0, 0.25)
+	floors("floor", -2, 4, -4, 2)
+	room("wall", -2, 2, -4, 2, {Vector2i(1, 2): ["door", 0], Vector2i(2, -1): "door"})
+	P("daub", 3, 0, 2)
+	P("window", 4, 0, 1, H)
+	P("window", 4, 0, -1, H)
+	P("window", 3, 0, -4)
+	P("daub", 4, 0, -3, H)
+	roof_z("roof", -2, 2, -4, 2, W)
+	for z: int in [-4, 2]: gables("gable", 0, W, z)
+	for z: int in [1, -1, -3]: P("roofL", 3, W - 1, z, H)
+	stand_all()
+	h().place(O + Vector3(0, 0, 30), 0.0)
+	await step(10)
+	await seen("under_out", Vector3(8.0, 1.5, 5.0), Vector3(3.0, 1.2, 0))
+	await seen("under_in", Vector3(2.3, 1.6, -3.4), Vector3(4.0, 1.4, 0.4))
+	await seen("under_end", Vector3(5.6, 1.5, -8.0), Vector3(2.6, 1.4, -4))
