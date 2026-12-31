@@ -286,7 +286,7 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * Looks.PAIRS.get(K.k, K.some))
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Masonry.by_itself(k, v) if k in Joinery.STONES else Footing.shape(v) if k == "found" else Opening.by_itself(k, v) if Opening.knows(k) else Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Skirts.shape(k, v) if Skirts.knows(k) else Faces.shape(k, v) if Faces.knows(k) else Decor.shape(k, v) if Decor.knows(k) else Fit.on_posts(v) if k == "floorP" else Shades.mesh(shape_name(k, v))
+	return Masonry.by_itself(k, v) if k in Joinery.STONES else Footing.by_itself(v) if k == "found" else Opening.by_itself(k, v) if Opening.knows(k) else Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Skirts.shape(k, v) if Skirts.knows(k) else Faces.shape(k, v) if Faces.knows(k) else Decor.shape(k, v) if Decor.knows(k) else Fit.on_posts(v) if k == "floorP" else Shades.mesh(shape_name(k, v))
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:

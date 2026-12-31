@@ -123,7 +123,7 @@ static func label(q: String) -> String:
 
 ## Which piece the thing in his hand is where he looks, and which of its looks: [kind, look].
 static func form(q: String) -> Array:
-	if q == Skirts.TILE: return [ghost.k, ghost.v] if q == k and on and not is_open and ghost != null and Skirts.knows(ghost.k) else [q, 0]
+	if q == Skirts.TILE: return Skirts.FORMS[Skirts.number(ghost.k, ghost.v) if q == k and on and not is_open and ghost != null and Skirts.knows(ghost.k) else Looks.chosen.get(q, [0])[0]]
 	if not Decor.has(q): return [q, -1]
 	return [ghost.k, ghost.v] if q == k and on and not is_open and ghost != null and Decor.tile_of(ghost.k) == q else Decor.first(q)
 

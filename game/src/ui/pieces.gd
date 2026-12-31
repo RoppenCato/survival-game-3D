@@ -23,7 +23,7 @@ static func ready() -> bool: return _inked != null
 ## Set up all of them and draw the sheet once.
 static func bake() -> void:
 	if ready() or Build.LIST.is_empty(): return
-	var kinds: Array = Build.LIST.filter(func(k): return Decor.tile_of(k) == k and not Decor.has(k) and Build.shape_of(k) != null).map(func(k): return [k, 0]) + Decor.forms()
+	var kinds: Array = Build.LIST.filter(func(k): return Decor.tile_of(k) == k and not Decor.has(k) and Build.shape_of(k) != null).map(func(k): return [k, 0]) + Skirts.FORMS.slice(1) + Decor.forms()
 	_cell = cell(104.0)
 	var two := sheet(ACROSS, ceili(kinds.size() / float(ACROSS)), _cell)
 	_sheet = two[0]
@@ -114,7 +114,7 @@ static func _seen(b: AABB, turn: Basis) -> AABB:
 ## A piece's picture about a point, w wide.
 static func put(c: CanvasItem, k: String, at: Vector2, w: float, tint := Color.WHITE) -> void:
 	if Builder.is_brush(k): _earth(c, k, at, w, tint)
-	else: _put(c, "%s %d" % Builder.form(k) if Decor.has(k) else k + " 0", at, w, tint)      # a decoration as he last chose it
+	else: _put(c, "%s %d" % Builder.form(k) if Decor.has(k) or k == Skirts.TILE else k + " 0", at, w, tint)      # a decoration, and a panel, as he last chose it
 
 static func _put(c: CanvasItem, form: String, at: Vector2, w: float, tint: Color) -> void:
 	if ready() and _at.has(form): _cut(c, _inked, _at[form], ACROSS, _cell, at, w, tint)
@@ -153,6 +153,7 @@ static func _look(c: CanvasItem, e: Array, at: Vector2, w: float, tint: Color) -
 ## Its shape, by itself.
 static func _of_look(e: Array) -> ArrayMesh:
 	if e[0] == "gate": return Gate.shape(e[2], e[1])
+	if Skirts.knows(e[0]): return Skirts.shape(e[0], e[1])
 	var p := Build.make(e[0], 0.0, 0.0, 0.0, 0.0)
 	p.v = e[1]
 	p.skin = e[2]

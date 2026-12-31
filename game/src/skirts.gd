@@ -646,7 +646,9 @@ static func mesh(k: String, v: int, no: int, x0: float, x1: float, deep: float, 
 	if m != null: return m
 	if _made.size() > KEPT: _made.erase(_made.keys()[0])
 	var o := [PackedVector3Array(), PackedVector3Array(), PackedByteArray(), PackedInt32Array()]
-	if stone(k): o = Footing.face(no, x0, x1, _laid(l, x1 - x0), _laid(r, x1 - x0), roundi(deep / STEP), true)      # in the courses of the walls of stone
+	if stone(k):      # in the courses of the walls of stone; what lies behind its end stones goes no deeper than they do
+		o = Footing.face(no, x0, x1, _laid(l, x1 - x0), _laid(r, x1 - x0), roundi(deep / STEP), true).duplicate()
+		o[0] = Footing.no_lower(o[0], -deep - 0.05)
 	else: _wood(o, name_, v, x0, x1, deep, l, r)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
