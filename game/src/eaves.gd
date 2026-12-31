@@ -360,9 +360,9 @@ const FROM_TOP := Vector4(-99, 0, 0, 0)
 
 ## How much lower the thatch lies that another roof covers, by what lies over it and what it is itself: straw (s), sod (t), the low straw (l). [so much, whole as far down as this from the foot of the one above, none left from here on]. Measured on the shapes, every one over every other (eaves_test, "covered").
 ## Each shape's own top ends in a straight cut, and stood up to 4 cm out of the straw that lies over it, sod up to 14, a low roof 21: flat patches in another shade, straight along the upper edge, that looked as if their texture were missing (Angus, GD, 2026-12-31).
-## Sod over sod only at the very top: farther down the two grow into each other. Its underside, and so the room within, stays as it is.
-const LAID := {"ss": Vector3(0.065, 0.10, 0.42), "st": Vector3(0.15, 0.54, 1.0), "ts": Vector3(0.06, 0.40, 0.62), "tt": Vector3(0.075, 0.18, 0.44),
-	"sl": Vector3(0.24, 0.56, 1.7), "tl": Vector3(0.17, 0.44, 1.3), "ls": Vector3(0.11, 0.04, 0.42), "lt": Vector3(0.18, 0.02, 0.46), "ll": Vector3(0.065, 0.10, 0.42)}
+## Sod over sod, and low straw under steep, only as far as they are seen to: just below the steep one's rods the two grow into each other. (All of it down, 24 cm, the low roof had a step, and at the gable its wind-board stood up free: Earl, on every veranda.) Its underside, and so the room within, stays as it is.
+const LAID := {"ss": Vector3(0.065, 0.10, 0.42), "st": Vector3(0.11, 0.50, 0.95), "ts": Vector3(0.06, 0.40, 0.62), "tt": Vector3(0.075, 0.18, 0.44),
+	"sl": Vector3(0.12, 0.34, 1.0), "tl": Vector3(0.14, 0.42, 1.0), "ls": Vector3(0.11, 0.04, 0.42), "lt": Vector3(0.18, 0.02, 0.46), "ll": Vector3(0.065, 0.10, 0.42)}
 const DEEPEST := 0.25
 
 static func _straw(p: Build.Piece) -> String: return "t" if p.k.begins_with("roofT") or Looks.turf(p.k, p.v) else "l" if Fit._pitch(p.K.k) < 0.8 else "s"
@@ -391,7 +391,7 @@ static func _below(p: Build.Piece, all: Array[Build.Piece]) -> Vector4:
 					if absf(a.x + (1.0 if i == 0 else -1.0)) > float(S[2]) + 0.3: continue
 				elif absf(a.x - foot.x) > float(S[2]) + float(own[2]) - 0.15: continue
 				var l: Vector3 = LAID[_straw(q) + _straw(p)]
-				if absf(past) > 0.03 or up < -0.02: l = Vector3(maxf(l.x, 0.11), maxf(l.y, 0.56), maxf(l.z, 1.0))      # laid freely the courses do not fall in step: all that is covered goes down
+				if absf(past) > 0.03 or up < -0.02: l = Vector3(maxf(l.x + 0.03, 0.11), maxf(l.y, 0.56), maxf(l.z, 1.0))      # laid freely the courses do not fall in step: all that is covered goes down
 				var much := clampf(l.x - up, 0.0, DEEPEST)
 				if much > o.x + 0.001 or much > o.x - 0.001 and past + l.y > o.y: o = Vector4(much, maxf(0.0, past + l.y), past + l.z, 0.0)
 	return o

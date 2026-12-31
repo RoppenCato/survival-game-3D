@@ -332,7 +332,7 @@ func surface(P: Array) -> Dictionary:
 				var a: Array = q[0].surface_get_arrays(n)
 				var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 				var B := PackedVector3Array()
-				for v in V: B.append((X * Drawn.leant(v, q[2]) - O) / FINE)
+				for v in V: B.append((X * Drawn.leant(v, q[2]) - O) / FINE + Vector3(0.5, 0, 0.5))      # (the net lies beside the seams, not on them)
 				var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 				for t in range(0, I.size(), 3):
 					var m := (V[I[t]].x + V[I[t + 1]].x + V[I[t + 2]].x) / 3.0
@@ -368,6 +368,11 @@ func through(over: Array, under: Array, least := -99.0) -> Vector2:
 		most = maxf(most, B[k] - A[k])
 	return Vector2(100.0 * bad / maxi(n, 1), most * 100.0) if n > 20 else Vector2(-1, 0)
 
+## So high over the foot of the upper one the two are to have come apart; farther down sod grows into sod, and steep straw into low.
+func _grown(u: Array, l: Array) -> float:
+	var sod := func(q: Array) -> bool: return q[0] == "roofT" or q.size() > 1 and Looks.turf(q[0], q[1])
+	return 0.12 if sod.call(u) and sod.call(l) else -0.04 if l[0] == "roofL" and u[0] != "roofL" and not sod.call(u) else -99.0
+
 func _covered() -> void:
 	var said := []
 	var ways := 0
@@ -378,9 +383,9 @@ func _covered() -> void:
 			var up: float = Build.KIND[l[0]].s[2].y
 			var A := [laid(u[0], 0, W + up, -float(Build.KIND[u[0]].s[0].z), 0.0, u[1])]
 			var B := [laid(l[0], 0, W, Build.KIND[l[0]].s[0].z, 0.0, l[1])]
-			var t := through(A, B, W + up + 0.12 if Looks.turf(u[0], u[1]) and Looks.turf(l[0], l[1]) else -99.0)
+			var t := through(A, B, W + up + _grown(u, l))
 			ways += 1
-			if t.x < 0.0 or t.x > 1.0: said.append("%s %d over %s %d: %d of 100, %.1f cm (%s)" % [u[0], u[1], l[0], l[1], t.x, t.y, B[0].lean.own])
+			if t.x < 0.0 or t.x > 1.0: said.append("%s %d over %s %d: %.1f of 100, %.1f cm at %s" % [u[0], u[1], l[0], l[1], t.x, t.y, worst])
 			under += int(Drawn.leant(Vector3(0.3, 0.0, 0.0), Vector4(0, B[0].lean.own.y, B[0].lean.own.z, 0)) != Vector3(0.3, 0.0, 0.0))
 	want(said.is_empty(), "nothing of what lies under another roof comes up through it, %d ways: %s" % [ways, said])
 	want(under == 0, "and its underside stays where it was: %d" % under)
@@ -390,8 +395,8 @@ func _covered() -> void:
 		Build.clear()
 		var up: float = Build.KIND[k].s[2].y
 		if k == "roofL" and q.z != 0.0: q.y = -q.z * 0.5
-		var t := through([laid("roof", q.x, W + up + q.y, -1.0 + q.z)], [laid(k, 0, W, Build.KIND[k].s[0].z)])
-		if t.x < 0.0 or t.x > 1.0: said.append("%s %s: %d of 100, %.1f cm" % [k, q, t.x, t.y])
+		var t := through([laid("roof", q.x, W + up + q.y, -1.0 + q.z)], [laid(k, 0, W, Build.KIND[k].s[0].z)], W + up + q.y + _grown(["roof"], [k]))
+		if t.x < 0.0 or t.x > 1.0: said.append("%s %s: %.1f of 100, %.1f cm at %s" % [k, q, t.x, t.y, worst])
 	want(said.is_empty(), "laid freely it does not either: %s" % [said])
 	# two rows round a hip and into a corner
 	for k: String in ["roof", "roofT", "roofL"]:
