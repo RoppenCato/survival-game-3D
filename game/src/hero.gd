@@ -534,6 +534,7 @@ func _go(dt: float, dry: bool) -> void:
 				var r: float = q[4] + r0
 				var d2 := dx * dx + dz * dz
 				if d2 < r * r:
+					if q[5] - p.y < Tops.STEP + 0.01 and Build.built(q[0] + ex * t, q[1] + ez * t, p.y) > q[5]: continue      # the side of a footing whose top he steps up on
 					var d := maxf(0.01, sqrt(d2))
 					nx = q[0] + ex * t + dx / d * r
 					nz = q[1] + ez * t + dz / d * r
@@ -589,7 +590,9 @@ func _go(dt: float, dry: bool) -> void:
 ## What he has built that is in his way there, a little before his chest meets it.
 func _barred(nx: float, nz: float, y: float) -> Build.Piece:
 	var way := Vector2(nx - p.x, nz - p.z).normalized() * 0.2
-	return Build.bars(nx + way.x, nz + way.y, y)
+	var q := Build.bars(nx + way.x, nz + way.y, y)
+	if q != null and Treads.knows(q.k) and q.X.basis.z.dot(Vector3(way.x, 0, way.y)) < -0.1 and Build.bars(nx, nz, y) == null and (q.inv * Vector3(p.x, p.y, p.z)).z > q.K.dz0 - 0.4: return null      # he comes to its foot: that hangs a little over the ground, and he steps up on it
+	return q
 
 ## What stops him is a slope over his whole next pace; a ledge or a hump within it he steps up on (Robin, 2026-12-28: "The hero has troubles walking up/down hill
 ## sometimes": it was asked of every hand's breadth, and one uneven bit stopped him dead; tests/hills.gd).

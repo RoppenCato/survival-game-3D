@@ -18,7 +18,7 @@ const TIED := 32             ## in the beams that cross at its head,
 const STOUT := 64            ## is thicker, beside big logs,
 const DOWN := 128            ## and goes down past the edge of the floor there, with the floor's own post to what that stands on: so many times 0.05 m
 const OPEN := ["rail", "wattle", "stair"]      ## what no wall's post minds
-const ON_STONES := 4         ## added to how it ends on the left: it stands on a stone footing, and its sill goes down between the stones
+const ON_STONES := 4         ## added to how it ends on the left: it stands on a stone footing, and its sill, or its lowest log, goes down between the stones: a log that only lay on them let a line of daylight in all along the floor
 const TWO_BAYS := 1.30       ## a wall narrower than this has no stud in its middle
 const POSTS := 0.085         ## half a post
 const KEPT := 260            ## so many are kept; what stands keeps its own besides
@@ -40,7 +40,7 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN) -> A
 		x1 = snappedf(minf(x1, c.x1), 0.01)
 		z0 = snappedf(maxf(z0, c.z0), 0.01)
 		z1 = snappedf(minf(z1, c.z1), 0.01)
-	var low := k in FRAME and l & ON_STONES != 0
+	var low := (k in FRAME or k in LOGS) and l & ON_STONES != 0
 	var posts := [l & ~ON_STONES if l & 3 == ROUND else 0, r if r & 3 == ROUND else 0]
 	l = BARE if posts[0] else l & 3
 	r = BARE if posts[1] else r & 3
@@ -287,7 +287,7 @@ static func _lay_out(k: String, name_: String, src: ArrayMesh, box: Vector4, sid
 						if absf(at) > 0.6 * side: o.x = off
 						elif at < x0 + 0.05 or at > x1 - 0.05: gone = true
 						if w < 0.4 * side and at > 0.0: gone = true
-		if low and lo.y < 0.03 and hi.y < 0.3 and hi.y - lo.y > 0.05:
+		if low and lo.y < 0.03 and hi.y < (0.45 if k in LOGS else 0.3) and hi.y - lo.y > 0.05:
 			s.y = (hi.y - lo.y + 0.09) / (hi.y - lo.y)
 			o.y = hi.y - hi.y * s.y
 		if gone:
@@ -328,7 +328,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 		for q in R:
 			if q == p or absf(q.x - at.x) > 1.3 or absf(q.z - at.z) > 1.3: continue
 			if q.k == "found":
-				if frame and absf(q.y + q.K.dy0 - p.y) < 0.06: o.x |= ON_STONES
+				if (frame or logs) and absf(q.y + q.K.dy0 - p.y) < 0.06: o.x |= ON_STONES
 				continue
 			if q.K.fam == "P":
 				if p.out == 0 and (frame or logs) and Vector2(q.x - at.x, q.z - at.z).length_squared() < 0.004 and q.y < mine.x + 0.06 and q.y + float(q.K.w[0][3]) > mine.y - 0.06: o[i] = o[i] & ON_STONES | BARE
@@ -342,7 +342,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 				# one of them stands aside: each has its own post, and a corner of the house its round one
 				var across := absf(sin(q.a - p.a)) > 0.1
 				turns = turns or p.out == 0 and across
-				if logs and not across: o[i] = BARE
+				if logs and not across: o[i] = o[i] & ON_STONES | BARE
 				continue
 			if q.k == "logBig": stout = STOUT
 			var its := reach(q, -1.0 if j == 0 else 1.0)
@@ -350,7 +350,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 			var line := absf(sin(q.a - p.a)) < 0.1
 			turns = turns or not line
 			if logs:
-				if line or q.k in FRAME: o[i] = BARE
+				if line or q.k in FRAME: o[i] = o[i] & ON_STONES | BARE
 			elif stones:
 				if not line and q.k == p.k and o[i] == OWN and (p.id < q.id or its != mine): o[i] = TURN
 			elif q.k in FRAME:
