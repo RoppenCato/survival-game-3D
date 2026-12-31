@@ -8,12 +8,12 @@ class Heap:
 	var c := PackedByteArray()
 	var i := PackedInt32Array()
 
-static var LIGHT := 0.12         ## metres from black to white
+const LIGHT := 0.12              ## metres from black to white, for what is of wood; straw is all light and dark, and has more corners than it needs already
 static var _coarse := {}
 
 ## A shape with as few triangles as leave it within so many metres of itself. In the editor's own simplifier (ImporterMesh): colours follow their corners.
-static func coarse(m: Mesh, err: float) -> Heap:
-	var key := "%d %.4f" % [m.get_instance_id(), err]
+static func coarse(m: Mesh, err: float, light := 0.0) -> Heap:
+	var key := "%d %.4f %.3f" % [m.get_instance_id(), err, light]
 	if _coarse.has(key): return _coarse[key]
 	var h := Heap.new()
 	for s in m.get_surface_count():
@@ -25,7 +25,7 @@ static func coarse(m: Mesh, err: float) -> Heap:
 			var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX].duplicate()
 			var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 			var C: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
-			for j in V.size(): V[j] += N[j] * (C[j * 4] * 0.35 + C[j * 4 + 1] * 0.5 + C[j * 4 + 2] * 0.15) / 255.0 * LIGHT
+			for j in V.size(): V[j] += N[j] * (C[j * 4] * 0.35 + C[j * 4 + 1] * 0.5 + C[j * 4 + 2] * 0.15) / 255.0 * light
 			form[Mesh.ARRAY_VERTEX] = V
 			var q := ImporterMesh.new()
 			q.add_surface(Mesh.PRIMITIVE_TRIANGLES, form, [], {}, null, "", Data.COLOUR)
@@ -98,8 +98,8 @@ static func posted(v: Vector3, post: float, reach: Vector4) -> Vector3:
 	return v
 
 ## One shape as the card shows it (all_of in homes_make.gd: shape, where, lean, box, slopes, posts), added to o. dip: triangles that lie wholly under this height are left out; tint: laid over its colours.
-static func add(o: Heap, q: Array, X: Transform3D, err: float, tint := Vector3.ONE, keep := Callable()) -> void:
-	var h := coarse(q[0], err)
+static func add(o: Heap, q: Array, X: Transform3D, err: float, tint := Vector3.ONE, light := 0.0) -> void:
+	var h := coarse(q[0], err, light)
 	var lean: Vector4 = q[2]
 	var box: Vector4 = q[3]
 	var top: Vector4 = q[4]
@@ -155,7 +155,6 @@ static func add(o: Heap, q: Array, X: Transform3D, err: float, tint := Vector3.O
 		var P := []
 		for j: int in g: P.append(X * leant(V[j], lean))
 		if (P[1] - P[0]).cross(P[2] - P[0]).length() < 1e-7: continue
-		if keep.is_valid() and not keep.call(P[0], P[1], P[2]): continue
 		for e in 3:
 			var j: int = g[e]
 			if to[j] < 0:
@@ -212,6 +211,14 @@ static func name_of(h: Heap) -> String:
 
 static var _ways: Array[Vector3] = []
 
+## Work done by several hands at once: do.call(from, to) for n things, each hand its own part; what each gives back, in their order.
+static func _hands(n: int, do: Callable, parts := 24) -> Array:
+	var o := []
+	o.resize(parts)
+	var id := WorkerThreadPool.add_group_task(func(i: int) -> void: o[i] = do.call(n * i / parts, n * (i + 1) / parts), parts, 6, true)
+	WorkerThreadPool.wait_for_group_task_completion(id)
+	return o
+
 ## Without what nobody can see: a triangle stays if from its middle or near one of its corners a line goes free of the whole heap for so many metres. up: it lies on the ground, nobody looks at it from below.
 static func seen(h: Heap, far: float, up := false, ways := 40) -> Heap:
 	if _ways.size() != ways:
@@ -223,23 +230,28 @@ static func seen(h: Heap, far: float, up := false, ways := 40) -> Heap:
 	for t in h.i: F.append(h.v[t])
 	var T := TriangleMesh.new()
 	if not T.create_from_faces(F): return h
+	var part := func(from: int, to: int) -> PackedInt32Array:
+		var K := PackedInt32Array()
+		for t in range(from * 3, to * 3, 3):
+			var a := F[t]
+			var b := F[t + 1]
+			var c := F[t + 2]
+			var n := (c - a).cross(b - a).normalized()      # as the engine winds them: from the front they go round with the clock
+			var mid := (a + b + c) / 3.0
+			var free := false
+			for q: Vector3 in [mid, mid.lerp(a, 0.7), mid.lerp(b, 0.7), mid.lerp(c, 0.7)]:
+				for w in _ways:
+					if w.dot(n) < 0.08 or up and w.y < -0.05: continue
+					var hit := T.intersect_ray(q + n * 0.002, w)
+					if hit.is_empty() or (hit.position as Vector3).distance_to(q) > far:
+						free = true
+						break
+				if free: break
+			if free: K.append_array([h.i[t], h.i[t + 1], h.i[t + 2]])
+		return K
 	var J := PackedInt32Array()
-	for t in range(0, h.i.size(), 3):
-		var a := F[t]
-		var b := F[t + 1]
-		var c := F[t + 2]
-		var n := (c - a).cross(b - a).normalized()      # as the engine winds them: from the front they go round with the clock
-		var mid := (a + b + c) / 3.0
-		var free := false
-		for q: Vector3 in [mid, mid.lerp(a, 0.7), mid.lerp(b, 0.7), mid.lerp(c, 0.7)]:
-			for w in _ways:
-				if w.dot(n) < 0.08 or up and w.y < -0.05: continue
-				var hit := T.intersect_ray(q + n * 0.002, w)
-				if hit.is_empty() or (hit.position as Vector3).distance_to(q) > far:
-					free = true
-					break
-			if free: break
-		if free: J.append_array([h.i[t], h.i[t + 1], h.i[t + 2]])
+	if h.i.size() < 30000: J = part.call(0, h.i.size() / 3)
+	else: for K: PackedInt32Array in _hands(h.i.size() / 3, part): J.append_array(K)
 	var o := Heap.new()
 	o.v = h.v
 	o.n = h.n
@@ -260,10 +272,14 @@ static func outside(h: Heap, gap := 0.05) -> Heap:
 	met.resize(h.i.size() / 3)
 	var mid := B.get_center()
 	var r := B.size.length() / 2.0 + 0.1
+	var eyes := []
 	for q: Vector3 in [Vector3(12, 5, 0), Vector3(12, 30, 15), Vector3(8, 58, 0)]:      # how many ways round, how steep, from where
-		for i in int(q.x):
-			var a := TAU * i / q.x + deg_to_rad(q.z)
-			var e := deg_to_rad(q.y)
+		for i in int(q.x): eyes.append(Vector2(TAU * i / q.x + deg_to_rad(q.z), deg_to_rad(q.y)))
+	var part := func(from: int, upto: int) -> Dictionary:
+		var hits := {}
+		for i in range(from, upto):
+			var a: float = eyes[i].x
+			var e: float = eyes[i].y
 			var to := -Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e))      # the way one looks
 			var side := to.cross(Vector3.UP).normalized()
 			var up := side.cross(to)
@@ -280,9 +296,11 @@ static func outside(h: Heap, gap := 0.05) -> Heap:
 				var x := lo.x + gap * 0.5 * float(int(y / gap) & 1)
 				while x <= hi.x:
 					var hit := T.intersect_ray(mid - to * r + side * x + up * y, to)
-					if not hit.is_empty(): met[hit.face_index] = 1
+					if not hit.is_empty(): hits[hit.face_index] = true
 					x += gap
 				y += gap
+		return hits
+	for hits: Dictionary in _hands(eyes.size(), part, eyes.size()): for t: int in hits: met[t] = 1
 	var near := {}
 	for t in met.size(): if met[t]: for e in 3: near[(h.v[h.i[t * 3 + e]] * 50.0).round()] = true
 	var J := PackedInt32Array()
@@ -362,22 +380,26 @@ static func welded(h: Heap) -> Heap:
 	return o
 
 static var _plain := {}
-## The same shape without its red and its carving: boards of the wood a door is framed in. Known by a corner's own colour: the red has at least 1.62 times as much red as green, wood less; what is carved is the same red, but bright.
-static func plain(m: ArrayMesh) -> ArrayMesh:
+## The same shape without its red and its carving: boards of the wood a door is framed in, and the carving no more than a line cut in them. n: what it is called.
+static func plain(m: ArrayMesh, n: String) -> ArrayMesh:
 	var key := m.get_instance_id()
 	if _plain.has(key): return _plain[key]
-	var to := Color(Shades.IS.case)
+	if not n.begins_with("wind") and not n.begins_with("hoodB") and not n.begins_with("hoodC"): return m
+	var to := Color(Shades.IS.case).lerp(Color(Shades.IS.timber), 0.35)
 	var was := Color(Shades.IS.board)
 	var o := ArrayMesh.new()
 	for i in m.get_surface_count():
 		var A := m.surface_get_arrays(i)
+		var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
 		var c: PackedByteArray = A[Mesh.ARRAY_CUSTOM0]
-		for j in range(0, c.size(), 4):
-			if c[j] / maxf(1.0, c[j + 1]) < 1.62: continue
-			var k := 1.0 - 0.38 * smoothstep(100.0, 140.0, c[j])      # a line cut in the wood, no more
-			c[j] = clampi(roundi(c[j] * to.r / was.r * k), 0, 255)
-			c[j + 1] = clampi(roundi(c[j + 1] * to.g / was.g * k), 0, 255)
-			c[j + 2] = clampi(roundi(c[j + 2] * to.b / was.b * k), 0, 255)
+		for v in V.size():
+			if n.begins_with("hood") and not Faces.carved(n, V[v]): continue
+			var j := v * 4
+			var light := c[j] / (was.r * 255.0)
+			var k := minf(light, 1.12) * (1.0 - 0.20 * smoothstep(1.25, 1.6, light))
+			c[j] = clampi(roundi(to.r8 * k), 0, 255)
+			c[j + 1] = clampi(roundi(to.g8 * k), 0, 255)
+			c[j + 2] = clampi(roundi(to.b8 * k), 0, 255)
 		A[Mesh.ARRAY_CUSTOM0] = c
 		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Data.COLOUR)
 	_plain[key] = o

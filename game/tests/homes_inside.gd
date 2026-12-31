@@ -9,6 +9,7 @@ const GOODS := {
 	"barrel": [0.7, 0.75, 0.38, [0.33, 0.8]], "crate2": [1.3, 1.0, 0.62, [0.42, 0.5]], "sackPile": [1.8, 1.3, 0.56, [0.55, 0.7]], "shelf": [1.5, 0.45, 0.22, [0.16, 1.8]], "basket": [0.5, 0.45, 0.25, null], "stool": [0.45, 0.45, 0.25, [0.18, 0.5]],
 	"cradle": [0.9, 0.7, 0.35, [0.3, 0.6]], "grainBin": [1.05, 0.7, 0.35, [0.3, 0.7]], "workbench": [1.7, 0.7, 0.33, [0.26, 0.95]], "dryingRack": [2.0, 0.9, 0.45, [0.2, 1.6]], "flaxSheaf": [1.0, 0.4, 0.22, null], "bucket": [0.4, 0.4, 0.22, null],
 	"iNook_1": [1.5, 1.2, 0.0, [0.45, 0.9]], "iNook_4": [1.2, 1.4, 0.0, [0.45, 0.9]], "trough": [1.3, 0.5, 0.26, [0.2, 0.4]], "haystack_1": [2.4, 2.4, 1.2, [0.9, 1.2]], "woodpile": [1.5, 1.0, 0.36, [0.4, 1.0]], "bearRug": [1.8, 2.2, 1.1, null],
+	"decoBench0": [2.0, 0.76, 0.38, [0.30, 0.46]], "decoBench1": [2.0, 0.76, 0.38, [0.30, 0.46]], "decoShelf": [1.1, 0.25, 0.0, null], "decoWeave": [3.0, 0.1, 0.0, null], "decoWreath": [0.7, 0.15, 0.0, null],
 	"iTools": [1.8, 0.35, 0.02, null], "wallHanging_1": [1.8, 0.1, 0.02, null], "wallHanging_3": [1.2, 0.1, 0.02, null], "wallHanging_2": [2.9, 0.1, 0.02, null], "roundShield_1": [1.0, 0.15, 0.10, null], "roundShield_2": [1.0, 0.15, 0.10, null], "roundShield_3": [1.0, 0.15, 0.10, null],
 }
 
@@ -169,13 +170,11 @@ func amid(n: String, broad: float, deep: float, wish: Callable, turns := [0.0, H
 	if GOODS.has(n): _stops(where[0], Vector2(sin(where[1]), cos(where[1])), GOODS[n], broad, 1.0, 0.0)
 	return where
 
-## A hearth: the fire, its smoke up to the ridge and out.
-func hearth(x: float, z: float, ridge: float, kerb := true) -> void:
+## A hearth: the fire and its light up to the ridge. Its bed of stones, one for all that stand in a row, and the hole in the ridge where the smoke goes out are the player's own (hearths.gd): homes_make.gd lays a fire of his there and takes them over.
+func hearth(x: float, z: float, ridge: float) -> void:
 	thing("hearth_base", x, z)
-	if kerb: thing("iKerb", x, z)
 	fires.append([x, base, z])
 	shafts.append([x, base, z, ridge - 0.4])
-	smokes.append([x, ridge + 0.35, z])
 	solids.append([x, z, 0.38, base + 0.45])
 	taken.append(Rect2(x - 1.0, z - 0.9, 2.0, 1.8))
 
@@ -237,7 +236,7 @@ func dwelling(sleep: int, hearths: Array) -> void:
 	if rank == 2: by_wall("highSeat", by_fire)
 	by_wall("table", by_fire)
 	by_wall("chest", ends)
-	by_wall("bench", by_fire)
+	by_wall("decoBench%d" % (no % 2 if rank == 1 else 0) if rank > 0 else "bench", by_fire)
 	if craft != "weaver" and rank > 0: by_wall("loom", from_door, 0.0, 1.0, 1.7)
 	by_wall("chair", by_fire)
 	by_wall("barrel2", func(p: Vector2, _n: Vector2) -> float: return -p.distance_to(way))
@@ -263,10 +262,13 @@ func dwelling(sleep: int, hearths: Array) -> void:
 	var ends_ := func(_p: Vector2, n: Vector2) -> float: return 2.0 if absf(n.x) > 0.5 else 0.0
 	by_wall("iTools", from_door, 1.35, 1.0, 2.0)
 	if rank > 0:
-		by_wall("wallHanging_1", ends_, 2.35, 1.0, 2.5)
+		by_wall("wallHanging_1" if rank > 1 or chance(0.5) else "wallHanging_3", ends_, 2.35, 1.0, 2.5)
 		by_wall("roundShield_%d" % (1 + rnd.randi() % 3), ends_, 1.75, 1.0, 2.4)
-	if rank > 1: by_wall("wallHanging_2", ends_, 2.35, 1.0, 2.5)
+	if rank > 1: by_wall("wallHanging_2" if chance(0.5) else "decoWeave", ends_, 2.35 if rank < 2 else 2.2, 1.0, 2.5)
+	for i in 1 + rank: by_wall("decoShelf", by_fire, 1.55, 1.0, 2.2)
+	if chance(0.4): by_wall("decoWreath", ends_, 1.8, 1.0, 2.2)
 	# on the floor: hides by the fire, rushes everywhere
 	amid("iHide_%d" % (1 + rnd.randi() % 2), 1.3, 1.3, func(p: Vector2, _n: Vector2) -> float: return -absf(p.distance_to(fire) - 1.7), [0.4, 1.9], false)
 	strewn(0.11)
+	if rank > 0: hung_up(["decoHams"], rank)
 	hung_up({"fisher": ["fishDried", "fishDried", "iFood_1", "hHerb_1"], "farmer": ["iFood_1", "iFood_2", "iFood_3", "hHerb_2"], "weaver": ["hHerb_1", "hHerb_3", "iFood_1", "iFood_3"]}.get(craft, ["iFood_1", "iFood_3", "hHerb_1", "hHerb_2"]), 3 + 2 * rank)
