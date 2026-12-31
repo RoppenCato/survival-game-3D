@@ -196,7 +196,7 @@ static func in_stone(p: Build.Piece) -> ArrayMesh:
 	if p.k == "window" and not hatch:      # its shutters, narrower, on the face of the wall
 		var K := _shutters(v)
 		for s: float in [-1.0, 1.0]: more.append(["%d%d" % [v, int(s)], K[0], K[1 if s < 0.0 else 2], Transform3D(Basis.from_scale(Vector3(0.86, 1, 1)), Vector3(s * -0.09, 0.03, 0.180))])
-	return Masonry.shape("masonry.slit" if hatch else "masonry.%s%d" % [p.k, v], p.skin == "lime", null, p.ends.x, p.ends.y, Masonry.turned(p), more)
+	return Masonry.shape("masonry.slit" if hatch else "masonry.%s%d" % [p.k, v], p.skin == "lime", null, p.ends.x & ~Masonry.CAP, p.ends.y, Masonry.turned(p), more)
 
 static var _leaves := {}
 ## The shutters out of the window's own shape: [its lists, the parts of the left one, those of the right].

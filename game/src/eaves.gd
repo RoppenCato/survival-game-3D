@@ -10,6 +10,9 @@ const LIFT := 0.12         ## and how much higher the tip is, at the top
 const FAMS := ["R", "r", "H", "V", "I"]
 enum {LEFT = 1, RIGHT = 2, LOW = 4, LOW2 = 8, ARM = 16, ARM_R = 32, ARM2 = 64, ARM2_R = 128, TOP = 256, LAST = 512, LAST2 = 1024}
 const WALLED := 1 << 20     ## a wall or a gable stands at its top edge: its thatch ends in that, not in the room behind it
+const FREE := 1 << 21      ## nothing at all is at its top edge: a board covers the end of its thatch (a lean-to that stands by itself showed a flat yellow cut)
+const ROUND_L := 1 << 22   ## a short roof goes on round the corner of the house from its left end, or its right one, into another like it: a tower's skirt. The one whose right end it is draws what is between them, the lowest metre of a hip
+const ROUND_R := 1 << 23
 const HID := 12            ## from this bit on: how much of its left end lies under a lower roof beside it, in steps of an eighth of a metre from the foot up (4 bits), and of its right
 const PLAIN := 2048        ## the boards of its gable are plain ones
 ## LOW2: the foot of a piece's other slope (over the top, or round the corner); LAST: no roof goes on below, though it cannot bend out there
@@ -64,6 +67,9 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 	for s: int in 2:
 		var e := x1 if s else x0
 		var w := 1.0 if s else -1.0
+		if K.fam == "r" and K.corner == 0 and _round(p, p.X * Vector3(e, K.s[2].y, top), w, R):
+			o |= ROUND_R if s else ROUND_L
+			continue
 		var free := true
 		var on_ := 0      # another goes on from it only where it does so for more than a third of its height: the top of a lower house's roof against its gable is no more than a place where the two meet
 		var hid := _hidden(p, e + w * 0.3, R)
@@ -91,8 +97,22 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 		var by := 0
 		for i in 3: by += int(_full(p, p.X * Vector3(lerpf(x0, x1, 0.15 + 0.35 * i), K.s[2].y + 0.2, top), W))
 		if by > 1: o |= WALLED
+	if o & (TOP | WALLED) == 0 and K.corner == 0 and (K.cut == null or K.cut.z0 < top) and _bare(p, x0, x1, top, R): o |= FREE
 	if o & (LEFT | RIGHT) and not carved(p, o): o |= PLAIN
 	return o
+
+## Whether another short roof begins where this one's upper corner is, along the wall that goes off there.
+static func _round(p: Build.Piece, at: Vector3, w: float, R: Array[Build.Piece]) -> bool:
+	for q in R:
+		if q.K.fam != "r" or q.K.corner or absf(q.y - p.y) > 0.06 or q.X.basis.z.dot(p.X.basis.x * w) < 0.98: continue
+		if (q.X * Vector3(q.K.ox - w * q.K.dx, q.K.s[2].y, q.K.s[2].z)).distance_to(at) < 0.1: return true
+	return false
+
+static func _bare(p: Build.Piece, x0: float, x1: float, top: float, R: Array[Build.Piece]) -> bool:
+	for i in 3:
+		var x := lerpf(x0, x1, 0.15 + 0.35 * i)
+		if _goes_on(p, p.X * Vector3(x, p.K.s[2].y + 0.1, top - 0.25), R) or _full(p, p.X * Vector3(x, p.K.s[2].y + 0.2, top), R): return false
+	return true
 
 # ---------------------------------------------------------------- which gables have the carved boards and the horns
 
@@ -370,12 +390,19 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 				var over := 0.052 if i or _second(p) else 0.0
 				L.more.append([_facing(wind + ("TopL" if low else "Top"), s), tip * Transform3D(Basis.IDENTITY, Vector3(s * over, peak.y - (1.0 if low else 2.0), peak.z + 1.0)), Vector4(0, pitch, high, s * 6.0), NO_CUT])
 		if out > 0.0:
-			var a := x0 - (OUT + 0.05 if e & ((RIGHT if i else LEFT)) else 0.0)
-			var b := x1 + (OUT + 0.05 if e & ((LEFT if i else RIGHT)) else 0.0)
+			var a := x0 - (OUT + 0.05 if e & ((RIGHT if i else LEFT)) else 1.0 + FOOT if e & ROUND_L else 0.0)
+			var b := x1 + (OUT + 0.05 if e & ((LEFT if i else RIGHT)) else 1.0 + FOOT if e & ROUND_R else 0.0)
 			var at := F * Transform3D(Basis.IDENTITY, Vector3(0, 0, foot - 1.0))
 			_pole(L, at, a, b, pitch)
 			if e & (ARM2 if i else ARM): _arm(L, at, x0, pitch)
 			if e & (ARM2_R if i else ARM_R): _arm(L, at, x1, pitch)
+	if e & ROUND_R:
+		L.more.append([Build.shape_of("roofTO" if Looks.turf(p.k, p.v) else "roofO", 0), Transform3D(Basis.IDENTITY, Vector3(x1, 0, foot - 1.0)), Vector4(1.0, 1.0, 0, 4.0) if e & LOW else Vector4.ZERO, Vector4(0, 99, 0, 99)])
+	if e & FREE:
+		var a := x0 - (OUT + 0.09 if e & LEFT else 0.0)
+		var b := x1 + (OUT + 0.09 if e & RIGHT else 0.0)
+		var h := 0.46 if K.k == "roofT" or Looks.turf(p.k, p.v) else 0.40      # so high that the thatch ends in it
+		L.more.append([Shades.mesh("bayHead"), Transform3D(Basis.from_scale(Vector3((b - a) / 2.0, h / 0.155, 0.55)), Vector3((a + b) / 2.0, K.s[2].y - 0.07 + h / 2.0, K.s[2].z - (0.075 if low else 0.035))), Vector4.ZERO, NO_CUT])
 	if crest:
 		for s: float in [-1.0, 1.0]:
 			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v)), Transform3D(Basis.IDENTITY, Vector3(0, Fit.crest(K).origin.y, Fit.crest(K).origin.z)), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))
@@ -438,4 +465,4 @@ static func through(K: Build.Kind, X: Transform3D) -> bool:
 
 ## How far past its own edges he can stand on it: left, right, below, below on the other side.
 static func reach(e: int) -> Vector4:
-	return Vector4(OUT if e & LEFT else 0.0, OUT if e & RIGHT else 0.0, FOOT + 0.1 if e & LOW else 0.0, FOOT + 0.1 if e & LOW2 else 0.0)
+	return Vector4(OUT if e & LEFT else 1.0 if e & ROUND_L else 0.0, OUT if e & RIGHT else 1.0 if e & ROUND_R else 0.0, FOOT + 0.1 if e & LOW else 0.0, FOOT + 0.1 if e & LOW2 else 0.0)

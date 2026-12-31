@@ -68,7 +68,7 @@ static func settle(p: Build.Piece) -> bool:
 
 static func mesh_of(p: Build.Piece) -> ArrayMesh:
 	var gone := -1 if p.K0.box_half.size() > 3 else Masonry.HEAD
-	return shape(p.skin, Opening.look(p.v), p.ends, Masonry.turned(p), gone)
+	return shape(p.skin, Opening.look(p.v), Vector2i(p.ends.x & ~Masonry.CAP, p.ends.y), Masonry.turned(p), gone)
 
 static func shape(to: String, v: int, ends := Vector2i.ZERO, back := false, gone := -1) -> ArrayMesh:
 	if to == "": return Masonry.shape("masonry.gateW%d" % v, false, null, 0, 0, false, [], HALF, gone)

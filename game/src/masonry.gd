@@ -107,6 +107,29 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 			on += turn * 4
 			if not ways.any(func(w: int) -> bool: return ways.has((w + 8) % 16)): on += (16 if mine else 0) + 32 + (64 if tight else 0) + ways[0] * 128      # else it comes up against the middle of a wall
 		o[i] = on + (0 if straight else bend * 2048) + (odd if on & 3 else 0)
+	if tall(p) == 3 and R.any(func(q: Build.Piece) -> bool: return q.K.fam in ["F", "f"] and _covers(q, p)): o.x |= CAP
+	return o
+
+const CAP := 1 << 20      ## in its left number: a floor lies on it, and its top stones do not come up through the boards
+
+static func _covers(q: Build.Piece, p: Build.Piece) -> bool:
+	if absf(q.y - p.y - HIGH[3]) > 0.1: return false
+	var l := q.inv * (p.X * Vector3((p.K.s[0].x + p.K.s[1].x) / 2.0, 0, 0))
+	return absf(l.x - q.K.ox) < q.K.dx + 0.1 and l.z > minf(q.K.dz0, q.K.dz1) - 0.1 and l.z < maxf(q.K.dz0, q.K.dz1) + 0.1
+
+static var _low := {}
+## The same with its top level under a floor's boards.
+static func _under_boards(m: ArrayMesh) -> ArrayMesh:
+	if _low.has(m): return _low[m]
+	var a := m.surface_get_arrays(0)
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in V.size(): V[i].y = minf(V[i].y, HIGH[3] - 0.03)
+	a[Mesh.ARRAY_VERTEX] = V
+	a[Mesh.ARRAY_TANGENT] = null
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	for k in m.get_meta_list(): o.set_meta(k, m.get_meta(k))
+	_low[m] = o
 	return o
 
 const BENDS := 0.88      ## up to fifty degrees a wall bends; beyond that it has a corner
@@ -125,8 +148,8 @@ static func name_of(k: String, v: int, dry := false) -> String:
 	return "masonry.%s%d" % ["crown" if gaps(k, v) else "low" if dry else "breast", v % (3 if dry and not gaps(k, v) else 2)]
 
 static func mesh_of(p: Build.Piece) -> ArrayMesh:
-	if not p.k in Joinery.STONES: return Opening.in_stone(p)
-	return shape(name_of(p.k, p.v, p.skin == "dry"), limed(p.k, p.v), p.K.cut, p.ends.x, p.ends.y, turned(p))
+	var m := Opening.in_stone(p) if not p.k in Joinery.STONES else shape(name_of(p.k, p.v, p.skin == "dry"), limed(p.k, p.v), p.K.cut, p.ends.x & ~CAP, p.ends.y, turned(p))
+	return _under_boards(m) if p.ends.x & CAP else m
 
 ## The piece by itself, for the board and for what falls.
 static func by_itself(k: String, v: int) -> ArrayMesh: return shape(name_of(k, v, k == "stoneW" and look(k, v) == 0), limed(k, v), null, 0, 0)

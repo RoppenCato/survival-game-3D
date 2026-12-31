@@ -70,7 +70,9 @@ static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own :
 		return c if opens(K.k, c) else NO
 	match K.fam:
 		"W": some = _between(K, X, c, R, own) and (own or _under(K, X, c, R))
-		"E": some = _between(K, X, c, R, true)
+		"E":
+			some = _between(K, X, c, R, true)
+			if K.k == "rail" and some and not own: _to_slope(K, X, c, R)
 		"P": some = own or _over_post(K, X, c, R)
 		"B": some = _in_line(X, c, R)
 		"F", "f": some = _floor(K, X, c, R)
@@ -225,6 +227,9 @@ static func opens(k: String, c: Cut) -> bool: return minf(c.high(-OPENING[k].x),
 static func beneath(q: Build.Piece, base: Cut, all: Array[Build.Piece]) -> Cut:
 	var K: Build.Kind = Build.KIND[q.k]
 	var c := base.twin()
+	if q.k == "rail":
+		_to_slope(K, q.X, c, all.filter(func(r: Build.Piece) -> bool: return r != q))
+		return c
 	var post := K.fam == "P"
 	var R: Array[Build.Piece] = []
 	for r in all:
@@ -328,6 +333,25 @@ static func _under(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece])
 	var most := maxf(c.high(lo), c.high(hi))
 	if absf(a.y - b.y) > 0.01: most = maxf(most, c.high(clampf((b.x - a.x) / (a.y - b.y), lo, hi)))
 	return most > LEAST
+
+## A railing up under a roof goes no farther than where the slope comes down to its top rail: it went out through the thatch by the eaves.
+static func _to_slope(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece]) -> void:
+	var high := K.w[0][3] as float
+	for q in R:
+		if not q.K.fam in ["R", "r"] or q.K.corner == 1 or q.K.corner == 2 or q.y > X.origin.y + high or q.y + 2.0 < X.origin.y + 0.3: continue
+		for i in (2 if q.K.corner == 3 else 1):
+			var inv := (q.X if i == 0 else q.X * Fit.other_half(q.K)).affine_inverse()
+			var S := q.K.s
+			var A := inv * (X * Vector3(maxf(-1.0, c.x0), 0, 0))
+			var B := inv * (X * Vector3(minf(1.0, c.x1), 0, 0))
+			if maxf(A.x, B.x) < -q.K.dx or minf(A.x, B.x) > q.K.dx or absf(A.z - B.z) < 0.3: continue
+			var z := S[0].z - (S[0].z - S[2].z) * (X.origin.y + high + 0.05 - q.y) / S[2].y      # here the slope is as high as it
+			if z > S[0].z or z < S[2].z: continue
+			var u := (z - A.z) / (B.z - A.z)
+			if u <= 0.0 or u >= 1.0: continue
+			var x := lerpf(maxf(-1.0, c.x0), minf(1.0, c.x1), u)
+			if B.z > A.z and x - maxf(-1.0, c.x0) > LEAST: c.x1 = minf(c.x1, x)
+			elif B.z < A.z and minf(1.0, c.x1) - x > LEAST: c.x0 = maxf(c.x0, x)
 
 static func _line(h0: float, h1: float, lo: float, hi: float) -> Vector2:
 	var s := (h1 - h0) / (hi - lo)

@@ -1068,6 +1068,9 @@ static func _over_the_edge(p: Piece, at: Vector3) -> float:
 		most = p.past.w
 	elif K.corner == 1 and l.x > l.z:
 		out = l.x - 1.0
+	var past := absf(l.x - K.ox) - K.dx
+	if past > 0.04 and p.eaves & (Eaves.ROUND_L if l.x < K.ox else Eaves.ROUND_R):      # round the corner of the house: the lower of the two slopes that meet there
+		return p.y + K.dy1 - maxf(past, minf(l.z, K.dz0) - K.dz1) * Fit._pitch(p.k) - maxf(0.0, l.z - K.dz0) * 0.6
 	if out <= 0.03 or out > most + 0.03: return _top(p, Vector3(at.x - (p.X.basis.x * (l.x - clampf(l.x, K.ox - K.dx, K.ox + K.dx))).x, at.y, at.z - (p.X.basis.x * (l.x - clampf(l.x, K.ox - K.dx, K.ox + K.dx))).z), 0.04, 0.03)
 	return p.y + (K.dy0 if K.corner == 0 else 0.05) - out * Fit._pitch(p.k) * 0.6
 
@@ -1488,7 +1491,7 @@ static func _go_under(p: Piece) -> void:
 	if not p.K.fam in ["R", "r", "H", "V"]: return
 	var gone := of(p) == null
 	for q in near(p.x, p.z, 3.2):
-		if q == p or q.slot >= 0 or q.k == "gate" or q.K.fam != "W" and q.K.fam != "P" or gone and q.base == null or q.y + float(KIND[q.k].w[0][3]) < p.y + 0.05: continue
+		if q == p or q.slot >= 0 or q.k == "gate" or q.K.fam != "W" and q.K.fam != "P" and q.k != "rail" or gone and q.base == null or q.y + float(KIND[q.k].w[0][3]) < p.y + 0.05: continue
 		var now := q.K0.cut if q.K0.cut != null else Fit.Cut.new()
 		var was := q.base if q.base != null else now
 		var c := Fit.beneath(q, was, near(q.x, q.z, 3.2))
