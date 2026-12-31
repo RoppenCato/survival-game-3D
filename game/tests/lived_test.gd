@@ -1,7 +1,7 @@
 extends "res://tests/beams_look.gd"
 ## What a house of his gets by itself, with nothing more on the board: its shades, walls of clay in upright timbers, a smoke hole over the fire and a bed of stones under it (hearths.gd), light in the windows, and the ground trodden round it (trodden.gd).
 ## Each is laid, taken, saved and read again.
-##   T=120 L=600 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=lived_test most=100 [only=shades,clay,smoke,hearth,light,ground,saved]
+##   T=120 L=600 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=lived_test most=100 [only=shades,clay,faces,smoke,hearth,light,ground,saved]
 ## his=C:/copy.json only=cost: what it costs in his own hall. only=his out=C:/folder (with a window): his hall looked at.
 
 var wrong := 0
@@ -11,7 +11,7 @@ func ok(yes: bool, what: String) -> void: if not want(yes, what): wrong += 1
 func play() -> void:
 	main.building(false)
 	O = Grounds.spot(0.0, 10.0) + Vector3(0, 0.25, 0)
-	for part: String in str(main.args.get("only", "shades,clay,smoke,hearth,light,ground,saved")).split(","):
+	for part: String in str(main.args.get("only", "shades,clay,faces,smoke,hearth,light,ground,saved")).split(","):
 		say(part)
 		Build.clear()
 		Land.paint_back([])
@@ -105,6 +105,22 @@ func _t_clay() -> void:
 	ok(leaning("piece.gable.0") > 0, "(a gable's are found: %d)" % leaning("piece.gable.0"))
 
 # ---------------------------------------------------------------- the fire
+
+## Where there is floor before and behind it a door looks out as the wall beside it does, whichever plank wall that is and though every other of those stands turned for its knots.
+func _t_faces() -> void:
+	var bad := []
+	for v in 3: for x: int in [0, 2]:
+		Build.clear()
+		floors("floorP", x - 2, x + 2, -2, 2)
+		for k: String in ["wall", "door"]:
+			var at := O + Vector3(x - 1 if k == "wall" else x + 1, 0, 0)
+			var g := Snap._ghost(k, at, 0.0, 0.0)
+			Looks.chosen = {"wall": [v, 0]}
+			Looks.put(g, Build.KIND[k], O + Vector3(x, 0, 5) if k == "wall" else O + Vector3(x, 0, -5), false)
+			var p := Build.place(k, at.x, at.y, at.z, g.a, 0, null, g.v)
+			if k == "door" and cos(p.a) < 0.0: bad.append([v, x])
+	Looks.chosen = {}
+	ok(bad.is_empty(), "a door between two floors looks where the wall beside it does: %s" % [bad])
 
 func _t_smoke() -> void:
 	_plank()
