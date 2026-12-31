@@ -11151,7 +11151,7 @@
 "mat": "thing",
 "n": 2
 },
-"piece.whites.0": {
+"decoWhites0": {
 "box": [
 [
 -0.985,
@@ -11167,7 +11167,7 @@
 "mat": "thing",
 "n": 2
 },
-"piece.whites.1": {
+"decoWhites1": {
 "box": [
 [
 -0.981,

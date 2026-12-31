@@ -344,9 +344,9 @@ def horsepost():
 if want('decoPostH'): out('decoPostH', horsepost(), .025, .45, 0.0)
 
 for v in range(2):      # whitewashed stones, a row two metres long that goes on in the next
-    if want('piece.whites.%d' % v):
+    if want('decoWhites%d' % v):
         R = np.random.RandomState(71 + v); L = []
         for a, b in widths(-1, 1, 7, 71 + v, .22):
             r = (b - a) / 2 * .90; h = R.uniform(.115, .165); s = cobble(((a + b) / 2, R.uniform(-.02, .02), h * .36), (r, r * R.uniform(.78, .95), h), None, '#ffffff', 13, 9, 2.7); g = noise(s.p[:, 0] * 12, s.p[:, 1] * 12, s.p[:, 2] * 12); lime = ss(.06, .13, s.p[:, 2] + .05 * (g - .5)); s.c = np.clip(lerp(np.broadcast_to(hx('#8c867e'), s.p.shape), hx('#e9e3d4'), (lime * (.80 + .25 * g))[:, None]) * (.88 + .16 * noise(s.p[:, 0] * 40, s.p[:, 1] * 40, s.p[:, 2] * 40))[:, None], 0, 1); L.append(s)
-        out('piece.whites.%d' % v, L, .03, .40, 0.0)
+        out('decoWhites%d' % v, L, .03, .40, 0.0)
 O.save()
