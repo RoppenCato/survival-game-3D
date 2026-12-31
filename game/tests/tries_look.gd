@@ -26,7 +26,10 @@ func play() -> void:
 			if e in ["a", "e", "f"]: await tp(O.x + man.x, O.z + man.z, O.x + man.x * 0.4, O.z)
 			else:      # out of the picture: thirty metres behind the eye
 				var back := ((eyes[e][0] - eyes[e][1]) as Vector3) * Vector3(1, 0, 1)
-				h().place(Vector3(O.x + eyes[e][0].x, 0, O.z + eyes[e][0].z) + back.normalized() * 30.0, 0.0)
+				var q := Vector3(O.x + eyes[e][0].x, 0, O.z + eyes[e][0].z) + back.normalized() * 30.0
+				q.y = Land.height(q.x, q.z)
+				h().place(q, 0.0)
+				RenderingServer.global_shader_parameter_set("uHero", q + Vector3(0, 80, 0))      # and nothing is seen through for his sake
 			await shot("%d_%s_%s" % [n, name_, e], eyes[e][0], eyes[e][1])
 		Yard.hour = 11.0
 
