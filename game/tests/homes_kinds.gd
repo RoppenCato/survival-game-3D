@@ -13,7 +13,6 @@ func colours(thatch: String, wall: Array, gable: Array, o := {}) -> void:
 		paint.crest = [t[0] * 0.80, t[1] * 0.94, t[2] * 0.62]
 		paint.patch = [1.20, 1.22, 1.16]
 		paint.moss = [0.80, 0.96, 0.66]
-	if plain: paint.board = [0.92, 1.45, 1.75]      # the red ochre off
 	paint.merge(o, true)
 
 func porch(m: Mass, x0: int, z1: int, o := {}) -> Mass:
@@ -47,7 +46,7 @@ var sleep := 0
 var hearths := []
 
 func _long1(_o: Dictionary) -> void:
-	plain = false
+	proud = [-9.0, 0.0, 4.5]
 	w = 18
 	d = 8
 	var m := mass(-9, 7, -3, 3)

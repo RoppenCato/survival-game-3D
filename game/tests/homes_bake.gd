@@ -334,3 +334,25 @@ static func welded(h: Heap) -> Heap:
 			g.append(to[k])
 		if g[0] != g[1] and g[1] != g[2] and g[0] != g[2]: o.i.append_array(g)
 	return o
+
+static var _plain := {}
+## The same shape without its red and its carving: boards of the wood a door is framed in. Known by a corner's own colour: the red has at least 1.62 times as much red as green, wood less; what is carved is the same red, but bright.
+static func plain(m: ArrayMesh) -> ArrayMesh:
+	var key := m.get_instance_id()
+	if _plain.has(key): return _plain[key]
+	var to := Color(Shades.IS.case)
+	var was := Color(Shades.IS.board)
+	var o := ArrayMesh.new()
+	for i in m.get_surface_count():
+		var A := m.surface_get_arrays(i)
+		var c: PackedByteArray = A[Mesh.ARRAY_CUSTOM0]
+		for j in range(0, c.size(), 4):
+			if c[j] / maxf(1.0, c[j + 1]) < 1.62: continue
+			var k := 1.0 - 0.38 * smoothstep(100.0, 140.0, c[j])      # a line cut in the wood, no more
+			c[j] = clampi(roundi(c[j] * to.r / was.r * k), 0, 255)
+			c[j + 1] = clampi(roundi(c[j + 1] * to.g / was.g * k), 0, 255)
+			c[j + 2] = clampi(roundi(c[j + 2] * to.b / was.b * k), 0, 255)
+		A[Mesh.ARRAY_CUSTOM0] = c
+		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Data.COLOUR)
+	_plain[key] = o
+	return o

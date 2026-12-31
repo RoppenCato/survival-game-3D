@@ -55,7 +55,7 @@ var slabs := []
 var seats := []
 var door := Vector3.ZERO
 var doors := []
-var plain := true                 ## no horns on its gables, and boards there of the same wood as the rest: only the hall and one or two proud houses of a village have them (Angus, GD, after three who judged blind)
+var proud := []                   ## the one great gable, on the hall and one or two proud houses of a village, that has horns and red carved boards: [x, z, half its width, aisles and all]. All other boards are plain wood and cross nowhere, on small roofs and gates always (Angus, GD, after three who judged blind)
 var base := 0.18                  ## how high its floor lies
 
 func chance(p: float) -> bool: return rnd.randf() < p

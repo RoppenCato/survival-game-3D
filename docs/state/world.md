@@ -186,7 +186,7 @@ longhouse at 352, 79 and a fisher's log house with a wing at 382, 73. All other 
   it is laid with `Build` on the building ground, furnished by craft and written out.
   - `game/tests/homes_plan.gd`: how masses, aisles, lean-tos, roofs, gables, frames and trusses are laid. `homes_kinds.gd`: the kinds themselves and their colours, which are laid over those of `shades.gd` and never in place of them. `homes_inside.gd`: hearth,
     beds, table, chests, what hangs and what each craft has. `homes_make.gd`: lays, looks, bakes, writes. `homes_bake.gd`: thins the shapes and takes away what nobody can see.
-  - Horns and red carved boards are only for a house with `plain = false`: the hall and one or two proud houses a village (Angus, after three who judged blind: `docs/testing/builds-judged.md`).
+  - Horns and red carved boards are only on one gable a house, and only if its kind names it (`proud`): the hall and one or two proud houses a village. All other boards, on small roofs and porches always, are plain wood (`Bake.plain`; Angus, after three who judged blind: `docs/testing/builds-judged.md`).
 - **What is written:** `assets/models/home_buildings.json`, a row a house in the kits' format (`tools/world/buildings.py`, `of_kit`), and `home_shapes.json` with the shapes. For whoever sets things round a house:
   `size` (its box), `reach` (with the eaves and its top: x0, z0, x1, z1, top), `doors` (`at`, `yaw`; the main one first), `what` (the craft), `kind`, `rank`, `south`, `foot` (stones along its walls), and `free`: the lengths of wall that something may stand against from outside,
   [x0, z0, x1, z1, the way it looks, how high it is free over the floor]. All in the house's own axes, its door to the south (+z).

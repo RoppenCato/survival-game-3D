@@ -127,16 +127,18 @@ func all_of(p: Build.Piece) -> Array:
 	var top: Vector4 = p.K.cut.top if cut else no
 	var posts := Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]) if p.k == "floorP" else Vector4(-1, 0, 0, 0)
 	var roof: bool = p.K.fam in ["R", "r", "H", "V", "I"]
-	o.append([p.mesh, p.X * Fit.stretch(p.K) if p.out == 0 else p.X.translated_local(Vector3(0, 0, Dress.out(p))), p.lean.own if roof else Vector4.ZERO, box, top, posts, own, p.rid])
+	o.append([Bake.plain(p.mesh) if p.k == "hood" and p.v != 0 else p.mesh, p.X * Fit.stretch(p.K) if p.out == 0 else p.X.translated_local(Vector3(0, 0, Dress.out(p))), p.lean.own if roof else Vector4.ZERO, box, top, posts, own, p.rid])
 	for i in p.more.size():
 		if p.K.corner == 3: o.append([Build.shape_of(p.k, p.v), p.X * Fit.other_half(p.K), p.lean.half, box, top, posts, own, p.more[i]])
 	if p.crest.is_valid(): o.append([Fit.crest_shape(p.K, p.id), p.X * Fit.crest(p.K), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "crest" if plan.paint.has("crest") else own, p.crest])
 	for i in p.trim.size():
 		var q: Array = p.lean.more[i]
 		var n: String = _named.get(q[0].get_instance_id(), "")
-		if n.begins_with("windTop") and plan.plain: continue
-		var g := "board" if n.begins_with("wind") else "timber" if n.begins_with("eave") or n == "wallPost" or n.begins_with("bayHead") or n.begins_with("bayKnee") else "foot" if n.begins_with("foot") else "crest" if roof and absf(q[2].w) == 3.0 and plan.paint.has("crest") else own
-		o.append([q[0], p.X * (q[1] as Transform3D), q[2], q[3], no, Vector4(-1, 0, 0, 0), g, p.trim[i]])
+		var at := (p.X * (q[1] as Transform3D)).origin - O
+		var proud: bool = plan.proud.size() > 0 and Vector2(at.x - plan.proud[0], at.z - plan.proud[1]).length() < plan.proud[2] + 0.8
+		if n.begins_with("windTop") and not proud: continue
+		var g := ("proud" if proud else "board") if n.begins_with("wind") else "timber" if n.begins_with("eave") or n == "wallPost" or n.begins_with("bayHead") or n.begins_with("bayKnee") else "foot" if n.begins_with("foot") else "crest" if roof and absf(q[2].w) == 3.0 and plan.paint.has("crest") else own
+		o.append([Bake.plain(q[0]) if g == "board" else q[0], p.X * (q[1] as Transform3D), q[2], q[3], no, Vector4(-1, 0, 0, 0), g, p.trim[i]])
 	if p.leaf_rid.is_valid(): o.append([Build.shape_of("leaf"), Build._leaf_at(p), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "leaf", p.leaf_rid])
 	return o
 
@@ -154,6 +156,7 @@ func painted() -> void:
 	for p in Build.parts:
 		for q: Array in all_of(p):
 			var c := tint(p, q[6])
+			if q[6] == "board": c *= Vector3(1.20, 1.75, 1.65)      # to look at only: what is written has its own colours for it (Bake.plain)
 			RenderingServer.instance_geometry_set_shader_parameter(q[7], "tint", Vector4(c.x, c.y, c.z, 1.0))
 
 ## What stands within, to look at.
