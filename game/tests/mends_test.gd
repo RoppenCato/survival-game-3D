@@ -867,6 +867,11 @@ func _opening() -> void:
 	stand_all()
 	want(_rims() == 0.0, "an opening without a stair has no frame: %.2f m" % _rims())
 	var s := Build.place("stair", O.x + 1, O.y, O.z - 0.8, 0.0)
+	var frames := 0
+	while (not Build._by_stairs.is_empty() or not Build._openings.is_empty()) and frames < 60:
+		await step(1)
+		frames += 1
+	want(frames > 0 and frames < 30, "a stair laid in it: its frame is there %d frames later" % frames)
 	want(absf(_rims() - 12.0 - 8.0 * Dress.RIM) < 0.1, "a stair laid in it: %.2f m of plank round two metres by four" % _rims())
 	var kept: Array = JSON.parse_string(JSON.stringify(Build.save()))
 	Build.take(s)
