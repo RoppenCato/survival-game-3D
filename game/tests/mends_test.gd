@@ -9,7 +9,7 @@ extends "res://tests/tries_test.gd"
 
 func play() -> void:
 	main.building(false)
-	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf")).split(","): await call("_" + q)
 
 func eye(o: Vector3, to: Vector3, name_: String) -> void:
 	main.hud.visible = false
@@ -323,6 +323,105 @@ func _pushed() -> void:
 	want(JSON.stringify(Build.save()) == text and Build.parts.map(func(p: Build.Piece) -> String: return p.bay.key() if p.bay else "-") == bays, "a save keeps them so")
 	Build.clear()
 
+## A gable in one piece for either half of a hall eight metres wide; beside walls that stand there; under a low roof; nothing laid into it; what it was, after a save.
+func _wide() -> void:
+	_bare(["roof", 4])
+	var room := func(q: Build.Piece) -> String: return "%.1f to %.1f, %.1f high" % [q.K.s[0].x, q.K.s[1].x, q.K.s[2].y]
+	for x: int in [3, 1]:
+		var g := _try("gable", x, W, 4, 0.0)
+		want(g != null and g.K.cut != null and absf(g.K.s[1].x - g.K.s[0].x - 4.0) < 0.05 and absf(g.K.s[2].y - 4.0) < 0.05, "looked for at %d it fills the half: %s" % [x, room.call(g) if g else "no room"])
+	var p := _lay_one("gable", 3, W, 4, 0.0)
+	want(p != null and p.h > 0.0 and _lay_one("gable", -3, W, 4, PI) != null, "both halves are held")
+	want(_try("gable", 1, W, 4, 0.0) == null, "no second one in it")
+	want(_try("wall", 1, W, 4, 0.0) == null, "nor a wall")
+	for x: int in [-1, 1]: Build.place("wall", O.x + x, O.y + W, O.z - 4, 0.0)
+	var o := _try("gable", 3, W, -4, 0.0)
+	want(o != null and o.K.cut == null, "beside walls that stand there it is as it was")
+	var text := JSON.stringify(Build.save())
+	Build.clear()
+	Build.load_saved(JSON.parse_string(text))
+	want(JSON.stringify(Build.save()) == text, "a save keeps them")
+	_bare(["roofL", 4])
+	o = _try("gableL", 1, W, 4, 0.0)
+	want(o != null and o.K.cut != null and absf(o.K.s[2].y - 2.0) < 0.05, "under a low roof: %s" % (room.call(o) if o else "no room"))
+	_bare(["roof", 3])
+	o = _try("gable", 2, W, 4, 0.0)
+	want(o != null and o.K.cut != null and absf(o.K.s[1].x - o.K.s[0].x - 3.0) < 0.05, "a hall of six: %s" % (room.call(o) if o else "no room"))
+	_bare(["roof", 2])
+	o = _try("gable", 1, W, 4, 0.0)
+	want(o != null and o.K.cut == null, "a house of four: the piece as it is")
+
+func _bare(of: Array) -> void:
+	Build.clear()
+	rows = []
+	var n: int = of[1]
+	flat(0.0, 10.0, 0.25)
+	floors("floor", -n, n, -4, 4)
+	room("wall", -n, n, -4, 4, {})
+	var up := 2.0 * Fit._pitch(of[0])
+	for z: int in [-3, -1, 1, 3]:
+		var x := n - 1.0
+		var y := W
+		while x > -0.1:
+			if x < 0.5:
+				P(of[0], 0, y, z, H)      # one closes over the top
+			else:
+				P(of[0], x, y, z, H)
+				P(of[0], -x, y, z, -H)
+			x -= 2.0
+			y += up
+	stand_all()
+
+func _try(k: String, x: float, y: float, z: float, a: float) -> Build.Piece:
+	var at := O + Vector3(x, y, z)
+	var R := Build.near(at.x, at.z, 3.2)
+	if Snap.taken(Build.KIND[k], at, a, R): return null
+	var c := Fit.at(Build.KIND[k], at, a, R)
+	return null if c == Fit.NO else Build.make(k, at.x, at.y, at.z, a, c)
+
+func _lay_one(k: String, x: float, y: float, z: float, a: float) -> Build.Piece:
+	var q := _try(k, x, y, z, a)
+	return Build.place(k, q.x, q.y, q.z, a, 0, q.K.cut) if q else null
+
+## A door to a gallery 2 m wide opens into the house, and he walks by it while it stands open; one to the open ground opens out; and it changes when the rail is laid or taken, or something is set behind it.
+func _leaf() -> void:
+	Build.clear()
+	rows = []
+	flat(0.0, 12.0, 1.4)
+	floors("floorP", -4, 4, -2, 4)
+	room("wall", -4, 4, -2, 2, {Vector2i(1, 2): "door", Vector2i(-4, -1): "door"})
+	for x in range(-3, 4, 2): P("rail", x, 0, 4)
+	stand_all()
+	var d := the("door", 1, 0, 2)
+	var side := the("door", -4, 0, -1)
+	want(d.inward and not Faces.over(d), "a door to a gallery 2 m wide opens into the house")
+	want(side.inward, "one with nothing but a fall before it, too")
+	Build.swing(d.d)
+	await step(60)
+	for a: float in [-3.0, 3.0]:      # both ways past it
+		h().place(O + Vector3(a, 0, 2.7), 0.0)
+		await step(10)
+		want(await _leg(O.x - a, O.z + 2.7), "he goes along the gallery past the open door, from %d to %d: he is at %s" % [a, -a, (h().p - O).snapped(Vector3.ONE * 0.1)])
+	var box := Build.place("chest", O.x + 1.0, O.y, O.z + 1.2, 0.0)
+	want(box != null and not d.inward, "a chest set behind it: it opens out")
+	Build.take(box.d)
+	want(d.inward, "the chest gone, in again")
+	floors("floorP", -4, 4, 4, 6)
+	for q: Variant in rows.slice(-4): Build.place(q.k, O.x + q.at.x, O.y + q.at.y, O.z + q.at.z, q.a)
+	want(d.inward, "a rail still there: still in")
+	for x in range(-3, 4, 2): Build.take(the("rail", x, 0, 4).d)
+	want(not d.inward, "the gallery wider and the rail gone: out")
+	var text := JSON.stringify(Build.save())
+	var was := Build.parts.filter(func(q: Build.Piece) -> bool: return q.k == "door").map(func(q: Build.Piece) -> bool: return q.inward)
+	Build.clear()
+	Build.load_saved(JSON.parse_string(text))
+	want(Build.parts.filter(func(q: Build.Piece) -> bool: return q.k == "door").map(func(q: Build.Piece) -> bool: return q.inward) == was, "a save gives the same: %s" % [was])
+	Build.clear()
+	flat(0.0, 12.0, 0.25)
+	Build.place("floorE", O.x, O.y, O.z, 0.0)
+	var o := Build.place("door", O.x, O.y, O.z + 1, 0.0)
+	want(o != null and not o.inward, "a door to the open ground opens out")
+
 ## The mended places looked at at full size:  part=look out=C:/folder W=3440 H=1440
 func seen(name_: String, from: Vector3, to: Vector3) -> void:
 	main.hud.visible = false
@@ -363,3 +462,10 @@ func _look() -> void:
 	await seen("push_in", Vector3(0.4, 4.4, -0.8), Vector3(-1.6, 4.2, 4))
 	await seen("push_side", Vector3(9.5, 1.7, 7.0), Vector3(5.6, 1.4, 0.6))
 	await seen("push_back", Vector3(2.0, 4.2, 1.0), Vector3(-1.8, 4.2, -4))
+	_bare(["roof", 4])
+	_lay_one("gable", 3, W, 4, 0.0)
+	_lay_one("gable", -3, W, 4, PI)
+	h().place(O + Vector3(0, 0, 40), 0.0)
+	await step(10)
+	await seen("wide_out", Vector3(4.5, 2.4, 13.0), Vector3(0.0, 3.6, 4))
+	await seen("wide_in", Vector3(1.4, 4.4, -1.8), Vector3(0.3, 4.6, 4))

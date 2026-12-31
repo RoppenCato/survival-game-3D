@@ -6,6 +6,7 @@ class_name Fit
 
 const LEAST := 0.28        ## no piece is narrower than this
 const RIDGE_OVER := 1.25   ## the widest gap a ridge lies over
+const WIDEST := 4.0        ## a gable fills the half of a hall as wide as this at the most (mine)
 
 ## How much of a piece is left, in its own measure.
 class Cut:
@@ -73,6 +74,7 @@ static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own :
 		"B": some = _in_line(X, c, R)
 		"F", "f": some = _floor(K, X, c, R)
 		"R": some = own or _roof(K, X, a, c, R)
+		"G": some = own or _fill(K, X, c, R)
 	if not some: return NO
 	return null if c.whole() else c
 
@@ -83,7 +85,7 @@ static func _between(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece
 	var hi := 1.0
 	var high := _high(K)
 	for q in R:
-		if q.K.fam != K.fam or q.y > X.origin.y + high - 0.3 or q.y + _high(q.K) < X.origin.y + 0.3: continue
+		if q.K.fam != K.fam and not (K.fam == "W" and q.K.fam == "G" and q.K.cut != null) or q.y > X.origin.y + high - 0.3 or q.y + _high(q.K) < X.origin.y + 0.3: continue
 		var A := inv * (q.X * q.K.s[0])
 		var B := inv * (q.X * q.K.s[1])
 		if absf(A.z) < 0.12 and absf(B.z) < 0.12:
@@ -131,7 +133,51 @@ static func _in_line(X: Transform3D, c: Cut, R: Array[Build.Piece]) -> bool:
 	if hi < 0.96: c.x1 = hi
 	return true
 
-static func _high(K: Build.Kind) -> float: return K.s[2].y if K.fam == "W" else float(K.w[0][3])
+static func _high(K: Build.Kind) -> float: return K.s[2].y if K.fam in ["W", "G"] else float(K.w[0][3])
+
+## A gable fills what the slope over it leaves: from the roof's foot up to its top edge, or to what stands there before it, in one piece for either half of a hall. Where he looks under that slope is all one.
+static func _fill(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece]) -> bool:
+	var m := _pitch(K.k)
+	var over := INF      # how high the slope is over its middle: the lowest there is of its pitch that falls the same way
+	var L: Array[Vector2] = []
+	for q in R:
+		var d := q.X.basis.z.dot(X.basis.x)
+		if q.K.fam != "R" or absf(_pitch(q.k) - m) > 0.01 or absf(d) < 0.99 or d < 0.0 and q.K.corner != 3: continue
+		var A := q.inv * X.origin
+		if absf(A.x - q.K.ox) > q.K.dx + 0.1: continue
+		var two := q.K.corner == 3      # both slopes in one: the one that falls his way
+		var l0 := d * (q.K.oz - A.z) if two else q.K.s[2].z - A.z
+		var l1 := l0 + q.K.rz if two else q.K.s[0].z - A.z
+		var h := q.y - X.origin.y + (q.K.up * l1 / q.K.rz if two else m * l1)
+		if h < m - 0.05: continue
+		if h < over - 0.05: L.clear()
+		if h < over + 0.05:
+			over = h
+			L.append(Vector2(l0, l1))
+	if L.is_empty(): return true
+	var foot := over / m
+	# as far up as the roof goes without a gap
+	var head := foot
+	for i in L.size(): for l in L: if l.y > head - 0.1 and l.x < head: head = l.x
+	if head > 0.05 or foot - head < 2.05 or foot - head > WIDEST + 0.05: return true
+	for q in R:
+		if not q.K.fam in ["W", "G"] or absf(sin(q.a - X.basis.get_euler().y)) > 0.05: continue
+		var A := X.affine_inverse() * (q.X * q.K.s[0])
+		var B := X.affine_inverse() * (q.X * q.K.s[1])
+		if absf(A.z) > 0.12: continue
+		var u0 := minf(A.x, B.x)
+		var u1 := maxf(A.x, B.x)
+		if A.y + _high(q.K) < 0.3 or A.y > over - m * u0 - 0.1: continue
+		if u1 > -0.96 and u0 < 0.96:
+			if q.K.fam == "G" and q.K.cut != null: return false      # one that fills it stands there
+			return true
+		if u0 < 0.0: head = maxf(head, u1)
+		else: foot = minf(foot, u0)
+	if head > -1.05 and foot < 1.05 and over < m + 0.05: return true
+	c.x0 = head
+	c.x1 = foot
+	c.top = Vector4(over + 0.03, -m, 99, 0)
+	return true
 
 static func _floored(at: Vector3, R: Array[Build.Piece]) -> bool:
 	for q in R:
@@ -365,6 +411,30 @@ static func _roof(K: Build.Kind, X: Transform3D, a: float, c: Cut, R: Array[Buil
 	if x1 < 0.96: c.x1 = x1
 	return true
 
+# ---------------------------------------------------------------- which way a door goes
+
+const LEAF := 1.05         ## so far a door that stands open reaches,
+const PASSES := 1.15       ## and so much more he needs to come by it (mine)
+
+## Whether a door's leaf goes in and not out: where a rail, a wall or the edge of a floor before it leaves no way past it, and there is more room inside.
+static func swings_in(p: Build.Piece, R: Array[Build.Piece]) -> bool:
+	var out := _free(p, 1.0, R)
+	if out > LEAF + PASSES: return false
+	var in_ := _free(p, -1.0, R)
+	return in_ > LEAF and in_ > out + 0.2
+
+## How far one can go straight out from a door on one side of it before something stands in the way or it goes down, 2.4 m at the most.
+static func _free(p: Build.Piece, side: float, R: Array[Build.Piece]) -> float:
+	var F := p.face()
+	var z := 0.3
+	while z < 2.4:
+		for x: float in [-0.4, 0.0, 0.4]:
+			var w := F * Vector3(x, 0.0, z * side)
+			for q in R: if q != p and not q.K.fam in ["U", "F", "f", "R", "r", "H", "V", "I"] and (Build._by(q, w + Vector3(0, 0.45, 0), 0.05) or Build._by(q, w + Vector3(0, 1.2, 0), 0.05)): return z
+			if maxf(Build.ground_at(w.x, w.z), Build.deck(w.x, w.z, w.y + 0.1)) < w.y - 0.7: return z
+		z += 0.1
+	return z
+
 # ---------------------------------------------------------------- the kind of piece it is then
 
 static func kind(k: String, c: Cut) -> Build.Kind:
@@ -392,6 +462,7 @@ static func kind(k: String, c: Cut) -> Build.Kind:
 			K.line_b.x = lerpf(x0, x1, 0.8)
 		"F", "f": _cut_floor(O, K, c)
 		"R": _cut_roof(O, K, c)
+		"G": _cut_gable(O, K, c)
 		"I":
 			K.s = O.s.duplicate()
 			for x: float in [-1.0, 1.0]:
@@ -445,6 +516,44 @@ static func _cut_wall(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 		K.w.append([a, b, 0.0, t, O.w[0][4], 0.0, 0.0])
 	K.line_b = Vector3(0, maxf(0.2, h.call(mid) - 0.3), 0)
 
+static func _cut_gable(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
+	var h0 := maxf(0.05, c.high(c.x0) - 0.03)
+	var h1 := maxf(0.0, c.high(c.x1) - 0.03)
+	var mid := (c.x0 + c.x1) / 2.0
+	K.s = PackedVector3Array([Vector3(c.x0, 0, 0), Vector3(c.x1, 0, 0), Vector3(c.x0, h0, 0), Vector3(mid, c.high(mid) - 0.03, 0)])
+	if h1 > 0.1: K.s.append(Vector3(c.x1, h1, 0))
+	K.m = PackedVector3Array([Vector3(mid, 0, 0)])
+	K.r = maxf(O.r, maxf(Vector2(c.x0, h0).length(), Vector2(c.x1, h1).length()))
+	var thick := O.box_half[0].z
+	var n := ceili((c.x1 - c.x0) / 0.4)
+	K.w = []
+	for i in n:      # in steps under the slope
+		var a := lerpf(c.x0, c.x1, float(i) / n)
+		var b := lerpf(c.x0, c.x1, float(i + 1) / n)
+		var t := c.high((a + b) / 2.0)
+		if t < 0.08: continue
+		_box(K, Vector3((a + b) / 2.0, t / 2.0, 0), Vector3((b - a) / 2.0, t / 2.0, thick))
+		K.w.append([a, b, 0.0, t, 0.09, 0.0, 0.0])
+	K.line_b = Vector3(-0.5, c.high(-0.5) / 2.0, 0)
+
+## What such a gable is made of: the walls there are, side by side and over each other, their posts over the posts of the walls below; the slope is the card's to cut.
+static var _gables := {}
+static func gable_shape(c: Cut) -> ArrayMesh:
+	var key := "%.2f %.2f %.1f" % [c.x0, c.x1, c.high(c.x0)]
+	if _gables.has(key): return _gables[key]
+	var L := []
+	var y := 0.0
+	while y < c.high(c.x0) - 0.05:
+		for i in range(-3, 4, 2):
+			if i + 1.0 < c.x0 + LEAST or i - 1.0 > c.x1 - LEAST or c.high(maxf(i - 1.0, c.x0)) < y + 0.05: continue
+			var q := Cut.new()
+			if c.x0 > i - 0.96: q.x0 = c.x0 - i
+			if c.x1 < i + 0.96: q.x1 = c.x1 - i
+			L.append([Joinery.shape("wall", posmod(i / 2 + int(y), Build.KIND.wall.vars), q, Joinery.OWN if c.x0 > i - 1.05 else Joinery.BARE, Joinery.OWN), Transform3D(Basis.IDENTITY, Vector3(i, y, 0)), false])
+		y += Build.WALL
+	_gables[key] = _join(L)
+	return _gables[key]
+
 static func _cut_fence(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 	var x0 := maxf(-1.0, c.x0)
 	var x1 := minf(1.0, c.x1)
@@ -471,7 +580,7 @@ static func _cut_floor(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 	K.dz1 = z1
 	if O.w: K.w = O.w.map(func(w: Array) -> Array: return [clampf(w[0], x0, x1), clampf(w[1], x0, x1), w[2], w[3], w[4], clampf(w[5], z0, z1), clampf(w[6], z0, z1)])
 
-static func _pitch(k: String) -> float: return 0.5 if k.begins_with("roofL") or k == "ridgeL" else 1.0
+static func _pitch(k: String) -> float: return 0.5 if k.begins_with("roofL") or k in ["ridgeL", "gableL", "rakeL"] else 1.0
 
 static func _cut_roof(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 	var x0 := maxf(-1.0, c.x0)
