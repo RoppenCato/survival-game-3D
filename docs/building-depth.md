@@ -13,6 +13,8 @@ To the ideas below: "Yeah its important we have it rather "simple" and dont caus
 4. **On the wall's face** (`faces.gd`), three pieces: a leaning prop, a small roof over a door or window, and one for what hangs there (shield, antlers, net, fish).
 5. **Castles** (2026-12-31, Robin: "Do a big update on castle looks and castle towns, like you did with the village/base building"; how, mine): one new piece, the gate. The rest is what the pieces do by themselves or a look on the wheel: a window and a door take on the wall they stand in, stone has squared corners and courses that go on, the low stone wall is a breastwork with or without gaps, the window a slit, limewash.
 
+5. **The decorations** (2026-12-31, `decor.gd`): a category of their own, fourteen tiles, with the three of point 4 the first of them, and with the carved frame, the box under a window and the stacked firewood that waited below. `docs/state/building.md`.
+
 ## Kept for later, not decided
 
-A carved band and a carved frame round a door; shutters and a shelf under a window; stacked firewood. Half a square deep (1.4 m): a porch, a gallery with posts and rail, a lean-to whose roof goes on from the main one (the porch and the lean-to had Robin's yes on 2026-10-26 for the 2D game, `building-review.md`). A second skirt of roof, a smoke louvre, crossed gable boards.
+A carved band round a house; shutters. Half a square deep (1.4 m): a porch, a gallery with posts and rail, a lean-to whose roof goes on from the main one (the porch and the lean-to had Robin's yes on 2026-10-26 for the 2D game, `building-review.md`). A second skirt of roof, a smoke louvre, crossed gable boards.

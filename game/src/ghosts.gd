@@ -96,7 +96,8 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 	var q: Build.Piece
 	var panel := Skirts.knows(g.k)
 	var face := Faces.knows(g.k)
-	if Joinery.knows(g.k) or timber or panel or face:
+	var treads := Treads.knows(g.k)
+	if Joinery.knows(g.k) or timber or panel or face or treads:
 		q = Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
 		q.v = g.v
 		q.id = 1 << 40      # whatever stands is older
@@ -113,6 +114,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 			if g.held: Skirts.settle(q)
 			else: q.deep = [1.25]
 			q.ends = Skirts.meets(q, Build.near(g.x, g.z, 2.4))
+		elif treads: pass
 		elif not timber: q.ends = Build._ends(q)
 		else:
 			q.lie = Timbers.lie(q)

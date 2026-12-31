@@ -169,7 +169,7 @@ static func _post(p: Build.Piece, R: Array[Build.Piece], r: float) -> PackedFloa
 				var l := q.inv * p.at
 				if absf(l.x - q.K.ox) > q.K.dx + 0.12 or absf(l.z - q.K.oz) > (q.K.rz if q.K.corner == 3 else 1.0) + 0.12: continue
 				var h := Snap._rise(q, p.at) - p.y
-				if absf(h - top) > 0.4 or h > roof + 0.05: continue
+				if absf(h - top) > 0.45 or h > roof + 0.05: continue
 				var b := p.X.basis
 				var lean := Vector2(Snap._rise(q, p.at + b.x * 0.1) - Snap._rise(q, p.at - b.x * 0.1), Snap._rise(q, p.at + b.z * 0.1) - Snap._rise(q, p.at - b.z * 0.1)) / 0.2
 				if h > roof - 0.05 and lean.distance_to(Vector2(o[6], o[5])) > 0.1:      # two slopes meet over it

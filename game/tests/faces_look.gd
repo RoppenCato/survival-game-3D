@@ -66,7 +66,7 @@ func hang(k: String, q: Build.Piece, x: float, y: float, v: int) -> bool:
 			return false
 	else:
 		var X := Transform3D(Basis(Vector3.UP, g.a), g.at())
-		var fits := Faces._fits(g.at(), g.a, v, Faces._plane(X, R), R)
+		var fits := Faces._fits(k, v, g.at(), g.a, Faces._plane(X, R), R)
 		if fits:
 			say(("   " if main.args.has("his") else "!! ") + "%s at %s: %d" % [Faces.NAME[v], (g.at() - O).snapped(Vector3.ONE * 0.1), fits])
 			return false

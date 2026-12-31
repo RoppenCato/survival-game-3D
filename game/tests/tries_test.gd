@@ -110,7 +110,7 @@ func _leg(x: float, z: float) -> bool:
 
 # ---- where one sees out
 
-## From where he stands inside, a look in every direction against what is drawn of the pieces: what goes out through no window and no door is a crack. Told by where it goes out, the widest first.
+## From where he stands inside, a look in every direction against what is drawn of the pieces (24 m far: the great hall is 16 long, and with 12 its far gable counted as open): what goes out through no window and no door is a crack. Told by where it goes out, the widest first.
 func _leaks() -> void:
 	var t0 := Time.get_ticks_msec()
 	var out_ := {}
@@ -121,28 +121,29 @@ func _leaks() -> void:
 			var d := Vector3(sin(i * TAU / 12.0), 0, cos(i * TAU / 12.0))
 			if Build.near(o.x, o.z, 12.0).any(func(p: Build.Piece) -> bool: return p.K.fam == "W" and p.k != "half" and Build.ray(p, o, d, 0.0, 14.0, 0.3) < 14.0): walls += 1
 		if walls < 11: continue
-		var R := Build.near(o.x, o.z, 12.0).filter(func(p: Build.Piece) -> bool: return p.K.thing == "" and p.mesh != null and not p.K.fam in ["N", "U"])
+		var R := Build.near(o.x, o.z, 24.0).filter(func(p: Build.Piece) -> bool: return p.K.thing == "" and p.mesh != null and not p.K.fam in ["N", "U"])
 		for i in 2600:
 			var y := 1.0 - 2.0 * (i + 0.5) / 2600.0
 			if y < -0.35: break
 			var a := i * 2.39996
 			var d := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
 			var near_: Build.Piece = null
-			var at := 14.0
+			var at := 26.0
 			var hit := false
 			for p: Build.Piece in R:
-				var b := Build.ray(p, o, d, 0.0, 14.0, 0.45)
-				if b > 13.9: continue
-				if Build.touch(p, o, d, 14.0) < 13.9:
-					hit = true
-					break
 				if p.k in ["window", "door"]:      # out through its opening
 					var lo := p.inv * o
 					var ld := p.inv.basis * d
-					var on := lo + ld * (-lo.z / ld.z) if absf(ld.z) > 0.001 else Vector3(9, 0, 0)
+					var t := (Dress.out(p) - lo.z) / ld.z if absf(ld.z) > 0.001 else -1.0
+					var on := lo + ld * t if t > 0.0 else Vector3(9, 0, 0)
 					if absf(on.x) < 0.75 and on.y > -0.1 and on.y < 2.35:
 						hit = true
 						break
+				var b := Build.ray(p, o, d, 0.0, 26.0, 0.45)
+				if b > 25.9: continue
+				if Build.touch(p, o, d, 26.0) < 25.9:
+					hit = true
+					break
 				if p.K.fam in ["R", "r", "H", "V", "W", "G"] and b < at:
 					at = b
 					near_ = p

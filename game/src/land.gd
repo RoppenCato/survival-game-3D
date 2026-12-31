@@ -369,7 +369,7 @@ static func painted() -> Array:
 	for l in isles:
 		var a := PackedInt32Array()
 		for q: int in l.changed:
-			if l.paint.slice(q, q + 4) == l.own.slice(q, q + 4): continue
+			if l.paint.slice(q, q + 4) == l.own.slice(q, q + 4) and not Trodden.wants(l, q): continue
 			a.append(q / 4)
 			a.append(l.paint.decode_s32(q))
 		if a.size(): L.append([l.id, Marshalls.raw_to_base64(a.to_byte_array())])
@@ -377,6 +377,7 @@ static func painted() -> Array:
 
 ## The ground as a save has it; [] gives it back as it was.
 static func paint_back(L: Array) -> void:
+	Trodden.lift()
 	for l in isles:
 		if l.changed.is_empty(): continue
 		l.paint = l.own.duplicate()

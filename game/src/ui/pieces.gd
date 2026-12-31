@@ -21,18 +21,19 @@ static func ready() -> bool: return _inked != null
 ## Set up all of them and draw the sheet once.
 static func bake() -> void:
 	if ready() or Build.LIST.is_empty(): return
-	var kinds: Array = Build.LIST.filter(func(k): return Build.shape_of(k) != null)
+	var kinds: Array = Build.LIST.filter(func(k): return Decor.tile_of(k) == k and not Decor.has(k) and Build.shape_of(k) != null).map(func(k): return [k, 0]) + Decor.forms()
 	_cell = cell(104.0)
 	var two := sheet(ACROSS, ceili(kinds.size() / float(ACROSS)), _cell)
 	_sheet = two[0]
 	_inked = two[1]
 	for i in kinds.size():
-		var k: String = kinds[i]
-		_at[k] = i
+		var k: String = kinds[i][0]
+		var tile := Decor.tile_of(k)
+		_at["%s %d" % kinds[i]] = i
 		var turn := Basis(Vector3.RIGHT, 0.42) * Basis(Vector3.UP, _yaw(k))
-		var mesh := Build.shape_of(k)
+		var mesh := Build.shape_of(k, kinds[i][1])
 		var box := _seen(mesh.get_aabb(), turn)
-		stand(_sheet, mesh, turn, box, minf(0.84 / maxf(box.size.x, box.size.y), 0.62), Vector2(i % ACROSS, i / ACROSS))
+		stand(_sheet, mesh, turn, box, minf(0.84 / maxf(box.size.x, box.size.y), 1.7 if Decor.has(tile) else 0.62), Vector2(i % ACROSS, i / ACROSS))
 
 ## So many of the screen's own points a picture of so many units takes.
 static func cell(units: float) -> float:
@@ -95,8 +96,10 @@ static func stand(where: SubViewport, mesh: Mesh, turn: Basis, box: AABB, s: flo
 
 ## How a piece is turned to its picture: what is flat a little aslant, what is long nearly side on.
 static func _yaw(k: String) -> float:
-	if k in ["wall", "daub", "logs", "half", "window", "door", "gate", "logBig", "elmW", "gable", "gableL", "stoneT", "stoneW", "fence", "wattle", "rail", "skirt", "skirtS", "hood", "hung"]: return -0.42
+	if k in ["rug", "mat", "bearRug"]: return 0.5
+	if Faces.knows(k) or k in ["wall", "daub", "logs", "half", "window", "door", "gate", "logBig", "elmW", "gable", "gableL", "stoneT", "stoneW", "fence", "wattle", "rail", "skirt", "skirtS"]: return -0.42
 	if k == "leanTo": return PI - 1.15      # from behind, where the boughs are
+	if k in ["stackA", "benchW", "dryF"]: return -0.35
 	if k in ["bed", "bedC", "loom", "bench", "elmTable", "table"]: return 0.60
 	return -0.62
 
@@ -111,8 +114,9 @@ static func put(c: CanvasItem, k: String, at: Vector2, w: float, tint := Color.W
 	if Builder.is_brush(k):
 		_earth(c, k, at, w, tint)
 		return
-	if not ready() or not _at.has(k): return
-	var i: int = _at[k]
+	var form := "%s %d" % Builder.form(k) if Decor.has(k) else k + " 0"      # a decoration as he last chose it
+	if not ready() or not _at.has(form): return
+	var i: int = _at[form]
 	var r := Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w))
 	RenderingServer.canvas_item_add_texture_rect_region(c.get_canvas_item(), r, _inked.get_texture().get_rid(), Rect2(i % ACROSS * _cell, i / ACROSS * _cell, _cell, _cell), tint)
 
@@ -180,7 +184,8 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	if Builder.wreck: rows = [["Left mouse", "Take it down"], ["Z", "Undo"], ["F", "Build again"], ["Right mouse", "Pieces"], ["B", "Done"]]
 	elif Builder.is_open: rows = [["Left mouse", "Take it"], ["1 to 6", "Put it there"], ["Right mouse", "Shut"]]
 	elif not brush:
-		rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"]])
+		if Decor.has(Builder.k): rows = [["Right mouse", "Pieces"], ["Wheel", "Another kind"], ["Alt + wheel", "Turn"], ["V", "The same"], ["Z", "Undo"], ["X", "Free"], ["Ctrl + wheel", "Higher, lower"], ["F", "Take down"], ["B", "Done"]]
+		else: rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"]])
 		if Dress.can(Builder.k): rows.append(["Shift + wheel", "Out, in"])
 	var side := plate.end.x + 34.0
 	var most := 0.0

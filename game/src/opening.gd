@@ -112,8 +112,15 @@ static func choices(p: Build.Piece) -> Array[int]:
 
 # ---------------------------------------------------------------- its body
 
-## The kind of piece it then is: as thick as its wall, and with the hole where it is.
-static func kind(k: String, v: int, to: String) -> Build.Kind:
+## The kind of piece it then is: as thick as its wall, and with the hole where it is; under a slope no higher than that leaves it (c).
+static func kind(k: String, v: int, to: String, c: Fit.Cut = null) -> Build.Kind:
+	if c != null:
+		var whole := kind(k, v, to)
+		var K1: Build.Kind = Build.KIND[k]
+		if whole == K1: return Fit.kind(k, c)
+		var of := "%s %d %s %s" % [k, look(v), to, c.row()]
+		if not _kinds.has(of): _kinds[of] = Fit.cut_of(whole, c)
+		return _kinds[of]
 	var K0: Build.Kind = Build.KIND[k]
 	var key := "%s %d %s" % [k, look(v), to]
 	if _kinds.has(key): return _kinds[key]
@@ -146,7 +153,7 @@ static func kind(k: String, v: int, to: String) -> Build.Kind:
 static func settle(p: Build.Piece) -> bool:
 	if p.k == "gate": return Gate.settle(p)
 	var to := skin(p)
-	var K := kind(p.k, p.v, to)
+	var K := kind(p.k, p.v, to, p.K0.cut)
 	if to == p.skin and K == p.K0: return false
 	p.skin = to
 	p.K0 = K

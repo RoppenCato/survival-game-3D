@@ -167,7 +167,7 @@ func lay_row(r: Row) -> bool:
 		Faces._by_for = -1
 		var no := ""
 		if r.k == "hung":
-			var n := Faces._fits(at, r.a, g.v, Faces._plane(Transform3D(Basis(Vector3.UP, r.a), at), R), R)
+			var n := Faces._fits(r.k, g.v, at, r.a, Faces._plane(Transform3D(Basis(Vector3.UP, r.a), at), R), R)
 			if n: no = "no room (%d)" % n
 		else: no = Faces._look_for_room(g, R)
 		if no != "":
@@ -273,10 +273,10 @@ func _long() -> void:
 	for x: int in [-4, 4]: for z in range(-7, 8, 2): P("roofL", x, W, z, H * signi(x))
 	roof_z("roof", -3, 3, -8, 8, W + 1.4)
 	for z: int in [-8, 8]:
+		P("wall", 0, W + 1.4, z, 0.0, 2)      # before the gables, which fill all that is left (Fit._fill)
 		for s: int in [-1, 1]:
 			P("gableL", s * 4, W, z, 0.0 if s > 0 else PI)
 			P("gable", s * 2, W + 1.4, z, 0.0 if s > 0 else PI)
-		P("wall", 0, W + 1.4, z, 0.0, 2)
 	# the porch
 	P("floor", 0, 0, 9)
 	posts([[-1, 10], [1, 10]])
@@ -500,9 +500,9 @@ func _cross() -> void:
 		rakes(6 * s, Y, 0, false)
 	for z: int in [-8, 8]:
 		for s: int in [-1, 1]:
-			P("gable", 3 * s, Y, z, 0.0 if s > 0 else PI)
 			P("wall", s, Y, z, 0.0, 2)
 			P("wall", s, Y + W, z, 0.0, 2)
+			P("gable", 3 * s, Y, z, 0.0 if s > 0 else PI)
 			P("post", 4 * s, 0, z)
 			P("postS", 4 * s, W, z)
 		for x: int in [-3, -1, 1, 3]: P("beam", x, Y, z)
@@ -665,8 +665,8 @@ func _smithy() -> void:
 			P("beam", x, W * 2, s)
 			P("roofS", x, W * 2, 0.5 * s, 0.0 if s > 0 else PI)
 	for x: int in [-6, 4]:
-		for s: int in [-1, 1]: P("gable", x, W, 2 * s, -H * s)
 		P("wall", x, W, 0, H, 2)
+		for s: int in [-1, 1]: P("gable", x, W, 2 * s, -H * s)
 	# the lean-to for charcoal
 	for z: int in [-2, 0]: P("roofL", -7, W - 1, z, -H)
 	for z: int in [-3, -1, 1]: P("postS", -8, 0.24, z)
@@ -746,8 +746,8 @@ func _slope() -> void:
 		P("roofL", 0, W + 1, z, H)
 		P("roofL", -4, W - 1, z, -H)
 	for z: int in [-4, 4]:
-		for s: int in [-1, 1]: P("gableL", 2 * s, W, z, 0.0 if s > 0 else PI)
 		P("half", 0, W, z, 0.0, 1)
+		for s: int in [-1, 1]: P("gableL", 2 * s, W, z, 0.0 if s > 0 else PI)
 	posts([[-3, 6], [3, 6], [-1, 6], [1, 6]])
 	for z: int in [-4, -2, 0, 2, 4, 6]: P("postS", -5, 0.02, z)
 	for x: int in [-2, 0, 2]: P("beam", x, W, 6)
@@ -857,8 +857,8 @@ func _keep() -> void:
 	for z: int in [-7, -5, -3]: for x: int in [-8, -2]: push(x, T, z, 2)
 	roof_x("roofT", -8, -2, -8, -2, T + W)
 	for x: int in [-8, -2]:
-		for s: int in [-1, 1]: P("gable", x, T + W, -5 + 2 * s, -H * s)
 		P("wall", x, T + W, -5, H, 2)
+		for s: int in [-1, 1]: P("gable", x, T + W, -5 + 2 * s, -H * s)
 	# the walk
 	for z: int in [-1, 1, 3, 5, 7]: P("floor", -7, W, z)
 	for x: int in [-5, -3, -1, 5]: P("floor", x, W, 7)

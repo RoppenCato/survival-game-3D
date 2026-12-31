@@ -93,7 +93,7 @@ static func _choose() -> void:
 			var d: float = far.call(g.x, g.z)
 			if d < Gather.REACH.get(g.k, 1.75) + NEXT: L.append([d, "g%s" % g.id, Things.index(g.q[0], int(g.q[1])), hint is Dictionary and hint.get("g") == g])
 	var said: String = hint.get("label", "") if hint is Dictionary else ""
-	for q in [["table", Things.tables, "butch"]] if laden else [["bench", Things.benches, "bench"], ["chest", Things.chests, "chest"], ["bed", Things.beds + Village.beds, "bed"], ["fire", Play.fires(), "hearth"], ["loom", [], "loom"], ["clamp", [], "charClamp"], ["furnace", [], "furnace"], ["anvil", [], "anvil"]]:
+	for q in [["table", Things.tables, "butch"]] if laden else [["bench", Things.benches, "bench"], ["chest", Things.chests, "chest"], ["bed", Things.beds + Village.beds, "bed"], ["bed", [], "bedC"], ["bed", [], "benchW"], ["bed", [], "benchB"], ["pegs", [], "pegs"], ["fire", Play.fires(), "hearth"], ["loom", [], "loom"], ["clamp", [], "charClamp"], ["furnace", [], "furnace"], ["anvil", [], "anvil"]]:
 		for b in q[1]:
 			var d: float = far.call(b.x, b.z)
 			if d < 2.8: L.append([d - 0.6, "%s%.1f,%.1f" % [q[0], b.x, b.z], _find(q[0], b), _is_it(hint, b)])

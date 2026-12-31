@@ -5,13 +5,15 @@ extends Node3D
 ## Main calls: Builder.start(node), Builder.open(on, kind), Builder.input(e) -> bool while hands.build is on, Builder.aim(dt) when the eye has moved.
 ## The menus read: Builder.on, Builder.k (the piece in hand), Builder.belt (six), Builder.GROUPS (what the board shows, in its order), Builder.may(k), Builder.label(k),
 ## Builder.price(k), Builder.is_open (the board is up), Builder.state ("good", "bad", "dear"), Builder.why (why it will not stand there, in words, "" when it will).
+## A decoration in hand is a tile of decor.gd; which of its forms it is where he looks, the ghost says (form).
 ## They call: Builder.choose(k), Builder.put_in(i, k), Builder.close_board(); the board says in Builder.over which piece the pointer is on.
 
 const GROUPS := [["Floors and stairs", ["floor", "floorP", "skirt", "skirtS", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
-	["Out of doors", ["leanTo", "fence", "wattle", "stoneW", "prowP", "rail", "pier", "lampP", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
-	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "gate", "stoneT", "half", "gable", "gableL", "prop", "hood", "hung"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
+	["Out of doors", ["leanTo", "fence", "wattle", "stoneW", "rail", "pier", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
+	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "gate", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
-	["In the house", ["bench", "hearth", "bed", "bedC", "table", "seat", "chest", "barrel", "torch", "copperLamp", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "highS", "rug", "bearRug"]],
+	["In the house", ["bench", "hearth", "bed", "bedC", "table", "seat", "chest", "barrel", "torch", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "highS"]],
+	["Decorations", ["prop", "hood", "hung", "weave", "shelfP", "lampW", "onions", "mat", "benchW", "tubA", "stackA", "herbs", "dryF", "postH"]],
 	["The ground", ["earth", "gravel", "moss", "grass"]]]
 const BELT := ["floorP", "wall", "door", "window", "roof", "gable"]
 const BELT_FILE := "user://belt.json"      ## where the six were kept before each game had its own
@@ -78,6 +80,7 @@ static func start(_into: Node = null) -> void:
 	Snap.level = null
 	Points.auto()
 	Looks.chosen = {}
+	Decor.start()
 	belt = BELT.duplicate()
 
 static func is_belt(b: Variant) -> bool:
@@ -88,6 +91,8 @@ static func _own_belt() -> void:
 	var b: Variant = Play.S.get("belt")
 	if not is_belt(b) and Play.keep and not Grounds.on() and FileAccess.file_exists(BELT_FILE): b = JSON.parse_string(FileAccess.get_file_as_string(BELT_FILE))
 	belt = b.duplicate() if is_belt(b) else BELT.duplicate()
+	for i in 6: belt[i] = Decor.tile_of(belt[i])      # a rug has shared its place with the bearskin since 2026-12-31
+	for i in 6: if belt.find(belt[i]) < i: belt[i] = BELT.filter(func(q: String) -> bool: return not q in belt)[0]
 
 # ---------------------------------------------------------------- what he can build
 
@@ -97,21 +102,32 @@ static func is_brush(q: String) -> bool:
 ## What a piece is called; of the one in his hand, how much higher or lower he has set it, and by which of its points he holds it.
 static func label(q: String) -> String:
 	if is_brush(q): return Paint.BRUSH[q].n
-	var n: String = Build.KIND[q].n if q != "hung" or q != k else Faces.NAME[Faces.look()]
-	if q != k or not on or ghost == null: return n
+	var n: String = Decor.TILES[q].n if Decor.has(q) else Build.KIND[q].n
+	if q != k or not on or ghost == null or is_open and Decor.has(q): return n
+	if Decor.has(q): n = Decor.name_of(ghost.k, ghost.v)
+	if Decor.has(q) and ghost.mode != Decor.FLOOR: return n
 	if Snap.level != null and Snap.levels(Build.KIND[q]): n += ", %.1f m up" % maxf(0.0, ghost.y - Snap.heights(ghost).x + 0.05)
 	elif absf(Snap.lift) > 0.01: n += ", %.1f m %s" % [absf(Snap.lift), "up" if Snap.lift > 0.0 else "down"]
 	if Points.pick >= 0: n += ", by its " + Points.word(Build.KIND[q], Points.pick, ghost.a, Main.it.view.yaw if Main.it else 0.0)
 	return n
 
-static func price(q: String, stood := 0, v := -1) -> Dictionary:      # v: which of its looks; what hangs on a wall costs what it is made of
+## Which piece the thing in his hand is where he looks, and which of its looks: [kind, look].
+static func form(q: String) -> Array:
+	if not Decor.has(q): return [q, -1]
+	return [ghost.k, ghost.v] if q == k and on and not is_open and ghost != null and Decor.tile_of(ghost.k) == q else Decor.first(q)
+
+static func price(q: String, stood := 0, v := -1) -> Dictionary:      # v: which of its looks, of a piece that stands; -1: as he has it in hand
+	if v < 0:
+		var f := form(q)
+		q = f[0]
+		v = f[1]
 	if q == "copperLamp" and Play.pieces(q).size() <= stood: return {}      # the one that was given him
-	return {} if is_brush(q) or Grounds.gratis() else Faces.cost(v if v >= 0 else Faces.look()) if q == "hung" else Build.KIND[q].c
+	return {} if is_brush(q) or Grounds.gratis() else Faces.cost(maxi(v, 0)) if q == "hung" else Build.KIND[q].c
 
 static func may(q: String) -> bool:
 	if not Build.KIND.has(q) and not is_brush(q): return false
 	if Play.S.is_empty() or Grounds.gratis(): return true
-	return Play.may_build(q)
+	return Decor.may_tile(q) if Decor.has(q) else Decor.may(q)
 
 ## The six as they are shown and picked: where one of his own waits for the blót or for a thing, what he may build already stands in its place.
 static func six() -> Array:
@@ -138,7 +154,7 @@ static func put_in(i: int, q: String) -> void:
 
 ## The piece in his hand from now on. The six stay as he has set them.
 ## Whether a piece that stands is of the kind he has in hand: the beam over a gable is one to him, whichever way the roof leans.
-static func _in_hand(q: String) -> bool: return q == k or q == "rakeL" and k == "rake"
+static func _in_hand(q: String) -> bool: return q == k or q == "rakeL" and k == "rake" or Decor.tile_of(q) == k
 
 static func choose(q: String) -> void:
 	if not may(q): return
@@ -186,6 +202,7 @@ static func open(yes: bool, kind := "") -> void:
 	else:
 		Play.work(null)
 		Looks.chosen = {}
+		Decor.start()
 		Build.show_gone(null)
 		Build.show_ghost(null)
 		Paint.show_brush(null)
@@ -281,6 +298,7 @@ static func _key(c: int, back := false) -> bool:
 		KEY_R:
 			_anew()
 			Looks.chosen.erase(k)
+			Decor.forget(k)
 			UI.dirty()
 		KEY_J:
 			if not wreck: lay()
@@ -358,8 +376,13 @@ static func _wheel(s: float, ctrl := false, alt := false, shift := false) -> voi
 		return
 	if ghost == null: return
 	if shift and _push(int(-s)): return
-	if Faces.knows(k):      # its place is its own: the wheel has only its looks
-		Looks.turn(ghost, int(s))
+	if Decor.has(k):      # the wheel goes through what there is of it for that place, Alt and the wheel turn what stands or lies, Ctrl and the wheel raise it
+		if ctrl:
+			if ghost.mode == Decor.FLOOR: _raise(-s)
+			return
+		if alt or not Decor.turn(k, ghost, int(s)):
+			if not Decor.turns_round(ghost): return
+			turned = ghost.a + s * PI / 8.0
 		_wait = 1
 		Snd.say("swish", 0.12, 1.8)
 		UI.dirty()
@@ -423,7 +446,7 @@ static func _raise(s: float) -> void:
 
 ## Q: he takes hold of the piece by its next point, and that point goes to the points of what stands (points.gd). The first press leaves it where it is.
 static func _next_point(by: int) -> void:
-	if is_brush(k) or ghost == null or Faces.knows(k): return
+	if is_brush(k) or ghost == null or Decor.has(k): return
 	Play.S.seen.points = 1
 	if Points.pick < 0:
 		turned = ghost.a
@@ -465,7 +488,7 @@ static func aim(dt: float) -> void:
 		var t := Time.get_ticks_usec()
 		ghost = Build.aim(k, sight, o, d, h.p, turned, (shift and not Dress.can(k) or free) and Points.pick < 0, ghost, _row if _down and _row != null and _in_hand(_row.k) else null)
 		_shapes = lerpf(_shapes, (Time.get_ticks_usec() - t) / 1000.0, 0.2)
-	ghost.out = out * _away(Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())) if out and Dress.can(k) and (ghost.cut == null or ghost.cut.top.x > 98.0 and ghost.cut.top.z > 98.0) else 0
+	ghost.out = out * _away(Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())) if out and Dress.can(k) else 0
 	_judge()
 	var spot := "%s %.1f %.1f %.1f %.1f" % [ghost.k, ghost.x, ghost.y, ghost.z, cos(ghost.a)]
 	_still = _still + dt if spot == _spot else 0.0
@@ -506,9 +529,8 @@ static func _judge() -> void:
 	if why == "" and ghost.h <= 0.0:
 		if ghost.taken or ghost.block is Build.Piece: why = "Something stands there already"
 		elif ghost.block != null: why = "Too deep in the rock" if ghost.block.skin != null else "Something stands in the way"
-		elif k in Build.HUNG: why = "It hangs on a wall"
+		elif Decor.has(k): why = Decor.why(ghost, k)
 		elif Skirts.knows(k): why = Skirts.why(ghost)
-		elif Faces.knows(k): why = Faces.why(k)
 		elif Build.KIND[k].thing != "": why = "It needs a floor or the ground to stand on"
 		else: why = "Nothing would hold it there"
 	if why == "" and ghost.out:
@@ -522,7 +544,7 @@ static func _judge() -> void:
 static func _drowned() -> bool:
 	var level = Land.fresh(ghost.x, ghost.z)
 	if ghost.y > (level if level != null else 0.0) - 0.25: return false
-	return Build.KIND[k].thing != "" or Ice.at(ghost.x, ghost.z) > 0.0
+	return Build.KIND[ghost.k].thing != "" or Ice.at(ghost.x, ghost.z) > 0.0
 
 static func as_dict(g: Snap.Ghost) -> Dictionary:
 	var o := {"k": g.k, "x": g.x, "y": g.y, "z": g.z, "a": g.a, "h": g.h, "held": g.held}
@@ -556,7 +578,7 @@ static func lay() -> void:
 	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut, g.v, g.out)
 	if p == null: return
 	Play.pay(c)
-	knock(k, 1.3)
+	knock(p.k, 1.3)
 	_puff(p, "dust", 3)
 	if p.K.stuff == "wood": _puff(p, "chip", 2)
 	_again = 0.16
@@ -569,7 +591,7 @@ static func lay() -> void:
 		ghost = null
 		_dirty()
 		return
-	Play.did("built:" + k)
+	Play.did("built:" + p.k)
 	if not may(k): choose("bench")      # there is only one of these, and it stands: it does not stay in his hand
 	ghost = null
 	_dirty()
@@ -621,6 +643,7 @@ static func _empty(p: Build.Piece) -> void:
 			for s in Play.S.chest.get(id, []):
 				if s: Lying.add(s.it, int(s.n), p.at)
 			Play.S.chest.erase(id)
+		"pegs": Decor.let_go(p)
 		"hearth":
 			Cooking.empty(Build.fire_id(p))
 		"butch":
@@ -657,6 +680,7 @@ static func undo() -> void:
 		var c := {}
 		for q: Array in d.gone:
 			if Build.falling(q[0]): continue      # it has not come down yet: he has had nothing back for it
+			if q[1].size() > 9: q[1].resize(9)      # nor does what hung on it, which he has, come back with it
 			var one := price(q[1][0], 0, int(q[1][7]))
 			for it_: String in one: c[it_] = c.get(it_, 0) + one[it_]
 		if not Play.can(c):
@@ -691,8 +715,9 @@ static func _under_cross() -> Build.Piece:
 static func same() -> void:
 	var p := _under_cross()
 	if p == null or not may(p.k): return
-	choose("rake" if p.k == "rakeL" else p.k)
+	choose("rake" if p.k == "rakeL" else Decor.tile_of(p.k))
 	Looks.like(p)
+	Decor.take(p.k, p.v)
 	out = p.out * _away(p.X)
 	Snd.say("take", 0.5)
 

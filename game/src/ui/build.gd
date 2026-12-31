@@ -7,8 +7,9 @@ const TILE := Vector2(104, 102)
 const GAP := 6.0
 const HEAD := 25.0
 const MOST := 13          ## tiles across
-const ROWS := [["Floors and stairs", "Timbers"], ["Walls"], ["Turf roof", "Roof", "Low roof"], ["In the house"], ["Out of doors", "The ground"]]
+const ROWS := [["Floors and stairs", "Timbers"], ["Walls"], ["Turf roof", "Roof", "Low roof"], ["In the house"], ["Out of doors", "The ground"], ["Decorations"]]
 
+var _s := 1.0                   ## how large all of it is drawn: smaller where there are more rows, or longer ones, than the glass has room for
 var _board := Rect2()
 var _heads: Array = []          ## [words, place]
 var _tiles: Array[Button] = []
@@ -67,18 +68,21 @@ func refresh() -> void:
 	for r in rows: wide = maxf(wide, _wide(r, groups))
 	var high := rows.size() * (HEAD + TILE.y + 9.0) - 9.0
 	var room := size.y - 150.0
-	_board = Rect2(((size.x - wide) / 2.0 - 28.0), maxf(14.0, (room - high - 52.0) / 2.0), wide + 56.0, high + 52.0)
+	_s = minf(1.0, minf((room - 60.0) / high, (size.x - 76.0) / wide))
+	wide *= _s
+	high *= _s
+	_board = Rect2(((size.x - wide) / 2.0 - 28.0), maxf(10.0, (room - high - 48.0) / 2.0), wide + 56.0, high + 48.0)
 	_board.position = _board.position.round()
-	var y := _board.position.y + 26.0
+	var y := _board.position.y + 22.0
 	for r in rows:
 		var x := _board.position.x + 28.0
 		for n in r:
-			_heads.append([n, Vector2(x + 2.0, y + 16.0)])
+			_heads.append([n, Vector2(x + 2.0, y + 17.0 * _s)])
 			for k in groups[n]:
-				_tile(k, Vector2(x, y + HEAD))
-				x += TILE.x + GAP
-			x += 20.0
-		y += HEAD + TILE.y + 9.0
+				_tile(k, Vector2(x, y + HEAD * _s))
+				x += (TILE.x + GAP) * _s
+			x += 20.0 * _s
+		y += (HEAD + TILE.y + 9.0) * _s
 	move_child(_plate, 0)
 	_plate.queue_redraw()
 
@@ -91,7 +95,7 @@ func _wide(r: Array, groups: Dictionary) -> float:
 func _tile(k: String, at: Vector2) -> void:
 	var b := button(self, "", _take.bind(k), "Bare")
 	b.position = at
-	b.size = TILE
+	b.size = TILE * _s
 	b.set_meta("k", k)
 	b.name = "piece_" + k
 	b.draw.connect(_paint_tile.bind(b, k))
@@ -104,11 +108,12 @@ func _tile(k: String, at: Vector2) -> void:
 
 func _paint(c: Control) -> void:
 	UiLook.board(c, _board)
-	for h in _heads: UiLook.write(c, h[0], h[1], 17, UiLook.OCHRE, UiLook.bold)
+	for h in _heads: UiLook.write(c, h[0], h[1], roundi(17.0 * maxf(_s, 0.88)), UiLook.OCHRE, UiLook.bold)
 	UiPieces.belt(c, size, true)
 
 func _paint_tile(b: Button, k: String) -> void:
 	var r := Rect2(Vector2.ZERO, TILE)
+	b.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_s, _s))
 	var cost := Builder.price(k)
 	var can := Play.can(cost)
 	var over := b.is_hovered()
