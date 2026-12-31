@@ -9,7 +9,7 @@ The houses are a kit of their own (`tools/world/homes*.py`). This is everything 
 | --- | --- |
 | The yards: `tools/world/yards.py` | Built 2026-12-31; laid out in all five villages of home water and in Humleby, Epleton, Sildevik and Tarwick in the south |
 | The middle, the ways in, paths that fade, fences in straight runs: the same file | Built 2026-12-31, in the same nine villages |
-| `grow.village` for new worlds | Not built |
+| A village out of a number for new worlds: `tools/world/grow.py`, `grow.village` | A first draft, seen in one new world (number 2); not judged, no ten seeds yet |
 
 ## The yards, `tools/world/yards.py`
 
@@ -32,7 +32,7 @@ The houses are a kit of their own (`tools/world/homes*.py`). This is everything 
 **The village's ground does not grow** (Angus, GD, 2026-12-31: not one square metre is taken where Robin builds). It was written down once, as the game counted it before there were yards: `assets/world/their_ground.json.gz` (home) and `their_ground_south.json.gz`, made by `game/tests/ground_kept.gd`; they must not be taken again of a world with yards. Two things hold it:
 - The rules set nothing down outside it, nor within a foot of its edge (`kept`, `only_there`).
 - What was free then stays free, whatever stands by it now: `yards.py` writes those squares to `ground.json` beside the water's data, and `their_ground.gd` (`_keep`) reads them. A place without such a file, a new world's, is counted from what stands there, as before.
-In the south this is 2.5 m behind the houses and all of it towards the road, so the yards there are at the sides and in front, and the backs are open.
+In the south this is 2.5 m behind the houses and all of it towards the road, so the yards there are at the sides and in front, and the backs are open. Checked 2026-12-31 (`bot=ground_kept`, square by square): nought square metres more in any of the sixteen places. In the south the yards' first laying had taken 3,248 m2 that were free (Humleby, Epleton, Sildevik, Tarwick); that is given back.
 
 **Home water** keeps all that stood there. From which number on a thing is one of the yards' stands in `home.json` under `yards` (in the made waters too): the made waters, which learn from home how things stand (`water.py`, `Stock`), skip them, `rivers.py` picks no reeds by them, and `settle.gd` leaves the plants at the walls.
 
@@ -49,3 +49,4 @@ Anything else set out by rule in a made water (a town, a castle's yard) should g
 - `sh tools/looks.sh home|country C:/folder` the same views each time; `make.py` and `south.py` print for each village how many yards it has and what is in them, and what they could not do.
 - `W=2400 H=1350 sh tools/run.sh bot=thing_look out=C:/folder name=sheet of=well,cart` shapes side by side.
 - After a change: `sh tools/world/world.sh`, `sh tools/world/water.sh south`, then `bot=footing n=25` in both waters, `bot=their_ground`, and `bot=world` in both. **The south's `bot=world` needs time:** `LIGHT=1 T=900 sh tools/run.sh water=south bot=world most=880`; with the usual minute it is ended in the city, before the villages' turn, without a word of it (no line `BOT:` at the end).
+- On 2026-12-31, after the middles and the ways in: `bot=world` without faults in both waters, `their_ground` too, nothing of the yards hangs over its ground (`footing`). In one run of two somebody in the city brushed a hearth by 5 cm in passing (none of ours). Frame time is not measured with the card free.
