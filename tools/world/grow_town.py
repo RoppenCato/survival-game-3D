@@ -454,7 +454,9 @@ def town(isle, x, z, seed, size='middle', place=None):
                 e_ = np.array(spun(1, 0, a)) * half
                 w.walls.append([*np.round((px - e_[0], pz - e_[1], px + e_[0], pz + e_[1]), 3), .2, round(y + 3., 3), round(y - .9, 3), 0.])
             for q, o in doors: kit.piece(w, isle, 'city_paleGate_1', float(q[0]), float(q[1]), isle.y(*q), float(np.arctan2(*o)), p)
-        for n, px, pz, a in later: kit.piece(w, isle, n, float(px), float(pz), None, float(a), p)
+        for n, px, pz, a in later:
+            kit.piece(w, isle, n, float(px), float(pz), None, float(a), p)
+            kit.on_wheels(w, isle, n, float(px), float(pz), float(a))
         for Q_, L in beds:
             town_hurdle(w, isle, Q_, (float(np.hypot(*np.subtract(Q_[1], Q_[0]))) / 2, 1.5))
             for n, px, pz, a in L: kit.piece(w, isle, n, px, pz, None, a, p)

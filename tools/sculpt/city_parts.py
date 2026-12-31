@@ -3,6 +3,7 @@ ends of the beams under them, timbers sawn crooked, plants that climb. Robin, 20
 game/src/shades.gd (`IS`). A face is a map at(a, b, h) as in city.py: a to the right, b up, h out."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from city import *
+from lines import slivers
 # --- the shades. Whoever is in the shade under this sky is lit by grass and sea: a wall's own hue must be under 38 or it turns green there (measured 2026-12-31: '#d9cba8', hue 43, came out as 48 in the sun and 57 in the shade)
 ROOFS = dict(       # each covering in three shades
     shake=dict(brown=['#84664b', '#76593f', '#937457', '#6b5039', '#8b6d52', '#a08263'], grey=['#8f8175', '#7e7166', '#9d9084', '#73665b', '#8a7a6b', '#a59789'], tar=['#5d4b3f', '#524136', '#6a5749', '#493a30', '#655246', '#735f50']),
@@ -24,9 +25,9 @@ def bent(half, y0, y1, eave, rise, over, s, kick=.45, ends=None):
         e0, e1 = ends(b) if ends else (y0, y1); yy = e0 + (e1 - e0) * t if s > 0 else e1 + (e0 - e1) * t
         return np.stack([s * (X + h * np.sin(k)), yy, Z + h * np.cos(k)], -1)
     at.tip = (half + dx[0], eave - dz[0]); return at, S + over
-def strip(P, N, c, seed=0, tone=.10, ends_=None):
-    """a sheet through rows of points P [m, n, 3], each row with its own way of looking N [m, 3 or n, 3]; a row twice makes an edge"""
-    m, n = P.shape[:2]; i, k = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing='ij'); a = (i * n + k).ravel(); s = Skin(P.reshape(-1, 3), np.concatenate([np.stack([a, a + 1, a + n + 1], 1), np.stack([a, a + n + 1, a + n], 1)])); s.n = np.broadcast_to(N[:, None] if np.ndim(N) == 2 else N, P.shape).reshape(-1, 3).copy()
+def strip(P, N, c, seed=0, tone=.10, ends_=None, every=1):
+    """a sheet through rows of points P [m, n, 3], each row with its own way of looking N [m, 3 or n, 3]; a row twice makes an edge. every=2: each two columns are a slip by themselves, joined to nothing"""
+    m, n = P.shape[:2]; i, k = np.meshgrid(np.arange(m - 1), np.arange(0, n - 1, every), indexing='ij'); a = (i * n + k).ravel(); s = Skin(P.reshape(-1, 3), np.concatenate([np.stack([a, a + 1, a + n + 1], 1), np.stack([a, a + n + 1, a + n], 1)])); s.n = np.broadcast_to(N[:, None] if np.ndim(N) == 2 else N, P.shape).reshape(-1, 3).copy()
     v = np.cross(s.p[s.f[:, 1]] - s.p[s.f[:, 0]], s.p[s.f[:, 2]] - s.p[s.f[:, 0]]); s.f = s.f[np.linalg.norm(v, axis=1) > 1e-9]; v = np.cross(s.p[s.f[:, 1]] - s.p[s.f[:, 0]], s.p[s.f[:, 2]] - s.p[s.f[:, 0]]); bad = (v * s.n[s.f].mean(1)).sum(1) < 0; s.f[bad] = s.f[bad][:, ::-1]
     c = np.asarray(c, float); s.c = np.clip(np.broadcast_to(c if c.ndim > 1 else c[None, None], P.shape).reshape(-1, 3) * (1 + tone * 2 * (noise(s.p[:, 0] * 5 + seed, s.p[:, 1] * 5, s.p[:, 2] * 5) - .5))[:, None], 0, 1); return s
 def swept(at, P, w, h0, h1, pal, seed=0, step=.22, ch=.014, grain=2.2, caps=True, wave=None, back=None):
@@ -62,25 +63,41 @@ def verge(at, b0, b1, t, o, lo, hi, kind, seed, thick=.055, plait=True, wave=Tru
         for sg in (1, -1): L.append(ribbon(F(b0 + .08 + k, m + sg * a * np.sin(k * f), k * 0 + out + thick + .003), .020, np.full(len(k), .006), CARVED[kind], V(0, o, 0)))
         for z in (lo + .025, hi - .025): L.append(ribbon(F(np.linspace(b0 + .04, b1 - .04, n), np.full(n, z), np.full(n, out + thick + .002)), .012, np.full(n, .003), CARVED[kind], V(0, o, 0)))
     return join(L)
+def strawed(s, seed, dense=None, down=None):
+    """the straws themselves, thin lines down a thatched slope, dark and light: without them a roof is a cloth spread over a house (Robin, 2026-12-31: "Theres like no texture to it")"""
+    s.normals(); g = np.linalg.norm(np.cross(s.p[s.f[:, 1]] - s.p[s.f[:, 0]], s.p[s.f[:, 2]] - s.p[s.f[:, 0]]), axis=1).sum() / 2; dense = dense or np.clip(52 * (60 / g) ** .4, 52, 125); way = lambda p, N: (V(0, 0, -1) if down is None else down) + N * 0
+    return [q for q in (slivers(s, int(g * dense * k), way, l, w, sh, seed + i, light=li, lift=.004) for i, (k, l, w, sh, li) in enumerate(((.55, (.16, .52), (.006, .014), (.62, .80), .45), (.45, (.07, .22), (.008, .020), (.70, .86), .55)))) if q is not None]
+def wisps(a, b, seed, w=.050, v=1):
+    """straw or reed lies in wisps, each with a shade and a cut end of its own: their two edges, side by side from a to b [2 n], and by wisp the shade of either edge and how far it stands out at its cut end. Sharp edges between shades make straw of a slope; strokes strewn over a smooth one are crumbs on dough"""
+    R = rs(seed); n = max(2, int((b - a) / w)); q = .3 + R.gamma(2.2, .34, n); q[[0, -1]] = .45; e = np.concatenate([[0], np.cumsum(q)]); e = a + (b - a) * e / e[-1]; far = w > .1; v = .55 if far else v; k = 1 + v * (R.uniform(.80, 1.13, n) * np.where(R.rand(n) < .12, .82, 1) - 1); cut = (not far) * R.uniform(-.040, .045, n)          # v: from afar they are broader, must not look like shingles, and all end alike, else pinholes of sky stand between them
+    return np.stack([e[:-1], e[1:]], 1).ravel(), np.stack([k * .93, k * 1.05], 1).ravel(), (cut[:, None] + (not far) * R.uniform(-.012, .012, (n, 2))).ravel()
+def astray(n, seed, by=.009):
+    """how far to the side the edges of n wisps lie in one row: neighbours share theirs, so that nothing opens between them"""
+    e = rs(seed).normal(0, by, n + 1); e[[0, -1]] = 0; return np.stack([e[:-1], e[1:]], 1).ravel()
 def reed(at, b0, b1, W, seed, pal=None, th=.36, lay=.62, moss=.2, round_=.24, tuft=1.0, rods=(0,)):
     """reed laid thick: course over course, each with its ragged edge and the shade under it, its foot cut blunt and its sides rounded off; rods: over which courses hazel is laid and sewn crosswise"""
     R = rs(seed + 5); pal = pal or ROOFS['thatch']['new']; p = np.array([hx(c) for c in pal]); n = max(2, int(round((b1 - b0) / lay))); lay = (b1 - b0) / n; near = not far_(); r = min(round_, W * .2)
-    e = np.array([0, .04, .12, .25, .45, .7, 1.0]) * r if near else np.array([0, .3, 1.]) * r; U = np.unique(np.concatenate([e, np.linspace(r, W - r, max(3, int((W - 2 * r) / (.10 if near else .50)))), W - e])); fall = np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(U, W - U) / r, 0, 1)) ** 2, 0, 1)); L = []; N1 = lambda t: unit(at(np.array([t]), np.array([lay]), np.array([1.]))[0] - at(np.array([t]), np.array([lay]), np.array([0.]))[0])
+    L = []; LIP = []; US = []; BACK = []; N1 = lambda t: unit(at(np.array([t]), np.array([lay]), np.array([1.]))[0] - at(np.array([t]), np.array([lay]), np.array([0.]))[0])
     for i in range(n):
-        b = b0 + i * lay; rag = (.10 * noise(U * 2.3 + seed, U * 0 + i * 3.1) + .06 * noise(U * 13 + seed, U * 0 + i) + .05 * R.rand(len(U))) * (.35 if i == 0 else 1) * (1 if near else 1.25); g = noise(U * .8 + seed, U * 0 + i * .7); q = noise(U * 8 + seed, U * 0 + i * 1.7); up = min(b1 + .05, b + lay * 1.18)
-        J = [(.16, -.03, .34), (0., -.02, .46), (-.03, th * .35, .74), (-.02, th * .78, .92), (.05, th + .015, 1.04)] if i == 0 else [(.02, th - .10, .40), (0., th - .01, .60), (.02, th + .026, .94), (.09, th + .036, 1.05)]
-        if not near: J = [(0., -.02, .46), (-.02, th * .6, .84), (.05, th + .015, 1.04)] if i == 0 else [(0., th - .04, .46), (.05, th + .03, 1.0)]          # three rows a course: all roofs of the town are drawn from afar at once
-        J += [(lay * .28, th + .032, 1.02), (lay * .55, th + .024, .96), (up - b, th + .004, .84)] if near else [(up - b, th + .012, .92)]
-        P, C = [], []
-        for bb, h, k in J: hh = np.where(h > 0, h * fall, h) + (.05 * (g - .5) + .02 * (q - .5) if near and h > .1 else 0) * fall; P.append(at(U / W, b + bb - rag * (bb < lay * .3), hh)); c = lerp(p[0][None], p[1], ss(.35, .75, q)[:, None]); c = lerp(c, p[2], (ss(.50, .74, g) * .7)[:, None]); c = lerp(c, p[3], (ss(.60, .85, noise(U * 2.3 + seed, U * 0 + bb + i * 2.)) * .55)[:, None]); c = lerp(c, hx('#7d7c46')[None], (ss(.58, .78, noise(U * .5 + seed + 4, U * 0 + (b + bb) * .5)) * moss)[:, None]); C.append(c * k * (.86 + .28 * noise(U * 19 + seed, U * 0 + bb * .8 + i))[:, None])
-        P = np.stack(P); s = strip(P, np.tile(N1(.5), (len(J), 1)), np.stack(C), seed + i, .04); s.normals(); m = (s.n @ N1(.5)) < -.2; s.n[m] *= 1; L.append(s)
+        U, own, cut = wisps(0, W, seed * 7 + i, (.045 if i else .032) * (.72 if W < 5 else 1) if near else .13, .8 if i == 0 else 1); fall = np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(U, W - U) / r, 0, 1)) ** 2, 0, 1))
+        b = b0 + i * lay; cut = cut * (i > 0); rag = (.10 * noise(U * 2.3 + seed, U * 0 + i * 3.1) + .02) * (.35 if i == 0 else 1); g = noise(U * .8 + seed, U * 0 + i * .7); q = noise(U * 8 + seed, U * 0 + i * 1.7); up = min(b1 + .05, b + lay * 1.18)
+        J = [(.16, -.03, .34), (0., -.02, .46), (-.03, th * .35, .74), (-.02, th * .78, .92), (.05, th + .015, 1.04)] if i == 0 else [(.015, th - .11, .40), (0., th + .010, .86), (.08, th + .036, 1.06)]
+        if not near: J = [(0., -.02, .46), (.02, th + .010, 1.04)] if i == 0 else [(0., th + .034, 1.01)]          # few rows a course: all roofs of the town are drawn from afar at once
+        J += [(lay * .60, th + .024, .97), (up - b, th + .004, .54)] if near else [(up - b, th + .004, .60)]
+        LIP.append(-rag - cut); US.append(U); P, C = [], []
+        # its own cut end is all in which a wisp's edges differ from its neighbour's: higher up one would see light between them
+        for bb, h, k in J: hh = np.where(h > 0, h * fall, h) + (.05 * (g - .5) + .02 * (q - .5) if near and h > .1 else 0) * fall; P.append(at((np.maximum.accumulate(U + astray(len(U) // 2, seed * 3 + i * 9 + len(P), .009 if i else .003)) if near else U) / W, b + bb - rag * (bb < lay * .3) - cut * (bb < .02), hh)); c = lerp(p[0][None], p[1], ss(.35, .75, q)[:, None]); c = lerp(c, p[2], (ss(.50, .74, g) * .7)[:, None]); c = lerp(c, p[3], (ss(.60, .85, noise(U * 2.3 + seed, U * 0 + bb + i * 2.)) * .55)[:, None]); c = lerp(c, hx('#7d7c46')[None], (ss(.58, .78, noise(U * .5 + seed + 4, U * 0 + (b + bb) * .5)) * moss)[:, None]); C.append(c * k * (own * (.95 + .10 * noise(U * 3 + seed, U * 0 + bb * 5 + i)))[:, None])
+        P = np.stack(P); s = strip(P, np.tile(N1(.5), (len(J), 1)), np.stack(C), seed + i, .04, every=2); s.normals(); m = (s.n @ N1(.5)) < -.2; s.n[m] *= 1; L.append(s)
+        if i:          # behind the cut ends, which differ, one dark edge without a gap: from below one would look in between two wisps and out at the sky
+            u = np.linspace(0, W, max(3, int(W / (.4 if near else .8)))); k = lambda x: np.interp(u, U, x); o = .05 * (k(g) - .5) * k(fall); BACK.append(strip(np.stack([at(u / W, b + .055 - k(rag), k(fall) * (th + q_) + o) for q_ in ((-.17, .024) if near else (-.07, .024))]), np.tile(N1(.5), (2, 1)) * .3 - unit(at(np.array([.5]), np.array([b + .1]), np.array([0.]))[0] - at(np.array([.5]), np.array([b]), np.array([0.]))[0]), p[1] * np.array([.36, .50])[:, None, None] * np.ones((1, len(u), 1)), seed))
     if near:
-        m = int(W * n * 16 * tuft); i = R.randint(0, n, m); tt = R.uniform(r / W, 1 - r / W, m); bb = b0 + i * lay + np.where(R.rand(m) < .5, R.uniform(-.05, .05, m), R.uniform(.05, lay, m)); h = np.where((i == 0) & (bb < b0 + .06), R.uniform(0, th, m), th + .035); q = at(tt, bb, h); d = at(tt, bb - .3, h) - q; nn = at(tt, bb, h + .1) - q; L.append(straws(q, d + R.normal(0, .035, (m, 3)), nn, np.where(h < th, R.uniform(.05, .13, m), R.uniform(.10, .30, m)), .014, seed, pal, (.70, 1.12)))
+        L += strawed(join(L), seed, 26) + BACK; m = int(W * n * 13 * tuft); i = R.randint(0, n, m); tt = R.uniform(.03, .97, m); e_ = np.array([np.interp(t * W, US[j], LIP[j]) for t, j in zip(tt, i)]); bb = b0 + i * lay + e_ + .045; h = np.where(i == 0, R.uniform(.03, th, m), th + .012); q = at(tt, bb, h); d = at(tt, bb - .3, h + .015) - q; nn = at(tt, bb, h + .1) - q; L.append(straws(q, d + R.normal(0, .030, (m, 3)), nn, R.uniform(.07, .15, m), .014, seed, pal, (.72, 1.30)))          # and at each course's lower edge the ends of its straws
         for i in rods:
             b = b0 + (i % n) * lay + lay * .30; h = th + .085; u = np.linspace(.12, W - .12, max(2, int(W / .45))); HZ = ['#6e4f35', '#7d5c3f', '#5f432d']
             for k in (0, .26): L.append(tube(at(u / W, u * 0 + b + k, u * 0 + h + .01 * np.sin(u * 5)), [.016], 5, len(u), hx(HZ[0])));
             v = np.arange(.12, W - .30, .30); L.append(bars(at(v / W, v * 0 + b, v * 0 + h + .012), at((v + .26) / W, v * 0 + b + .26, v * 0 + h + .012), .024, .018, N1(.5), HZ, seed, 1, grain=0)); L.append(bars(at((v + .26) / W, v * 0 + b, v * 0 + h + .02), at(v / W, v * 0 + b + .26, v * 0 + h + .02), .024, .018, N1(.5), HZ, seed + 3, 1, grain=0))
     else:          # from afar its hazel is two dark rods
+        L += BACK
         for i in rods: v = np.linspace(.12, W - .12, max(2, int(W / 2.2))) / W; b = b0 + (i % n) * lay + lay * .30 + np.repeat([0, .26], len(v) - 1); L.append(bars(at(np.tile(v[:-1], 2), b, b * 0 + th + .085), at(np.tile(v[1:], 2), b, b * 0 + th + .085), .05, .03, N1(.5), ['#6e4f35', '#5f432d'], seed, 1, ends=False))
     return join(L)
 def logends(x0, x1, y, o, z, r, seed, c='#6b4a33'): return None

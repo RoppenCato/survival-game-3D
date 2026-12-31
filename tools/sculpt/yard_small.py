@@ -2,10 +2,12 @@
 a way of split logs over wet ground, narrow beds at the foot of a wall, tools leaning on it, a washing line, a bench round a tree, posts at the way in. Set out by tools/world/yards.py. Metres, z up, what stands at a wall has it at +y."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from city_house import *
+OAKG = ['#8d7f6c', '#7f7261', '#998b77', '#736757']          # what stands out in a yard is grey with weather; city_house.py's own OAKG is a house's brown
+from lined import slab
 def part(f, a, b): s = open(os.path.join(HERE, f), encoding='utf8').read().replace('\r\n', '\n'); return s[s.index(a):s.index(b, s.index(a))]          # another script's helpers, without the things it makes
 exec(part('city_yard.py', 'RED, YEL', 'def kiln')); exec(part('city_yard.py', 'def hung', 'def cloths'))
 STONE = ['#9a958c', '#a49c90', '#8f8b84', '#a39488', '#969084']
-flag = lambda x, y, a, b, seed, z=.0, h=.075, moss=.25: cobble((x, y, z), (a, b, h), seed, STONE, 13 if not far_() else 7, 5 if not far_() else 3, 5.5, moss=moss)
+flag = lambda x, y, a, b, seed, z=.0, h=.075, moss=.25: slab((x, y, z), a, b, h, seed, moss, STONE, far_())
 # --- flat stones before a door, 2.1 by 1.4, the wall at +y; the largest where the foot falls first
 def doorstones(seed, kind):
     R = rs(seed); L = []
@@ -78,13 +80,13 @@ def tools(seed, kind):
     return L
 both('toolsWall_1', lambda: tools(2301, 1), .05, None); both('toolsWall_2', lambda: tools(2321, 2), .05, None)
 # --- washing: two forked poles and a line, 4 m
-def tunic(x, z, c, hem, seed, y=0.0): return [hung(x - .27, x + .27, z, .92, c, seed, y - .02, hem), hung(x - .25, x + .25, z, .86, tuple_dark(c), seed + 1, y + .03), hung(x - .47, x - .27, z - .02, .42, c, seed + 2, y, hem), hung(x + .27, x + .47, z - .02, .42, c, seed + 3, y, hem)]
+def tunic(x, z, c, hem, seed, y=0.0): return [hung(x - .27, x + .27, z, .92, c, seed, y - .02, hem), hung(x - .25, x + .25, z, .86, tuple_dark(c), seed + 1, y + .03, fold=seed), hung(x - .47, x - .27, z - .02, .42, c, seed + 2, y, hem), hung(x + .27, x + .47, z - .02, .42, c, seed + 3, y, hem)]
 def tuple_dark(c): return '#%02x%02x%02x' % tuple(int(v * 255 * .82) for v in hx(c))
 def washing(seed, kind):
     X = (-2.0, 2.0); L = [log((x, 0, -.35), (x * 1.01, 0, 1.92), .045, .036, '#8a7558', seed + i, 7, 4) for i, x in enumerate(X)] + [log((x * 1.01, 0, 1.84), (x * 1.01 + d, 0, 2.08), .024, .014, '#8a7558', seed + 5, 6, 2) for x in X for d in (-.10, .10)] + [log((x * 1.28, 0, .0), (x * 1.01, 0, 1.70), .024, .02, '#7e6a4e', seed + 7 + i, 6, 3) for i, x in enumerate(X)]
     t = np.linspace(-1, 1, 13); sag = lambda x: 1.92 - .13 * (1 - (x / 2.02) ** 2); r = tube(np.stack([t * 2.02, t * 0, sag(t * 2.02)], 1), np.full(13, .010), 4); r.normals(); r.c = np.tile(hx('#b9a988'), (len(r.p), 1)); L.append(r)
-    if kind == 1: L += tunic(-1.25, sag(-1.25), '#c9bd9f', '#a34a35', seed + 20) + [hung(-.55, .45, sag(0), 1.05, '#e6dfcb', seed + 30, -.02), hung(-.55, .45, sag(0), .80, '#d6ceb8', seed + 31, .03)] + tunic(1.22, sag(1.22), '#7d8f9c', '#dcc98f', seed + 40)
-    else: L += [hung(-1.75, -.85, sag(-1.3), .95, '#ddd3b8', seed + 30, -.02, '#7a4b3a'), hung(-1.75, -.85, sag(-1.3), .7, '#cfc5aa', seed + 31, .03)] + tunic(-.15, sag(-.15), '#b0874a', '#efe6cd', seed + 40) + [hung(.55, .95, sag(.7), .55, '#8a9a70', seed + 50, -.01), hung(1.05, 1.72, sag(1.4), .72, '#e6dfcb', seed + 51, -.01)]
+    if kind == 1: L += tunic(-1.25, sag(-1.25), '#c9bd9f', '#a34a35', seed + 20) + [hung(-.55, .45, sag(0), 1.05, '#e6dfcb', seed + 30, -.02), hung(-.55, .45, sag(0), .80, '#d6ceb8', seed + 31, .03, fold=seed + 30)] + tunic(1.22, sag(1.22), '#7d8f9c', '#dcc98f', seed + 40)
+    else: L += [hung(-1.75, -.85, sag(-1.3), .95, '#ddd3b8', seed + 30, -.02, '#7a4b3a'), hung(-1.75, -.85, sag(-1.3), .7, '#cfc5aa', seed + 31, .03, fold=seed + 30)] + tunic(-.15, sag(-.15), '#b0874a', '#efe6cd', seed + 40) + [hung(.55, .95, sag(.7), .55, '#8a9a70', seed + 50, -.01), hung(1.05, 1.72, sag(1.4), .72, '#e6dfcb', seed + 51, -.01)]
     return L
 both('washLine_1', lambda: washing(2401, 1), .05, None); both('washLine_2', lambda: washing(2421, 2), .05, None)
 # --- a bench round a great tree: seven seats of split log on stubs, one side left open to step in

@@ -9,6 +9,7 @@ extends RefCounted
 ##   m.p = Vector3(x, y, z); m.yaw = a; m.go = 1.4       # where he is, the way he faces, how fast he goes (m.side: aside)
 ##   m.clip = "listen"             # a movement instead of his own standing and going; m.pose, m.look, m.reach_r ... as below
 ##   m.tick(dt)                    # sets the figure where he is and lays it all on
+## Further off he need not be posed in every picture: m.paces(every, ...) before a tick, and m.glide(...) in the pictures between (src/glide.gd).
 
 const NEAR := 38.0               ## so far off he goes by his movements alone
 const CLOAK := 25.0              ## so far off a cloak swings
@@ -62,7 +63,16 @@ var _v0 := 0.0
 var _going := false
 var _begun := false
 var _apart := true
+var _out := true                 ## his last tick laid no pose on him: he is not in the picture
 var _shown := Body.Pose.new()
+var _every := 0.0                ## (paces) so long until his next pose,
+var _pic := 0.0                  ## and this picture's own time
+var _owner := Vector3.INF        ## where he who moves him has him, and which way he faces
+var _owner_yaw := 0.0
+var _away := Vector3.ZERO        ## and how far from there his figure is: on his bed, on his knees
+var _away_yaw := 0.0
+var _bag_a := Transform3D()
+var _bag_b := Transform3D()
 
 static func of(fig: Fig) -> Man:
 	return fig.man if fig.man else Man.new(fig)
@@ -157,12 +167,67 @@ func track(T: Body.Track, u: float, kb: float, kh: float, kin: float, head := -1
 	pose = P
 	pose_k = 0.0
 
+## His next tick is one of few, and the one after comes in `every` seconds: he is posed for that moment, and is on his way there until then. dt: this picture's own time; at_, yaw_: where his owner has him now.
+func paces(every: float, dt: float, at_: Vector3, yaw_: float) -> void:
+	_every = every
+	_pic = dt
+	_owner = at_
+	_owner_yaw = yaw_
+
 func tick(dt: float) -> void:
+	if _owner == Vector3.INF:
+		_tick(dt)
+		if f.glide: f.glide.there()
+		return
+	var here := _owner
+	_owner = Vector3.INF
+	if f.glide == null: f.glide = Glide.new(f)
+	var G := f.glide
+	var on := _every > 0.0 and not _out
+	var was := lerpf(G.off, G.to, G.u)
+	var bag := _bag
+	G.swings = _swings or not far
+	if on: G.from_here()
+	if bag: _bag_a = bag.transform
+	# where his feet will be then
+	var lead := (Vector3(sin(yaw), 0, cos(yaw)) * go + Vector3(cos(yaw), 0, -sin(yaw)) * side) * _every
+	p += lead
+	_tick(dt)
+	p -= lead
+	_away = p - here
+	_away_yaw = angle_difference(_owner_yaw, yaw)
+	G.to = _off
+	G.off = was if on else _off
+	if bag != _bag and _bag: _bag_a = _bag.transform
+	if _bag: _bag_b = _bag.transform
+	if on and not _out: G.to_here(_every, _pic)
+	else: G.there()
+	_stand(here, _owner_yaw)
+
+## A picture between two of his poses: he is where he is by now, and his limbs are that much further on their way.
+func glide(dt: float, at_: Vector3, yaw_: float) -> void:
+	if f.glide: f.glide.on(dt)
+	_stand(at_, yaw_)
+
+func _stand(at_: Vector3, yaw_: float) -> void:
+	var G := f.glide
+	var to := at_ + _away
+	var a := yaw_ + _away_yaw + (lerpf(G.off, G.to, G.u) if G else _off)
+	if f.position != to: f.position = to      # not "about the same": at 400 m from the middle of the map that is 4 mm, the step of a picture
+	if absf(f.rotation.y - a) > 1e-4: f.rotation = Vector3(tilt, a, roll)
+	if _out or G == null or G.u >= 1.0 and G.go.is_empty(): return
+	# what lies in his hands and hangs on none
+	if far and _staff and _staff.visible: _plants()
+	if _bag: _bag.transform = _bag_a.interpolate_with(_bag_b, G.u)
+	if _hay and _hay.visible: _hay_lies()
+	if _string and _string.visible: _show_string(true)
+
+func _tick(dt: float) -> void:
 	life += dt
 	if not _begun:   # he is there from the first picture on, not on his way from how he was made
 		_begun = true
-		tick(1.0)
-		tick(1.0)
+		_tick(1.0)
+		_tick(1.0)
 	var v := Vector2(go, side).length()
 	# the way his legs go beside the way he faces: the hips take what they can of it, the legs the rest; and backwards they go backwards
 	var a := atan2(side, go) if v > 0.12 else 0.0
@@ -197,7 +262,9 @@ func tick(dt: float) -> void:
 	if f.parts.has("cloak"): _off_at_night()
 	if not f.seen():
 		_apart = true
+		_out = true
 		return
+	_out = false
 	f.sample()
 	if f.parts.has("cloak") and stepping: _quiet_arms(0.7)
 	if far:
@@ -332,7 +399,7 @@ static func fighter(b: Variant, dt: float, h: Variant, floor_ := Callable()) -> 
 	var shield: bool = K.arms.has("arm")
 	m.ask()
 	m.p = b.position if b is Node3D else b.p
-	m.yaw = b.yaw
+	m.yaw = b.yaw + b._on_a + b._slip_a if b is Foe else b.yaw
 	m.floor_at = floor_ if floor_.is_valid() else Paws.stage
 	m.far = b.d > ((14.0 if b.td > 4.0 or not b.him is Hero else 20.0) if b.brain and Beasts.list.size() > 24 else NEAR) and not b.held      # in a raid with fifty men sooner
 	var o: Dictionary = b.one
@@ -628,10 +695,14 @@ func _armful(u: float) -> void:
 		f.add_child(_hay)
 	var k := smoothstep(0.14, 0.24, u) * (1.0 - smoothstep(0.58, 0.66, u))
 	_hay.visible = k > 0.02
-	if not _hay.visible: return
-	var a := f.to_local(f.place("R").global_position)
-	var b := f.to_local(f.place("L").global_position)
-	_hay.transform = Transform3D(Basis.from_euler(Vector3(0.2, 0.25, 0.0)).scaled(Vector3(1.25, 1.7, 2.0) * (0.6 + 0.4 * k)), (a + b) * 0.5 + Vector3(0, 0.10, 0.04))
+	_hay_k = k
+	if _hay.visible: _hay_lies()
+
+var _hay_k := 0.0
+func _hay_lies() -> void:
+	var a := f.place("R").position
+	var b := f.place("L").position
+	_hay.transform = Transform3D(Basis.from_euler(Vector3(0.2, 0.25, 0.0)).scaled(Vector3(1.25, 1.7, 2.0) * (0.6 + 0.4 * _hay_k)), (a + b) * 0.5 + Vector3(0, 0.10, 0.04))
 
 ## He stands about: the weight goes from one leg to the other, and he speaks with his hands, now the one and now both, and lets them fall between.
 func _stands(dt: float, t: float, talk: String) -> void:

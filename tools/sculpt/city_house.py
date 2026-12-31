@@ -72,11 +72,17 @@ flat_top = lambda z: (lambda a: np.full(np.shape(a), z, float))
 def tent(half, eave, rise, d=0.0): return lambda a: eave + rise * (1 - np.abs(np.asarray(a, float)) / half) - d
 def nrm(at): v = at(np.array([0.]), np.array([0.]), np.array([1.]))[0] - at(np.array([0.]), np.array([0.]), np.array([0.]))[0]; return v / np.linalg.norm(v)
 def peakof(top, u0, u1): g = np.linspace(u0, u1, 129); return float(g[int((np.asarray(top(g), float) * np.ones(129)).argmax())])
+TROWEL = [(13, .55, (.22, .70), (.016, .036), (.94, .972), .5, (1.022, 1.05)), (9, .55, (.10, .34), (.004, .008), (.80, .90), .3, (1.04, 1.09)), (6, 2.5, (.04, .10), (.004, .007), (.74, .87), .4, (1.06, 1.13))]
+def trowelled(s, seed, k=1.0):
+    """the strokes of the hand in the lime, broad soft ones and thin ones, and chaff: k times as many a square metre as usual"""
+    n = s.n[0]; t = unit(np.cross(V(0, 0, 1), n)); A = (np.linalg.norm(np.cross(s.p[s.f[:, 1]] - s.p[s.f[:, 0]], s.p[s.f[:, 2]] - s.p[s.f[:, 0]]), axis=1) / 2).sum()
+    way = lambda w: lambda p, N: (lambda a: np.cos(a)[:, None] * t + np.sin(a)[:, None] * V(0, 0, 1))(w * np.sin(p @ t * 1.7 + p[:, 2] * 1.1 + seed) + w * .7 * np.sin(p[:, 2] * 3.7 + p @ t))
+    return [q for q in (slivers(s, int(A * d * k) + 1, way(w), l, b, sh, seed * 3 + i, None, .0022, li, br) for i, (d, w, l, b, sh, li, br) in enumerate(TROWEL)) if q is not None]
 def panel(at, u0, u1, z0, z1, ops, top, h=0.0, step=.34, wash='cream', seed=0, inner=None, foul=1.0, bump=.012):
     """a skin of limewashed clay between the timbers, worn at its foot, dark under the eaves; inner: how thick the wall is, for the same skin seen from within"""
     A = lambda a, b, q: at(a, np.minimum(b, top(a)), q + (bump * (noise(np.asarray(a) * 1.7 + seed, np.asarray(b) * 1.7) - .5) * 2 if not far_() else 0)); s = net(A, u0, u1, z0, z1, step if not far_() else 1.3, ops, h=h, fine=not far_(), cols=(peakof(top, u0, u1),) if far_() else ()); N = nrm(at); s.n = np.tile(N, (len(s.p), 1)); v = np.cross(s.p[s.f[:, 1]] - s.p[s.f[:, 0]], s.p[s.f[:, 2]] - s.p[s.f[:, 0]]); s.f = s.f[np.linalg.norm(v, axis=1) > 1e-6]
-    a, b = s.a, np.minimum(s.b, top(s.a)); w = WASH[wash]; n1, n2 = noise(a * .7 + seed, b * .7), noise(a * 3.1 + seed, b * 3.1); c = hx(w[0]) * (.90 + .16 * n1 + .05 * (n2 - .5))[:, None]; c = lerp(c, hx(w[1]) * .92, ss(.5, .75, n2 * .5 + n1 * .5)[:, None]); g = np.maximum(ss(.75, .05, b - z0 + .5 * (n1 - .5)), .0) * foul; c = lerp(c, hx('#8c7052'), (g * .50)[:, None]); e = ss(.55, .0, top(a) - b) * .22; c = c * (1 - e)[:, None]; c = c * (1 + .10 * (noise(a * .9 + seed, b * 7.0) - .5) * 2)[:, None]; s.c = np.clip(c, 0, 1); L = [s] + ([cracks(at, u0, u1, z0, ops, top, seed, w[1])] if not far_() and foul > 0 else [])
-    if inner: q = Skin(s.p - N * (inner + 0 * h), s.f[:, ::-1].copy()); q.n = -s.n; soot = ss(1.4, 3.4, b) * .28; q.c = np.clip(lerp(hx('#e6d6bb') * (.88 + .18 * n1)[:, None], hx('#8a7355'), soot[:, None]), 0, 1); L.append(q)
+    a, b = s.a, np.minimum(s.b, top(s.a)); w = WASH[wash]; n1, n2 = noise(a * .7 + seed, b * .7), noise(a * 3.1 + seed, b * 3.1); c = hx(w[0]) * (.90 + .16 * n1 + .05 * (n2 - .5))[:, None]; c = lerp(c, hx(w[1]) * .92, ss(.5, .75, n2 * .5 + n1 * .5)[:, None]); g = np.maximum(ss(.75, .05, b - z0 + .5 * (n1 - .5)), .0) * foul; c = lerp(c, hx('#8c7052'), (g * .50)[:, None]); e = ss(.55, .0, top(a) - b) * .22; c = c * (1 - e)[:, None]; c = c * (1 + .10 * (noise(a * .9 + seed, b * 7.0) - .5) * 2)[:, None]; s.c = np.clip(c, 0, 1); L = [s] + ([cracks(at, u0, u1, z0, ops, top, seed, w[1])] if not far_() and foul > 0 else []) + (trowelled(s, seed) if not far_() and h >= 0 else [])
+    if inner: q = Skin(s.p - N * (inner + 0 * h), s.f[:, ::-1].copy()); q.n = -s.n; soot = ss(1.4, 3.4, b) * .28; q.c = np.clip(lerp(hx('#e6d6bb') * (.88 + .18 * n1)[:, None], hx('#8a7355'), soot[:, None]), 0, 1); L.append(q); L += trowelled(q, seed + 7, .6) if not far_() else []
     return join([q for q in L if q is not None])
 def hexed(c): return '#%02x%02x%02x' % tuple(int(np.clip(v, 0, 1) * 255) for v in c)
 def cracks(at, u0, u1, z0, ops, top, seed, c):
@@ -347,9 +353,14 @@ def roofed(half, y0, y1, eave, rise, seed, kind='shake', over=.55, wood='tar', i
     return [q for q in L if q is not None]
 def reedridge(y0, y1, z, C, K, seed, wood, pal, h0=False, h1=False):
     """the cap of reed bent over the ridge, its lower edge cut in bows, held by crossed sticks"""
-    near = not far_(); n = max(2, int((y1 - y0) / (.13 if near else 1.2))); y = np.linspace(y0 - .02, y1 + .02, n + 1); q = np.array([-1, -.98, -.62, -.28, 0, .28, .62, .98, 1]); w = .66 + (.07 * np.abs(np.sin(y * math.pi / .7)) if near else 0); g = noise(y * 3 + seed, y * 0) - .5; P, C_ = [], []
-    for k in q: a = np.abs(k); P.append(np.stack([y * 0 + np.sign(k) * a * w * C, y, z + .10 - .02 * (a > .9) - a * w * K * 1.0 + .04 * (1 - a) + .05 * g - (.10 if a == 1 else 0)], 1)); C_.append(np.tile(hx(pal[2] if a < .9 else pal[1]) * (.98 if a < .9 else .55 if a == 1 else .9), (n + 1, 1)) * (.86 + .28 * noise(y * 11, y * 0 + k * 5, seed))[:, None])
-    s = strip(np.stack(P), np.tile(Z_, (9, 1)), np.stack(C_), seed); s.normals(); L = [s]; k = np.arange(y0 + .45, y1 - .3, .80); A, B = [], []
+    near = not far_(); y, own, cut = wisps(y0 - .02, y1 + .02, seed + 41, (.045 if y1 - y0 > 5 else .032) if near else .16); n = len(y) - 1; q = np.array([-1, -.98, -.62, -.28, 0, .28, .62, .98, 1] if near else [-1, -.96, -.5, 0, .5, .96, 1]); w = .66 + (.07 * np.abs(np.sin(y * math.pi / .7)) if near else 0); g = noise(y * 3 + seed, y * 0) - .5; P, C_ = [], []
+    for k in q: a = np.abs(k); w_ = w + (cut + .045) * .7 * (a == 1); P.append(np.stack([y * 0 + np.sign(k) * a * w_ * C, y, z + .10 - .02 * (a > .9) - a * w_ * K * 1.0 + .04 * (1 - a) + .05 * g - (.10 if a == 1 else 0)], 1)); C_.append(np.tile(hx(pal[2] if a < .9 else pal[1]) * (.98 if a < .9 else .55 if a == 1 else .9), (n + 1, 1)) * own[:, None])
+    P = np.stack(P); s = strip(P, np.tile(Z_, (len(q), 1)), np.stack(C_), seed, every=2); s.normals(); L = [s]; k = np.arange(y0 + .45, y1 - .3, .80); A, B = [], []
+    if near:          # its straw, the ends of it, and its two cut ends: it was a thin cloth hung over the ridge
+        L += strawed(s, seed + 7, 26)
+        for sg in (1, -1): u = np.linspace(y[0], y[-1], max(3, int((y1 - y0) / .4))); o = np.interp(u, y, .94 * w); t = z + .10 - .02 - o * K + .05 * np.interp(u, y, g); L.append(strip(np.stack([np.stack([sg * o * C, u, t - q_], 1) for q_ in (.20, .010)]), np.tile(V(sg, 0, -.2), (2, 1)), hx(pal[1]) * np.array([.36, .50])[:, None, None] * np.ones((1, len(u), 1)), seed))          # behind its cut ends one dark edge without a gap, as under every course
+        for j, o, shut in ((0, -1, h0), (-1, 1, h1)):
+            if not shut: e = P[:, j]; i = e - V(0, 0, 1) * np.array([.02, .16, .24, .36, .46, .36, .24, .16, .02])[:, None]; L.append(strip(np.stack([e, i]), np.tile(V(0, o, 0), (2, 1)), hx(pal[1]) * np.array([.74, .50])[:, None, None] * np.ones((1, 9, 1)), seed)); L += strawed(L[-1], seed + 9, 90)
     if len(k):
         for v in k:
             for sg in (1, -1): A.append((sg * .60 * C, v, z + .17 - .60 * K)); B.append((-sg * .17, v + .10 * sg, z + .17 + .20))

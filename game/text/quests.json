@@ -269,7 +269,7 @@
       "hints": [
         "Tangholm is the small island far to the south-east.",
         "He won't teach a man without a rod. Wood and fibre make one.",
-        "Cast, and wait till the float goes under. Let go when he runs."
+        "Cast, and wait till the float goes under. Then do as Gamli says."
       ],
       "from": "gamli",
       "needs": ["quest.saltvik"],
@@ -280,6 +280,27 @@
       "gift": { "it": {"salt": 2}, "what": ["Fish soup, at any fire"], "by": "gamli", "line": "Salt. For the ones you don't eat on the spot." },
       "mark": "gamli",
       "past": ["talk:gamli:meet", "talk:gamli:lesson", null]
+    },
+    {
+      "id": "quest.gudrun",
+      "chapter": 1,
+      "title": "Long Gudrun",
+      "line": "A pike as long as an oar. Two men say they had her on, alone.",
+      "hints": [
+        "She stands in the reeds where Torstensdal's river runs out, Gamli says.",
+        "Nanna rinses her wool there. She'll know when.",
+        "What she bites on, Ketil at Brynjasmark knows. He and Gamli don't speak.",
+        "Lean against her when she runs. It'll take a while."
+      ],
+      "from": "gamli",
+      "needs": ["quest.fish"],
+      "opens": "talk:gamli:gudrun",
+      "done": { "all": ["caught:gudrun", "talk:gamli:hook", "talk:ketil:hook"] },
+      "main": false,
+      "more": "Two old men on one bench. Neither has moved over.",
+      "gift": { "what": ["Gamli's own line: you cast further"], "by": "gamli", "line": "Horsehair. It throws further than my arm does now." },
+      "mark": "gamli",
+      "past": ["caught:gudrun", "talk:nanna:gudrun", "talk:ketil:gudrun", null]
     },
     {
       "id": "quest.elm-bow",

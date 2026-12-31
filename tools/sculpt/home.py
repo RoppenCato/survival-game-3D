@@ -11,7 +11,10 @@ WITHY = ['#8a6b47', '#7c5d3c', '#97784f', '#6f5437']; STRAW = ['#c9ab62', '#b897
 _sheet = sheet
 def sheet(P, C, th=.008): return _sheet(P, np.broadcast_to(np.asarray(C, float), P.shape).copy(), th)
 def grid(m, n): return np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, n), indexing='ij')
-def cloth(f, m, n, col, th=.008): u, v = grid(m, n); return sheet(f(u, v), col(u, v), th)
+def cloth(f, m, n, col, th=.008, cuts=()):
+    """cuts: how far down a border begins or ends: two rows of points close together there, or its colour runs into the next one like wet paint"""
+    v = np.sort([q for q in np.linspace(0, 1, n) if all(abs(q - c) > .35 / n for c in cuts)] + [c + d for c in cuts for d in (-.0012, .0012)]); u, v = np.meshgrid(np.linspace(0, 1, m), v, indexing='ij'); return sheet(f(u, v), col(u, v), th)
+cuts_ = lambda L: sorted({round(c, 4) for a, b, _ in L for c in (a, b) if .01 < c < .99})
 def bands(v, base, L):
     c = np.broadcast_to(hx(base), v.shape + (3,)).copy()
     for a, b, k in L: c[(v >= a) & (v < b)] = hx(k)
@@ -40,19 +43,19 @@ if want('iScreen_2'):          # of boards, a striped blanket thrown over it
     L = screenframe(1.90); R = np.random.RandomState(6)
     for i in range(7): x = -.78 + i * .26; L.append(plank((x, 0, .12), (x, 0, 1.88), .262, .034, (0, -1, 0), PL, 1, 6))
     def f(u, v): s = (v - .56) * 1.9; x = -.18 + (u - .5) * .92 * (1 + .03 * np.sin(s * 5)); o = .052 + .014 * np.sin(u * 22 + 2 * s) * np.clip(np.abs(s) * 2, 0, 1); a = np.clip(s / .06, -1, 1); return np.stack([x, np.sin(a * math.pi / 2) * o, 1.945 + .012 * np.cos(a * 1.5) - np.maximum(np.abs(s) - .05, 0)], -1)
-    L.append(cloth(f, 30, 44, lambda u, v: weave(bands(v, '#cdbb93', [(.0, .05, RED), (.07, .09, BLUE), (.16, .22, RED), (.25, .27, BLUE), (.40, .46, OCHRE), (.60, .66, OCHRE), (.78, .80, BLUE), (.84, .90, RED), (.93, .95, BLUE)]), u, v), .012)); L += fringe(lambda t: f(np.array(t), np.array(0.0)), 26, .07, BONE, (0, -.05, -1), 3) + fringe(lambda t: f(np.array(t), np.array(1.0)), 26, .07, BONE, (0, .05, -1), 5)
+    L.append(cloth(f, 30, 44, lambda u, v: weave(bands(v, '#cdbb93', [(.0, .05, RED), (.07, .09, BLUE), (.16, .22, RED), (.25, .27, BLUE), (.40, .46, OCHRE), (.60, .66, OCHRE), (.78, .80, BLUE), (.84, .90, RED), (.93, .95, BLUE)]), u, v), .012, cuts_([(.0, .05, RED), (.07, .09, BLUE), (.16, .22, RED), (.25, .27, BLUE), (.40, .46, OCHRE), (.60, .66, OCHRE), (.78, .80, BLUE), (.84, .90, RED), (.93, .95, BLUE)]))); L += fringe(lambda t: f(np.array(t), np.array(0.0)), 26, .07, BONE, (0, -.05, -1), 3) + fringe(lambda t: f(np.array(t), np.array(1.0)), 26, .07, BONE, (0, .05, -1), 5)
     add('iScreen_2', L, .03, share=.22)
 # ================================================================ curtains, their rod at 2.06
 CUR = ([(.0, .03, '#5d2b23'), (.10, .115, OCHRE), (.60, .61, OCHRE), (.64, .72, BONE), (.75, .76, OCHRE), (.86, .92, BLUE), (.95, .96, OCHRE)], '#8c3a2c')
 def rod(W): return [log((-W / 2 - .10, 0, 2.06), (W / 2 + .10, 0, 2.06), .017, .017, PL, 7, 8, 5, .03)] + [ball((s * (W / 2 + .11), 0, 2.06), .027, 3, hx('#7a5a3a'), 9, 6, .03, 0) for s in (-1, 1)]
 if want('iCurtain_1'):
-    W = 1.5; f = lambda u, v: np.stack([(u - .5) * W, .052 * np.sin(u * 42 + .8 * np.sin(u * 9)) * (.55 + .45 * v), 2.05 - v * 1.96 - .015 * np.abs(np.sin(u * 21)) * v], -1); L = rod(W) + [cloth(f, 70, 22, lambda u, v: weave(bands(v, CUR[1], CUR[0]), u, v), .010)] + [ring((x, 0, 2.06), .027, .005, '#a9803d', (1, 0, 0), 5, 10) for x in np.linspace(-.7, .7, 9)]; add('iCurtain_1', L, .03, share=.22)
+    W = 1.5; f = lambda u, v: np.stack([(u - .5) * W, .052 * np.sin(u * 42 + .8 * np.sin(u * 9)) * (.55 + .45 * v), 2.05 - v * 1.96 - .015 * np.abs(np.sin(u * 21)) * v], -1); L = rod(W) + [cloth(f, 70, 22, lambda u, v: weave(bands(v, CUR[1], CUR[0]), u, v), .010, cuts_(CUR[0]))] + [ring((x, 0, 2.06), .027, .005, '#a9803d', (1, 0, 0), 5, 10) for x in np.linspace(-.7, .7, 9)]; add('iCurtain_1', L, .03, share=.22)
 if want('iCurtain_2'):          # drawn to the two sides and tied
     W = 1.5; L = rod(W)
     for s in (-1, 1):
         w = lambda v: .19 + .17 * ss(.30, .0, v) - .085 * np.exp(-((v - .52) / .09) ** 2) + .05 * ss(.6, 1, v)
         def f(u, v, s=s): return np.stack([s * (W / 2 - (1 - u) * 2 * w(v) * .98 - .012), .048 * np.sin(u * 22 + s) * (.5 + .5 * v) * (1 - .55 * np.exp(-((v - .52) / .08) ** 2)), 2.05 - v * 1.96], -1)
-        L.append(cloth(f, 30, 26, lambda u, v: weave(bands(v, CUR[1], CUR[0]), u, v), .010)); zc = 2.05 - .52 * 1.96; xc = s * (W / 2 - .115); L.append(cord([V(xc + math.cos(a) * .125, math.sin(a) * .066, zc + .015 * math.sin(a)) for a in np.linspace(0, PI2, 16)], .012, '#d2b06a')); L += [ring((s * (W / 2 - k), 0, 2.06), .027, .005, '#a9803d', (1, 0, 0), 5, 10) for k in np.linspace(.04, .66, 5)]
+        L.append(cloth(f, 30, 26, lambda u, v: weave(bands(v, CUR[1], CUR[0]), u, v), .010, cuts_(CUR[0]))); zc = 2.05 - .52 * 1.96; xc = s * (W / 2 - .115); L.append(cord([V(xc + math.cos(a) * .125, math.sin(a) * .066, zc + .015 * math.sin(a)) for a in np.linspace(0, PI2, 16)], .012, '#d2b06a')); L += [ring((s * (W / 2 - k), 0, 2.06), .027, .005, '#a9803d', (1, 0, 0), 5, 10) for k in np.linspace(.04, .66, 5)]
     add('iCurtain_2', L, .03, share=.22)
 # ================================================================ the long woven bands that ran round a hall's walls; two metres, one after the other
 def bandcloth(name, ground_, draw, seed):
@@ -171,6 +174,6 @@ if want('iKerb'):          # a long fire's bed: flat stones on edge round ash an
 if want('iTools'):          # on a wall, the wall behind at y=0, its middle at z=0: a rail of pegs with a saw, tongs, a scythe's blade, a cloak
     L = [timber((-.85, -.025, .42), (.85, -.025, .42), .085, .035, (0, -1, 0), OAK, .010)] + [peg((x, -.04, .43), (0, -1, .25), .013, .09) for x in (-.72, -.42, -.12, .18, .52, .74)]
     def f(u, v): w = lerp(.07, .30, ss(0, .35, v)) * (1 + .08 * np.sin(v * 5)); return np.stack([.52 + (u - .5) * 2 * w, -.085 - .045 * np.sin(u * 17 + 1) * ss(.05, .4, v) - .03 * np.sin(u * math.pi), .46 - v * 1.12 + .03 * np.sin(u * math.pi) * (v < .02)], -1)
-    L.append(cloth(f, 36, 26, lambda u, v: weave(bands(v, '#54653f', [(.90, .93, OCHRE), (.955, 1.1, '#8c3a2c')]), u, v), .012)); L += garland((-.72, -.07, .43), (1, 0, 0), .11, .42, 3)
+    L.append(cloth(f, 36, 26, lambda u, v: weave(bands(v, '#54653f', [(.90, .93, OCHRE), (.955, 1.1, '#8c3a2c')]), u, v), .012, (.90, .93, .955))); L += garland((-.72, -.07, .43), (1, 0, 0), .11, .42, 3)
     L += [handle((-.42, -.055, .40), (-.40, -.055, -.22), .014), board((-.41, -.055, -.20), (-.40, -.055, -.34), .085, .014, (0, -1, 0), ['#7c858a'], 5, 2, crack=0)] + [tube([V(-.12 + s * .02, -.06, .38), V(-.12 + s * .05, -.06, .10), V(-.12 + s * .008, -.06, -.02), V(-.12 + s * .05, -.06, -.16)], [.010], 6, 12, hx('#4b4d50'), cap=True) for s in (-1, 1)] + basket((.18, -.17, .10), .11, .15, seed=2, rows=6, handle=True) + [cord([V(.18, -.17, .36), V(.18, -.10, .44)], .005, '#a98a5c')]; add('iTools', L, .025, share=.3)
 O.save()

@@ -576,16 +576,20 @@ static func tick(dt: float, _h: Variant = null) -> void:
 			continue
 		var far := absf(b.p.x - h.p.x) + absf(b.p.z - h.p.z)
 		if b.alive and not b.held and (b.calm() or b.K.has("tame")):
-			# what is far off and at peace stands still; what is a little nearer thinks every fourth frame
+			# what is far off and at peace stands still; what is a little nearer thinks every fourth frame, or eighth; and as long as one sees it thirty times a second, or fifteen, and goes on between as it went
 			if far > maxf(260.0, b.K.get("far", 0.0)):
 				b.d = 999.0
 				b.visible = false
 				continue
-			if far > 60.0 * maxf(1.0, b.K.get("big", 1.0)):
+			var off := far > 60.0 * maxf(1.0, b.K.get("big", 1.0))
+			if off and not (b.visible and b.fig and b.fig.seen()):
 				b._late += dt
 				if (n + i) % (4 if far < 130.0 else 8): continue
 				b.tick(minf(b._late, 0.1))
 				b._late = 0.0
+				continue
+			if not b is Troll and (off or b._every > 0.0):      # (they have a tick of their own, and are whole as long as one sees them)
+				b.paced((0.033 if far < 130.0 else 0.066) if off else 0.0, dt)
 				continue
 		b.tick(dt)
 	TrollStone.tick(dt)

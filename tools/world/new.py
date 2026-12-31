@@ -158,6 +158,7 @@ class World:
     def make(s, id, show=None, plain=False):
         two, R = s.two, s.R
         w = s.w = Water(id, seed=s.seed, name='', way=[0, -1], next={'south': 'home'}, warm=two(.1, .6), haze=two(.2, .6), wind=two(.7, 1.2), sea_ice=True)
+        w.firm = True
         plan = s.plan()
         L = [s.isle(n, wants, r) for n, (_, wants, r) in enumerate(plan)]
         isles = []

@@ -25,6 +25,8 @@ func play() -> void:
 	main.hud.visible = false
 	if main.args.has("clock"): Yard.hour = float(main.args.clock)
 	var only := str(main.args.get("only", ""))
+	if main.args.get("bake", "") == "join": return joined()
+	if (only or main.args.has("part")) and main.args.get("bake", "") != "sheets" and ResourceLoader.exists("res://shapes/thatch_sheets.res"): Bake.Thatch.begin(load("res://shapes/thatch_sheets.res"))      # the houses that are not baked now go on using theirs
 	for q: Array in LIST:
 		if only and not q[0] in only.split(","): continue
 		plan = Kinds.new()
@@ -37,6 +39,10 @@ func play() -> void:
 			continue
 		await lay()
 		if main.args.has("rows"): write(true)
+		elif main.args.get("bake", "") == "sheets":
+			for p in Build.parts:
+				for r: Array in all_of(p): if _above(p, r): Bake.Thatch.of(r[0], _sods(p))
+			continue
 		elif main.args.has("bake"):
 			bake()
 			if main.args.bake == "write": write()
@@ -46,6 +52,8 @@ func play() -> void:
 		for m: Node in _shown: m.queue_free()
 		_shown = []
 	if main.args.has("rows"): written(false)
+	elif main.args.get("bake", "") == "sheets": _sheets()
+	elif main.args.has("part"): parted()
 	elif main.args.get("bake", "") == "write": written(only == "")
 
 ## plans=1: only says which houses would stand otherwise within than they are written, so that no more than those are built again.
@@ -284,9 +292,9 @@ func from(name_: String, eye: Vector3, to: Vector3) -> void:
 # ---------------------------------------------------------------- made into shapes
 
 const NEAR := 0.045              ## how far a shape seen near may lie from the player's own (the simplifier's measure, bends of the light counted in)
-const NEAR_OF := {"logs": 0.08, "stoneT": 0.08, "roofT": 0.012, "roofTO": 0.012, "roofTI": 0.012}
-const FAR := 1.3
-const FAR_OF := {"roof": 2.3, "logs": 0.6, "window": 0.4, "door": 0.9, "post": 0.35, "postS": 0.35, "beam": 0.35, "rake": 0.45, "rakeL": 0.45}
+const CLAY := 0.0                ## the same for clay, every triangle of it: with half of them its skin got blotches and the posts in it were nibbled, seen from 3 m
+const FAR := 0.6
+const FAR_OF := {"daub": 0.15, "crest": 0.25, "smoke": 0.0, "foot": 0.12, "stoneT": 0.15, "logs": 0.6, "window": 0.3, "door": 0.3, "post": 0.35, "postS": 0.35, "beam": 0.35, "rake": 0.45, "rakeL": 0.45}
 const FULL := 38.0               ## metres from the house's own middle where the near shape melts into the one for afar, and over how many
 const MELT := 5.0
 var footed := false               ## whether stones lie along the foot of its walls
@@ -296,6 +304,11 @@ var whole: Bake.Heap              ## this house in one, as it is seen from afar
 static var _cut_of := {}
 
 ## The house that stands there in two shapes: near_, as it is seen from near by, every piece as fine as the player's own but for what nobody sees; whole, as it is seen from afar and throws its shadow.
+## What is drawn from above for the eye afar (homes_thatch.gd), and which of it is sod.
+func _above(_p: Build.Piece, q: Array) -> bool: return q[6] in ["roof", "turf", "crest"] and not _named.get(q[0].get_instance_id(), "").begins_with("smokeH")
+func _clay(p: Build.Piece) -> bool: return Opening.like(p) == "daub"
+func _sods(p: Build.Piece) -> bool: return Looks.turf(p.k, p.v) or p.k.begins_with("roofT")
+
 func bake() -> void:
 	var t0 := Time.get_ticks_msec()
 	footed = false
@@ -309,9 +322,11 @@ func bake() -> void:
 		var ground: bool = p.K.fam in ["F", "f"] and p.y < O.y + 0.6
 		for q: Array in all_of(p):
 			if not groups.has(q[6]): groups[q[6]] = Bake.Heap.new()
-			if q[6] != "leaf": Bake.add(groups[q[6]], q, back * (q[1] as Transform3D), NEAR_OF.get(p.k, NEAR), Vector3.ONE, Bake.LIGHT if p.k in ["wall", "beam", "door", "gable"] else 0.0)
+			var smoke: bool = _named.get(q[0].get_instance_id(), "").begins_with("smokeH")
+			var above := _above(p, q)      # thatch and sod: near by every strand (made simpler it tore, and one saw the dark boards through it), far off drawn from the sheet
+			if q[6] != "leaf": Bake.add(groups[q[6]], q, back * (q[1] as Transform3D), 0.0 if above or smoke else CLAY if _clay(p) else NEAR, Vector3.ONE, Bake.LIGHT if p.k in ["wall", "beam", "door", "gable"] or _clay(p) else 0.0, false, false, 1 if _clay(p) else 0)
 			var from := whole.v.size()
-			Bake.add(whole, q, Transform3D(Basis.IDENTITY, -O) * (q[1] as Transform3D), 0.6 if q[6] == "foot" else FAR_OF.get(p.k, FAR), tint(p, q[6]))
+			Bake.add(whole, q, Transform3D(Basis.IDENTITY, -O) * (q[1] as Transform3D), FAR_OF.get("smoke" if smoke else q[6] if q[6] in ["foot", "crest"] else "daub" if _clay(p) else p.k, FAR), tint(p, q[6]), Bake.LIGHT if _clay(p) else 0.0, above, above and _sods(p), -1 if _clay(p) else 0)
 			weathered(whole, from, q[6])
 		for g: String in groups:
 			var h: Bake.Heap = groups[g]
@@ -335,6 +350,7 @@ func bake() -> void:
 	Bake.laid(near_, panes, Transform3D.IDENTITY)      # after it: a panel that shows only through slits was taken for hidden, and there was daylight in the smithy's gable
 	near_ = Bake.welded(near_)
 	var was := whole.i.size() / 3
+	whole.u.resize(whole.v.size())
 	if main.args.get("bake", "") != "near": whole = Bake.welded(Bake.outside(Bake.bold(whole, 0.12)))
 	if not main.args.has("high"): for j in whole.v.size(): whole.v[j].y -= 0.12 * clampf((whole.v[j].y - 1.6) / 0.8, 0.0, 1.0)      # the shape for afar throws the shadow near by as well: where its roof lay higher than the fine one it threw a dark blot on it. All of the roof goes down together, or what lies under it comes through
 	say("%s: %d triangles near of %d, %d far of %d; %d ms, %d ms" % [plan.id, near_.i.size() / 3, had, whole.i.size() / 3, was, t1 - t0, Time.get_ticks_msec() - t1])
@@ -358,7 +374,7 @@ func weathered(h: Bake.Heap, from: int, g: String) -> void:
 			a = plan.moss + 0.42 * (1.0 - smoothstep(0.15, 1.9, top - v.y)) if plan.moss > 0.0 else 0.0
 		else:
 			var f := 1.0 + 0.16 * _noise.get_noise_3d(v.x * 0.45, v.y * 0.30, v.z * 0.45 + plan.no * 31.0)
-			if g == "turf" and h.n[j].y > 0.0 and (h.c[j * 4 + 1] < 34 or h.c[j * 4 + 1] < 90 and h.c[j * 4 + 1] >= h.c[j * 4] or h.c[j * 4 + 1] < 80 and plan.sods.any(func(q: Array) -> bool: return plan.height(q[0], v.x, v.z, v.x, v.z) > 0.0)):      # a bare spot in the sod is black as a hole where no blades stand round it any more. (Out over the eaves the lighter brown is the log that holds it.)
+			if g == "turf" and (h.u.size() <= j or h.u[j].x < 1.0) and h.n[j].y > 0.0 and (h.c[j * 4 + 1] < 34 or h.c[j * 4 + 1] < 90 and h.c[j * 4 + 1] >= h.c[j * 4] or h.c[j * 4 + 1] < 80 and plan.sods.any(func(q: Array) -> bool: return plan.height(q[0], v.x, v.z, v.x, v.z) > 0.0)):      # a bare spot in the sod is black as a hole where no blades stand round it any more. (Out over the eaves the lighter brown is the log that holds it.)
 				h.c[j * 4] = roundi(sod.r8 * 0.94)
 				h.c[j * 4 + 1] = roundi(sod.g8 * 0.92)
 				h.c[j * 4 + 2] = roundi(sod.b8 * 0.90)
@@ -370,10 +386,12 @@ func weathered(h: Bake.Heap, from: int, g: String) -> void:
 		h.c[j * 4 + 3] = clampi(roundi(a * 255.0), 0, 255)
 
 ## The log at the foot of a piece of sod belongs at the eaves. Where the sod goes on below it, over the wall or a row further up, it lies under that sod and not out through it.
+## What hangs together with green is ground, however bare: taken for the log it went down with it, and black holes stood in the sod by the eaves.
 var _sod := []
 func _bury(h: Bake.Heap) -> void:
 	var at := {}
 	var logs := PackedInt32Array()
+	var ground := _ground(h)
 	for q: Array in _sod: for j in range(q[0], q[1]):
 		var r := h.c[j * 4]
 		var gr := h.c[j * 4 + 1]
@@ -381,7 +399,7 @@ func _bury(h: Bake.Heap) -> void:
 			var key := Vector2i(floori(h.v[j].x * 2.0), floori(h.v[j].z * 2.0))
 			if not at.has(key): at[key] = PackedFloat32Array()
 			at[key].append(h.v[j].y)
-		elif r < 140 and gr > h.c[j * 4 + 2] and h.v[j].y < q[2] + 0.30: logs.append(j)      # further up it is earth between the blades
+		elif r < 140 and gr > h.c[j * 4 + 2] and h.v[j].y < q[2] + 0.30 and ground[j] == 0: logs.append(j)      # further up it is earth between the blades
 	for j in logs:
 		var v := h.v[j]
 		var key := Vector2i(floori(v.x * 2.0), floori(v.z * 2.0))
@@ -389,6 +407,39 @@ func _bury(h: Bake.Heap) -> void:
 		for a in range(-1, 2): for b in range(-1, 2): for y: float in at.get(key + Vector2i(a, b), PackedFloat32Array()): if y < v.y - 0.12 and y > v.y - 0.8: under += 1
 		if under > 8: h.v[j].y -= 0.30
 	_sod.clear()
+
+## Which corners of the sod are of its surface: the parts it is made of, corners in the same place being one, that are green for a fifth or more.
+func _ground(h: Bake.Heap) -> PackedByteArray:
+	var o := PackedByteArray()
+	o.resize(h.v.size())
+	var no := {}
+	var of := PackedInt32Array()      # the place each corner has,
+	of.resize(h.v.size())
+	of.fill(-1)
+	for q: Array in _sod: for j in range(q[0], q[1]): of[j] = no.get_or_add(Vector3i((h.v[j] * 1000.0).round()), no.size())
+	var up := PackedInt32Array(range(no.size()))      # and which places hang together
+	for t in range(0, h.i.size(), 3):
+		if of[h.i[t]] < 0: continue
+		var a := _root(up, of[h.i[t]])
+		for e in [1, 2]:
+			var b := _root(up, of[h.i[t + e]])
+			up[maxi(a, b)] = mini(a, b)
+			a = mini(a, b)
+	var n := PackedInt32Array()
+	n.resize(no.size())
+	var green := n.duplicate()
+	for j in of.size(): if of[j] >= 0:
+		var k := _root(up, of[j])
+		n[k] += 1
+		if h.c[j * 4 + 1] > h.c[j * 4]: green[k] += 1
+	for j in of.size(): if of[j] >= 0:
+		var k := _root(up, of[j])
+		o[j] = 1 if green[k] * 5 >= n[k] else 0
+	return o
+
+static func _root(up: PackedInt32Array, k: int) -> int:
+	while up[k] != k: k = up[k]
+	return k
 
 static var _noise := _made_noise()
 static func _made_noise() -> FastNoiseLite:
@@ -405,19 +456,23 @@ func _backed(p: Build.Piece, to: Bake.Heap, near := false) -> void:
 	var mean := Vector3.ZERO
 	for j in range(0, q.size(), 400): mean += Vector3(q[j], q[j + 1], q[j + 2]) / (q.size() / 400.0)
 	var by := tint(p, p.d.get("paint", ""))
-	mean = Vector3(mean.x * pow(by.x, 0.45), mean.y * pow(by.y, 0.45), mean.z * pow(by.z, 0.45)) * (0.55 if near else 0.5 if p.k in ["window", "door"] else 0.92)      # far off the boards lie as much as a hand out of their place, and what is behind them shows in broad stripes: it is as light as they are; an opening stays dark
+	mean = Vector3(mean.x * pow(by.x, 0.45), mean.y * pow(by.y, 0.45), mean.z * pow(by.z, 0.45)) * (0.8 if near and p.k == "stoneT" else 0.55 if near else 0.5 if p.k in ["window", "door"] else 0.92)      # far off the boards lie as much as a hand out of their place, and what is behind them shows in broad stripes: it is as light as they are; an opening stays dark
 	var h := Bake.Heap.new()
 	var u := 1.0 if near else 1.02
 	var y0 := 0.0 if near else -0.05
 	var y1 := W - 0.02 if near else W + 0.16
+	var x0 := maxf(-u, c.x0)
+	var x1 := minf(u, c.x1)
+	var face := PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)])
+	for l: Vector2 in [Vector2(top.x, top.y), Vector2(top.z, top.w)]: face = _under(face, l.x + (-0.03 if near else 0.10), l.y)      # cut by the slope as the wall is. Only its corners were let down, never lower than the wall's foot: where the slope meets the foot short of the corner it stood half a metre out through the thatch, a dark slit by the gable
+	if face.size() < 3: return
 	for z: float in ([0.003, -0.003] if near else [0.001, -0.001]):
 		var at := h.v.size()
-		for e: Vector2 in [Vector2(-u, y0), Vector2(u, y0), Vector2(u, y1), Vector2(-u, y1)]:
-			var x := clampf(e.x, c.x0, c.x1)
-			h.v.append(Vector3(x, maxf(y0, minf(e.y, minf(top.x + top.y * x, top.z + top.w * x) + (-0.03 if near else 0.10))), z))
+		for e in face:
+			h.v.append(Vector3(e.x, e.y, z))
 			h.n.append(Vector3(0, 0, signf(z)))
 			h.c.append_array([clampi(int(mean.x), 0, 255), clampi(int(mean.y), 0, 255), clampi(int(mean.z), 0, 255), 0])
-		h.i.append_array([at, at + 2, at + 1, at, at + 3, at + 2] if z > 0.0 else [at, at + 1, at + 2, at, at + 2, at + 3])
+		for e in range(1, face.size() - 1): h.i.append_array([at, at + e + 1, at + e] if z > 0.0 else [at, at + e, at + e + 1])
 	var X := Transform3D(Basis.IDENTITY, -O) * p.X
 	if p.out != 0: X = X.translated_local(Vector3(0, 0, Dress.out(p)))
 	var from := to.v.size()
@@ -426,6 +481,18 @@ func _backed(p: Build.Piece, to: Bake.Heap, near := false) -> void:
 		to.n.append(X.basis * h.n[j])
 	to.c.append_array(h.c)
 	for t in h.i: to.i.append(from + t)
+
+## What of a flat shape lies under a line: y = a + b * x.
+static func _under(P: PackedVector2Array, a: float, b: float) -> PackedVector2Array:
+	var o := PackedVector2Array()
+	for i in P.size():
+		var p := P[i]
+		var q := P[(i + 1) % P.size()]
+		var h := a + b * p.x - p.y
+		var k := a + b * q.x - q.y
+		if h >= 0.0: o.append(p)
+		if (h >= 0.0) != (k >= 0.0): o.append(p.lerp(q, h / (h - k)))
+	return o
 
 ## The same house in its own shape instead of the pieces, to look at. far: in the one for afar.
 func shown(far := false) -> void:
@@ -493,6 +560,9 @@ func write(rows := false) -> void:
 	else:
 		var far := Bake.mesh(whole)
 		b = far.get_aabb()
+		if not _was: _was = JSON.parse_string(FileAccess.get_file_as_string("res://../assets/models/home_buildings.json"))
+		var had: Array = _was.get(name_, {}).get("reach", [])
+		if had and maxf(maxf(absf(had[0] - b.position.x), absf(had[1] - b.position.z)), maxf(absf(had[2] - b.end.x), absf(had[3] - b.end.z))) < 0.35 and absf(had[4] - b.size.y - minf(b.position.y, 0.0)) < 0.7: b = AABB(Vector3(had[0], 0.0, had[1]), Vector3(had[2] - had[0], had[4], had[3] - had[1]))      # drawn finer it reaches a hand's breadth farther; the house has not moved, and no village is laid anew for it
 		_save(far, name_ + ".1")
 		_save(Bake.mesh(near_), name_ + ".0")
 		list[name_] = {"box": box_of(far), "mat": "home", "n": 2, "kind": {"full": FULL, "melt": MELT, "end": 620.0, "melt_end": 0.0, "cls": 3, "shade": true, "cast": true, "far_name": name_}}
@@ -612,6 +682,30 @@ func _floors(o: Dictionary) -> void:
 				at = r.duplicate()
 
 ## All of it into assets/models; what no house uses any more is taken away if all were made.
+## Several bakers side by side (tools/world/homes.sh): first bake=sheets, one run that draws every roof from above; then each its own houses, only=a,b part=1, no card needed; then bake=join, which makes their lists one.
+func parted() -> void:
+	if Bake.Thatch.images.size() != load("res://shapes/thatch_sheets.res").get_meta("names").size(): want(false, "every roof has its sheet already (bake=sheets first)")
+	var o := FileAccess.open("%s/part_%s.json" % [out, main.args.part], FileAccess.WRITE)
+	o.store_string(JSON.stringify({"kit": kit, "list": list, "straw": straw}, "", false, true))
+
+func joined() -> void:
+	for n in DirAccess.get_files_at(out):
+		if not n.begins_with("part_"): continue
+		var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out + "/" + n))
+		kit.merge(q.kit)
+		list.merge(q.list)
+		straw.merge(q.straw)
+	var in_order := {}
+	for q: Array in LIST: if kit.has("homes_" + q[0]): in_order["homes_" + q[0]] = kit["homes_" + q[0]]
+	kit = in_order
+	var lack := LIST.map(func(q: Array) -> String: return q[0]).filter(func(n: String) -> bool: return not kit.has("homes_" + n))
+	if want(lack.is_empty(), "all %d houses are baked%s" % [LIST.size(), "" if lack.is_empty() else ", but not " + ", ".join(lack)]): written(true)
+
+func _sheets() -> void:
+	var t := Bake.Thatch.all()
+	for to: String in [ProjectSettings.globalize_path(TO) + "shapes/thatch_sheets.res", ProjectSettings.globalize_path("res://shapes/thatch_sheets.res")]: ResourceSaver.save(t, to, ResourceSaver.FLAG_COMPRESS)
+	say("%d sheets" % Bake.Thatch.images.size())
+
 func written(whole_list: bool) -> void:
 	var f := ProjectSettings.globalize_path(TO)
 	var had := {}
@@ -634,4 +728,5 @@ func written(whole_list: bool) -> void:
 	for n: String in list: if used.has(n): keep[n] = list[n]
 	o.store_string(JSON.stringify(keep, "", false))
 	o.close()
-	say("written: %d houses, %d shapes" % [kit.size(), keep.size()])
+	if Bake.Thatch.images and main.args.bake != "join": _sheets()
+	say("written: %d houses, %d shapes, %d sheets" % [kit.size(), keep.size(), Bake.Thatch.images.size()])

@@ -6,7 +6,7 @@ extends RefCounted
 const R := [0.0, 1.9, 3.4, 0.9]          ## how far each kind reaches
 const THICK := [0.0, 0.31, 0.40, 0.25]   ## and how far it stands out of the water
 const FAR := 420.0                       ## not drawn beyond it
-const NEAR := 80.0                       ## within it one moves every frame, beyond it now and then
+const NEAR := 80.0                       ## within it one moves every frame, beyond it the more seldom the further off it is: never so much at once that one sees it (a fifth of a pixel)
 
 class Floe:
 	var n: MeshInstance3D
@@ -20,6 +20,7 @@ class Floe:
 	var name := ""
 	var i := 0
 	var due := 0.0
+	var every := 0.25
 	var sunk := 0.0
 	var tilt := Vector2.ZERO
 	var ride: Tops.Stone = null
@@ -66,8 +67,9 @@ static func tick(dt: float) -> void:
 			pull = Vector2.ZERO
 		f.due -= dt
 		if d > NEAR and f.due > 0.0: continue
-		var gone := dt if d <= NEAR else 0.25
-		f.due = 0.25
+		var gone := dt if d <= NEAR else minf(f.every - f.due, 0.5)
+		f.every = clampf(d * 0.0006, 0.0, 0.25)
+		f.due = f.every
 		if d > FAR + 40.0: continue
 		for b: Hull in hulls: _give(f, b, d)
 		f.off += f.go * gone

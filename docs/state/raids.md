@@ -165,8 +165,8 @@ falls nearly always, at the burnt gate he is driven off. The rope lies on the ra
 | Later in it | 6.4, 7.5 | 4.8, 5.0 | 11 to 12 | 10 to 11 |
 
 A third less in the thick of it (28 and 34 %), a quarter at the cry. The men alone (`Beasts.tick`) went from 4.7 to 2.1. What is left is mostly not the raid's: the sky 0.45, he himself 0.43, the eye 0.23. Part of the gain is that thirteen of them are at it at a time and not twenty.
-**How** (all mine): a man further than 16 m off with nobody at him, or further than 20 and between two blows, thinks and picks his step twenty to forty times a second and **glides between** (`Foe._glides`); the picture eases into what the true step was otherwise (`_slip`), so that he goes no less evenly than before (`raid_glide`: 5 to 6 in a hundred pictures uneven, 7 without any
-of it, for they step aside for each other). His limbs are laid by the clock and not by the picture (`Foe._show_man`), also those of fellows who stand about him. Ways are sought on a thread beside, one after another (`Net.ask`): they took up to 30 ms of one picture. In a fight the ground is felt over at a fifth of the pace.
+**How** (all mine): a man further than 16 m off with nobody at him, or further than 20 and between two blows, thinks and picks his step twenty to forty times a second and **glides between** (`Foe._glides`, `_coast`); the picture eases into what the true step was otherwise (`_slip`), so that he goes no less evenly than before (`raid_glide`: 1 in a hundred pictures uneven, 7 without any
+of it, for they step aside for each other). His limbs are posed by the clock and not by the picture, and since 2026-12-31 glide from pose to pose (`Foe._show_man`; how: `figures.md`, "Those further off"): ten times a second beyond 45 m, thirteen to 45, seventeen within 26, thirty in a blow, sixty at the hero's side. Ways are sought on a thread beside, one after another (`Net.ask`): they took up to 30 ms of one picture. In a fight the ground is felt over at a fifth of the pace.
 
 ## Tests
 

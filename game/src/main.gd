@@ -141,8 +141,9 @@ func _choose() -> void:
 	Crossing.start()
 
 func light_up() -> void:
-	Fig.look_from(cam.global_transform)
+	Fig.look_from(cam.global_transform, cam.fov)
 	RenderingServer.global_shader_parameter_set("uEye", cam.global_position)
+	if is_instance_valid(Small.it): Small.it.look(cam.global_position)
 	var d: Vector3 = cam.global_basis.inverse() * (sky.now.sunDir as Vector3)
 	var f := 1.0 / tan(deg_to_rad(cam.fov) / 2.0)
 	var sz := get_viewport().get_visible_rect().size

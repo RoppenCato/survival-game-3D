@@ -11,6 +11,7 @@ var ms := 0.0
 var mini: UiMini
 var bars: UiSlate
 var numbers: UiNumbers       ## what his blows take, beside those they meet
+var names: UiNames           ## who it is he looks at from near by, over their head
 var vitals: UiVitals         ## his health and breath low on the glass, where they do not stand in the corner
 var belt: UiSlate
 var stones: UiSlate          ## the runes of his moves (src/ui/charge.gd)
@@ -70,6 +71,9 @@ func _ready() -> void:
 	m.shader = load("res://ui/shader/edges.gdshader")
 	edges.material = m
 	add_child(edges)
+	names = UiNames.new()
+	names.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(names)
 	world = UiSlate.on(self, _draw_world)
 	mini = UiMini.new()
 	add_child(mini)
@@ -122,6 +126,7 @@ func tick(dt: float) -> void:
 	vitals.tick(dt, self)
 	numbers.tick(dt, playing and back > 0.0 or panel == "bag")
 	_ask(dt)
+	names.tick(dt, playing and back > 0.0)
 	mini.tick(dt)
 	for c: Control in [bars, vitals, belt, stones, mini, tracker, slips]: c.modulate.a = back
 	if world.visible: world.queue_redraw()
@@ -334,7 +339,10 @@ func _pressed() -> bool:
 		if b.alive and b.d < 6.0 and b.K.has("foe") and not b.calm(): return true
 	return false
 
+var held: Array[Rect2] = []      ## the small signs that stood in the world in the last picture: a name makes room for them (ui/names.gd)
+
 func _draw_world(c: Control) -> void:
+	held = []
 	if Rite.quiet():
 		if hint and hint.has("x"): _prompt(c)
 		return
@@ -365,6 +373,7 @@ func _thrown(c: Control) -> void:
 		var tip := at + Vector2(0, 25.0 * k)
 		c.draw_colored_polygon([tip, tip + Vector2(-5.0, -7.0) * k, tip + Vector2(5.0, -7.0) * k], Color(UiLook.GOLD, 0.75 * a))
 		UiLook.draw_icon(c, q.its.keys()[0], at, 25.0 * k, Color(1, 1, 1, a))
+		held.append(Rect2(at - Vector2.ONE * 18.0 * k, Vector2(36.0, 44.0) * k))
 
 ## What is over a fire near him, small: the dish, how many of them are done, and how far the next has come (Robin, 2026-12-28: "a small timer of how many are done like 5/10").
 func _over_fires(c: Control) -> void:
@@ -381,6 +390,7 @@ func _over_fires(c: Control) -> void:
 		var w := 62.0 + UiLook.wide(words_, 19, UiLook.bold)
 		if hint and Rect2(at.x - w / 2.0, at.y - 19.0, w, 38.0).intersects(stood.grow(4.0)): at.y = stood.position.y - 25.0      # over what E would do, not behind it
 		c.draw_set_transform(at, 0.0, Vector2.ONE * lerpf(1.0, 0.78, smoothstep(5.0, 16.0, far)))
+		held.append(Rect2(at.x - w / 2.0, at.y - 19.0, w, 38.0))
 		_pill.bg_color.a = 0.84 * a
 		c.draw_style_box(_pill, Rect2(-w / 2.0, -19.0, w, 38.0))
 		_pill.bg_color.a = 0.84
@@ -402,7 +412,10 @@ func _mark(c: Control, m: Dictionary) -> void:
 	var a := clampf((80.0 - d) / 15.0, 0.0, 1.0)
 	var t := UiLook.small("ask_new" if m.w == "!" else "ask_done")      # drawn, not written: as a letter it was thin, and on the maps cut flat on top (Robin, 2026-12-30: "like they are cut off")
 	var s := Vector2(t.get_size()) * k
-	c.draw_texture_rect(t, Rect2(q + Vector2(-s.x / 2.0, 8.0 * k - s.y + sin(UI.clock * 2.6) * 3.0 * k), s), false, Color(1, 1, 1, a))
+	q.y -= names.raises(m.get("q"), q.y + 11.0 * k)
+	var r := Rect2(q + Vector2(-s.x / 2.0, 8.0 * k - s.y + sin(UI.clock * 2.6) * 3.0 * k), s)
+	c.draw_texture_rect(t, r, false, Color(1, 1, 1, a))
+	if m.get("q") == null: held.append(r)
 
 ## Neither he nor the eye sees them: a man's name does not stand on the outside of the house he is in.
 func _behind_a_wall(b: Foe) -> bool:

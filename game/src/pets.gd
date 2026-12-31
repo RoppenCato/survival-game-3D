@@ -47,6 +47,8 @@ class Pet:
 	var speed := 0.0
 	var d := 1e9                  ## how far the hero is
 	var due := 0.0
+	var every := 0.0             ## seconds from one pose to the next (src/glide.gd)
+	var out := true
 	var ask := 0.0                ## seconds until it looks for its way anew
 	var met := 0.0                ## seconds until it comes to meet him again
 	var knows := false            ## it has smelt him
@@ -684,9 +686,22 @@ static func _show(q: Pet, dt: float, h: Hero) -> void:
 	var still := q.speed < 0.08 and q.leap < 0.0
 	f.position = Vector3(q.x, q.y + q.sink, q.z)      # its place follows every frame, its bones less often further off
 	f.rotation.y = q.yaw
-	if q.due < (0.0 if q.d < 9.0 and not (still and q.does == "sleep") else (0.03 if still else 0.016) if q.d < 25.0 else 0.05 if q.d < 40.0 else 0.10): return
+	if q.due + dt * 0.5 < q.every and (not q.out or not f.seen()):
+		if f.glide: f.glide.on(dt)
+		return
+	var out := not f.seen()
+	var want := 0.0 if q.d < 9.0 and not (still and q.does == "sleep") else (0.03 if still else 0.016) if q.d < 25.0 else 0.05 if q.d < 40.0 else 0.10
+	q.every = want if out or q.out else Glide.eased(q.every, want, q.due)
+	q.out = out
 	var e := minf(q.due, 0.1)
 	q.due = 0.0
+	var G := f.glide
+	var glides := q.every > 0.0 and not out
+	if glides:
+		if G == null:
+			G = Glide.new(f)
+			f.glide = G
+		G.from_here()
 	var L := f.low
 	var moves := q.speed > 0.12
 	var n := q.does
@@ -705,10 +720,13 @@ static func _show(q: Pet, dt: float, h: Hero) -> void:
 	q.sink = lerpf(q.sink, SINK[q.kind] if still and n == "sit" else 0.0, 1.0 - exp(-6.0 * e))
 	f.position = Vector3(q.x, q.y + q.sink, q.z)
 	f.rotation.y = q.yaw
-	if not f.seen():
+	if out:
 		if f.paws: f.paws.loose()
+		if G: G.there()
 		return
 	f.sample()
+	var here := f.position
+	if glides: f.position += Vector3(sin(q.yaw), 0, cos(q.yaw)) * q.speed * q.every      # where its feet will be by the time it is as it is posed now
 	var P := Paws.of(f)
 	if q.d > Paws.NEAR or still and n == "sleep": P.loose()
 	else:
@@ -736,6 +754,10 @@ static func _show(q: Pet, dt: float, h: Hero) -> void:
 		P.after(e)
 	f.write()
 	if q.kind == "cat": P.smooth()
+	if glides:
+		f.position = here
+		G.to_here(q.every, dt)
+	elif G: G.there()
 
 static func state() -> Array:
 	return list.map(func(q: Pet) -> String: return "%s: %s, %s, %.0f m off%s" % [q.key(), q.st, q.does, q.d, "" if not q.knows else ", knows him"])

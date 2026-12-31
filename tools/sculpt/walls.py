@@ -5,6 +5,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 _a = sys.argv[sys.argv.index('--') + 1:]; sys.argv = ['x', '--', _a[0], 'none']
 import build as B
 from build import *
+from lined import slab
 H = 2.9
 
 def foot(seed):
@@ -21,7 +22,7 @@ def foot(seed):
 
 def step():
     """the flat stone before a door, and a smaller one at each side"""
-    return [stone((0, -.12, -.015), (.60, .33, .125), .12, 17, 8, 4.6), stone((.66, -.02, .0), (.16, .13, .15), .3, 10, 7, 3), stone((-.64, .0, .0), (.13, .12, .13), .3, 10, 7, 3)]
+    return [slab((0, -.12, -.05), .60, .33, .16, 71, .2, deep=.8), stone((.66, -.02, .0), (.16, .13, .15), .3, 10, 7, 3), stone((-.64, .0, .0), (.13, .12, .13), .3, 10, 7, 3)]
 
 def post():
     """a round post against the wall, notched to it, on a stone of its own; its head cut aslant"""

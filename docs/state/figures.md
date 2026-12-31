@@ -253,10 +253,54 @@ behind it; **hanging** (`_shield`) it is down by his left thigh and his breast i
 3 to 5 cm apart, and drawing back looked like either. `bot=their_shields` lays them out in one sheet from the player's eye.
 
 A foot's pace and the place in the step are read out of the movements once for each file, so feet do not slide at any speed, and walk, jog and run share one clock.
-Beyond 38 m he goes by his movements alone; out of sight nothing is worked out. A spear or a staff then stands upright beside him by itself (`_plants`): it pointed at the ground, for no hand is led there.
+Beyond 38 m he goes by his movements alone (how smoothly: "Those further off"); out of sight nothing is worked out. A spear or a staff then stands upright beside him by itself (`_plants`): it pointed at the ground, for no hand is led there.
 
 **Where the hands lie when folk stand about** (`Ways.STANDS`, by calling in `HANDS`): on the hips, one at the belt, folded, clasped, hanging. The places are measured on the clothes, the palms flat on the hips and going with them; a woman's waist is narrower and has places of her own (`beltF`, `thumbF`).
 **The south's watch** wear an iron cap or a hood drawn up while they stand or walk their post (`Folk._on_watch`), the jarl's men off duty go bare-headed.
+
+## Those further off (`game/src/glide.gd`, 2026-12-31)
+
+Robin, 2026-12-31: "I notice when you look at people walking further away, their frame rate seem to be a lot lower ( i guess to save graphics), but its making me a bit nauseous to look at. Is there another solution for that? Look online for best practice."
+Until then a figure off the hero was moved whole, his place and his limbs, 33, 20 and 8 times a second by the distance: at 240 pictures a second he stood still in seven to twenty-eight of them and then leapt.
+
+**What others do** (read that day):
+
+- Animate far figures more seldom, but **never freeze them between**: Unreal's update rate optimisation asks of every skipped frame whether it is "interpolated or frozen" ([FAnimUpdateRateParameters](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/FAnimUpdateRateParameters)); skipped and not blended it is noticed as a drop in frame rate, and blending two poses cost there 21 millionths of a second against 800 for making one ([forum](https://forums.unrealengine.com/t/animationbudgetallocator-doesnt-utilize-interpolation-on-registered-components-and-it-feels-like-framerate-drop-what-is-a-proper-way-to-address-it/2663219)).
+- 15 poses a second and fewer are enough for most at their distance ([Epic on optimising animation](https://dev.epicgames.com/documentation/unreal-engine/animation-optimization-in-unreal-engine)). Who gets how many goes by how large he is on the screen, not by metres; those out of the picture get fewest.
+- Their newer [Animation Budget Allocator](https://dev.epicgames.com/documentation/unreal-engine/animation-budget-allocator-in-unreal-engine) shares out a fixed time in each frame, the nearest first, blending the rest.
+- Fewer bones far off: fingers and face first, then the twists, at the last only the great joints ([a guide](https://mocaponline.com/blogs/mocap-news/animation-lod-performance-guide)). Ours have 22 bones and neither fingers nor face; what they leave out far off is the body over the movement (feet on the ground, hands led), six sevenths of the cost (73 millionths of a second against 10).
+- Crowds of ten thousand have every frame of their movements baked in a texture and are posed on the card ([GPU Gems 3](https://developer.nvidia.com/gpugems/GPUGems3/gpugems3_ch02.html)): not worth it for fifty. Godot has none of this built in.
+
+**What ours do** (how, mine):
+
+- **Where he is and which way he faces is new in every picture, at any distance.** Who thinks or picks his steps more seldom (men in a raid, beasts at peace beyond 60 m) goes on between as he went and turned (`Foe._coast`), and what the true step was otherwise is made good in a tenth of a second (`_settle`).
+- **His limbs are posed ten to fifty times a second and glide between.** A pose is made for the moment the next is due: his feet where they will be, his blow as far on as it will be; until then each bone is that much further on its way there. So nothing stands still, and nothing comes later than it did.
+- **How seldom goes by how large he is in the picture** (`Glide.every`): in every picture within 11 m of the eye, then 0.009 s times the root of the distance: 0.045 s at 25 m, 0.06 at 45, 0.1 at the most, beyond 120; a narrow lens and a large figure count as nearer. A walker's limb is then never a third of a pixel off its curve at 3440 by 1440. It changes little by little (`eased`), so nobody jerks as he comes nearer. In a raid with its fifty men it is sparser, and by metres (`Foe._show_man`): 0.046 to 0.1 s, 0.032 in a blow, 0.016 for those at the hero's side and at blows with him.
+- Bones that hardly turn are left alone (`least`: a tenth of a pixel), so that one who stands about costs next to nothing. Out of the picture he is posed eight times a second and nothing glides; brought back into it he is posed at once.
+- **A man who begins something else** (draws back, strikes, is struck) has a new pose in that very picture. Outside the great raids whoever is at blows with the hero is posed in every one, as ever.
+- Pets the same (`Pets._show`); trolls are posed in every picture while they are seen. Far ice floes rode the swell four times a second: now so often that no step is a fifth of a pixel (`floes.gd`).
+
+`man.paces(every, dt, place, yaw)` before `Man.worker` or `Man.fighter`, and `man.glide(dt, place, yaw)` in the pictures between; for one without a `Man` `Glide.from_here()` before the new pose and `to_here(every, dt)` after it, then `on(dt)`. **`bot=far_walk`** proves it in numbers.
+
+**How evenly** (`far_walk`; the longest step from one picture to the next over the middle one, at 120 and 240 pictures a second; 1 is a glide, at 10 m hands and feet have 2.9 by nature):
+
+| | He himself, before | Now | Hands and feet, before | Now |
+| --- | --- | --- | --- | --- |
+| a villager 25 m off | 4.0, 8.0 | 1.0, 1.0 | 12, 23 | 2.8, 2.8 |
+| 45 m | 6.9, 13 | 1.0, 1.0 | 20, 37 | 2.8, 2.8 |
+| 70 m | 7.0, 13 | 1.0, 1.0 | 20, 37 | 2.7, 2.9 |
+| 110 m | 15, 29 | 1.0, 1.0 | 39, 79 | 2.7, 4.3 |
+| cow, deer, wolf 70 m off | 6.9, 4 to 11 | 1.0 to 1.1, 1.0 to 1.2 | 16 to 20, 15 to 30 | 3.2 to 4.0, 3.4 to 4.4 (near: 3.7 to 5.0) |
+| theirs in a raid, 24 to 44 m, the middle of all | 9.0, 17 | 1.0, 1.2 | 9.9, 20 | 1.3, 1.6 |
+| theirs, 44 to 85 m | 12, 24 | 1.0, 1.0 | 13, 28 | 1.3, 1.2 |
+| his own in a raid, 12 to 24 m | 7.2, 13 | 1.2, 1.9 (they fight) | 9.9, 17 | 2.0, 3.2 |
+
+How much one step differs from the next went from 2.0 (he stands still, then leaps) to 0.00 to 0.03 for himself and 0.02 to 0.2 for hands and feet, everywhere.
+
+**What it costs the processor** (`far_walk only=cost`; the whole step of the game, milliseconds, at 120 and 240 pictures a second, old and new in turn three times or more, the computer shared: the mean of the quickest quarters): the village 3.5 and 3.3, now 3.3 and 3.3;
+the great city by day 5.2 and 4.7, now 4.9 and 4.6; Skuggaby's market 3.7 and 3.7, now 3.7 and 3.4; Vesterborg with twelve fellows, at 80 and 120 a second, 7.2 and 6.1, now 6.8 and 5.6. The poses that are no longer made pay for the gliding: a picture between two costs a walker 4 millionths of a second,
+a pose 10 far off and 70 to 200 near. **These were measured `--headless`, with no renderer behind them.** With a window, in real time (`raid_frames`, six rounds, the mean of our own code): the fight 9.8, now 9.0; later in it 9.2, now 8.4; the first four seconds of the alarm 9.2, now 10.2.
+That alarm by itself (`only=cost wait=0 long=3 hz=55`, seeded, with a window): 9.0, now 9.8 in one run of four rounds; 9.9, now 9.2 in another of two. So whether the alarm has grown is **not settled**; the villages and the card have not been measured by themselves with nobody else on the computer.
 
 ## The beasts (`game/src/paws.gd`)
 
@@ -376,6 +420,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `feats` (`W=600 H=600`; `eye=wside,wfront,wback,game,...`, `cells=18 gap=2`) | `leap`, `throw`, `hold`, `blows`, `work` (felling, breaking stone, hammering), `cross` (the crossbow aimed, loosed and loaded; `walk=1` while he goes): pictures of what goes beyond the common blows; `measure=1 all=1` how far his wrists bend in them instead, `frames=1` each sixtieth with elbow and hand |
 | `their_shields` (`W=1290 H=720`; `with=axeman,sword,spearman,captain`, `blow=1`) | each man's shield from the player's eye: hanging, up, struck on, drawing back twice, the stroke, the rest |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
+| `far_walk` (`LIGHT=1 GODOT="--headless"`, `ground=build`) | `folk`, `beasts`, `pets`; `raid` (`ground=raid place=vesterborg crew=8 hour=13`), `place` (`at_=x,z,fx,fz`), `sheet` (with a window), `cost`: whether those far off go evenly, in numbers |
 | `hands` (`W=1900 H=700`) | `easy`, `fold`, `belt`, `clasp`, `thumb`: five people standing about, from before and from the side |
 | `scabbards` (`W=1300 H=1300`) | `worn`, `drawn`, `wear`, `run`, `two`, `rules`; `arms=plainSword,seax`, `in=jarl` |
 | `herd` (`water=north W=2580 H=1080`; `at=240,-100`) | the reindeer near one another; each has the antlers of its kind |

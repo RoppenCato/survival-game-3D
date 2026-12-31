@@ -1,7 +1,7 @@
 extends Bot
 ## What stands before the eye, weighed by kind (Floyd, 2026-12-31): thousands of triangles of its near shape, of its far one, and of what throws a shadow; and what the card saves when a kind is left out.
 ##   W=3440 H=1440 sh tools/run.sh water=south bot=weigh "at=-2,284,-12,274" [groups="city_climb+city_flowerBox|city_laundry|..."] [hour=10] most=150 out=C:/folder
-## groups: names' beginnings, + between those that go together, | between the groups; each is taken away and laid back eight times, and the middle of the differences told: with others at the card a single one says nothing.
+## groups: names' beginnings, + between those that go together, | between the groups, far:city_ for what is drawn a square at a time far off; each is taken away and laid back eight times, and the middle of the differences told: with others at the card a single one says nothing.
 
 func play() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -41,6 +41,8 @@ func play() -> void:
 		var R: Array[RID] = []
 		for g: int in T.rids:
 			if names.any(func(n: String) -> bool: return Things._list[Things.kind_of[g]].name.begins_with(n)): R.append_array(T.rids[g])
+		for m in T._many:      # far:city_ the many far off, which are drawn a square at a time
+			if m.up > 0 and names.any(func(n: String) -> bool: return n.begins_with("far:") and m.name.begins_with(n.substr(4))): R.append(m.rid)
 		var D: Array[float] = []
 		var was: Array[float] = []
 		for i in 8:

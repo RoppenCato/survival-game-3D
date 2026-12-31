@@ -201,6 +201,7 @@ class Water:
         s.sown, s.by_rule = [0, 0], 0                      # how many things to gather have their number; by_rule: 1 while what was laid by rule is set down (Isle._late), whose numbers begin further up
         s.seed = seed * 1000
         s.stock = Stock()
+        s.firm = False                                      # nothing grows or lies out over an edge (a new world: new.py). The waters that stand were laid before it: there the same dice are to give the same
         s.isles, s.places, s.rows = [], [], {}
         s.solids, s.grow, s.walls, s.rooms, s.slabs, s.roofs = [], [], [], [], [], []
         s.v = {k: [] for k in ('v_things', 'v_plots', 'v_fires', 'v_doors', 'v_wells', 'v_seats', 'v_boats', 'v_beds', 'lamps', 'shafts', 'smokes', 'benches', 'tables', 'beds', 'chests', 'marks', 'spots', 'panes', 'lit')}
@@ -637,6 +638,14 @@ class Isle:
         y = s.y(x, z)
         return y, min(0., float(np.min(s._at(s.H, x + u, z + v)) - y))
 
+    def _sheer(s, n, x, z, a, size, y, lies):
+        """How far some side of its foot would stand out over the ground where that falls away. lies: along the slope (_lie)."""
+        b = [v * size for v in s.w.stock.box(n)[:4]]
+        if n.startswith(buildings.TREES): b = [-.6 * size, .6 * size, -.6 * size, .6 * size]
+        u, v = spun(np.array([b[0], b[1], b[0], b[1], 0, 0, b[0], b[1]]), np.array([b[2], b[2], b[3], b[3], b[2], b[3], 0, 0]), a)
+        j, k = int((z - s.z0) / s.step), int((x - s.x0) / s.step)
+        return float(np.max(y + (s.gx[j, k] * u + s.gz[j, k] * v if lies else 0.) - s._at(s.H, x + u, z + v)))
+
     def _stand(s):
         for q in s.lots: s._house(*q)
         gone = {id(q) for q in s.ghosts}
@@ -678,6 +687,9 @@ class Isle:
             off = float(np.median([o['off'] for o in src])) if src else 0.
             if off > 0 and 'box' in w.stock.shapes[n]: off = min(off, max(0., -w.stock.box(n)[4] * size))      # in home water most of them stood on something
             y += off + (0 if lean else low)
+        if w.firm and n.startswith(buildings.TREES) and s._sheer(n, x, z, a, size, y, False) > .9:
+            w.thing(n, x, y, z, a, size, isle=s, ghost=True)          # (as in _sow)
+            return
         i = w.thing(n, x, y, z, a, size, solid, isle=s)
         if lean: s._lie(n, i, x, z, a)
         s.put_.append((n, x, z, size))
@@ -1061,8 +1073,12 @@ class Isle:
         if s.settled is not None and s.settled[int(round((z - s.z0) / s.step)), int(round((x - s.x0) / s.step))]:
             w.thing(n, x, y, z, a, size, isle=s, ghost=True)
             return
+        lies = n.startswith(('fallenTree', 'driftwood', 'kelpHeap', 'branch', 'looseStone', 'flint', 'mushrooms'))
+        if w.firm and where != 'wall' and not n.startswith(('rock', 'boulder', 'cairn')) and s._sheer(n, x, z, a, size, y, lies) > (.9 if n.startswith(buildings.TREES) else .25):          # a pine with half its root over the edge of a bluff, a felled tree out over a terrace: anybody sees it (a tree's foot bends a metre after the ground)
+            w.thing(n, x, y, z, a, size, isle=s, ghost=True)
+            return
         k = w.thing(n, x, y, z, a, size, isle=s)
-        if n.startswith(('fallenTree', 'driftwood', 'kelpHeap', 'branch', 'looseStone', 'flint', 'mushrooms')): s._lie(n, k, x, z, a)
+        if lies: s._lie(n, k, x, z, a)
         s.put_.append((n, x, z, size))
 
     def _lie(s, n, i, x, z, a):

@@ -2,8 +2,10 @@
 from kit import *
 import struct
 class Out:
+    lines = True          # the grain and the joints of what is named in lined.py
     def __init__(s, stem): s.stem, s.o, s.b = os.path.abspath(stem), {}, bytearray()
     def add(s, name, *lods):
+        if s.lines: from lined import lined; lods = (lined(name, lods[0]), *lods[1:])
         near = lods[0]; L = []
         for q in lods:
             if q.n is None: q.normals()

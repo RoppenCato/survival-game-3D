@@ -154,7 +154,10 @@ func light() -> void:
 	var side := Vector2(out_.y, -out_.x)
 	var c: Vector2 = Vector2(d.lot.x, d.lot.z) - out_ * (d.lot.d / 2.0 - 1.0) - side * (d.lot.w / 2.0 - 1.0)
 	var out := Lights.at(d.x + out_.x * 2.5, d.z + out_.y * 2.5)
-	var by := Lights.at(d.x - out_.x, d.z - out_.y)
+	var by := 1.0
+	for q: float in [1.0, 1.3, 1.6]:      # a metre in, or as far behind a porch as its hall begins: between them stands a wall, and over a wall lies no room
+		by = Lights.at(d.x - out_.x * q, d.z - out_.y * q)
+		if by < 1.0: break
 	var deep := Lights.at(c.x, c.y)
 	# under a lane's roof (the north) 0.00 to 0.33 of the day comes in at a door (bot=door_look all=1): those houses are lit by hearth and lamps, so no least is asked of the daylight there
 	var roofed := not Waters.at_home() and out < 1.0

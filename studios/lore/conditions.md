@@ -140,6 +140,17 @@ Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 | `met:boar`, `met:deer`, `met:wolf`, `met:reindeer` | none: `Pages.meet` |
 | `butchered:reindeer` | none: a reindeer cut up at a table |
 
+## Long Gudrun, all of them NEW (2026-12-31, for Norman's fishing)
+
+| Condition | What makes it true |
+| --- | --- |
+| `talk:gamli:gudrun` | he has seen three kinds of fish in one's hand, and tells of her. Lines `line.gamli.gudrun` |
+| `talk:nanna:gudrun` | Nanna of Torstensdal has told when. Lines `line.nanna.gudrun` |
+| `talk:ketil:gudrun` | Ketil of Brynjasmark has told with what. Lines `line.ketil.gudrun` |
+| `caught:gudrun` | she has been out of the water, whether let go or kept |
+| `talk:gamli:hook` | he has his own hook back. Lines `line.gamli.hook` |
+| `talk:ketil:hook` | the same. Lines `line.ketil.hook` |
+
 ## Chapter 2, all of them NEW (2026-12-29)
 
 None of these is made yet. Which lines belong to which talk: `studios/lore/chapter-2.md`. `end` in a quest says over whom the `?` stands when it ends with somebody else than `mark` (the bell).

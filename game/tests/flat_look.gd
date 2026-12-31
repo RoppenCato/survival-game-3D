@@ -1,6 +1,6 @@
 extends Bot
 ## Every shape by itself on a plain floor by day, cut out of the picture as large as it is in play (T106). What is seen is the same lens, light and shader as in the game.
-##   W=3440 H=1440 T=290 sh tools/run.sh bot=flat_look out=C:/folder [only=well,altar] [starts=city_,cold_] [part=0/4] [see=ten,near,far,three] [turn=3.14] [hour=11] [season=winter] most=280
+##   W=3440 H=1440 T=290 sh tools/run.sh bot=flat_look out=C:/folder [only=well,altar] [starts=city_,cold_] [part=0/4] [see=ten,near,far,three,6] [turn=3.14] [hour=11] [season=winter] most=280
 ## ten: the near shape from 10 m; near and far: the two where the one gives way to the other; three: the near shape from 3 m. Distances are to its nearest side. Sheets: python tools/art/flat_sheet.py
 
 const MID := Vector3(-900, 60, 300)
@@ -57,10 +57,10 @@ func _one(n: String, k: Things.Kind, s: String) -> void:
 	main.add_child(q)
 	var w := 0.0      # how far it comes towards the eye
 	for i in 8: w = maxf(w, (q.global_transform * a.get_endpoint(i)).z - MID.z)
-	var far: float = {"ten": 10.0, "three": 3.0}.get(s, k.full) + w
+	var far: float = (float(s) if s.is_valid_float() else {"ten": 10.0, "three": 3.0}.get(s, k.full)) + w
 	var top := a.end.y + hang
 	var eye := MID + Vector3(0, 2.2, far)
-	var to := MID + Vector3(0, clampf(top * 0.5, 0.2, 3.5 if s == "three" else 9.0), 0)
+	var to := MID + Vector3(0, clampf(top * 0.5, 0.2, 3.5 if s in ["three", "3", "6"] else 9.0), 0)
 	main.cam.fov = 54.0
 	for i in 2:
 		main.step(1.0 / 60.0)

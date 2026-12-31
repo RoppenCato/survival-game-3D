@@ -14,7 +14,7 @@ python - "$W" "$1" "$N" <<'P'
 import json, shutil, sys, os
 W, n, N = sys.argv[1:]; J = json.load(open(f'{W}/{n}.json')); f = 'assets/models/shapes/new.json'; new = json.load(open(f, encoding='utf8'))
 for k in N.split():
-    d = J[k]; new[k] = {**new.get(k, {}), 'box': d['box'], 'mat': 'thing', 'n': len(d['lods'])}
+    d = J[k]; new[k] = {**new.get(k, {}), 'box': d['box'], 'mat': new.get(k, {}).get('mat', 'thing'), 'n': len(d['lods'])}
     for r in os.listdir(W + '/res'):
         if r.split('.')[0] == k: shutil.copyfile(f'{W}/res/{r}', f'assets/models/shapes/{r}')
     print(k, d['box'], [(l['v'], l['t']) for l in d['lods']])

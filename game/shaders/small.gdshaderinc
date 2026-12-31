@@ -3,7 +3,7 @@
 #include "res://shaders/land.gdshaderinc"
 #include "res://shaders/seed.gdshaderinc"
 varying vec3 vCol; varying vec3 vW; varying vec3 vWN;
-void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float part=UV.x, ra=seed.w*6.283, rc=cos(ra), rs=sin(ra); mat2 rot=mat2(vec2(rc,rs),vec2(-rs,rc)); vec3 n=NORMAL; n.xz=rot*n.xz; vWN=n; vec3 pos=VERTEX;
+void vertex(){ vec4 seed=INSTANCE_CUSTOM; float part=UV.x, ra=seed.w*6.283, rc=cos(ra), rs=sin(ra); mat2 rot=mat2(vec2(rc,rs),vec2(-rs,rc)); vec3 n=NORMAL; n.xz=rot*n.xz; vWN=n; vec3 pos=VERTEX;
   vec2 c0=uEye.xz, gp=mod(seed.xy*SPAN-c0+SPAN*.5,SPAN)-SPAN*.5+c0; float dist=length(gp-c0), own=SPAN*mix(.22,.49,fract(seed.z*61.+seed.w*17.)), here=1.-smoothstep(own-SPAN*.08,own,dist); vec3 t=vec3(0.,-900.,0.); vCol=vec3(0.); vec2 hc=hAt(gp); here*=smoothstep(.4,.8,bareAt(gp));
   if(here>.01&&inView(gp,hc.r,VIEW_MATRIX,PROJECTION_MATRIX)){ vec4 a4=aoAt(gp);
 #ifdef PEBBLES

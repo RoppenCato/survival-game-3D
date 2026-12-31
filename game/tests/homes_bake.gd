@@ -7,18 +7,27 @@ class Heap:
 	var n := PackedVector3Array()
 	var c := PackedByteArray()
 	var i := PackedInt32Array()
+	var u := PackedVector2Array()      ## where in which sheet (homes_thatch.gd); empty, or nought for a corner that has its own colour
 
+const Thatch := preload("res://tests/homes_thatch.gd")
 const LIGHT := 0.12              ## metres from black to white, for what is of wood; straw is all light and dark, and has more corners than it needs already
 static var _coarse := {}
 
 ## A shape with as few triangles as leave it within so many metres of itself. In the editor's own simplifier (ImporterMesh): colours follow their corners.
-static func coarse(m: Mesh, err: float, light := 0.0) -> Heap:
-	var key := "%d %.4f %.3f" % [m.get_instance_id(), err, light]
+## strokes: the clay has the hand's strokes lying loose on its skin (tools/sculpt/lined.py), which the simplifier takes at random and draws out long: 1 lays them back whole, -1 leaves them out, for afar.
+static func coarse(m: Mesh, err: float, light := 0.0, strokes := 0) -> Heap:
+	var key := "%d %.4f %.3f %d" % [m.get_instance_id(), err, light, strokes]
 	if _coarse.has(key): return _coarse[key]
 	var h := Heap.new()
 	for s in m.get_surface_count():
 		var a := m.surface_get_arrays(s)
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var loose := PackedInt32Array()
+		if strokes != 0:
+			var two := _strokes(a[Mesh.ARRAY_VERTEX], idx)
+			loose = two[1]
+			a[Mesh.ARRAY_INDEX] = two[0]
+			idx = two[0]
 		if err > 0.0:
 			# it looks at the form alone: the rings in the end of a log went, and the knots in the planks. So every corner is held out by its lightness while it reckons
 			var form := a.duplicate()
@@ -40,8 +49,42 @@ static func coarse(m: Mesh, err: float, light := 0.0) -> Heap:
 		h.n.append_array(a[Mesh.ARRAY_NORMAL])
 		h.c.append_array(a[Mesh.ARRAY_CUSTOM0])
 		for t in idx: h.i.append(t + from)
+		if strokes > 0: for t in loose: h.i.append(t + from)
 	_coarse[key] = tidy(h)
 	return _coarse[key]
+
+## A shape's triangles parted in two: the shape itself, and what lies loose on it in slivers of a few triangles, under 3 cm wide.
+static func _strokes(V: PackedVector3Array, I: PackedInt32Array) -> Array:
+	var up := PackedInt32Array()
+	up.resize(V.size())
+	var at := {}
+	for j in V.size():
+		var k := (V[j] * 2000.0).round()
+		if not at.has(k): at[k] = j
+		up[j] = at[k]
+	var root := func(j: int) -> int:
+		while up[j] != j:
+			up[j] = up[up[j]]
+			j = up[j]
+		return j
+	for t in range(0, I.size(), 3):
+		for e in 2:
+			var a: int = root.call(I[t + e])
+			var b: int = root.call(I[t + e + 1])
+			if a != b: up[b] = a
+	var n := {}
+	var wide := {}
+	var long := {}
+	for t in range(0, I.size(), 3):
+		var k: int = root.call(I[t])
+		n[k] = n.get(k, 0) + 1
+		wide[k] = wide.get(k, 0.0) + (V[I[t + 1]] - V[I[t]]).cross(V[I[t + 2]] - V[I[t]]).length() / 2.0
+		for e in 3: long[k] = maxf(long.get(k, 0.0), V[I[t + e]].distance_to(V[I[t + (e + 1) % 3]]))
+	var o := [PackedInt32Array(), PackedInt32Array()]
+	for t in range(0, I.size(), 3):
+		var k: int = root.call(I[t])
+		o[1 if n[k] <= 6 and wide[k] < 0.03 * long[k] else 0].append_array([I[t], I[t + 1], I[t + 2]])
+	return o
 
 ## Without the points no triangle uses.
 static func tidy(h: Heap) -> Heap:
@@ -55,6 +98,7 @@ static func tidy(h: Heap) -> Heap:
 			o.v.append(h.v[t])
 			o.n.append(h.n[t])
 			o.c.append_array(h.c.slice(t * 4, t * 4 + 4))
+			if h.u.size() > t: o.u.append(h.u[t])
 		o.i.append(to[t])
 	return o
 
@@ -105,8 +149,8 @@ static func posted(v: Vector3, post: float, reach: Vector4) -> Vector3:
 	return v
 
 ## One shape as the card shows it (all_of in homes_make.gd: shape, where, lean, box, slopes, posts), added to o. dip: triangles that lie wholly under this height are left out; tint: laid over its colours.
-static func add(o: Heap, q: Array, X: Transform3D, err: float, tint := Vector3.ONE, light := 0.0) -> void:
-	var h := coarse(q[0], err, light)
+static func add(o: Heap, q: Array, X: Transform3D, err: float, tint := Vector3.ONE, light := 0.0, from_above := false, sod := false, strokes := 0) -> void:
+	var h := coarse(q[0], err, light, strokes)
 	var lean: Vector4 = q[2]
 	var box: Vector4 = q[3]
 	var top: Vector4 = q[4]
@@ -122,6 +166,24 @@ static func add(o: Heap, q: Array, X: Transform3D, err: float, tint := Vector3.O
 	var N := h.n.duplicate()
 	var C := h.c.duplicate()
 	var I := h.i
+	var U := PackedVector2Array()
+	if from_above:      # what lies uppermost has the sheet for its drawing, and the piece's middle colour
+		var s := Thatch.of(q[0], sod)
+		var n := V.size()
+		I = I.duplicate()
+		U.resize(n)
+		for j in n:
+			U.append(s.uv(V[j]))
+			for z in 3: C.append(roundi(s.mean[z]))
+			C.append(0 if sod else Shades.THATCH)
+		for t in range(0, I.size(), 3):
+			var a := V[I[t]]
+			var b := V[I[t + 1]]
+			var c := V[I[t + 2]]
+			var mid := (a + b + c) / 3.0
+			if (c - a).cross(b - a).normalized().y > 0.12 and s.top(mid) - mid.y < Thatch.DEEP: for e in 3: I[t + e] += n
+		V.append_array(h.v)
+		N.append_array(h.n)
 	if reach.x > -0.5: for j in V.size(): V[j] = posted(V[j], h.c[j * 4 + 3] / 255.0, reach)
 	for p: Vector4 in planes:
 		var far := PackedFloat32Array()
@@ -147,6 +209,7 @@ static func add(o: Heap, q: Array, X: Transform3D, err: float, tint := Vector3.O
 						V.append(V[key.x].lerp(V[key.y], u))
 						N.append(N[key.x].lerp(N[key.y], u).normalized())
 						for z in 4: C.append(roundi(lerpf(C[key.x * 4 + z], C[key.y * 4 + z], u)))
+						if from_above: U.append(U[key.x].lerp(U[key.y], u))
 						far.append(0.0)
 					poly.append(made[key])
 			for e in range(1, poly.size() - 1): J.append_array([poly[0], poly[e], poly[e + 1]])
@@ -168,6 +231,9 @@ static func add(o: Heap, q: Array, X: Transform3D, err: float, tint := Vector3.O
 				to[j] = o.v.size()
 				o.v.append(P[e])
 				o.n.append((B * N[j]).normalized())
+				if from_above:
+					o.u.resize(o.v.size())
+					o.u[-1] = U[j]
 				if tint == Vector3.ONE: o.c.append_array(C.slice(j * 4, j * 4 + 4))
 				else:      # the card lays a tint over the light of a colour, not over its number
 					for z in 3: o.c.append(clampi(roundi(255.0 * pow(clampf(pow(C[j * 4 + z] / 255.0, 2.2) * tint[z], 0.0, 1.0), 1.0 / 2.2)), 0, 255))
@@ -201,6 +267,9 @@ static func mesh(h: Heap) -> ArrayMesh:
 	a[Mesh.ARRAY_NORMAL] = h.n
 	a[Mesh.ARRAY_CUSTOM0] = h.c
 	a[Mesh.ARRAY_INDEX] = h.i
+	if h.u:
+		h.u.resize(h.v.size())
+		a[Mesh.ARRAY_TEX_UV] = h.u
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
 	return m
@@ -263,6 +332,7 @@ static func seen(h: Heap, far: float, up := false, ways := 40) -> Heap:
 	o.v = h.v
 	o.n = h.n
 	o.c = h.c
+	o.u = h.u
 	o.i = J
 	return tidy(o)
 
@@ -322,6 +392,7 @@ static func outside(h: Heap, gap := 0.05) -> Heap:
 	o.v = h.v
 	o.n = h.n
 	o.c = h.c
+	o.u = h.u
 	o.i = J
 	return tidy(o)
 
@@ -364,6 +435,7 @@ static func bold(h: Heap, small: float) -> Heap:
 	o.v = h.v
 	o.n = h.n
 	o.c = h.c
+	o.u = h.u
 	o.i = J
 	return tidy(o)
 
@@ -376,12 +448,13 @@ static func welded(h: Heap) -> Heap:
 		var g := []
 		for e in 3:
 			var j := h.i[t + e]
-			var k := [h.v[j], h.n[j], h.c.decode_u32(j * 4)]
+			var k := [h.v[j], h.n[j], h.c.decode_u32(j * 4), h.u[j] if h.u.size() > j else Vector2.ZERO]
 			if not to.has(k):
 				to[k] = o.v.size()
 				o.v.append(h.v[j])
 				o.n.append(h.n[j])
 				o.c.append_array(h.c.slice(j * 4, j * 4 + 4))
+				if h.u.size() > j: o.u.append(h.u[j])
 			g.append(to[k])
 		if g[0] != g[1] and g[1] != g[2] and g[0] != g[2]: o.i.append_array(g)
 	return o

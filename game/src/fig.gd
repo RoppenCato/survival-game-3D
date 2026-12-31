@@ -177,6 +177,7 @@ var paws: Paws                        ## and of a beast (src/paws.gd)
 var over := false                     ## this frame's pose went through `body`: its numbers say where the bones are
 var sleeve := 0.0                     ## how much thicker his sleeve is than a shirt's: the shield on that arm lies so far further out
 var fall: Fall                        ## once it has fallen (src/fall.gd)
+var glide: Glide                      ## for one further off: on his way from one pose to the next (src/glide.gd)
 var now := ""
 
 func _build(s: Src, wear: Array) -> void:
@@ -555,11 +556,13 @@ static func thing(n: String) -> MeshInstance3D:
 
 static var eye := Vector3.ZERO
 static var ahead := Vector3.FORWARD
+static var lens := 1.0                ## how much smaller things look than through his own lens of 54 degrees: a narrow one brings them near
 
 ## Where the eye is, told once a frame (src/view.gd).
-static func look_from(c: Transform3D) -> void:
+static func look_from(c: Transform3D, fov := 54.0) -> void:
 	eye = c.origin
 	ahead = -c.basis.z
+	lens = tan(deg_to_rad(fov) * 0.5) * 1.9626
 
 ## Whether he can be in the picture: before the eye, or so near it that his shadow may be. He who has never been posed counts as seen: else the first picture
 ## of him, after a quick turn of the head, has him with his arms straight out, as he was made.

@@ -7,7 +7,7 @@
 #include "res://shaders/seed.gdshaderinc"
 global uniform vec4 uPlank;      /* the piece in his hand: its middle, half its side (0: none), how it is turned (src/ghosts.gd) */
 varying vec3 vCol; varying vec3 vW; varying float vTip;
-void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float tip=UV.x; vec2 c0=uEye.xz, gp=mod(seed.xy*SPAN-c0+SPAN*.5,SPAN)-SPAN*.5+c0; vec2 hc=hAt(gp); float dist=length(gp-c0); vec3 t=vec3(0.,-900.,0.); vCol=vec3(0.); vec3 pos=VERTEX;
+void vertex(){ vec4 seed=INSTANCE_CUSTOM; float tip=UV.x; vec2 c0=uEye.xz, gp=mod(seed.xy*SPAN-c0+SPAN*.5,SPAN)-SPAN*.5+c0; vec2 hc=hAt(gp); float dist=length(gp-c0); vec3 t=vec3(0.,-900.,0.); vCol=vec3(0.); vec3 pos=VERTEX;
   /* so broad this blade is (UV2: its edges from its own middle line; UV.y which of the tuft's) */ float own=mix(THINS,GONE,fract(seed.z*61.+seed.w*17.))-UV.y*3., thin=1.-smoothstep(own-WAY,own,dist);
   if(thin>.01&&inView(gp,hc.r,VIEW_MATRIX,PROJECTION_MATRIX)){ vec2 hx=vec2(hAt(gp+vec2(.5,0.)).r-hc.r,hAt(gp+vec2(0.,.5)).r-hc.r); float up=1./sqrt(1.+dot(hx,hx)*4.); Ground g; vec3 base=groundCol(gp,hc.r,hc.g,up,g); float gw=g.grass, wide=mix(1.3,2.4,smoothstep(9.,38.,dist));
     vec4 a4=aoAt(gp); float lush=smoothstep(.30,.68,nz(gp*.03+.11)*.65+nz(gp*.12)*.35); gw*=1.-a4.g; float sz=(.55+.45*smoothstep(.45,.9,gw))*smoothstep(.26,.50,gw+(fract(seed.x*37.)-.5)*.3)*(1.+.45*smoothstep(.10,.45,a4.r))*smoothstep(.7,1.9,distance(vec3(gp.x,hc.r+.2,gp.y),uEye) /* right before the eye there is none */)*(.42+.75*lush+.35*seed.z)*.35*(1.-.60*uWx.y)*(1.-.28*uSpring)*(1.-.35*uWinter);

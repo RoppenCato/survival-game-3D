@@ -3,13 +3,16 @@ x along the piece from -1 to 1, z up from its foot, its front toward -y (the pag
 stops at 1 and goes on a little thinner (a tongue), so that it hides in the next piece in line and fills the notch where two meet at a corner."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wood import *
+from lines import slivers
+from ch1kit import far_of
 A_ = sys.argv[sys.argv.index('--') + 1:]; O = Out(A_[0]); ONLY = set(A_[1].split(',')) if len(A_) > 1 else None
 PINE = ['#ba9566', '#ae885a', '#c6a476', '#a37e52']; OAK = ['#7f6344', '#745a3d', '#8a6d4b']; ENDW = '#d3b484'; HAZEL = ['#7d6242', '#8b6e4a', '#6f573b']; MOSS = ['#66763a', '#5a6a34', '#74803f']; ROCK = ['#8f8a82', '#827d77', '#9d968a', '#77736f', '#938877']; IR = '#3f4144'
 WT, WH = 2.8, 1.4; S2 = math.sqrt(.5); R = np.random.RandomState(5)
-def out(name, L, vox=.03, k=.66, ground=0.0):
+def out(name, L, vox=.03, k=.66, ground=0.0, far=None):
+    """far: its shape from afar, for a thing the world is set with as well (b*); a piece has none"""
     s = join(L) if isinstance(L, list) else L
     if s.n is None: s.normals()
-    O.add(name, ao(s, vox, k, ground, (.34, .25, .24)))
+    near = ao(s, vox, k, ground, (.34, .25, .24)); O.add(name, *([near] if far is None else [near, join(far)]))
 def crisp(s, m, n, D, S, U):
     """flat faces: a point on a broad side looks straight out, only the chamfers turn"""
     k = m * n; q = s.n[:k]; A = np.stack([S, -S, U, -U]); d = q @ A.T; b = d.argmax(1); f = d.max(1) > .62; q[f] = A[b[f]]; s.n[:k] = q; return s
@@ -88,13 +91,16 @@ if want('wall'):
         out('bWall_%d' % (v + 1), L)
 if want('half'):
     for v in range(3): L = upright(-.88, .88, .15, WH - .13, (8, 7, 9)[v], 30 + v) + wallframe(WH); L += brace((-.82, .24), (.82, 1.20)) if v == 1 else []; out('bHalf_%d' % (v + 1), L)
-def panel(x0, x1, z0, z1, seed, hole=None, nu=9, nv=12):
+arc = lambda p, N: np.stack([np.cos(q_ := .55 * np.sin(p[:, 0] * 1.9 + p[:, 2] * 1.3) + .40 * np.sin(p[:, 2] * 4.1 + p[:, 0])), 0 * p[:, 0], np.sin(q_)], 1)      # the way the hand went over the clay, in flat bows
+STROKES = [(30, arc, (.14, .38), (.010, .022), (.945, .975), .5, (1.025, 1.055)), (24, arc, (.06, .24), (.003, .006), (.78, .90), .3, (1.05, 1.10)), (16, lambda p, N: np.stack([np.sin(p[:, 2] * 91), 0 * p[:, 0], np.cos(p[:, 0] * 83)], 1), (.025, .07), (.003, .005), (.70, .86), .4, (1.08, 1.15))]      # soft strokes of the trowel and the lime brush, thin ones, chaff in the clay: how many a square metre, along what, how long, broad and dark, how many light and how light (Robin, 2026-12-31: "Theres like no texture to it")
+def panel(x0, x1, z0, z1, seed, hole=None, nu=9, nv=12, strokes=True):
     """clay and lime on wattle: a soft uneven face each side, and where it has fallen the woven rods"""
     L = []
     for s in (-1, 1):
-        a, b = (nu, nv) if hole is None or s > 0 else (30, 30); u, z = np.meshgrid(np.linspace(x0, x1, a), np.linspace(z0, z1, b), indexing='ij'); h = .046 + .020 * (noise(u * 2.2 + seed, z * 1.6 + s) - .5) + .007 * (noise(u * 9 + seed, z * 9) - .5); g = noise(u * 3.1 + seed, z * 2.3 + s * 4); c = lerp(np.broadcast_to(hx('#cdb68c'), u.shape + (3,)), hx('#b39a6e'), ss(.45, .75, g)[..., None] * .8) * (.93 + .14 * noise(u * 21, z * 21 + seed))[..., None]; c = lerp(c, hx('#8f7650'), (ss(.42, .12, z + .14 * (g - .5)) * .7)[..., None])
+        a, b = (nu, nv) if hole is None or s > 0 else (30, 30); u, z = np.meshgrid(np.linspace(x0, x1, a), np.linspace(z0, z1, b), indexing='ij'); h = .046 + .024 * (noise(u * 2.2 + seed, z * 1.6 + s) - .5) + .012 * (noise(u * 6 + seed, z * 7) - .5) + .005 * (noise(u * 9 + seed, z * 23) - .5); g = noise(u * 3.1 + seed, z * 2.3 + s * 4); c = lerp(np.broadcast_to(hx('#cdb68c'), u.shape + (3,)), hx('#b39a6e'), ss(.45, .75, g)[..., None] * .8) * (.90 + .12 * noise(u * 21, z * 21 + seed) + .09 * noise(u * 4 + seed, z * 15 + 3 * np.sin(u * 2)))[..., None]; c = lerp(c, hx('#8f7650'), (ss(.42, .12, z + .14 * (g - .5)) * .7)[..., None])
         if hole and s < 0: d = np.hypot((u - hole[0]) / 1.1, z - hole[1]) / hole[2] + .8 * (noise(u * 6 + seed, z * 6) - .5) + .25 * (noise(u * 19, z * 19) - .5); q = d < 1; h = np.where(q, .002, h); c = np.where(q[..., None], hx('#4a3826'), c); c = np.where((~q & (d < 1.16))[..., None], hx('#9c835a'), c)
         i, k = np.meshgrid(np.arange(a - 1), np.arange(b - 1), indexing='ij'); j = (i * b + k).ravel(); f = np.concatenate([np.stack([j, j + b, j + b + 1], 1), np.stack([j, j + b + 1, j + 1], 1)]); f = f if s < 0 else f[:, ::-1]; q = Skin(np.stack([u, s * h, z], 2).reshape(-1, 3), f); q.normals(); q.c = c.reshape(-1, 3).copy(); L.append(q)
+        sound = lambda p, N: np.hypot((p[:, 0] - hole[0]) / 1.1, p[:, 2] - hole[1]) > hole[2] * 1.45 if hole and s < 0 else np.ones(len(p)); A_m = (x1 - x0) * (z1 - z0); L += [] if not strokes else [k for k in (slivers(q, int(A_m * d), w, l, b, sh, seed * 7 + s + i, sound, .0016, li, br) for i, (d, w, l, b, sh, li, br) in enumerate(STROKES)) if k is not None]
     if hole:
         cx, cz, r = hole; r0 = np.random.RandomState(seed)
         for j in range(int(r * 2 / .045)): z = cz - r + j * .045; X = np.linspace(max(x0, cx - r * 1.2), min(x1, cx + r * 1.2), 11); L.append(tube([V(x, -.022 - .012 * math.sin(x * 25 + j * math.pi), z) for x in X], [.013, .011], 5, 12, hx(HAZEL[j % 3]) * r0.uniform(1, 1.25)))
@@ -104,8 +110,9 @@ if want('daub'):
         L = wallframe(WT, d=.18) + [timber((0, 0, .15), (0, 0, WT - .13), .125, .165)]      # upright timbers and rails only: slanting ones between clay look like a later age's (2026-12-31)
         for mid in ((1.42,), (.98,), (1.42,))[v]:
             for s in (-1, 1): L += [timber((s * .07, 0, mid), (s * .87, 0, mid), .115, .15)] + pegs([(s * .035, mid)], -.084)
-        L += panel(-.88, .88, .15, WT - .13, 40 + v, (.46, .62, .27) if v == 2 else None, 19, 26)
-        out('bDaub_%d' % (v + 1), L)
+        hole = (.46, .62, .27) if v == 2 else None; clay = join(panel(-.88, .88, .15, WT - .13, 40 + v, hole, 7, 9, False)); far = [far_of(ao(join(L), .03, .66, 0., (.34, .25, .24)), 260), far_of(clay, 420) if hole else clay]          # thinned apart from each other, or the clay takes the timber's colour
+        L += panel(-.88, .88, .15, WT - .13, 40 + v, hole, 25, 34)
+        out('bDaub_%d' % (v + 1), L, far=far)
 if want('logs'):
     for v in range(2):
         n = 10; g = WT / n; L = []; r = np.random.RandomState(50 + v)

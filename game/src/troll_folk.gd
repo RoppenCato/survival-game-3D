@@ -52,7 +52,7 @@ func _speaks(dt: float) -> void:
 	_said = 2.2 + randf() * 2.6
 	Snd.at(SAYS.get(who, "tussar_mumble"), p + Vector3(0, 1.6, 0), 0.6, randf_range(0.95, 1.06))
 
-func tick(dt: float) -> void:
+func _tick(dt: float) -> void:
 	life += dt
 	var n := clip
 	if n == "lie" or rigid and n == "":      # they sleep sitting, on the edge of the bed
@@ -78,7 +78,8 @@ func tick(dt: float) -> void:
 	f.low.mix(n, r, dt, 6.0)
 	f.low.advance(dt)
 	f.pale(dt)
-	if not f.seen():
+	_out = not f.seen()
+	if _out:
 		on.loose()
 		return
 	f.sample()

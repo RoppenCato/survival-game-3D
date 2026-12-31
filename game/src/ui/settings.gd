@@ -90,8 +90,8 @@ func done() -> void:
 	Snd.save_settings()
 	UI.save_settings()
 
-## A group of rows on a dark ground, with its name over them.
-func _group(where: Node, words: String) -> VBoxContainer:
+## A group of rows on a dark ground, with its name over them; gap: between the rows, less where a page has many.
+func _group(where: Node, words: String, gap := 12) -> VBoxContainer:
 	var w := PanelContainer.new()
 	w.theme_type_variation = "Well"
 	where.add_child(w)
@@ -99,7 +99,7 @@ func _group(where: Node, words: String) -> VBoxContainer:
 	for q: Array in [["left", 14], ["right", 10], ["top", 6], ["bottom", 10]]: m.add_theme_constant_override("margin_" + q[0], q[1])
 	w.add_child(m)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
+	v.add_theme_constant_override("separation", gap)
 	m.add_child(v)
 	UiPanel.label(v, words, "Group", 18)
 	return v
@@ -169,7 +169,7 @@ static func _chose() -> bool: return Snd.pick.effects != "new" or Snd.pick.music
 func _picture() -> Control:
 	var v := _page()
 	var C := UI.choices
-	var g := _group(v, "The picture")
+	var g := _group(v, "The picture", 7)
 	UiPanel.chips(_line(g, "Shown"), [[true, "Full screen"], [false, "In a window"]], func(): return C.full, func(x):
 		C.full = x
 		UI.apply(true))
@@ -180,7 +180,7 @@ func _picture() -> Control:
 		C.lens = x
 		UI.apply(), func(x: float) -> String: return "%d\u00b0" % roundi(x))
 	_slider(g, "Nights, dark to light", 0.0, 1.0, func(): return C.nights, func(x): C.nights = x, _hundred)
-	g = _group(v, "Letters and boards")
+	g = _group(v, "Letters and boards", 7)
 	UiPanel.chips(_line(g, "Size"), [[0.85, "Small"], [1.0, "Medium"], [1.15, "Large"]], func(): return C.size, func(x):
 		C.size = x
 		UI.fit())
@@ -190,6 +190,7 @@ func _picture() -> Control:
 		UI.dirty())
 	# Robin, 2026-12-30: "I also want there to be numbers when doing damage, so you can see how much damage you do"
 	UiPanel.chips(_line(g, "Damage numbers"), [["dealt", "What you deal"], ["both", "And what you take"], ["none", "None"]], func(): return C.numbers, func(x): C.numbers = x)
+	UiPanel.chips(_line(g, "Names over people"), [["one", "Whom you look at"], ["near", "All near you"], ["none", "None"]], func(): return C.names, func(x): C.names = x)
 	UiPanel.chips(_line(g, "Keys while building"), [[true, "Shown under the bar"], [false, "Put away"]], func(): return C.keys, func(x):
 		C.keys = x
 		UI.dirty())

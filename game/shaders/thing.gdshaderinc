@@ -1,4 +1,4 @@
-/* Trees, plants, rocks, wood: vertex colours (CUSTOM0: sRGB, and how much it sways). CROWN (a tree far off: its lumps broken into leaves), LEAF, SWAY, FADE (thins out right before the eye), THIN, ROCK, SLIM (posts, lanterns, roofed lanes: they go whole and early), GRAIN, INK (how much of the line it takes), SHADOWS (only throws a shadow), GLOW (the faint rim of light round what he can use, so many points of the picture broad at 1440 high; 0. marks out the thing itself, which stays free of it: src/glow.gd) */
+/* Trees, plants, rocks, wood: vertex colours (CUSTOM0: sRGB, and how much it sways). CROWN (a tree far off: its lumps broken into leaves), LEAF, SWAY, FADE (thins out right before the eye), THIN, ROCK, CRAG (the rock under a castle, in beds and blocks), SLIM (posts, lanterns, roofed lanes: they go whole and early), GRAIN, INK (how much of the line it takes), SHADOWS (only throws a shadow), PLAIN (few faces with a picture on them of all that is there: tools/sculpt/plain.py), GLOW (the faint rim of light round what he can use, so many points of the picture broad at 1440 high; 0. marks out the thing itself, which stays free of it: src/glow.gd) */
 #include "res://shaders/common.gdshaderinc"
 #if defined(ROCK) || !defined(MULTI)
 #include "res://shaders/land.gdshaderinc"
@@ -45,12 +45,17 @@ vec3 inOwn(vec3 d,mat3 m){ return vec3(dot(m[0],d)/dot(m[0],m[0]),dot(m[1],d)/do
 varying vec2 vNd; /* along a spruce twig's card (0: no such card) and across it */
 #endif
 varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
+#ifdef PLAIN
+uniform sampler2D plain:source_color,filter_linear_mipmap_anisotropic,repeat_disable; varying vec2 vPl; varying flat vec2 vPlAt; /* where on the sheet (under 0: it has its own colour) */
+#endif
 #ifdef LIT
 varying float vLit; /* a pane of horn or gut with a light behind it: how much it shines by itself; about .03: indoors, where no snow or wet ever lies, though the same log's outer side is out in the weather */
 #endif
 #ifdef MOSSY
 varying float vMo; /* a village's house in one shape: how much moss may grow on its thatch there, 0 what is not thatched (.98 as for MARKED). Straw of many years and moss lie over the whole roof as they please, by where in the world it is: they end at no piece's edge */
 varying float vUp; /* how high on the house */
+varying vec2 vSheet; /* from afar its thatch and sod are drawn from sheets, pictures from above of the player's own roofs (tests/homes_thatch.gd): x: twice the sheet's number and where in it; nought: the corner's own colour. A half is as light as the corner */
+uniform sampler2DArray sheets:filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D burnt:filter_linear,repeat_disable,hint_default_black; uniform vec4 burnAt=vec4(0.); /* what has burnt of it in a raid (src/raid_fire.gd): from x and z, one over its width, and whether there is any */
 #endif
 #ifdef BURNS
@@ -76,11 +81,26 @@ varying float vTw; /* a bush's bare twig: how much of the wood shows through the
 uniform float laid = 9.; uniform vec3 inks[6]; varying flat float vInk; varying vec3 vOwn; varying flat vec3 vLie;
 #endif
 void vertex(){ float sway=CUSTOM0.a, cutf=0.;
+#ifdef PLAIN
+  vPl=UV; vPlAt=MODEL_MATRIX[3].xz;
+#ifdef SHADOWS
+  VERTEX-=NORMAL*.05; /* or it would lie in its own shadow, shingle by shingle */
+#endif
+#endif
 #ifdef SHIP
   { float o=CUSTOM1.x*7.96875, st=floor(o), n=clamp((laid-o)*9.,0.,1.); vInk=floor(CUSTOM1.y*255.+.5); vOwn=VERTEX; vLie=NORMAL; if(laid<=o) VERTEX=vec3(0.,.3,0.); else if(n<1.){ n=(1.-n)*(1.-n); VERTEX+=vec3((st==1.||st==3.)?sign(VERTEX.x)*.45*n:0.,.30*n,0.); } }
 #endif
 #if !defined(MULTI) && !defined(SHADOWS)
   vMelt=vec2(0.,1.); if(melt.y+melt.w>0.){ float d=distance(uEye,(MODEL_MATRIX*vec4(heart,1.)).xyz); if(melt.y>0.) vMelt.x=1.-clamp((d-melt.x)/melt.y+.5,0.,1.); if(melt.w>0.) vMelt.y=1.-clamp((d-melt.z)/melt.w+.5,0.,1.); }
+#endif
+#ifdef MOSSY
+#ifdef MULTI
+  const float farOff=1.;
+#else
+  float farOff=step(.001,melt.y);
+#endif
+  /* the shape for afar is baked with its roof 12 cm lower, so that the shadow it throws lies under the near one's straw (tests/homes_make.gd, bake). Where it is seen it stands as high as the near one: row melts into row */
+  VERTEX.y+=farOff*.12*clamp((VERTEX.y-1.6)/.68,0.,1.);
 #endif
 #ifdef CUT
   VERTEX=cutPost(VERTEX,CUSTOM0.a);
@@ -141,7 +161,10 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
   vLit=CUSTOM0.a;
 #endif
 #ifdef MOSSY
-  vUp=VERTEX.y; vMo=CUSTOM0.a>.955?0.:CUSTOM0.a; vMark=CUSTOM0.a>.955?CUSTOM0.a:CUSTOM0.a>.015?.91:0.;
+  vSheet=UV; vUp=VERTEX.y; vMo=CUSTOM0.a>.955?0.:CUSTOM0.a;
+#ifdef MARKED
+  vMark=CUSTOM0.a>.955?CUSTOM0.a:CUSTOM0.a>.015?.91:0.;
+#endif
 #elif defined(MARKED)
   vMark=CUSTOM0.a;
 #endif
@@ -175,6 +198,9 @@ void fragment(){
 #ifdef GLOW
   ALBEDO=vec3(1.,.70,.25); ALPHA=GLOW_A*glow*(uCvK.x>0.?1.:mix(1.,.50,uNight)); /* as faint against the dark as it is by day */
 #elif defined(SHADOWS)
+#ifdef PLAIN
+  if(vPl.x>=0.&&texture(plain,vPl).a<.45) discard;
+#endif
 #ifdef BURNS
   /* the middle of what the house itself leaves out (f>.78 under MOSSY), without its ragged edge */ if(vMo>.01&&burnAt.w>.5){ vec2 bu=(vW.xz-burnAt.xy)*burnAt.z; if(min(bu.x,bu.y)>0.&&max(bu.x,bu.y)<1.&&textureLod(burnt,bu,0.).r>.70) discard; }
 #endif
@@ -223,13 +249,18 @@ void fragment(){
 #ifdef MULTI
   if(vBare>.01){ float tw=texture(uN,vec2(vW.x+vW.z,vW.y*.55)*.37).r*.55+texture(uN,vec2(vW.x-vW.z,vW.y*.6)*1.3).r*.45; if(tw<vBare*.6) discard; }
 #endif
-  vec3 c=vC, wn=normalize(vWN); /* no moss in the north's cave: the great stones there are bare (home water's has an oak in it) */ if(uFellT>-.5&&vW.x<4000.) c=mix(c,dot(c,vec3(.33,.45,.22))*vec3(1.20,.98,.84),smoothstep(-.01,.03,c.g-c.r*.94)*smoothstep(.02,.07,min(c.r,c.g)-c.b));
+  vec3 c=vC, wn=normalize(vWN);
+#ifdef PLAIN
+  if(vPl.x>=0.){ vec4 pl=texture(plain,vPl); if(pl.a<.45) discard; c*=turned(pl.rgb,vPlAt); }
+#endif
+  /* no moss in the north's cave: the great stones there are bare (home water's has an oak in it) */ if(uFellT>-.5&&vW.x<4000.) c=mix(c,dot(c,vec3(.33,.45,.22))*vec3(1.20,.98,.84),smoothstep(-.01,.03,c.g-c.r*.94)*smoothstep(.02,.07,min(c.r,c.g)-c.b));
 #ifdef CROWN
   c*=mix(1.,.40+1.15*lf,step(.5,vCrown));
 #endif
 #ifdef MOSSY
-  if(vMo>.01){ float n1=texture(uN,vW.xz*.052+vW.y*.021).r, n2=texture(uN,vec2(vW.x+vW.y*.7,vW.z-vW.y*.7)*.23).g, n3=texture(uN,vec2(vW.x-vW.y*.6,vW.z+vW.y*.6)*.92).r; c*=1.+(n1*.65+n2*.35-.5)*.62; c*=mix(vec3(1.03,.995,.95),vec3(.96,1.,1.07),smoothstep(.36,.64,n2));
-    /* most at the ridge and towards the north, in clumps with ragged edges */ float mo=smoothstep(.50,.72,vMo*.72+.16*smoothstep(.10,.55,-normalize(vWN).z)+(n1-.5)*.55+(n2-.5)*.62+(n3-.5)*.42); c=mix(c,dot(c,vec3(.35,.5,.15))*vec3(1.02,1.05,.30),mo*.56); }
+  { vec2 dx=dFdx(vSheet), dy=dFdy(vSheet); if(vSheet.x>1.5){ float l=floor(vSheet.x*.5); c*=pow(textureGrad(sheets,vec3(vSheet.x-l*2.,vSheet.y,l-1.),dx,dy).rgb*2.,vec3(2.2)); } }
+  if(vMo>.01){ float n1=texture(uN,vW.xz*.052+vW.y*.021).r, n2=texture(uN,vec2(vW.x+vW.y*.7,vW.z-vW.y*.7)*.23).g, n3=texture(uN,vec2(vW.x-vW.y*.6,vW.z+vW.y*.6)*1.7).r; c*=1.+(n1*.65+n2*.35-.5)*.24; c*=mix(vec3(1.01,1.,.985),vec3(.985,1.,1.02),smoothstep(.36,.64,n2));
+    /* most at the ridge and towards the north, in clumps with ragged edges */ float mo=smoothstep(.64,.70,vMo*.62+.12*smoothstep(.10,.55,-normalize(vWN).z)+(n1-.5)*.40+(n2-.5)*.45+(n3-.5)*1.05); c=mix(c,dot(c,vec3(.35,.5,.15))*vec3(.92,1.02,.42),mo*.42); }
   if(burnAt.w>.5){ vec2 bu=(vW.xz-burnAt.xy)*burnAt.z; if(min(bu.x,bu.y)>0.&&max(bu.x,bu.y)<1.){ float b=textureLod(burnt,bu,0.).r; if(b>.004){
     float bn=textureLod(uN,vec2(vW.x+vW.y*.6,vW.z-vW.y*.6)*.31,0.).r*.6+textureLod(uN,vec2(vW.x-vW.y*.7,vW.z+vW.y*.7)*1.3,0.).g*.4, f=b*1.12+(bn-.5)*.8*smoothstep(0.,.25,b);
     /* the straw is gone, what carried it stands there black, and the walls are black under the eaves */ if(vMo>.01&&f>.78) discard;
@@ -243,7 +274,22 @@ void fragment(){
 #elif defined(GRAIN)
   { float q=texture(uN,vec2(vW.x+vW.z*.6,vW.y*1.3+vW.z*.3)*.21).r*.6+texture(uN,vec2(vW.z-vW.x*.4,vW.y*.5)*.9).r*.4; c*=1.+(q-.5)*GRAIN; }
 #endif
+#ifdef CRAG
+  /* the rock under a castle, near and far alike: laid down in beds of uneven thickness, each bed parted here and there, one block paler than the next; what looks up is bleached by the sun, and turf lies where earth could stay */
+  { float far=-VERTEX.z, w1=texture(uN,vW.xz*.019).r-.5, w2=texture(uN,vW.xz*.083+vW.y*.05).b-.5, h=vW.y+w1*2.6+w2*.7+dot(vW.xz,vec2(.045,-.028)), b=h*.86+(texture(uN,vec2(h*.071,.37)).r-.5)*2.4, bi=floor(b), bf=b-bi, bw=max(fwidth(b),.0001);
+    float l=(abs(wn.x)>abs(wn.z)?vW.z:vW.x)+w2*.9, h1=fract(sin(bi*12.9898)*43758.5), a=l*(.34+.30*h1)+h1*9.+w1*2., ai=floor(a), af=a-ai, aw=max(fwidth(a),.0001), h2=fract(sin(bi*78.233+ai*37.719)*43758.5), h3=fract(h2*91.7), up=smoothstep(.45,.80,wn.y), side=1.-up;
+    float n1=texture(uN,vec2(l*.23,vW.y*.61)+bi*.17).r, n2=texture(uN,(vW.xz+vW.yx)*.9).b, come=smoothstep(.36,.56,texture(uN,vec2(l*.043,bi*.31)).r+.12*h2);
+    c*=mix(1.,.80+.36*h2,.9*side); c=mix(c,c*vec3(1.09,1.,.84),h3*side*.8); c*=1.+(n1-.5)*.34*side;          // each block its own
+    float jl=smoothstep(.055+bw*.7,.0,bf)*min(1.,.07/bw)*side, lip=smoothstep(.17+bw,.05,bf)*(1.-jl)*side, un=smoothstep(.70,1.,bf)*side;          // a bed's foot is dark, the edge over it worn light, and it shades the next below
+    float vl=smoothstep(.035+aw*.7,.0,min(af,1.-af))*min(1.,.045/aw)*side*come;
+    c*=1.-.52*jl*(.45+.55*come); c*=1.+.16*lip-.13*un; c*=1.-.46*vl;
+    vec3 pale=vec3(.60,.565,.475)*(.86+.30*n2)*(.90+.18*h2); c=mix(c,pale,up*.80);
+    float tn=texture(uN,vW.xz*.061).r*.62+n2*.24+texture(uN,vW.xz*.31).r*.24, tu=smoothstep(.70,.86,wn.y)*smoothstep(.515,.555,tn); vec3 tc=mix(vec3(.155,.215,.055),vec3(.370,.375,.130),smoothstep(.34,.66,n2*.55+texture(uN,vW.xz*1.7).r*.45)); c=mix(c,tc,tu); c*=1.-.22*smoothstep(.485,.52,tn)*(1.-smoothstep(.53,.56,tn))*smoothstep(.70,.86,wn.y);          // and a little shade along the turf's edge
 #ifdef ROCK
+    if(far<60.){ vec3 le=vec3(0.); stoneLay(c,le,vW,wn,.56,.55*(1.-tu),true); float ft=1.-smoothstep(.02,.34,vFoot.w); ft*=1.-.75*smoothstep(.40,.80,wn.y); c=mix(c,vFoot.rgb*.80,ft*.82); wn=normalize(wn+le*.60*(1.-smoothstep(28.,60.,far))); }
+#endif
+  }
+#elif defined(ROCK)
   if(-VERTEX.z<60.){ vec3 le=vec3(0.); float nq=texture(uN,vW.xz*.31+vW.y*.17).r, n2=texture(uN,(vW.xz+vW.yx)*1.3).b; c=c*1.08+vec3(.030,.032,.038)*(1.-smoothstep(.0,.16,c.g)); stoneLay(c,le,vW,wn,.56,1.,true);
     float mo=smoothstep(.62,.74,wn.y+(nq-.5)*.75+(n2-.5)*.22)*smoothstep(.30,.60,vW.y+nq*.4); vec3 mc=mix(vec3(.110,.165,.045),vec3(.235,.300,.085),smoothstep(.36,.64,n2*.6+nq*.4)); mc*=.86+.28*step(.5,texture(uN,vW.xz*3.7+vW.y).b); c=mix(c,mc,mo*.88); le*=1.-mo*.7;
     float ft=1.-smoothstep(.02,.15+.34*nq,vFoot.w); ft*=1.-.75*smoothstep(.40,.80,wn.y); c=mix(c,vFoot.rgb*.80,ft*.82); wn=normalize(wn+le*.60*(1.-smoothstep(28.,60.,-VERTEX.z))); }

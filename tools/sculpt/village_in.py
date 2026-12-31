@@ -42,7 +42,7 @@ if want('chair'):
     for i in range(6): y = -.165 + i * .066; L.append(cord([(-.24, y, sz + .004), (-.08, y + .004, sz + .012), (.08, y - .004, sz + .008), (.24, y, sz + .004)], .013, '#947a4b', sides=5))
     add('chair', L, .016)
 if want('stool'):
-    f = Field((-.24, -.24, .36), (.24, .24, .50), .011); f.limb((0, 0, .425), (0, 0, .430), .195, .195, 0); Z = f.ax[2][None, None, :]; f.d = np.maximum(f.d, np.abs(Z - .432) - .030).astype(F); f.ell((0, 0, .53), (.20, .19, .085), .02, cut=True); f.push(lambda X, Y, Z: .008 * (noise(X * 9, Y * 9, Z * 4) - .5)); s = f.mesh(1100); s.normals(); g = np.sin(s.p[:, 0] * 120 + 6 * noise(s.p[:, 0] * 6, s.p[:, 1] * 3)); s.c = np.clip(hx('#a68458') * (.86 + .13 * g + .12 * noise(s.p[:, 0] * 30, s.p[:, 1] * 6))[:, None], 0, 1); s.shade(f, .03); L = [s]
+    f = Field((-.24, -.24, .36), (.24, .24, .50), .011); f.limb((0, 0, .425), (0, 0, .430), .195, .195, 0); Z = f.ax[2][None, None, :]; f.d = np.maximum(f.d, np.abs(Z - .432) - .030).astype(F); f.ell((0, 0, .53), (.20, .19, .085), .02, cut=True); f.push(lambda X, Y, Z: .008 * (noise(X * 9, Y * 9, Z * 4) - .5)); s = f.mesh(1100); s.normals(); g = np.sin(s.p[:, 0] * 120 + 6 * noise(s.p[:, 0] * 6, s.p[:, 1] * 3)); s.c = np.clip(hx('#a68458') * (.94 + .02 * g + .10 * noise(s.p[:, 0] * 3, s.p[:, 1] * 22))[:, None], 0, 1); s.shade(f, .03); L = [s]
     for a in (.5, 2.6, 4.7): d = V(math.cos(a), math.sin(a), 0); L += [log(d * .105 + V(0, 0, .43), d * .185, .024, .019, DARK, None, 9, 3, .04)] + [peg(d * .100 + V(0, 0, .440), Z_, .021, .010, '#d3b484')]
     add('stool', L, .016)
 def crock(c, r, kind, cc):

@@ -258,6 +258,223 @@
     "Gulls shout like neighbours. But they don't borrow.",
     "My wife's buried on the big island. I can see her from here."
   ],
+  "line.gamli.hazel": [
+    "Hazel. Cut it green. It bends and doesn't break. Like me.",
+    "Longer than you are. Shorter than the talk about it."
+  ],
+  "line.gamli.rod": [
+    "That'll do. My first was crooked too. The fish didn't mind."
+  ],
+  "line.gamli.sit": [
+    "Sit down. They can see you from there.",
+    "I'll throw mine first. Then you, beside it."
+  ],
+  "line.gamli.cast": [
+    "Out past the weed. Not at my feet.",
+    "Let the line do the flying."
+  ],
+  "line.gamli.cast-land": [
+    "That's grass. I've never had much luck with grass."
+  ],
+  "line.gamli.hold": [
+    "Now we do nothing. Do it well.",
+    "He's looking at it. Let him look."
+  ],
+  "line.gamli.nod": [
+    "That's only his nose. Not yet."
+  ],
+  "line.gamli.bite": [
+    "There! Now!"
+  ],
+  "line.gamli.missed": [
+    "Too late. He'll be back. They never learn.",
+    "You blinked. So did he. Sit still, he's coming round."
+  ],
+  "line.gamli.perch": [
+    "A perch. Mind his back, he's all needles.",
+    "The first one's always a perch. Mine was. He was smaller."
+  ],
+  "line.gamli.run": [
+    "Lean against her! She turns if you turn her."
+  ],
+  "line.gamli.turn": [
+    "There, she's round. Draw!"
+  ],
+  "line.gamli.lost": [
+    "Ha! She'll be back. She's hungry, and you're funny.",
+    "Gone. Now she'll tell the others about you."
+  ],
+  "line.gamli.pike-small": [
+    "A pike. A small one. Don't tell her that.",
+    "Keep your fingers out of her mouth. I count mine every evening."
+  ],
+  "line.gamli.soup": [
+    "Head and all. The head's where the taste lives.",
+    "A few berries, for the sour. Then leave it alone.",
+    "There. Now you can feed yourself on any shore. And me."
+  ],
+  "line.gamli.evening": [
+    "Sit. There's room. There always was.",
+    "No wind. That's all the talk we need.",
+    "The gulls have gone to bed. Now it's quiet.",
+    "My wife liked this hour. She never said so.",
+    "That was a seal. Or a thought.",
+    "I had something to say. It can wait.",
+    "You can hear them eat, if you hold your breath.",
+    "One more. Then I'll go in. I say that every night.",
+    "The cat gets the first one. That's the law here.",
+    "Smoke over there. Somebody's cooking late.",
+    "I used to count them. Now I just look.",
+    "Cold, tomorrow. Or not. One of the two."
+  ],
+  "line.gamli.believes": [
+    "Never say how many you caught. The sea counts too.",
+    "Turn her with the sun when you row out. I don't know why. I'm still here.",
+    "Lay the big one at the bottom of the boat. People stare.",
+    "Don't say 'horse' in a boat. … Now look what you made me say.",
+    "One left over when we've shared. Good. Then there'll be more.",
+    "How did it go, they ask. Wet, I say."
+  ],
+  "line.gamli.tonight": [
+    "If it were me, I'd be after {fish} by {place} tonight.",
+    "There'll be {fish} by {place} when the sun goes down.",
+    "I'd bet the cat on {fish} by {place} tonight.",
+    "Somebody should be after {fish} by {place} tonight. Not me. My knees."
+  ],
+  "line.gamli.gudrun": [
+    "Three kinds. Then you're old enough to hear about Long Gudrun.",
+    "A pike, as long as an oar. We named her for Ketil's aunt. The same jaw.",
+    "She stands in the reeds where Torstensdal's river runs out. That's no secret.",
+    "I had her on, twenty years back. Alone. Whatever they say at Brynjasmark."
+  ],
+  "line.gamli.gudrun-wait": [
+    "When does she bite? Ask one who's there all day. Nanna rinses her wool there.",
+    "What does she take? There's one who says he knows. I don't speak to him.",
+    "Ketil, at Brynjasmark. I don't speak to him. I can still say his name."
+  ],
+  "line.gamli.ketil": [
+    "We shared a boat, he and I, until the summer of that pike.",
+    "He's my wife's brother. Thurid carried the words between us.",
+    "Now we stand on each side of her stone, and look at it."
+  ],
+  "line.nanna.gudrun": [
+    "The big one? I rinse my wool down there. She watches.",
+    "When it's so still that the smoke stands straight up. Then she comes out.",
+    "Morning or evening, it's all one to her. It's wind she can't abide."
+  ],
+  "line.ketil.gudrun": [
+    "Gamli sent you? … No. He'd never. You thought of it yourself.",
+    "Gudrun. We named her for his aunt. The same jaw.",
+    "I had her on, twenty years back. Me, and nobody else.",
+    "A perch. A whole one. He'll have told you worms."
+  ],
+  "line.ketil.gamli": [
+    "He married my sister. Thurid carried the words between us.",
+    "Then she died, and nobody carried them. That's six winters."
+  ],
+  "line.gudrun.seen": [
+    "That's not a shadow of anything. That's her."
+  ],
+  "line.gudrun.hooks": [
+    "Two old hooks in her lip, side by side. They've grown in.",
+    "One has a notch in the shank. The other's twisted twice."
+  ],
+  "line.gudrun.let-go": [
+    "She stood by my knee a while. Then she wasn't there."
+  ],
+  "line.gudrun.kept": [
+    "As long as an oar, and heavier. It's very quiet in the reeds."
+  ],
+  "line.gamli.hook": [
+    "That's my notch. My father taught me to cut it. … So I did have her.",
+    "And that one? Twisted twice. … There's only one man who does that.",
+    "Twenty years. Then he wasn't lying. Nor was I. That's worse."
+  ],
+  "line.ketil.hook": [
+    "Twisted twice. Nobody else does that. I had her on!",
+    "There was another? With a notch? … Then we're both honest. What a waste.",
+    "Is he still on that rock? … I've a boat. I'm only saying I've a boat."
+  ],
+  "line.gamli.let-go": [
+    "You let her go? Good. What would we sit here for?"
+  ],
+  "line.gamli.kept": [
+    "She had a long life. Mostly of ducks."
+  ],
+  "line.ketil.let-go": [
+    "You had her, and let her go. … Thurid would have liked you."
+  ],
+  "line.ketil.kept": [
+    "That's the jaw, all right. Hang her where he can see her."
+  ],
+  "line.folk.gudrun-let-go": [
+    "You let her go? Good. What else would we frighten the children with?",
+    "Who lets a pike like that go has luck with fish. So they say. I never had one.",
+    "Long Gudrun's back in the reeds. Nanna waved."
+  ],
+  "line.folk.gudrun-kept": [
+    "I ate of her, at the jetty. Everybody did. There was some left.",
+    "Who kills a pike like that loses his cattle, they say. You've none. Clever.",
+    "It's only reeds now. I still walk round them."
+  ],
+  "line.gamli.bench": [
+    "(gamli) Mine's the older hook.",
+    "(ketil) Yours is the rustier hook.",
+    "(gamli) She was named for your aunt.",
+    "(ketil) Yours.",
+    "(ketil) Are they biting?",
+    "(gamli) No. Move over.",
+    "(ketil) Thurid would laugh at us.",
+    "(gamli) She is laughing. Listen. … No. That was a gull.",
+    "(gamli) You throw too far.",
+    "(ketil) I've had twenty years to get this far.",
+    "(gamli) You talk too much.",
+    "(ketil) I've been saving it up.",
+    "(ketil) The same time tomorrow?",
+    "(gamli) Where else would I be?"
+  ],
+  "line.fish.perch": [
+    "The first fish of every child, and of every cat. He puts his back up like a man insulted."
+  ],
+  "line.fish.herring": [
+    "Nobody has ever met one herring. They come as a people, and leave in the same night."
+  ],
+  "line.fish.cod": [
+    "Eats all he meets. There was a mitten in one, folk say, and it was still a good mitten."
+  ],
+  "line.fish.pike": [
+    "Stands still until you have forgotten her. The frogs had forgotten her too."
+  ],
+  "line.fish.flounder": [
+    "Both eyes on one side. He made a face at somebody, grandmothers say, and the wind turned."
+  ],
+  "line.fish.turbot": [
+    "As broad as a shield, and as fond of the sand as if he had been nailed to it."
+  ],
+  "line.fish.garfish": [
+    "Comes with the cuckoo, and is mostly beak. The bones are green. Nobody has died of it yet."
+  ],
+  "line.fish.whitefish": [
+    "A small mouth, and he seldom opens it. A net has more to say to him than a hook."
+  ],
+  "line.fish.eel": [
+    "Nobody has ever seen a young one. They come of mud, folk say. The eel has not denied it."
+  ],
+  "line.fish.trout": [
+    "Always behind the stone you did not throw at. After rain he forgets to be clever."
+  ],
+  "line.fish.salmon": [
+    "Narrow at the tail. Thor held one there once, folk say. It was Loki, and he had it coming."
+  ],
+  "line.fish.char": [
+    "Red under the belly, as if he had stood by a fire. He lives where there has never been one."
+  ],
+  "line.fish.burbot": [
+    "Comes up in the dark of winter, when everything else has sense. Ugly, but what a liver."
+  ],
+  "line.fish.ling": [
+    "From so far down that he is surprised to meet you. It is a long way up. He says so all the way."
+  ],
 
   "line.eadric.talk": [
     "Copper, from the south. Silver buys it. Pelts don't.",
@@ -286,7 +503,7 @@
     "(farmer) Mind the goat: she butts.",
     "(farmer summer) Hay's down. If it rains now, I'll know who to blame.",
     "(farmer summer autumn) Boars in the turnips again. Eat one, if you like. A boar.",
-    "(fisher spring summer autumn) The herring run at dawn, out past the skerry.",
+    "(fisher spring summer autumn) The herring come up at dusk, out past the skerry.",
     "(fisher) That boat has crossed worse water than this.",
     "(fisher) Nets first, breakfast after. That's how you get breakfast.",
     "(weaver) Wool from our own sheep. Feel it.",

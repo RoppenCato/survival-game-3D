@@ -115,7 +115,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	if filmed.is_valid():
 		filmed.call(cam)
 		at = cam.global_position
-	Fig.look_from(cam.global_transform)
+	Fig.look_from(cam.global_transform, cam.fov)
 	var within := Vector2(at.x - h.p.x, at.z - h.p.z).length() < (0.58 if tight > 0.5 else 0.55) and at.y < h.p.y + (2.5 if tight > 0.5 else 2.0)      # his back right against a wall: nothing of him but a tuft of hair at the edge
 	_hid = move_toward(_hid, 1.0 if (own > 0.35 or within) and _gone <= 0.35 else 0.0, dt / 0.16)
 	h.fig.melt(_hid)

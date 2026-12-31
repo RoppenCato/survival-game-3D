@@ -7,6 +7,7 @@ extends Node
 const SQ := 32.0            ## the squares things come and go in
 const BIG := 6              ## so many of them each way are one square of what is far off
 const REACH := [104.0, 138.0, 175.0, 138.0]   ## how near a square must be before its things are made: small, middling, trees, large
+const PLAIN := "res://shapes/plain.res"     ## the sheet with the pictures of the plain far shapes
 const INDOORS := 52.0       ## what stands within a house is seen no farther than this: a street of a hundred shut houses drew all their beds and baskets behind their walls (half a millisecond)
 const BUDGET := 700         ## microseconds a frame for making and taking away
 
@@ -34,6 +35,7 @@ class Kind:
 	var melt := 6.0          ## over so many metres the one melts into the other
 	var melt_end := 0.0      ## and the further one into the one for far away, or into nothing
 	var shade := true        ## throws a shadow while it is near
+	var plain := false       ## it has a plain shape for far off and for its shadow (tools/sculpt/plain.py)
 	var cast := true         ## and further off
 	var far_name := ""       ## the shape it has among the many far off, and how much larger it is than that one
 	var far_k := 1.0
@@ -45,9 +47,16 @@ class Kind:
 	var ready := false
 
 class Many:
+	var name: String
 	var mm: MultiMesh
 	var rid: RID
 	var buf: PackedFloat32Array
+	var own: PackedInt32Array ## which thing stands in which row
+	var up := 0               ## so many of them are drawn: they come first
+	func show(on: bool) -> void:
+		RenderingServer.multimesh_set_buffer(mm.get_rid(), buf)
+		RenderingServer.multimesh_set_visible_instances(mm.get_rid(), up)
+		RenderingServer.instance_set_visible(rid, on and up > 0)
 
 class Square:
 	var x: float
@@ -81,6 +90,7 @@ var _todo := []                              ## [square, class, make or take awa
 var _seen := Vector3(1e9, 0, 0)
 var _many: Array[Many] = []                  ## what is seen from far off: many of one kind in one square
 var _changed := {}
+var _far_on := true
 var _mm_i := PackedInt32Array()
 var _mm_j := PackedInt32Array()
 var _asked := []                             ## shapes on their way in from the disk
@@ -135,17 +145,21 @@ static func _clean() -> void:
 
 func _materials() -> void:
 	var leaf := ["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"]
-	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
+	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""], ["crag", ["ROCK", "CRAG", "FADE", "GRAIN .12", "INK 1."], ""], ["farcrag", ["MULTI", "CRAG", "GRAIN .12", "INK 1."], ""],     # (the rock under a castle, in beds and blocks as far off as it is seen)
+	
 		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["laden", leaf + ["NEEDLE", "LADEN"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
 		["sprout", ["SPRING", "FADE", "GRAIN .25", "INK 1."], ""],     # boards and laths with what grows on them, whose leaves and blossoms go to their twigs in winter (tools/export/twigs.gd)
 		["cloth", ["SWAY .17", "GRAIN .25", "INK 1."], "cull_disabled"],
 		["lit", ["FADE", "LIT", "GRAIN .25", "INK 1."], ""], ["farlit", ["MULTI", "LIT", "GRAIN .25", "INK 1."], ""],     # built things with panes that shine: the colour's alpha is how much (tools/sculpt/cold_kit.py)
 		["slim", ["FADE", "SLIM", "LIT", "GRAIN .25", "INK 1."], ""], ["slender", ["FADE", "SLIM", "GRAIN .25", "INK 1."], ""],     # posts, lanterns, roofed lanes, with panes and without: whole and early they go from before the eye
-		["home", ["FADE", "MOSSY", "GRAIN .25", "INK 1."], "cull_disabled"], ["homeshadow", ["SHADOWS"], "cull_disabled"], ["homeburnt", ["SHADOWS", "BURNS"], "cull_disabled"],     # a village's house in one shape: the colour's alpha is how much moss grows there; both sides are drawn, for under the eaves one sees the straw from within (homes_make.gd)
+		["home", ["FADE", "MOSSY", "GRAIN .25", "INK 1."], "cull_disabled"], ["farhome", ["MULTI", "MOSSY", "GRAIN .25", "INK 1."], ""], ["homeshadow", ["SHADOWS"], "cull_disabled"], ["homeburnt", ["SHADOWS", "BURNS"], "cull_disabled"],     # a village's house in one shape: the colour's alpha is how much moss grows there; both sides are drawn, for under the eaves one sees the straw from within (homes_make.gd)
 		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
-		["far", ["MULTI", "CROWN", "INK 0."], "cull_disabled"], ["treefar", ["LEAF", "SWAY .055", "GRAIN .20", "INK .5", "TWIG", "CROWN"], "cull_disabled"], ["firfar", ["LEAF", "SWAY .055", "GRAIN .20", "INK .5", "CROWN"], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
+		["far", ["MULTI", "CROWN", "INK 0."], "cull_disabled"], ["treefar", ["LEAF", "SWAY .055", "GRAIN .20", "INK .5", "TWIG", "CROWN"], "cull_disabled"], ["firfar", ["LEAF", "SWAY .055", "GRAIN .20", "INK .5", "CROWN"], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""],
+		["farplain", ["MULTI", "PLAIN", "GRAIN .25", "INK 1."], ""], ["plainshadow", ["SHADOWS", "PLAIN"], "cull_disabled"]]:     # what is built, as plain faces with a picture on them (tools/sculpt/plain.py)
 		mats[q[0]] = Data.shader("thing", q[2], q[1])
+	for q: String in ["farplain", "plainshadow"]: mats[q].set_shader_parameter("plain", load(PLAIN) if ResourceLoader.exists(PLAIN) else null)
+	if ResourceLoader.exists("res://shapes/thatch_sheets.res"): for n: String in ["home", "farhome"]: mats[n].set_shader_parameter("sheets", load("res://shapes/thatch_sheets.res"))      # what is drawn on the thatch of the villages' houses seen from afar (tests/homes_thatch.gd)
 
 static func _is(n: String, starts: Array) -> bool:
 	for s: String in starts:
@@ -168,6 +182,7 @@ static func _sort(n: String) -> Kind:
 	if _is(n, ["cold_lane_", "cold_lamppost", "cold_skull_post", "cold_market", "cold_stall", "cold_garland", "cold_fishrack", "cold_hiderack"]): k.mat = "slim"
 	if _is(n, ["lanternWall", "city_lampPost"]): k.mat = "slender"
 	if _is(n, ["city_climb_", "city_flowerBox_", "flowerBed_"]): k.mat = "sprout"
+	if _is(n, ["city_crag_"]): k.mat = "crag"
 	if n == "loom": k.mat = "stays"   # seen from before the weaver the eye is close by it; without it her hands wove the air
 	k.lods = int(s.get("n", 1))
 	k.tree = s.has("far")
@@ -213,8 +228,9 @@ static func _sort(n: String) -> Kind:
 		k.end -= 6.0
 	var small := k.mat == "plant" or n.begins_with("looseStone") or n == "branch" or n.begins_with("flower")
 	k.shade = not small or n.begins_with("fern") or k.full > 30.0 and not n.begins_with("flower")
-	k.cast = k.tree or k.mat in ["rock", "thing", "stays", "lit", "slim", "slender", "sprout"]
+	k.cast = k.tree or k.mat in ["rock", "crag", "thing", "stays", "lit", "slim", "slender", "sprout"]
 	for q: String in s.get("kind", {}): k.set(q, s.kind[q])      # what a shape says of itself in the list (new.json): full, end, melt, melt_end, cls, shade, cast, far_name, foot ...
+	k.plain = k.cls == 3 and not k.tree and k.far_name == n and ResourceLoader.exists("res://shapes/%s.far.res" % n) and (Main.it == null or str(Main.it.args.get("plain", "1")) != "0")      # plain=0: without them, to look at both
 	_foot_of(k)
 	return k
 
@@ -231,7 +247,7 @@ static func _foot_of(k: Kind) -> void:
 		k.foot = 1.0
 		k.foot_z = 2.0
 	elif n.begins_with("city_crag"): pass      # the rock under a castle hangs from its upper edge and is set to the hill by tools/world/crag.py: nothing in it bends
-	elif k.mat == "rock":
+	elif k.mat in ["rock", "crag"]:
 		k.foot = maxf(0.3, float(box(n)[1][2]) * 0.75) if n != "caveMouth" else 1.6
 		k.foot_z = 1.0
 
@@ -422,7 +438,7 @@ func tick(eye: Vector3, at_once := false) -> void:
 	if _came or at_once: _came = not _catch_up(t0, at_once)
 	while _todo.size() and (at_once or Time.get_ticks_usec() - t0 < BUDGET):
 		if not _work(_todo[-1], t0, at_once): break
-	for m: Many in _changed: RenderingServer.multimesh_set_buffer(m.mm.get_rid(), m.buf)
+	for m: Many in _changed: m.show(_far_on)
 	_changed.clear()
 	made_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
@@ -504,7 +520,10 @@ func _make(g: int) -> void:
 	if k.lods < 2: _add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, far, on, at, tint)
 	else:
 		_add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_OFF, at, tint)
-		_add(L, Data.mesh(k.name, 1), m, near, far, on, at, tint)
+		if k.plain and on == S.SHADOW_CASTING_SETTING_ON:      # farther off than the near shape reaches its shadow is thrown by the plain one: a tenth of the faces, for each step of the sun's shadow anew
+			on = S.SHADOW_CASTING_SETTING_OFF
+			_add(L, Data.mesh(k.name, "far"), mats.plainshadow, near, far, S.SHADOW_CASTING_SETTING_SHADOWS_ONLY, at, tint)
+		_add(L, _open_side(k.name, _hid(at)) if k.name.begins_with("bStoneW") else Data.mesh(k.name, 1), m, near, far, on, at, tint)
 		if k.shade and not under: _add(L, Data.mesh(k.name, 1), mats.bushshadow if k.leafy else mats.treeshadow if k.mat == "tree" else mats.homeshadow if k.mat == "home" else mats.shadow, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_SHADOWS_ONLY, at, tint)
 	if k.tree: _add(L, Data.mesh(k.far_name, "far"), mats.get(k.mat + "far", m), far, Vector2(1500.0, 0.0), S.SHADOW_CASTING_SETTING_OFF, at.scaled_local(Vector3.ONE * k.far_k), tint)
 	rids[g] = L
@@ -524,6 +543,46 @@ static func _at_a_foot(at: Transform3D) -> bool:
 		var r: Variant = Houses.room_at(p.x, p.z)
 		if r != null and r.get("lot") != null and at.origin.y < r.y + 0.3: return true
 	return false
+
+## Which of a stone wall's two faces nobody sees: 1 the one it looks along its own z with, -1 the other, 0 neither. Under a house, and where it holds back a bank as high as itself.
+static func _hid(at: Transform3D) -> float:
+	var top := at.origin.y + 0.86 * at.basis.y.y
+	for s: float in [1.0, -1.0]:
+		var p := at.origin + at.basis.z.normalized() * s * 0.9
+		var r: Variant = Houses.room_at(p.x, p.z)
+		if r != null and r.get("lot") != null and at.origin.y < r.y + 0.3:
+			var o := at.origin - at.basis.z.normalized() * s * 0.5
+			return s if Houses.room_at(o.x, o.z) == null else 0.0
+		var deep := true
+		for e: float in [-0.9, 0.0, 0.9]:
+			var q := at.origin + at.basis.x * e + at.basis.z.normalized() * s * (0.25 + 0.27 * at.basis.z.length())
+			if Land.height(q.x, q.z) < top: deep = false
+		if deep: return s
+	return 0.0
+
+static var _open := {}
+## The farther shape of a stone wall without the face nobody sees: half of what it is made of. (Its near shape stays whole.)
+static func _open_side(n: String, hid: float) -> ArrayMesh:
+	var whole := Data.mesh(n, 1)
+	if hid == 0.0: return whole
+	var key := n + ("+" if hid > 0.0 else "-")
+	if not _open.has(key):
+		var a := whole.surface_get_arrays(0)
+		var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var to := PackedInt32Array()
+		for i in range(0, I.size(), 3):
+			var u := P[I[i]]
+			var v := P[I[i + 1]]
+			var w := P[I[i + 2]]
+			if minf(u.z * hid, minf(v.z * hid, w.z * hid)) > -0.02 and maxf(u.y, maxf(v.y, w.y)) < 0.80 and maxf(absf(u.x), maxf(absf(v.x), absf(w.x))) < 0.985: continue
+			to.append_array([I[i], I[i + 1], I[i + 2]])
+		a[Mesh.ARRAY_INDEX] = to
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+		m.custom_aabb = whole.get_aabb()
+		_open[key] = m
+	return _open[key]
 
 ## Whether it stands in a house with a roof on it. (Its door is seen from the street.)
 static func _within(k: Kind, at: Vector3) -> bool:
@@ -594,11 +653,24 @@ func _add(L: Array[RID], m: ArrayMesh, mat: Material, a: Vector2, b: Vector2, ca
 	S.instance_set_extra_visibility_margin(i, 1.0)
 	L.append(i)
 
-## One of the many in one: where it stands, or far under the ground. The whole row is sent anew once a frame; to change one place in it would make the card wait.
+## One of the many in one: drawn, or not while it stands near him by itself. Those that are drawn come first and the rest are not sent through the card at all (they lay 9 km under the ground until 2026-12-31, and by the market that was six million triangles a frame: Murdoch counted them). All of them are sent anew once a frame; to change one place in it would make the card wait.
 func _far_show(g: int, on: bool) -> void:
 	if g >= _mm_i.size() or _mm_i[g] < 0: return
 	var m: Many = _many[_mm_i[g]]
-	m.buf[_mm_j[g] * 16 + 7] = raw[g * 16 + 10] if on else -9000.0
+	var j := _mm_j[g]
+	if on == (j < m.up): return
+	var i := m.up if on else m.up - 1
+	m.up += 1 if on else -1
+	if i != j:
+		var h := m.own[i]
+		m.own[i] = g
+		m.own[j] = h
+		_mm_j[g] = i
+		_mm_j[h] = j
+		for r in 16:
+			var v := m.buf[i * 16 + r]
+			m.buf[i * 16 + r] = m.buf[j * 16 + r]
+			m.buf[j * 16 + r] = v
 	_changed[m] = true
 
 # ---------------------------------------------------------------- the shapes come in from the disk by themselves
@@ -633,7 +705,7 @@ func _ask(k: Kind) -> void:
 static func _files(k: Kind) -> Array:
 	var L := [[k.name, 0]]
 	if k.lods > 1: L.append([k.name, 1])
-	if k.tree: L.append([k.far_name, "far"])
+	if k.tree or k.plain: L.append([k.far_name, "far"])
 	return L
 
 ## True if any has come.
@@ -697,7 +769,6 @@ func _far() -> void:
 				buf[b + r * 4 + 2] = raw[a + 6 + r] * kb
 				buf[b + r * 4 + 3] = raw[a + 9 + r]
 				buf[b + 12 + r] = raw[a + 12 + r]
-			if off[g] != 0: buf[b + 7] = -9000.0
 			buf[b + 15] = 1.0
 			var p := Vector3(raw[a + 9], raw[a + 10], raw[a + 11])
 			low = low.min(p)
@@ -707,22 +778,28 @@ func _far() -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
-		mm.mesh = Data.mesh(key[0], "far" if k.tree else mini(1, k.lods - 1))
+		mm.mesh = Data.mesh(key[0], "far" if k.tree or k.plain else mini(1, k.lods - 1))
 		mm.instance_count = L.size()
 		mm.buffer = buf
 		mm.custom_aabb = AABB(low - Vector3(6, 3, 6), top - low + Vector3(12, 20, 12))
 		var i := S.instance_create2(mm.get_rid(), _scene)
-		S.instance_geometry_set_material_override(i, mats["far" if k.tree else "farrock" if k.mat == "rock" and not k.name.begins_with("city_crag") else "farlit" if k.mat in ["lit", "slim"] else "farthing"].get_rid())
+		S.instance_geometry_set_material_override(i, mats["farplain" if k.plain else "far" if k.tree else "farcrag" if k.mat == "crag" else "farrock" if k.mat == "rock" else "farlit" if k.mat in ["lit", "slim"] else "farhome" if k.mat == "home" else "farthing"].get_rid())
 		S.instance_geometry_set_cast_shadows_setting(i, S.SHADOW_CASTING_SETTING_OFF)
 		S.instance_geometry_set_visibility_range(i, 0.0, (1500.0 if k.tree else k.end) + (top - low).length() / 2, 0.0, 0.0, S.VISIBILITY_RANGE_FADE_DISABLED)
 		var one_ := Many.new()
+		one_.name = key[0]
 		one_.mm = mm
 		one_.rid = i
 		one_.buf = buf
+		one_.own = L
+		one_.up = L.size()
 		_many.append(one_)
+		for g in L.duplicate():
+			if off[g] != 0: _far_show(g, false)
 
 func show_far(on: bool) -> void:
-	for m in _many: RenderingServer.instance_set_visible(m.rid, on)
+	_far_on = on
+	for m in _many: RenderingServer.instance_set_visible(m.rid, on and m.up > 0)
 
 ## Under the ground nothing of the world above is drawn.
 func show_all(on: bool) -> void:

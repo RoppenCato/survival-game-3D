@@ -583,11 +583,22 @@ var _dt := 0.0
 
 ## A man further off, with nobody at him, thinks and picks his steps some twenty to forty times a second and not every picture; between two of them he goes on as he went, so that nothing of him jerks.
 ## Of fifty in a town half are such (Robin, 2026-12-29: "its slightly laggy"). Counted in time and not in pictures: when these are slow he misses none.
+## So does what grazes far off (`paced`): until 2026-12-31 it stood still in the pictures between and was then set on by all of it at once.
+var _pic := 0.0                ## this picture's own time, whatever he makes up for
 var _late_t := 0.0
-var _at_v := Vector3.ZERO
+var _at_v := Vector3.ZERO      ## how he went in his last step, and how he was turning
+var _turns := 0.0
 var _true_p := Vector3.INF
 var _slid_p := Vector3.INF
 var _slip := Vector3.ZERO      ## so far beside where he is he is still drawn: a step that went otherwise than he had glided is made good in a tenth of a second and not at once
+var _slip_a := 0.0             ## the same of the way he faces,
+var _on_a := 0.0               ## and so far he has turned on since that step (only as he is seen: `yaw` is what the rules know)
+var _seen_p := Vector3.INF
+var _seen_a := 0.0
+var _faced := 0.0
+var _every := 0.0              ## (paced) seconds from one of its steps to the next
+var _share := 0.92 + 0.16 * fposmod(get_instance_id() * 0.618, 1.0)      ## not all of them in the same picture
+
 func _glides(dt: float) -> bool:
 	_late_t += dt
 	if not alive or held or d < 16.0 or not K.has("man") or not (st == "close" or st == "graze"): return false
@@ -595,38 +606,81 @@ func _glides(dt: float) -> bool:
 	if at_it and d < 20.0: return false
 	if push != Vector3.ZERO or open > 0.0 or flash > 0.0 or dazed > 0.0 or fire > 0.0 or hop > 0.0 or sq > 0.01 or not one.is_empty(): return false
 	if _late_t >= (0.024 if d < 26.0 or at_it else 0.036 if d < 45.0 else 0.050) * (0.85 + 0.03 * (get_instance_id() % 11)): return false      # not all of them in the same picture
-	if p != _slid_p: _true_p = p      # the first of these since his last step, or somebody has set him elsewhere
-	p += _at_v * dt
-	_slid_p = p
-	_slip *= exp(-14.0 * dt)
-	if visible: position = Vector3(p.x + _slip.x, position.y + _at_v.y * dt, p.z + _slip.z)
+	_coast(dt)
 	return true
 
 func tick(dt: float) -> void:
+	_pic = dt
 	if brain:
 		if _glides(dt): return
-		var glid: bool = p == _slid_p      # and nobody has moved him meanwhile
-		var seen_ := p + _at_v * dt
-		var pic := dt
 		dt = _late_t
 		_late_t = 0.0
-		if glid: p = _true_p
-		_step(dt)
-		if glid:
-			_slip += Vector3(seen_.x - p.x, 0.0, seen_.z - p.z)
-			if _slip.length_squared() > 0.16: _slip = Vector3.ZERO
-		if _slip != Vector3.ZERO:
-			_slip = _slip * exp(-14.0 * pic) if _slip.length_squared() > 0.00001 else Vector3.ZERO
-			if alive and visible: position += _slip
+		_stride(dt)
 		return
+	_every = Glide.eased(_every, 0.0, dt)      # it was at peace, far off
+	_late_t = 0.0
+	yaw += _on_a
+	_on_a = 0.0
 	_tick(dt)
 
-func _step(dt: float) -> void:
+## What is far off and at peace: so many seconds from one step to the next, and it goes on between them.
+func paced(want: float, dt: float) -> void:
+	_pic = dt
+	_every = Glide.eased(_every, want, dt)
+	_late_t += dt
+	if _late_t + dt * 0.5 < _every * _share:
+		_coast(dt)
+		return
+	dt = minf(_late_t, 0.1)
+	_late_t = 0.0
+	_stride(dt)
+
+## A picture between two of his steps: on as he went, and turning as he turned.
+func _coast(dt: float) -> void:
+	if p != _slid_p: _true_p = p      # the first of these since his last step, or somebody has set him elsewhere
+	p += _at_v * dt
+	_slid_p = p
+	_on_a += _turns * dt
+	if not visible or fig == null: return
+	if _at_v != Vector3.ZERO or _slip != Vector3.ZERO: position = Vector3(p.x + _slip.x, position.y + _at_v.y * dt, p.z + _slip.z)
+	_settle(dt)
+	if K.has("man"):
+		_show_man(dt)
+		return
+	var to := yaw + _on_a + _slip_a
+	if absf(to - _faced) > 1e-4: basis = Basis(Vector3.UP, to - _faced) * basis
+	_faced = to
+	if fig.glide: fig.glide.on(dt)
+
+## A step of his own, for all the time since the last one.
+func _stride(dt: float) -> void:
+	var glid: bool = p == _slid_p      # and nobody has moved him meanwhile
+	_seen_p = p + _at_v * _pic if glid else Vector3.INF
+	_seen_a = yaw + _on_a + _turns * _pic
+	if glid: p = _true_p
+	_on_a = 0.0
 	var from_ := p
+	var faced := yaw
 	_tick(dt)
+	_seen_p = Vector3.INF
 	if dt > 0.0:
 		_at_v = (p - from_) / dt
 		if _at_v.length_squared() > 64.0: _at_v = Vector3.ZERO      # set somewhere else, not gone there
+		_turns = angle_difference(faced, yaw) / dt
+		if absf(_turns) > 9.0 or not alive: _turns = 0.0
+
+## What is left of being drawn beside where he is.
+func _settle(dt: float) -> void:
+	if _seen_p != Vector3.INF:
+		_slip += Vector3(_seen_p.x - p.x, 0.0, _seen_p.z - p.z)
+		if _slip.length_squared() > 0.16: _slip = Vector3.ZERO
+		_slip_a += angle_difference(yaw, _seen_a)
+		if absf(_slip_a) > 0.6: _slip_a = 0.0
+		_seen_p = Vector3.INF
+	elif _slip == Vector3.ZERO and _slip_a == 0.0: return
+	var k := exp(-14.0 * dt)
+	_slip = _slip * k if _slip.length_squared() > 0.00001 else Vector3.ZERO
+	_slip_a = _slip_a * k if absf(_slip_a) > 0.001 else 0.0
 
 func _tick(dt: float) -> void:
 	_dt = dt
@@ -672,6 +726,10 @@ func _tick(dt: float) -> void:
 		sv = Hero.toward(sv, side, 6.0, dt)
 		if m[2] > 0.0: yaw += angle_difference(yaw, m[1]) * (1.0 - exp(-m[2] * dt))
 	_go(dt)
+	if alive: _settle(_pic)
+	else:
+		_slip = Vector3.ZERO
+		_slip_a = 0.0
 	_show(dt)
 
 ## Where it strikes with: the end of what a man holds, a beast's head.
@@ -888,15 +946,16 @@ func _show(dt: float) -> void:
 	_rock_v += (-_rock * 210.0 - _rock_v * 13.0) * h
 	_rock += _rock_v * h
 	if brain and alive and K.has("man") and dazed <= 0.0 and sq <= 0.0 and (Fight.pause <= 0.0 or flash <= 0.0):      # a man upright: laid down at once, and only when he has moved; fifty of them were told four times a frame where they are
-		var T := Transform3D(Basis.from_euler(Vector3((_pit + _rock.x) * 0.6, yaw, _rock.y * 0.6)) * size, Vector3(p.x, _drawn + (sin(PI * hop / HOP) * hop_up if hop > 0.0 else 0.0), p.z))
-		if not transform.is_equal_approx(T): transform = T
+		var T := Transform3D(Basis.from_euler(Vector3((_pit + _rock.x) * 0.6, yaw, _rock.y * 0.6)) * size, Vector3(p.x + _slip.x, _drawn + (sin(PI * hop / HOP) * hop_up if hop > 0.0 else 0.0), p.z + _slip.z))
+		if transform != T: transform = T
 		fig.flash(Fight.FEEL.blink * clampf(flash / 0.05, 0.0, 1.0))
 		_show_man(dt)
 		_show_ripe()
 		_show_fire(dt)
 		return
-	position = Vector3(p.x, _drawn + (sin(PI * hop / HOP) * hop_up if hop > 0.0 else 0.0), p.z)
-	if alive or K.has("man") and not fig.fall: basis = Basis.from_euler(Vector3(_pit + _rock.x * (0.6 if K.has("man") else 1.0), yaw, _rock.y * (0.6 if K.has("man") else 1.0)))
+	position = Vector3(p.x + _slip.x, _drawn + (sin(PI * hop / HOP) * hop_up if hop > 0.0 else 0.0), p.z + _slip.z)
+	_faced = yaw + _slip_a
+	if alive or K.has("man") and not fig.fall: basis = Basis.from_euler(Vector3(_pit + _rock.x * (0.6 if K.has("man") else 1.0), _faced, _rock.y * (0.6 if K.has("man") else 1.0)))
 	if not alive and fig.fall == null:   # it comes to lie as the ground slopes
 		_flat = minf(1.0, _flat + dt * 1.6)
 		basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, n), smoothstep(0.3, 1.0, _flat))) * Basis(Vector3.UP, yaw)
@@ -923,12 +982,15 @@ func _at(layer: Fig.Layer, n: String, u: float, dt: float, quick: float) -> void
 	var x2 := layer.act(n)
 	if x2: x2.set_part(clampf(u, 0.0, 0.999))
 
-# In a raid fifty men are awake at once, and each cost a third of a millisecond a frame (2026-12-29, Vesterborg with twelve fellows: 14 ms). Who stands further off thinks and moves his limbs every
-# second or third frame, each in his turn; where he is and how he is turned is new in every one.
+# In a raid fifty men are awake at once, and each cost a third of a millisecond a frame (2026-12-29, Vesterborg with twelve fellows: 14 ms). Who stands further off thinks every second or third frame,
+# each in his turn, and is posed some ten to thirty times a second; where he is, how he is turned and how far his limbs are on the way from pose to pose is new in every one (src/glide.gd).
 var _turn_ := 0
 var _unthought := 0.0
 var _unshown := 0.0
-var _due := -1.0
+var _limbs := 0.0                  ## seconds from one of his poses to the next
+var _was_out := true
+var _st_was := ""
+var _one_was: Dictionary = {}
 var _stood := Vector3.INF          ## where he stood when his ground was last asked for
 var _stood_n := 0
 var _meant: Array = [0.0, 0.0, 0.0]
@@ -942,25 +1004,48 @@ func _thinks(dt: float) -> Array:
 	return _meant
 
 ## A man's body is src/man.gd's: it reads what he is about here.
-## How often he moves his limbs goes by the clock, not by the frame: a card that draws two hundred pictures a second does not need two hundred poses of a man at thirty metres.
+## How often he is posed goes by the clock, not by the frame: a card that draws two hundred pictures a second does not need two hundred poses of a man at thirty metres. Each is made for the moment the
+## next is due, his blow as far on as it will be then, and he glides from the one to the other; when he begins something else he has a new one at once.
 func _show_man(dt: float) -> void:
-	var idles: bool = Beasts.list.size() > 24 and absf(v) + absf(sv) < 0.3 and (st == "close" or st == "graze") and one.is_empty() and push == Vector3.ZERO and (td > 6.0 or him == null)      # his fellows about him, standing
-	if brain and alive and (idles or d > (6.0 if Beasts.list.size() > 24 else 11.0)) and not (td < 6.0 and him is Hero and st != "close"):
-		_unshown += dt
-		var every := (0.022 if st == "strike" or st == "wind" else 0.032) if d < 14.0 else 0.040 if d < 26.0 else 0.055 if d < 45.0 else 0.08
-		if not fig.seen() and d > 9.0: every = 0.16
-		if _due < 0.0: _due = every * (get_instance_id() % 97) / 97.0      # each in his turn
-		_due -= dt
-		if _due > 0.0 and not fig.fall: return
-		_due = maxf(0.0001, _due + every)
-		dt = _unshown
-	_unshown = 0.0
+	var pic := _pic
+	_unshown += pic
+	if _unshown + pic * 0.5 < _limbs * _share and st == _st_was and is_same(one, _one_was) and fig.man and not fig.fall:
+		if not _was_out or not fig.seen():
+			fig.man.glide(pic, position, yaw + _on_a + _slip_a)
+			return
+	var want := 0.0
+	var out := false
+	if alive and brain:
+		var crowd := Beasts.list.size() > 24
+		var idles: bool = crowd and absf(v) + absf(sv) < 0.3 and (st == "close" or st == "graze") and one.is_empty() and push == Vector3.ZERO and (td > 6.0 or him == null)      # his fellows about him, standing
+		if (idles or d > (6.0 if crowd else 11.0)) and not (td < 6.0 and him is Hero and st != "close"):
+			var busy := st == "strike" or st == "wind"
+			if d < 26.0: want = 0.032 if busy else 0.060 if idles or d > 14.0 else 0.046
+			else: want = 0.100 if d > 45.0 else 0.045 if busy else 0.075
+			out = d > 9.0 and not fig.seen()
+			if out: want = 0.16
+		elif crowd: want = 0.016      # at blows with the hero, or right beside him: sixty times a second, and between them they glide as well
+	elif alive and calm(): want = Glide.every(Glide.far(fig, position))
+	dt = _unshown
+	_limbs = want if out or _was_out else Glide.eased(_limbs, want, dt)
+	var lead := 0.0 if out else _limbs * _share
+	_was_out = out
+	_st_was = st
 	_carried(dt)
 	if one:
 		one.t += dt
 		if one.t >= one.d and one.n != "death": one = {}
+	_one_was = one
+	_unshown = 0.0
 	if fig.fall: fig.fall.tick(dt)
-	else: Man.fighter(self, dt, him, _floor())
+	elif lead <= 0.0: Man.fighter(self, dt, him, _floor())
+	else:
+		Man.of(fig).paces(lead, pic, position, yaw + _on_a + _slip_a)
+		t -= lead
+		if one: one.t += lead
+		Man.fighter(self, dt, him, _floor())
+		t += lead
+		if one: one.t -= lead
 	if st == "strike" and cutting(): Edge.cut_by(self)
 
 func _show_beast(dt: float) -> void:
@@ -1016,9 +1101,17 @@ func _pose() -> void:
 		fig.fall.tick(_dt)
 		if fig.paws: fig.paws.flat(_dt)
 		return
+	var G := fig.glide
 	if not fig.seen():
 		if fig.paws: fig.paws.loose()
+		if G: G.there()
 		return
+	if _every > 0.0 and G == null:
+		G = Glide.new(fig)
+		fig.glide = G
+	if _every > 0.0: G.from_here()
 	fig.sample()
 	Paws.beast(self, _dt, Main.it.hero, _floor())
 	fig.write()
+	if _every > 0.0: G.to_here(_every * _share, _pic)
+	elif G: G.there()

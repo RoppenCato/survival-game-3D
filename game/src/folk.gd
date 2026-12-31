@@ -93,7 +93,11 @@ class Soul:
 	var eye := 0.0                ## while over 0 he looks at the hero
 	var greeted := false
 	var nod := 0.0
-	var due := 0.0                ## seconds his figure has not been moved on
+	var due := 0.0                ## seconds since his figure was posed last,
+	var every := 0.0              ## and how many there are between two poses, so far off as he is (Glide)
+	var turn := 1.0               ## his own share of that: they do not all come in the same picture
+	var out := false              ## he was not in the picture when it was drawn last
+	var lay := false
 	var full := false
 	var stale := false
 	var solid := [0.0, -9999.0, 0.32, 0.0, -9.0, "folk", 0]
@@ -188,6 +192,8 @@ static func _born(v: Place, i: int, who: Array) -> void:
 	q.woman = who[2]
 	q.i = i
 	q.v = v
+	q.turn = 0.92 + 0.16 * fposmod(list.size() * 0.618, 1.0)
+	q.due = 0.05 * fposmod(list.size() * 0.618, 1.0)
 	if who.size() > 3: q.more = who[3]
 	q.fig = Trolls.person(q.more.troll) if q.more.has("troll") else Fig.person(_looks(q, rnd))      # one of the tussar: ["Mosa", "tussar", true, {"troll": "mosa"}]
 	q.fig.visible = false
@@ -965,17 +971,27 @@ static func _unseen(q: Soul) -> bool:
 	var to := Vector3(q.x, q.y + 1.0, q.z) - _eye
 	return to.dot(_ahead) < 0.40 * to.length() - 1.0
 
-## His figure: near the hero every frame, further off or behind the eye now and then.
+## His figure. Where he is and which way he faces is new in every picture, however far off; his limbs are worked out anew the more seldom the smaller he is in the picture, and glide from one pose to the next (src/glide.gd).
+## Until 2026-12-31 he stood still between two of them, place and all, for 0.03 to 0.12 s (Robin: "their frame rate seem to be a lot lower ... making me a bit nauseous to look at").
 static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
 	q.fig.visible = q.d < SEEN
 	if not q.fig.visible: return
 	q.due += dt
-	var near := q.d < Man.NEAR
 	if q.d < 18.0: _near += 1
-	# in a throng (Skuggaby's market with everybody out) those some way off are moved every other time
-	if q.due < (0.12 if _unseen(q) else 0.015 if _throng > 8 and q.d > 6.0 and q.d < 18.0 else 0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
+	var at := Vector3(q.x, q.y, q.z)
+	var m := Man.of(q.fig)
+	if q.due + dt * 0.5 < q.every and lies == q.lay and (not q.out or _unseen(q)):
+		m.glide(dt, at, q.yaw)
+		return
+	var out := _unseen(q)
+	var want := 0.12 if out else Glide.every(Glide.far(q.fig, at)) * q.turn
+	if _throng > 8 and q.d > 6.0: want = maxf(want, 0.015)      # Skuggaby's market with everybody out
+	q.every = want if out or q.out else Glide.eased(q.every, want, q.due)
+	q.out = out
+	q.lay = lies
+	m.paces(0.0 if out else q.every, dt, at, q.yaw)
 	if lies: _in_bed(q)
-	else: Man.worker(q, q.due, h, _asked(q, h, near))
+	else: Man.worker(q, q.due, h, _asked(q, h, q.d < Man.NEAR))
 	q.due = 0.0
 
 static func _in_bed(q: Soul) -> void:

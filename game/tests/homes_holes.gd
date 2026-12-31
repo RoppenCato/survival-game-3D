@@ -17,6 +17,7 @@ func play() -> void:
 	var list: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://../assets/models/home_buildings.json"))
 	var only := str(main.args.get("only", ""))
 	var broken := []
+	var boards := 0
 	var bad := 0
 	var seen := 0
 	if out:
@@ -33,6 +34,9 @@ func play() -> void:
 			plan.make(q[0].rstrip("t") if q.size() > 4 else q[0], q[1], q[2], q[3], q[4] if q.size() > 4 else {})
 			plan.id = q[0]
 			await lay()
+			var out_ := boards_out()
+			boards += out_.size()
+			for t: String in out_: say("%s: %s" % [n.trim_prefix("homes_"), t])
 			bake()
 			write(true)
 			o = kit[n]
@@ -59,7 +63,39 @@ func play() -> void:
 			await from("%s_%d_eye" % [n.trim_prefix("homes_"), i], O + q.eye, O + q.p)
 		for m: Node in _shown: m.queue_free()
 		_shown = []
+	if main.args.has("made"): want(boards == 0, "no panel behind a wall's boards stands out through the thatch: %d do" % boards)
 	want(broken.is_empty(), "%d houses, and one sees into each by its doors, its windows and its smoke hole alone: %d holes in %s" % [seen, bad, ", ".join(broken)])
+
+## The panels laid behind a wall's boards (_backed) that stand out through the roof: from below they are what keeps the daylight out, above it a dark slit in the thatch by the gable.
+func boards_out() -> PackedStringArray:
+	var h := Bake.Heap.new()
+	for p in Build.parts: for a: Array in all_of(p): if a[6] in ["roof", "turf", "crest"]: Bake.add(h, a, Transform3D(Basis.IDENTITY, -O) * (a[1] as Transform3D), 0.0)
+	var F := PackedVector3Array()
+	for i in h.i: F.append(h.v[i])
+	var T := TriangleMesh.new()
+	T.create_from_faces(F)
+	var o := PackedStringArray()
+	for p in Build.parts:
+		if not p.k in ["wall", "gable", "gableL", "stoneT"]: continue
+		var b := Bake.Heap.new()
+		_backed(p, b, true)
+		if b.i.is_empty(): continue
+		var own := Bake.Heap.new()      # the wall before it: where that goes as high, one sees the wall
+		for a: Array in all_of(p): Bake.add(own, a, Transform3D(Basis.IDENTITY, -O) * (a[1] as Transform3D), 0.0)
+		F = PackedVector3Array()
+		for i in own.i: F.append(own.v[i])
+		var wall := TriangleMesh.new()
+		wall.create_from_faces(F)
+		var side := (p.X.basis.z).normalized()
+		var worst := 0.0
+		for t in range(0, b.i.size(), 3): for e in 3: for u: float in [0.1, 0.5, 0.9]:
+			var v := b.v[b.i[t + e]].lerp(b.v[b.i[t + (e + 1) % 3]], u)
+			var X := T.intersect_ray(v + Vector3(0, 6, 0), Vector3.DOWN)
+			if not X or X.position.y < v.y - 1.0 or X.position.y > v.y - worst: continue
+			if wall.intersect_ray(v + side * 0.4, -side) and wall.intersect_ray(v - side * 0.4, side): continue
+			worst = v.y - X.position.y
+		if worst > 0.02: o.append("the panel of a %s at %.1f, %.1f, %.1f stands %.2f m out through the thatch" % [p.k, p.x - O.x, p.y - O.y, p.z - O.z, worst])
+	return o
 
 func _opening(o: Dictionary) -> void:
 	_open = []

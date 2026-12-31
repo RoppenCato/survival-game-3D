@@ -4,8 +4,8 @@ from logs import *
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 rs = lambda seed: np.random.RandomState(int(seed) % (2 ** 31))
-def slivers(s, n, way, long=(.10, .30), w=(.004, .010), shade=(.55, .74), seed=0, keep=None, lift=.0035, light=0.0):
-    """n thin strokes over a skin, each with the lie of the face it is on. way(p, N): along what; keep(p, N) -> bool; light: how many of them are lighter than the ground instead of darker"""
+def slivers(s, n, way, long=(.10, .30), w=(.004, .010), shade=(.55, .74), seed=0, keep=None, lift=.0035, light=0.0, bright=(1.12, 1.28)):
+    """n thin strokes over a skin, each with the lie of the face it is on. way(p, N): along what; keep(p, N) -> bool; light: how many of them are lighter than the ground instead of darker, and bright: how much"""
     R = rs(seed + 301); P, F_ = s.p, s.f; s.n is None and s.normals(); g = np.cross(P[F_[:, 1]] - P[F_[:, 0]], P[F_[:, 2]] - P[F_[:, 0]]); a = np.linalg.norm(g, axis=1); N = g / (a[:, None] + 1e-12); N = N * np.where((N * s.n[F_].mean(1)).sum(1) < 0, -1, 1)[:, None]; mid = P[F_].mean(1); a = a * (keep(mid, N) if keep else 1.0)
     if a.sum() <= 0: return None
     i = R.choice(len(a), n, p=a / a.sum()); u, v = R.rand(n), R.rand(n); q = u + v > 1; u, v = np.where(q, 1 - u, u), np.where(q, 1 - v, v); p = P[F_[i, 0]] * (1 - u - v)[:, None] + P[F_[i, 1]] * u[:, None] + P[F_[i, 2]] * v[:, None]; c = s.c[F_[i, 0]] * (1 - u - v)[:, None] + s.c[F_[i, 1]] * u[:, None] + s.c[F_[i, 2]] * v[:, None]; m = N[i]
@@ -15,7 +15,7 @@ def slivers(s, n, way, long=(.10, .30), w=(.004, .010), shade=(.55, .74), seed=0
     for j, x in enumerate(Q):
         k, kn, _, _ = t.find_nearest(Vector(x)); k = np.array(k); kn = np.array(kn); kn = -kn if kn @ m[j // 4] < 0 else kn; Q[j] = k + kn * lift
     o = Skin(Q, (np.arange(n)[:, None, None] * 4 + np.array([(0, 3, 1), (1, 3, 2)])[None]).reshape(-1, 3)); f = np.cross(Q[o.f[:, 1]] - Q[o.f[:, 0]], Q[o.f[:, 2]] - Q[o.f[:, 0]]); bad = (f * np.repeat(m, 2, 0)).sum(1) < 0; o.f[bad] = o.f[bad][:, ::-1]
-    o.n = np.repeat(m, 4, 0); k = np.where(R.rand(n) < light, R.uniform(1.12, 1.28, n), R.uniform(*shade, n)); o.c = np.repeat(np.clip(c * k[:, None], 0, 1), 4, 0); return o
+    o.n = np.repeat(m, 4, 0); k = np.where(R.rand(n) < light, R.uniform(*bright, n), R.uniform(*shade, n)); o.c = np.repeat(np.clip(c * k[:, None], 0, 1), 4, 0); return o
 def barked(s, n, seed, axis=(0, 0, 1), light=.3):
     """the cracks of a log's bark along it, some ridges between them lighter; its sawn ends are left alone"""
     A = np.array(axis, float); A /= np.linalg.norm(A); return slivers(s, n, lambda p, N: A, (.05, .20), (.005, .014), (.40, .62), seed, lambda p, N: np.abs(N @ A) < .6, light=light)

@@ -589,6 +589,9 @@ func see_menu() -> void:
 	for q: Array in [["And what you take", "both"], ["What you deal", "dealt"]]:
 		await press_on(q[0])
 		want(UI.choices.numbers == q[1], "damage numbers: %s by one press" % q[0])
+	for q: Array in [["All near you", "near"], ["Whom you look at", "one"]]:
+		await press_on(q[0])
+		want(UI.choices.names == q[1], "names over people: %s by one press" % q[0])
 	await press_on("Mouse and keys")
 	await snap("menu_keys")
 	await press_on("Looks down")
@@ -621,6 +624,9 @@ func see_menu() -> void:
 	await press_on("Take the game's own")
 	want(Snd.pick.one.is_empty() and Snd.pick.music == "new", "and lets them go by one press")
 	var all := Rect2(Vector2.ZERO, UI.it.panels.menu.size)
+	for k: String in S._pages:
+		var need: float = S._pages[k].get_combined_minimum_size().y
+		want(need <= S._right.size.y - 62.0, "%s: its page stays on the board (%d of %d)" % [k, need, S._right.size.y - 62.0])
 	want(all.encloses(S.get_global_rect()), "the whole menu is on the glass (%s in %s)" % [S.get_global_rect(), all.size])
 	await press_on("Go on")
 	want(UI.is_open() == "", "Go on shuts the menu")

@@ -1,0 +1,1053 @@
+{
+ "about": "What the villages' people, their children and those one meets by the way say in passing (Lorne, LD). talk: by situation; who: who a and b are; all: anybody anywhere, home: the big island's three villages, hamlet: Saltvik, town: Steinborg, north: Skuggaby; each draws from all and from its own, those named in alone only from their own. A line alone is one's; a list is a talk, a and b by turns. In brackets before a line: its season, or its speaker. season: said anywhere. children: who they are, whose (of: they sleep in that house), what they call. wayside: calling stands over the head till the first talk is over, then the name; first is called, lines and one of news are the first talk, again the second meeting; until: a condition after which it is no longer said. studios/lore/life.md",
+ "talk": {
+  "well": {
+   "who": "a comes by or waits, b draws; a line alone is b's",
+   "all": [
+    ["Is it cold?", "It's always cold."],
+    ["Full?", "Half. My back says half."],
+    "One more, and then we've enough.",
+    ["After you.", "No, no. I've only the one."],
+    "Somebody's let the bucket sink again."
+   ],
+   "home": [
+    "I'll splice that rope tonight.",
+    ["You've spilt half of it.", "The path was thirsty."],
+    "The goat's been at the bucket. You can taste it.",
+    ["How's the leg?", "Still on."],
+    "The beasts drink more than we do."
+   ],
+   "hamlet": [
+    ["Is it sweet today?", "Sweet enough. The wind's off the land."],
+    "All that sea, and we carry water.",
+    ["Leave some for the pans.", "The pans want the other kind."]
+   ],
+   "town": [
+    ["There's a line, you know.", "I know. I'm in it."],
+    ["Is this the line?", "It's been the line since the bell."],
+    "Two buckets, and all of it uphill.",
+    ["Don't rinse that in here.", "It's only a cup."],
+    "They've a well of their own in Overgate. With a roof."
+   ],
+   "north": [
+    ["Is it frozen?", "Only on top. Knock."],
+    "Break the ice first. Then the bucket.",
+    ["Bring it in under the roof.", "I am under the roof.", "So you are."],
+    "Warm your hands before you take the rope."
+   ]
+  },
+  "wash": {
+   "who": "two who wash side by side",
+   "all": [
+    ["That won't come out.", "It came in. It'll come out."],
+    "Beat it, turn it, beat it again.",
+    ["Hold the other end.", "Twist your way. No, your way."],
+    ["Whose is this?", "Nobody's, since the stain."],
+    "It'll dry by evening, if the wind stays.",
+    ["Are you nearly done?", "I was, till you brought that."]
+   ],
+   "home": [
+    "Washing day. Everybody's to be clean by dark.",
+    ["He's worn through the elbows again.", "What does he do with them?"],
+    "Wool in the shade, linen in the sun.",
+    ["Mind the hens.", "They've walked on it already."]
+   ],
+   "hamlet": [
+    "Everything dries white here. It's the salt.",
+    ["Smell that. Smoke.", "It's all smoke. Hang it up."],
+    "Hang it low, or the wind has it."
+   ],
+   "town": [
+    ["Is that the jarl's?", "It's got his porridge on it."],
+    "Downstream of the tanner. Whose idea was that?",
+    ["A penny for the two shirts.", "For two? It was more last time."],
+    "That's not white. That's been white."
+   ],
+   "north": [
+    ["It's frozen stiff.", "Then it's clean. Stand it by the door."],
+    "Mosa's apron took the whole line.",
+    ["Is it dry?", "It's hard. That's the first half."],
+    "Hot water coming. Mind your feet."
+   ]
+  },
+  "nets": {
+   "who": "two who mend, or one alone",
+   "all": [
+    ["Another hole.", "That's not a hole. That's a door."],
+    "Over, under, pull. Over, under, pull.",
+    ["Have you the other needle?", "You're sitting on it."],
+    "Hold it up to the light. There. And there.",
+    ["Seal?", "Seal."],
+    ["How many more?", "Don't count. Just tie."]
+   ],
+   "home": [
+    ["They stood deep this morning.", "They'll come up. They did last year."],
+    "My father tied this bit. See how small the knots are.",
+    ["Good catch?", "Wet."],
+    "Dry it properly, or it rots before the moon turns."
+   ],
+   "hamlet": [
+    ["Any luck?", "Enough for the salt we've got."],
+    "The herring don't care whose net it is.",
+    "Stones for the foot, bark for the top."
+   ],
+   "town": [
+    ["That's my place.", "It's the quay's place.", "It's my place on the quay."],
+    "Mend it here, and everybody tells you how.",
+    ["What's it selling for?", "Less than yesterday."]
+   ],
+   "north": [
+    "Pull it in before it freezes to you.",
+    ["Cold fingers?", "Which fingers?"],
+    ["Small mesh.", "Small fish.", "Small supper."]
+   ]
+  },
+  "wood": {
+   "who": "a comes by, b splits; a line alone is b's",
+   "all": [
+    ["Is that dry?", "Dry enough."],
+    "Bark side up. Then the rain runs off.",
+    ["Stack it closer.", "It's got to breathe."],
+    "Stand back a bit.",
+    "It splits better in the cold.",
+    ["That's plenty.", "That's what we said last year."]
+   ],
+   "home": [
+    "Birch for the fire, ash for the handles.",
+    ["Who's had the good axe?", "It's where you left it."],
+    ["There's a knot in that one.", "I can see there's a knot in it."]
+   ],
+   "hamlet": [
+    "The pans eat it faster than we can split it.",
+    ["We're low on wood.", "We're always low on wood."],
+    "Driftwood burns blue. It's the salt."
+   ],
+   "town": [
+    ["What do you want for the load?", "What I said."],
+    "Up here wood costs more than beer.",
+    ["Not in the street!", "Where, then? On the roof?"],
+    "Carry it in before somebody else does."
+   ],
+   "north": [
+    "One stack for us, one for below.",
+    ["Frozen through.", "It'll burn. It just has to think first."],
+    "Fill the box by the door. Always the door first."
+   ]
+  },
+  "pot": {
+   "who": "a comes by, b stirs; a line alone is b's",
+   "all": [
+    "Keep it moving.",
+    ["What is it?", "Supper."],
+    ["It smells done.", "Does it? Taste.", "Salt."],
+    ["Is it ready?", "When the spoon stands."],
+    "Somebody fetch the bowls.",
+    "Barley again."
+   ],
+   "home": [
+    ["Who put this much onion in?", "It was a good onion."],
+    ["Is there meat in it?", "There's been a boar near it."],
+    "(spring) Nettles. The young ones. The old ones bite back.",
+    "It wants another hour. So do I."
+   ],
+   "hamlet": [
+    ["Does it want salt?", "Don't start."],
+    "Fish. And tomorrow, fish.",
+    "Herring soup. It goes further than herring."
+   ],
+   "town": [
+    ["What's in it?", "It's cheaper not to ask."],
+    ["Smells good.", "A penny a bowl. The smell's free."],
+    "Onions, beans, and what the butcher dropped."
+   ],
+   "north": [
+    "Stir it from the bottom. The warm's at the bottom.",
+    ["More butter.", "There's butter in it.", "More."],
+    "That's the small pot. The big one needs a ladder."
+   ]
+  },
+  "smithy": {
+   "who": "a comes with something, b is the smith (in the hamlet nobody is); a line alone is b's",
+   "all": [
+    ["Is it done?", "Does it look done?"],
+    ["Can you mend it?", "I can make it again. That's quicker."],
+    ["When can I have it?", "When it's cold."],
+    "Mind your sleeve.",
+    "Blow. Not so hard. There.",
+    "It's hot when it's black, too. Remember that."
+   ],
+   "home": [
+    ["The scythe's gone dull.", "Did you mow the stones with it?"],
+    ["Nails, if you've any.", "I've some. They're bent."],
+    "The bellows want a new skin."
+   ],
+   "hamlet": [
+    ["This hook's straight again.", "What are you catching, gateposts?"],
+    "No smith here. We hit it till it looks right."
+   ],
+   "town": [
+    ["It was cheaper last year.", "Then you should've come last year."],
+    "The jarl's men first. Then you.",
+    ["Is that good iron?", "It's iron. What you do with it is up to you."],
+    "Rivets, rivets, rivets. Somebody's building a ship."
+   ],
+   "north": [
+    "Copper wants patience. Put the big hammer down.",
+    ["What's that for?", "A button. For one of them."],
+    "Everybody's only come to look. It's the warm they look at."
+   ]
+  },
+  "stall": {
+   "who": "a buys, b sells; a line alone is b's",
+   "all": [
+    ["How much?", "The same as for anybody."],
+    ["Is it fresh?", "It was alive when you were asleep."],
+    ["I'll think about it.", "Think quickly. There's one left."],
+    ["Too dear.", "Then it's well made."],
+    ["Is that your best?", "It's my best to you."]
+   ],
+   "home": [
+    ["Two hides for that.", "Three.", "Two, and I'll carry it myself."],
+    ["What do you want for the hen?", "Is it for eggs or for soup?"],
+    ["Wool for the pot?", "Let me see the wool.", "Let me see the pot."],
+    "Turn it over. Look at the underside."
+   ],
+   "hamlet": [
+    ["A measure of salt.", "Flint, or hides?", "Hides."],
+    ["It's damp.", "It's salt. It lives by the sea."],
+    ["You gave me more last time.", "Last time you brought more."]
+   ],
+   "town": [
+    ["Four.", "Six.", "Five, and I never saw the hole."],
+    ["That's robbery.", "Robbery's up at the hall. This is trade."],
+    ["My cousin sells it for half.", "Then buy it of your cousin.", "He's out of it."],
+    ["One comb.", "Antler or bone?", "What's the difference?", "About a winter."],
+    ["Is that real amber?", "It floats. Try it."],
+    "Look at the cheese. Don't touch the cheese.",
+    ["You weighed your thumb.", "It's a good thumb."],
+    "Bread! Yesterday's for half!"
+   ],
+   "north": [
+    ["What does it cost?", "What have you got?", "Time.", "Then sit down."],
+    ["Is this for people?", "That end is."],
+    ["A candle.", "One? It's a long night.", "Two."]
+   ]
+  },
+  "hay": {
+   "who": "two in the field; in the town and the north two who carry it in",
+   "alone": ["town", "north"],
+   "all": [
+    ["Turn it once more.", "It's been turned.", "Once more."],
+    "Smell that. That's winter, that is.",
+    ["Rain?", "Not before evening."],
+    "Drink something, before you fall over.",
+    ["Is yours dry?", "On top."],
+    "Rake it toward the wall."
+   ],
+   "home": [
+    ["Who mowed this? It looks chewed.", "The ground's uneven.", "The ground is fine."],
+    "Leave a bit along the edge. For the hares.",
+    ["One more load.", "You said that two loads ago."],
+    "Mind the scythe. It's behind you."
+   ],
+   "hamlet": [
+    "There's grass here for one cow. We've two.",
+    ["Is it salt?", "The cow doesn't mind."],
+    "Cut it before the wind does."
+   ],
+   "town": [
+    ["Hay for the jarl's horses.", "They eat better than we do."],
+    "Mind the gate! It's wider than it looks!",
+    "Who dropped this? There's a whole cow's supper here.",
+    ["Where do you want it?", "Up.", "How far up?"]
+   ],
+   "north": [
+    "That's last summer you're carrying. Don't drop any.",
+    ["Moss for the reindeer?", "And hay for the cow. She's from the south."],
+    "Shake the snow off it first.",
+    ["Will it last?", "It'll last. The cow won't think so."]
+   ]
+  },
+  "rain": {
+   "who": "it is coming; anybody. In the north it is snow",
+   "alone": ["north"],
+   "all": [
+    ["Did you feel that?", "No.", "There. That."],
+    "It's only a shower.",
+    "Get the tools in.",
+    ["It'll pass.", "I'm going in till it does."],
+    "There. I said so this morning.",
+    "Good for the barley."
+   ],
+   "home": [
+    ["The swallows are low.", "They've been low all week."],
+    "My knee knew it yesterday.",
+    ["Is the roof mended?", "We're about to find out."],
+    "The mountain's got its hat on."
+   ],
+   "hamlet": [
+    "Cover the pans! Cover the pans!",
+    ["There goes the day's salt.", "It was never much of a day."],
+    "Boats up! Higher!"
+   ],
+   "town": [
+    "Here comes Overgate's water, down to us.",
+    ["Under here!", "There's no room under here.", "There is if you breathe in."],
+    "That'll wash the street. Somebody had to."
+   ],
+   "north": [
+    "Snow. The soft kind.",
+    ["Is it coming down out there?", "Go and look. You're nearer."],
+    "Somebody go up and look at the roof.",
+    ["Much?", "To the knee.", "That's not much."],
+    "It's gone quiet. That's snow.",
+    "Get the broom. No, the big one.",
+    ["Will it stop?", "It always has."]
+   ]
+  },
+  "washing-in": {
+   "who": "at a run",
+   "all": [
+    "The washing!",
+    ["Take the other end!", "I've got the shirts!"],
+    "Run! It was dry!",
+    ["Did you get it all?", "All but one sock."],
+    "Not on the ground! Not on the ground!",
+    "It was nearly dry, too."
+   ],
+   "home": [
+    ["Where's the blue one?", "Ask the goat."],
+    "In with it! Throw it over the loom!"
+   ],
+   "hamlet": ["Catch that, or it's gone to sea!", "The wind's got a sleeve! Hold the wind!"],
+   "town": [
+    ["That's mine!", "It's wet, and it's in. Sort it later!"],
+    "Mind the stairs with that!"
+   ],
+   "north": [
+    "Bring it in. Carefully. The sleeves snap.",
+    ["Is it snowing on it?", "It's snowing on me."]
+   ]
+  },
+  "supper": {
+   "who": "by the fire, with bowls",
+   "all": [
+    ["Is there more?", "There's more soup."],
+    "Pass that along.",
+    ["Move over.", "There's a whole bench."],
+    "It's hot. Blow on it.",
+    ["Who's not here?", "He'll come when he smells it."],
+    ["Good?", "Mm."],
+    "My feet have stopped talking to me."
+   ],
+   "home": [
+    ["You've had two.", "I've had one, twice."],
+    "Save the crust for the dog. He's been good.",
+    ["What did you do all day?", "Fence.", "All day?", "It's a long fence."]
+   ],
+   "hamlet": [
+    ["Fish?", "Guess."],
+    "Quiet tonight. You can hear the pans drip.",
+    "When the wind drops, you can hear yourself chew."
+   ],
+   "town": [
+    ["They've raised the tenth.", "A tenth's a tenth.", "Not up at the hall."],
+    "Eat slowly. It looks like more.",
+    ["Did you hear the bell?", "I heard it. I was carrying a barrel."],
+    "White bread! Who's getting married?"
+   ],
+   "north": [
+    "Hands round the bowl. Get warm first, then eat.",
+    ["Is it evening?", "They've brought the bowls. So it's evening."],
+    "One bowl goes down to the Stair first."
+   ]
+  },
+  "board": {
+   "who": "hnefatafl: a and b play; a line alone is the one who looks on",
+   "all": [
+    ["Your move.", "I know.", "It's been your move for a while."],
+    ["That's my king.", "Not for long."],
+    "Don't help him.",
+    ["Are you sure?", "Why? What have you seen?"],
+    "There's a way out. I'm not saying where.",
+    ["Again?", "Again."],
+    ["You moved that.", "The wind moved it."]
+   ],
+   "home": [
+    ["One more, then the beasts.", "The beasts can wait one more."],
+    ["That piece is a button.", "It's fought well all the same."],
+    "He always goes for the corner. Always."
+   ],
+   "hamlet": [
+    "The king's a lump of salt. Don't lick it.",
+    ["We've played this one before.", "Who won?", "You'll see."]
+   ],
+   "town": [
+    ["For a penny?", "For two.", "For a penny."],
+    "They play it faster up at the hall. Not better.",
+    ["You let go of it.", "I was resting my hand."]
+   ],
+   "north": [
+    ["Whose turn?", "Yours. Since yesterday."],
+    "One of them plays. He moves once a winter. He's winning."
+   ]
+  },
+  "wrestling": {
+   "who": "the two who wrestle",
+   "all": [
+    ["Ready?", "No.", "Good."],
+    ["Give up?", "No. … Yes."],
+    "Once more. My foot slipped.",
+    ["That's my ear!", "Sorry. Which one?"],
+    ["Enough?", "Enough."],
+    "You've been eating.",
+    ["Again?", "When I've found my breath."]
+   ],
+   "home": [
+    "Loser carries the water.",
+    ["Mind the turnips!", "You mind them. You're lying in them."]
+   ],
+   "hamlet": ["Not by the pans! Not by the pans!", "Feet in the sand. Now."],
+   "town": [
+    "Not in the good shirt.",
+    ["That wasn't a hold.", "What was it?", "That was my beard."]
+   ],
+   "north": ["On the snow. It's softer.", "I tried it with one of them once. He held me till I was done."]
+  },
+  "onlookers": {
+   "who": "those who stand round the two",
+   "all": [
+    "Get under him!",
+    ["Who's winning?", "The ground."],
+    "His feet! Look at his feet!",
+    ["He's got him.", "He had him before, too."],
+    "Let go of his hair!",
+    "Up! Up! … Oh.",
+    "That's how my uncle lost his tooth."
+   ],
+   "home": [
+    ["A day's wood on the tall one.", "Done. Which is the tall one?"],
+    "Don't break him. He's mowing tomorrow."
+   ],
+   "hamlet": ["That's half of Saltvik on the ground.", "If they roll any further, they'll be wet."],
+   "town": [
+    ["A penny on the big one.", "He's been the big one before."],
+    "Make room! There's people trying to see!"
+   ],
+   "north": [
+    "Mind the lamp!",
+    ["Quiet. You'll wake somebody.", "Who?", "Somebody large."]
+   ]
+  },
+  "sun": {
+   "who": "the old, on a bench; in the north by a warm wall",
+   "all": [
+    ["Warm.", "Mm."],
+    ["Are you asleep?", "No.", "You were snoring.", "I was resting."],
+    "Sit on this side. The wall's warm.",
+    "I'll get up in a moment.",
+    "They've built that crooked. I'm saying nothing.",
+    ["Who's that, going by?", "Everybody goes by."]
+   ],
+   "home": [
+    "There it is. Good.",
+    ["We used to run down there.", "You used to fall down there."],
+    ["Was it warmer when we were young?", "We were warmer."],
+    "My knees say hay. My back says wait."
+   ],
+   "hamlet": [
+    "I've stood in this wind so long, I lean when it stops.",
+    ["See that boat?", "No.", "Nor I. I thought it was my eyes."]
+   ],
+   "town": [
+    "I remember when this street was a ditch.",
+    ["They're all in a hurry.", "Uphill, too."],
+    "That bell used to be deeper."
+   ],
+   "north": [
+    ["Do you remember the sun?", "Round. Yellow. A bit much."],
+    "This stone was warm when my mother sat on it.",
+    "At noon you can nearly see your hand. I look every day."
+   ]
+  },
+  "greeting": {
+   "who": "two who pass each other; short, and both walk on",
+   "all": [
+    ["All well?", "All well."],
+    ["Well met.", "And you."],
+    ["Busy?", "When am I not?"],
+    ["You look tired.", "This is me awake."],
+    "Can't stop.",
+    ["Coming tonight?", "If there's beer."],
+    ["How's your mother?", "Telling everybody how she is."]
+   ],
+   "home": [
+    ["Still on for the fence?", "If it's dry."],
+    ["Found your goat?", "She found me."],
+    ["I owe you a day.", "You owe me two."]
+   ],
+   "hamlet": [
+    ["Wind's turning.", "It does that."],
+    ["Seen a sail?", "Not today."]
+   ],
+   "town": [
+    "Mind your back! Coming through!",
+    ["You owe me for the eggs.", "Tomorrow."],
+    ["God keep you.", "And Thor, if he's busy."],
+    ["Up or down?", "Down, thank God."]
+   ],
+   "north": [
+    ["Cold?", "Not yet."],
+    ["Is that you?", "I think so. Hold the lamp up."],
+    "Good evening. Or whatever it is."
+   ]
+  },
+  "fire": {
+   "who": "by the fire in the evening, when the bowls are put away",
+   "all": [
+    "Put another one on.",
+    ["Tell the one about the bear.", "You know the one about the bear.", "Tell it anyway."],
+    ["Is he asleep?", "Since the soup."],
+    "The smoke always finds me.",
+    "One more, and then bed.",
+    ["What are you whittling?", "I'll know when it's done."]
+   ],
+   "home": [
+    ["A quiet winter, I hope.", "We hoped that last year."],
+    "My grandmother sat there. On that same stone.",
+    ["Sing something.", "You'll be sorry."],
+    "If the dog lifts his head, I'll worry. Not before."
+   ],
+   "hamlet": [
+    ["Did you bank the pans?", "I banked the pans.", "Did you, though?"],
+    "Somebody's rowing late. Hear it?",
+    "It's a small fire. But it's all ours."
+   ],
+   "town": [
+    ["They say the jarl can't sleep.", "On feathers? I could."],
+    "Mind your purse. Not you. Him.",
+    "The gate's shut. Now it's only us and the rats.",
+    ["One more cup?", "You said that two cups ago."]
+   ],
+   "north": [
+    "Listen. … No, nothing. That's good.",
+    ["How long till morning?", "It's been and gone."],
+    "The lamp shook. Somebody's out walking. It's all right.",
+    "Tell the one about the sun. They like to be frightened."
+   ]
+  },
+  "watch": {
+   "who": "the watch changes: a comes, b has stood; a line alone is b's",
+   "all": [
+    ["Anything?", "Nothing."],
+    ["Am I late?", "You're always late."],
+    ["Quiet?", "Quiet. One owl."],
+    "The spear's by the wall. It leans left.",
+    ["Go and sleep.", "I was asleep.", "I didn't hear that."],
+    "My feet went home an hour ago."
+   ],
+   "home": [
+    ["Any sail?", "No sail."],
+    "Wake me if the dogs start.",
+    "Last winter nobody watched. So now we watch."
+   ],
+   "hamlet": [
+    ["See anything out there?", "Water."],
+    "If it's a sail, shout. If it's a seal, don't."
+   ],
+   "town": [
+    ["It's me.", "Who's me?", "Your sister's husband."],
+    ["Cold on the wall?", "The wall is. The beer's inside."],
+    "Nobody in, nobody out, and the baker.",
+    ["Did the captain smile?", "No.", "So all's well."]
+   ],
+   "north": [
+    ["What did you count?", "The same as yesterday.", "Good."],
+    "If a hill's nearer than it was, ring.",
+    "The lamps are all lit. Walk softly past them."
+   ]
+  }
+ },
+ "season": {
+  "alone": ["north"],
+  "spring": {
+   "all": [
+    ["The birch is out.", "Only just."],
+    "Listen. A lark.",
+    "Mud. But warm mud.",
+    ["Is it warm enough to sow?", "Sit on it and see."],
+    "Everything's hungry, and nothing's ripe."
+   ],
+   "home": [
+    "The cows fell over coming out. They were so glad.",
+    ["Lambs?", "Two, and one coming."],
+    "Boats down tomorrow, if the tar's dry."
+   ],
+   "hamlet": ["The first sail of the year. Everybody wave.", "The ice has broken a leg off the jetty again."],
+   "town": ["Ships again! Put the prices up!", "The street's thawed. I'd forgotten what was in it."],
+   "north": [
+    "The roof's begun to drip. That's our spring.",
+    "There's light in the sky at noon. Don't stare.",
+    ["Is it warmer?", "No. But it means well."],
+    "The seals have pups. You can hear them from here."
+   ]
+  },
+  "summer": {
+   "all": [
+    "Too warm for wool. I've only wool.",
+    ["It doesn't get dark at all.", "So why do we get tired?"],
+    "Drink. Then carry.",
+    "Flies.",
+    ["There were strawberries by the path.", "Were there?"]
+   ],
+   "home": ["The bees are out. Walk round them.", "Everybody's on the hay but the cat."],
+   "hamlet": ["Sun and wind. The pans love it.", "Good drying. For fish, for salt, for me."],
+   "town": ["Somebody should tell the tanner it's summer.", "There's no shade in Undergate. They keep it in Overgate."],
+   "north": [
+    "They say it's summer, out there.",
+    "The lamps burn less oil now. A little less.",
+    ["I saw a flower.", "Where?", "It's gone now."],
+    "They sleep most of the day now, below. Walk softly."
+   ]
+  },
+  "autumn": {
+   "all": [
+    ["Is it all in?", "All but the turnips."],
+    "Smell that. Frost.",
+    "Nuts. Shake it harder.",
+    ["Are the beasts down?", "All but one. There's always one."],
+    "The geese are going."
+   ],
+   "home": ["The barley's in. Now it may rain.", "Slaughter, salt, smoke. Then we sit down.", "Cut more wood. Then cut some more."],
+   "hamlet": ["Everybody wants salt now. All at once.", "The herring are back. Nobody sleeps this week."],
+   "town": ["Last ships! Buy it now, or do without!", "Apples from Epleton! Mind the wasps!"],
+   "north": [
+    "The dark's coming. Fill the oil.",
+    "The guests from the south have gone home.",
+    ["Is the wood in?", "It's in. It's never enough."],
+    "The hills are restless. It's the time of year."
+   ]
+  },
+  "winter": {
+   "all": [
+    ["Shut the door!", "I'm not through it yet!"],
+    "Walk where it's been walked.",
+    ["Cold?", "Only outside."],
+    "The days turn soon. Then it's only cold.",
+    "Bang your feet. Not in here."
+   ],
+   "home": ["The ice carries. Stay on the white.", "Somebody's been sliding on the path. Look at it."],
+   "hamlet": ["Ice on the ropes, ice on the pans, ice on the cat.", "We're not an island now. Strange, that."],
+   "town": ["Ash on the stairs, please! Somebody!", "Nothing comes in, so everything costs."],
+   "north": [
+    "This isn't cold. You'll know when it's cold.",
+    "They're livelier now. You can hear them sing, below.",
+    ["Which way's the well?", "Follow the rope."],
+    "Green lights last night. Nobody slept, and nobody minded."
+   ]
+  }
+ },
+ "children": {
+  "who": [
+   {
+    "id": "atli",
+    "name": "Atli",
+    "girl": false,
+    "age": 9,
+    "at": "Brynjasmark",
+    "of": ["Gunnhild", "Arnfinn"],
+    "is": "Wants to strike the anvil. Has been told when. Asks again."
+   },
+   { "id": "unn", "name": "Unn", "girl": true, "age": 6, "at": "Brynjasmark", "of": ["Bera", "Eyvind"], "is": "Knows every hen by name, and tells them things." },
+   { "id": "dis", "name": "Dis", "girl": true, "age": 8, "at": "Dagnysnes", "of": ["Ingolf"], "is": "Runs everywhere, also indoors." },
+   { "id": "kol", "name": "Kol", "girl": false, "age": 7, "at": "Dagnysnes", "of": ["Frida"], "is": "Has caught one fish, and it grows." },
+   { "id": "una", "name": "Una", "girl": true, "age": 10, "at": "Torstensdal", "of": ["Vigdis"], "is": "Clears stones like her mother, and keeps the good ones." },
+   { "id": "stein", "name": "Stein", "girl": false, "age": 5, "at": "Torstensdal", "of": ["Vigdis"], "is": "Named for the grandfather who cleared the dale. Prefers to sit." },
+   { "id": "tova", "name": "Tova", "girl": true, "age": 9, "at": "Saltvik", "of": ["Asa", "Hakon"], "is": "Decides what is played. There are only the two of them." },
+   { "id": "odd", "name": "Odd", "girl": false, "age": 6, "at": "Saltvik", "of": ["Asa", "Hakon"], "is": "Licks everything, to see if it is salt." },
+   { "id": "esge", "name": "Esge", "girl": false, "age": 9, "at": "sildevik", "of": ["Bo"], "is": "Smells of herring, and is proud of it." },
+   { "id": "boel", "name": "Boel", "girl": true, "age": 6, "at": "sildevik", "of": ["Bo"], "is": "Counts fish, but only as far as she can count." },
+   { "id": "goda", "name": "Goda", "girl": true, "age": 8, "at": "sildevik", "of": ["Mildrith"], "is": "Mends Esge's shirts, and holds it over him." },
+   { "id": "inga", "name": "Inga", "girl": true, "age": 8, "at": "quay", "of": ["Aage"], "is": "Rolls barrels. Has once been in one." },
+   { "id": "bovi", "name": "Bovi", "girl": false, "age": 7, "at": "undergate", "of": ["Knut"], "is": "The tanner's boy. Always gets the bench to himself." },
+   { "id": "lufe", "name": "Lufe", "girl": true, "age": 10, "at": "undergate", "of": ["Elfgifu"], "is": "Carries the beer round, and hears everything." },
+   { "id": "keld", "name": "Keld", "girl": false, "age": 6, "at": "undergate", "of": ["Thorvi"], "is": "Makes clay horses. They have five legs, for safety." },
+   { "id": "gytha", "name": "Gytha", "girl": true, "age": 9, "at": "overgate", "of": ["Sigrith"], "is": "The midwife's grandchild. Says she has seen worse." },
+   { "id": "dunn", "name": "Dunn", "girl": false, "age": 10, "at": "church", "of": ["Osric"], "is": "Was left on the church step in a basket. Rings the small bell." },
+   { "id": "yri", "name": "Yri", "girl": true, "age": 7, "at": "skuggaby", "of": ["Asgerd"], "is": "Sewn into so much fur that she rolls when she falls." },
+   { "id": "snorre", "name": "Snorre", "girl": false, "age": 9, "at": "skuggaby", "of": ["Oddny"], "is": "His best friend is four years old, and can lift him." }
+  ],
+  "say": {
+   "play": {
+    "all": [
+     ["You're it!", "I wasn't ready!"],
+     ["You're dead.", "I'm not. You missed."],
+     ["Throw it!", "Say please!", "Throw it, please!"],
+     ["It went in the well.", "It didn't.", "It did."],
+     ["Race you to the gate!", "You started first!"],
+     ["Three skips!", "Two. One was a splash."],
+     "Wait for me!",
+     ["You're being called.", "I can't hear it. Can you?"],
+     "Don't tell. I ate the cheese.",
+     ["I'm not tired.", "You're lying down.", "I'm resting my legs."]
+    ],
+    "home": [
+     ["I'm Ormr!", "You were Ormr yesterday!"],
+     ["Hold the goat.", "You hold the goat."]
+    ],
+    "hamlet": [
+     ["Hide!", "There's only you to hide from."],
+     "The sea's the wall. You can't go past the wall."
+    ],
+    "town": [
+     ["Last one up the stairs smells!", "I smell already. It's not fair!"],
+     "Let me ring it. Just once."
+    ],
+    "north": [
+     ["I'll be the troll.", "You're too small.", "There are small trolls."],
+     "Don't shout. They're asleep downstairs."
+    ]
+   },
+   "to_him": {
+    "all": [
+     "Is that yours? Can I hold it?",
+     "Have you got a boat?",
+     "Where do you come from? Before here?",
+     "Have you seen a wolf? A whole one?",
+     "How strong are you? Can you lift me?",
+     "What's in the bag?",
+     "I can spit further than you.",
+     "Are you hungry? We've eaten.",
+     "I'm not to ask you things. … What's that?",
+     "When I'm big I'll have an axe."
+    ],
+    "home": ["The hens have names. Do you want to hear them?", "I've a tooth loose. Look. Look!", "Don't tread on that. It's a farm."],
+    "hamlet": ["Everybody here is old. How old are you?", "Lick that. It's salt."],
+    "town": ["I know a short way. It goes past the tanner's.", "Are you robbing us? My aunt says you might."],
+    "north": ["Have you seen the sun? What does it do?", "I've a friend who's bigger than you. She's four."]
+   },
+   "scatter": { "all": ["He looked! He looked!", "Run!", "He's turning round!"] },
+   "blade": { "all": ["In! In!", "He's got it out! In!"] },
+   "bed": { "all": ["(summer) But it isn't dark!", "One more story. A short one. Not that one."] }
+  }
+ },
+ "wayside": [
+  {
+   "id": "camp",
+   "water": "home",
+   "near": "Torstensdal",
+   "who": [
+    { "name": "Groa", "calling": "Woman by the fire", "woman": true },
+    { "name": "Skapti", "calling": "Man with a pot", "woman": false },
+    { "name": "Aud", "calling": "Girl", "woman": true, "age": 8 }
+   ],
+   "first": ["(Aud) Mother! Somebody's coming!", "(Groa) Come in to the fire. There's no door to knock on."],
+   "lines": [
+    "(Groa) I'm Groa. That's my brother Skapti. Aud has seen you already.",
+    "(Skapti) We'd a farm on a skerry, far out. The sea wanted it back.",
+    "(Groa) It took the field first, then the byre. It was very polite about it.",
+    "(Skapti) Vigdis at Torstensdal says we may clear a bit of wood here.",
+    "(Groa) There's soup. It's mostly the water I'm proud of."
+   ],
+   "news": [
+    { "line": "(Skapti) We rowed in by the outer beaches. There's flint lying about on them." },
+    { "line": "(Groa) Boars come through at dusk. They haven't asked either." }
+   ],
+   "again": ["(Aud) It's him again!", "(Groa) Still here. So are we."],
+   "meal": [
+    "(Groa) For us? … Sit down, then. We'll eat it while it's warm.",
+    "(Aud) There's meat in it! Skapti, there's meat in it!",
+    "(Skapti) I won't forget that. And I forget most things."
+   ],
+   "roof": [
+    "(Groa) Look up. Go on. That's a roof.",
+    "(Skapti) It leaks in one place. We've put the pot there.",
+    "(Aud) I've a corner of my own. You can't sit in it."
+   ],
+   "gives": ["(Aud) I found this. You're to have it. Mother says so, and I do."]
+  },
+  {
+   "id": "goats",
+   "water": "home",
+   "near": "Dagnysnes",
+   "who": [
+    { "name": "Dalla", "calling": "Goat girl", "woman": true, "age": 12 }
+   ],
+   "first": ["Don't run! You'll scatter them!"],
+   "lines": [
+    "I'm Dalla. They've names too, but they don't come to them.",
+    "I take them up when it's light, and down when I'm hungry.",
+    "That one's Queen. Everybody does what Queen wants.",
+    "There's milk in the cup. It's still warm."
+   ],
+   "news": [
+    { "line": "A root up at the top smells of roses. The goats won't go there." },
+    { "line": "From the cairn you see smoke on other islands. I wave. Nobody waves back." }
+   ],
+   "again": ["You again! Queen likes you. She didn't butt.", "I've taught them a song. They only know the end."]
+  },
+  {
+   "id": "charcoal",
+   "water": "home",
+   "near": "Brynjasmark",
+   "who": [
+    { "name": "Kolgrim", "calling": "Charcoal burner", "woman": false }
+   ],
+   "first": ["Softly. It's asleep."],
+   "lines": [
+    "Kolgrim. My father named me before he knew how right he was.",
+    "Cover it, and it smoulders. Open it, and it's only a fire.",
+    "White smoke is water. Blue smoke, and I can go home.",
+    "Nine days I've sat here. We don't talk much, the heap and I."
+   ],
+   "news": [
+    { "line": "Hogni went by, up to the old cave. He'd be back by supper, he said.", "until": "held:adze" },
+    { "line": "Wolves at night, three and four together. They don't like my fire. I do." }
+   ],
+   "again": ["Blue smoke! Look at that. … Now I've to dig it all out.", "Sit upwind. … No. The other upwind."]
+  },
+  {
+   "id": "herbs",
+   "water": "home",
+   "near": "Brynjasmark",
+   "who": [
+    { "name": "Gudny", "calling": "Woman with a basket", "woman": true },
+    { "name": "Alof", "calling": "Woman picking flowers", "woman": true }
+   ],
+   "first": ["(Gudny) Mind your feet! You're standing in the soup!"],
+   "lines": [
+    "(Gudny) I'm Gudny, that's Alof. She does the picking. I do the talking.",
+    "(Alof) She does.",
+    "(Gudny) Yarrow for cuts, meadowsweet for the beer. These are just pretty.",
+    "(Alof) We take a third and leave the rest. Then there's a next year."
+   ],
+   "news": [
+    { "line": "(Alof) Angelica grows down by the stream. It's good in a broth." },
+    { "line": "(Gudny) There's flax gone wild at Ulfar's, all blue. Nobody dares fetch it." }
+   ],
+   "again": ["(Gudny) There he is. The one who stands in soup.", "(Alof) Bog myrtle in the bed. It keeps the fleas out."]
+  },
+  {
+   "id": "woodcutter",
+   "water": "home",
+   "near": "Torstensdal",
+   "who": [
+    { "name": "Kalf", "calling": "Woodcutter", "woman": false }
+   ],
+   "first": ["Stand there. No. There."],
+   "lines": [
+    "Kalf. If I shout, run that way.",
+    "She's older than my grandfather. I said good morning to her first.",
+    "You cut a mouth on the side she's to fall. Then you go round the back.",
+    "They say I talk to trees. Well, they listen."
+   ],
+   "news": [
+    { "line": "The real ones stand on Furuholm, far out east. Masts, every one." },
+    { "line": "Don't try an old pine with plain stone. It takes flint." }
+   ],
+   "again": ["She went down where I said. Nearly.", "Sit on her. She's good for that now."]
+  },
+  {
+   "id": "boat",
+   "water": "home",
+   "near": "Dagnysnes",
+   "who": [
+    { "name": "Ref", "calling": "Fisherman", "woman": false },
+    { "name": "Halli", "calling": "Fisherman", "woman": false }
+   ],
+   "first": ["(Ref) Ho! Is it us you want, or the fish?"],
+   "lines": [
+    "(Ref) I'm Ref. He's Halli. He's asleep, but he's Halli.",
+    "(Halli) I'm not asleep.",
+    "(Ref) We've been out since before it was light.",
+    "(Halli) Nothing so far. Don't tell them at home."
+   ],
+   "news": [
+    { "line": "(Ref) Cod stands deep, off the rocks. Grey days are best. We like grey days." },
+    { "line": "(Halli) Something went under us last week. It took a while to finish." }
+   ],
+   "again": ["(Ref) You bring luck. Stay there. Don't move.", "(Halli) We got one. He tells it as three."]
+  },
+  {
+   "id": "pedlar",
+   "water": "home",
+   "near": "",
+   "who": [
+    { "name": "Teit", "calling": "Pedlar", "woman": false }
+   ],
+   "first": ["Needles! Combs! And good day!"],
+   "lines": [
+    "Teit. My legs are from Saltvik. The rest of me's from all over.",
+    "Needles of bone, combs of antler, beads from further than I've been.",
+    "All I own is on my back. It makes it easy to move house.",
+    "Buy or don't. A word's worth a mile to me."
+   ],
+   "news": [
+    { "line": "Jorunn at Saltvik gives salt for hides. Say I sent you. It won't help." },
+    { "line": "In the south there's a town with walls like cliffs, and a road up to it." }
+   ],
+   "again": ["I never forget a name! Yours has been round three villages with me.", "The pack's lighter and the purse is no heavier. I'm doing it wrong."]
+  },
+  {
+   "id": "shepherd",
+   "water": "south",
+   "near": "humleby",
+   "who": [
+    { "name": "Cuthwin", "calling": "Shepherd", "woman": false }
+   ],
+   "first": ["Stand still. Let the dog look at you."],
+   "lines": [
+    "Cuthwin. The dog's Moss. She's the one in charge.",
+    "The grass is short up here. So is the talk.",
+    "I count them at dusk. Then again, till I like the number.",
+    "I can see the jarl's wall from up here. He can't see me. It suits me."
+   ],
+   "news": [
+    { "line": "The fat sheep are out on Lammey. Wulfrun's. So are the dogs." },
+    { "line": "The smokehouse at Alderholt stands all by itself. Good hams." }
+   ],
+   "again": ["Moss remembers you. She doesn't bother with most.", "One short. … No. He's behind you."]
+  },
+  {
+   "id": "pilgrims",
+   "water": "south",
+   "near": "church",
+   "who": [
+    { "name": "Leofgyth", "calling": "Pilgrim", "woman": true },
+    { "name": "Tibba", "calling": "Pilgrim", "woman": true }
+   ],
+   "first": ["(Leofgyth) Peace on you. Is it much further?"],
+   "lines": [
+    "(Leofgyth) I'm Leofgyth, this is Tibba. We're walking to the Bell Church.",
+    "(Tibba) She's walking for her sins. I'm walking for the company.",
+    "(Leofgyth) We've a stone each, in one shoe. It's meant to hurt.",
+    "(Tibba) I took mine out at Humleby."
+   ],
+   "news": [
+    { "line": "(Tibba) On a still day you hear the bell as far as the sea." },
+    { "line": "(Leofgyth) There's a church on Kirkey too. Its door is never locked." }
+   ],
+   "again": ["(Leofgyth) We've been, and now we're walking home. It's the same hill.", "(Tibba) She's got new sins already. Ribbons."]
+  },
+  {
+   "id": "carter",
+   "water": "south",
+   "near": "torgnes",
+   "who": [
+    { "name": "Hroar", "calling": "Carter", "woman": false }
+   ],
+   "first": ["Whoa! … Not you. Her."],
+   "lines": [
+    "Hroar. The ox is Patience. One of us has some.",
+    "Hops down to the quay, salt back up. The same road, only heavier.",
+    "When the wheel screams, it wants tallow. Or it's me.",
+    "There's a hole by the next bend. We know each other."
+   ],
+   "news": [
+    { "line": "They lock the gate at Torgnes at dusk. The fence only goes nearly round." },
+    { "line": "Frode keeps the jarl's tenth in his cellar. I've carried it down there." }
+   ],
+   "again": ["Found the hole again. Both wheels this time.", "Walk with us, if you like. She goes better with company."]
+  },
+  {
+   "id": "eels",
+   "water": "south",
+   "near": "sildevik",
+   "who": [
+    { "name": "Ymme", "calling": "Eel fisher", "woman": true }
+   ],
+   "first": ["Step where it's brown. Not where it's green."],
+   "lines": [
+    "Ymme. You're dry? Then you stepped right.",
+    "They lie in the mud all day. You feel for them with the fork.",
+    "A dark night and warm rain. That's when they go. I go too.",
+    "Skin him, smoke him, sell him. He's never grateful."
+   ],
+   "news": [
+    { "line": "There's a gate in the wall at Vesterborg, down in the water. Eels use it." },
+    { "line": "In Skarvik they keep their silver in the eel barrel. Don't say I said." }
+   ],
+   "again": ["Brown, not green! … Good. You remembered.", "You stood just there last time. It's gone now."]
+  },
+  {
+   "id": "skald",
+   "water": "south",
+   "near": "epleton",
+   "who": [
+    { "name": "Thorarin", "calling": "Skald", "woman": false }
+   ],
+   "first": ["Shh. I've nearly got the end of a line."],
+   "lines": [
+    "Thorarin, skald. You'll have heard of me. … No? It's early yet.",
+    "I've a poem about Jarl Onund. He paid by the verse, till he heard one.",
+    "The sea is a whale's road. A sword's a wound-snake. A bench is a bench.",
+    "I'm resting. It looks like this, but it's work."
+   ],
+   "news": [
+    { "line": "Onund rowed for Ormr once. That verse he had me take out." },
+    { "line": "Hemming's men at Vesterborg haven't been paid. They gave me that for a song." }
+   ],
+   "again": ["You're in it now. Near the end. You don't do much yet.", "I need a word that begins like 'wave'. Don't say 'wind'."]
+  },
+  {
+   "id": "herder",
+   "water": "north",
+   "near": "skuggaby",
+   "who": [
+    { "name": "Elle", "calling": "Reindeer herder", "woman": true }
+   ],
+   "first": ["Go round them. Not through. Round."],
+   "lines": [
+    "Elle. My people walked here before there was a town.",
+    "They go where the moss is. I go where they go.",
+    "The white one knows the way home. The others only think they do.",
+    "You people build a house, and then you're stuck with it."
+   ],
+   "news": [
+    { "line": "Rimfonn had one hill more this morning. We went the long way." },
+    { "line": "If the ice cracks in a line, one, and then one, get off it. That's feet." }
+   ],
+   "again": ["You went round. Good.", "The white one looked up. She does that for about three people."]
+  },
+  {
+   "id": "icefisher",
+   "water": "north",
+   "near": "skuggaby",
+   "who": [
+    { "name": "Brusi", "calling": "Man on the ice", "woman": false }
+   ],
+   "first": ["Softly. You're walking on their roof."],
+   "lines": [
+    "Brusi. Sit on the bucket. It's the good seat.",
+    "You lift it a little, and let it sink. Then you do that all day.",
+    "The ice talks of an evening. It isn't talking to you.",
+    "Burbot. Ugly. The liver's the best thing you'll eat all winter."
+   ],
+   "news": [
+    { "line": "There's a ship in the ice out at Vrakey. Nobody's come back for her." },
+    { "line": "When it goes dark under the hole, I pull up the line and wait." }
+   ],
+   "again": ["The same bucket. I kept it for you.", "I've caught one since you were here. That one."]
+  },
+  {
+   "id": "sledge",
+   "water": "north",
+   "near": "skuggaby",
+   "who": [
+    { "name": "Bolli", "calling": "Man with a sledge", "woman": false }
+   ],
+   "first": ["Mind the rope! … There. Good evening."],
+   "lines": [
+    "Bolli. Wood for Skuggaby, every day it doesn't snow sideways.",
+    "The lantern's not so that I see. It's so that they see me.",
+    "Uphill I pull her. Downhill she pulls me.",
+    "They burn a lot in that town. It's the lamps, and the porridge."
+   ],
+   "news": [
+    { "line": "Snaefrid keeps a hut out here. There's dry wood. Shut the door after you." },
+    { "line": "Down in the Stair you hear the ones that walk. Look up for the others." }
+   ],
+   "again": ["You again! Push, would you? … I'm joking. … You could, though.", "I've waxed the runners. Now she's quiet, and I miss it."]
+  }
+ ]
+}

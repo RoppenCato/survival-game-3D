@@ -11,6 +11,8 @@ Last updated: 2026-12-31.
 **At work: Robin's list of 2026-12-31** (`docs/list-2026-12-31.md`): decorations with a category of their own, trial builds judged by others, the villages, the city, the castle and the raided places made much nicer, and by rule, so that a new world gets them too
 (`docs/nicer-places.md`; `tools/world/new.py <number>` makes a whole new water). Skuggaby keeps its looks: it has the stepped silhouette, the warm windows and the porches the others lack (mine).
 
+**With it, the same evening:** life in the villages (`docs/village-life.md`: errands, children, names, a few people in the wild, the same for the hird) and fishing made anew with old Gamli's quest (`docs/fishing.md`). Each comes in as an update of its own.
+
 **Robin's fourth list of 2026-12-30 is built** (`docs/list-2026-12-30.md`, 22 to 41): rare things in a beast and the tusk dagger, armour as numbers, taking apart, the steps of butchering, the necklace before the cave, one dish from an island's pots, food and drink apart, the bow on the move, the bed's three choices,
 wolves back in the cave each morning, thick round timbers, the rivers laid anew, the yard on posts, a faering as the first ship, panels over a floor's legs. And houses with depth: roofs that lean out, stones and posts by themselves, walls pushed out or in, three pieces for a wall's face, and a shade of its own for each part (`docs/building-depth.md`).
 
@@ -34,7 +36,7 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 - **To play first**: a house on the building ground with round corners, a stone foot under it; then a boar at the table (a green frame if it had something rare), the bow drawn at a walk, a bed at noon, the river by Torstensdal and the faering from Old Aslak's quest to past the swell. After that a new game from the shore, for the new beginning with Arnor's wall, the food (is it hard enough without, are the small things felt?), three quests at a time and which leads to which, and Old Aslak's yard and store.
 - **Then**, in whatever order: the numbers in a fight (too many, too large?), the bars beside him in a fight, and the same over the toolbar (settings); a new game from the shore to the first house of his own; the storm on Vesterborg from the start screen again (is it a fight now, is it smooth, who is who, the rope); the runes' flap (Tab) and three of them in the arena; the blót from chapter 1; a boar in rags, then three wolves; the pouches and what each takes; building, with 1 to 6 over the pieces, the
   wall's two faces, F's mark, standing on a wall; the book and its achievements.
-- The choices in `docs/decisions.md`, T2 to T109, when there is something to say about them. The new ones are T94 to T109.
+- The choices in `docs/decisions.md`, T2 to T118, when there is something to say about them. The new ones are T94 to T118.
 - **By ear:** the raid's music, three versions (T64); every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio
@@ -51,10 +53,10 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 - **One more that Baldr's copy found and cured:** a swimmer can stick over a steep bottom (`hero.gd`, `_go`).
 - **Before the first alpha:** a game built with Godot's own export would be silent, for `game/sounds/.gdignore` keeps the sounds out of it. The cure (Doug, SD): lay `game/sounds/` beside the program and change one path.
 - Swimming in the winter water costs health for as long as he is in it, in the north as at home (Robin, 2026-11-10); if the north feels harsh for it, that is where to look.
-- No children in the towns yet (T52).
 - His fellows follow him over a low place in a fence, not up the rope: over a high wall he goes alone and opens a gate for them.
 - The lair under Skuggaby is hard in chapter 1's gear: a player of script stood in 17 of 24 tries. If it is too hard, the first crawler's `dm` is the number to lower.
 - The byres at home stand empty: no cow comes home.
+- **Off a moored ship at a walk** (X) one leap does not always carry him over her high side (Dagnysnes, `bot=tops_test only=boat`); at a run it does. So since before 2026-12-31.
 
 ## After this, when Robin has played
 

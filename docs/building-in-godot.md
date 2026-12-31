@@ -8,7 +8,7 @@ For whoever works on the game, agents and me alike (Angus, GD, 2026-12-28). Read
   paths (a shell call forgets where the last one stood: `cd` in each). Never edit the main folder `C:/dev/SG 3D/game` or another worktree.
 - **Edit only the files your brief gives you.** What you need changed in another's file: do without, or leave a note at the end of your report.
   New files of your own are free. `game/data/` is made by `tools/export/`; never edited by hand.
-- **`trunk` only goes forward.** Nobody moves it by hand: `sh tools/land.sh` in a worktree, `sh tools/bring.sh` in the main folder (Angus, GD: brings `trunk` to `main` and pushes). Tests come after the
+- **`trunk` only goes forward.** Nobody moves it by hand: `sh tools/land.sh` in a worktree, `sh tools/bring.sh` in the main folder (Angus, GD: brings `trunk` to `main` and pushes; a round in which houses were baked goes as one commit: `sh tools/bring_one.sh <file with the message>`). Tests come after the
   landing, never between the merge and the move: what others land in those minutes would fall off.
 - Commit often. **`sh tools/land.sh` brings your committed work onto `trunk`**, the branch everybody shares (it merges trunk into yours, reads
   every script, and moves trunk on). Land as soon as a part works, at least at each milestone: the others wait for it. Never land what does

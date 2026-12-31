@@ -122,14 +122,12 @@ def shopsign(k, seed):
     return L + [bars([(s * .115, -.26, .125), (s * .235, -.26, .055)], [(s * .115, -1.36, .125), (s * .235, -1.36, .055)], .15, .028, (s * .5, 0, .86), OAKG, seed + 5 + s, 4) for s in (1, -1)]
 for i, k in enumerate(SHOP): both('city_shopsign_' + k, lambda: shopsign(k, 4351 + i * 7), .04, None)
 # --- washing on a line across a lane: the line sags from 0 to 0 along x
-def shirt(x, z, k, c, seed): P = np.array([(-.30, 0), (-.10, 0), (0, -.05), (.10, 0), (.30, 0), (.56, -.30), (.46, -.40), (.25, -.22), (.30, -.85), (-.30, -.85), (-.25, -.22), (-.46, -.40), (-.56, -.30)]) * k; q = plate(P, .03, c, V(x, 0, z), seed); return wave_(q, seed)
+def shirt(x, z, k, c, seed): P = np.array([(-.30, 0), (-.10, 0), (0, -.05), (.10, 0), (.30, 0), (.56, -.30), (.46, -.40), (.25, -.22), (.30, -.85), (-.30, -.85), (-.25, -.22), (-.46, -.40), (-.56, -.30)]) * k; q = plate(P, .03, c, V(x, 0, z), seed); q = wave_(q, seed); return q if far_() else q + [s for k in q for s in (slivers(k, int(np.ptp(k.p[:, 0]) * np.ptp(k.p[:, 2]) * 75) + 2, lambda p, N, d=d: d + N * 0, (.05, .20), (.003, .006), (.80, .92), seed + j * 37, lambda p, N: np.abs(N[:, 1]) > .5, .003, .45, (1.05, 1.15)) for j, d in enumerate((X_, Z_))) if s is not None]
 def wave_(L, seed):
     for s in L: s.p[:, 1] += .045 * np.sin(s.p[:, 0] * 9 + seed) * np.clip(-(s.p[:, 2] - s.p[:, 2].max()) * 2, 0, 1)
     return L
-def pane(x0, x1, z, drop, c, seed, stripe=None):
-    n, m = (13, 6) if not far_() else (3, 2); u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m), indexing='ij'); P = np.stack([lerp(x0, x1, u), .05 * np.sin(u * 11 + seed) * (.3 + v) + .06 * v, z(lerp(x0, x1, u)) - drop * v], -1); C = np.tile(hx(c), (n, m, 1)) * (.86 + .24 * (.5 + .5 * np.cos(u * 11 + seed)))[..., None]
-    if stripe and m > 3: C[:, -2] = hx(stripe)
-    return sheet(P, np.clip(C, 0, 1).reshape(-1, 3), .010)
+exec((lambda s: s[s.index('def hung'):s.index('def cloths')])(open(os.path.join(HERE, 'city_yard.py'), encoding='utf8').read()))          # the same woven cloth as on the dyer's rack
+def pane(x0, x1, z, drop, c, seed, stripe=None): s = hung(x0, x1, 0.0, drop, c, seed, 0.0, stripe); s.p[:, 2] += z(s.p[:, 0]) - .03; return s
 def laundry(seed, wide):
     z = lambda x: -.22 * (1 - (np.asarray(x) / (wide / 2)) ** 2); t = np.linspace(-wide / 2, wide / 2, 13); L = [tube([V(x, 0, float(z(x))) for x in t], np.full(13, .012), 4, col=hx('#b7a27a'))]; R = rs(seed); x = -wide / 2 + .5; i = seed
     while x < wide / 2 - .7:

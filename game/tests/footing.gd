@@ -243,6 +243,7 @@ func over(k: Things.Kind, at: Transform3D) -> float:
 func foot(n: String) -> Array:
 	if _feet.has(n): return _feet[n]
 	var v: PackedVector3Array = Data.mesh(n, 0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if Things.kinds.has(n) and Things.kinds[n].tree: v = PackedVector3Array(Array(v).filter(func(p: Vector3) -> bool: return Vector2(p.x, p.z).length() < 1.5))      # its root: a bough that hangs to the ground beside it bears nothing
 	var band := clampf(tall(n) * 0.06, 0.05, 0.14)
 	var got := []
 	if n.begins_with("cliff_"):

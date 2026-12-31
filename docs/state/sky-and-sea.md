@@ -80,6 +80,10 @@ Made anew by Murray, AD, 2026-12-29, after Robin: "work a lot on the sky to make
   world, so that every edge crawls as the light turns; therefore the light is rolled about its own way and the squares scaled a hair with each turn, and the square he stands in stays the same. They go back to their size while he moves; if he stands quite still, after a minute or more, in one frame.
 - **Nothing in the grass goes with him** but the blades his own legs push aside, half a metre round (Robin, 2026-12-28, on the "invisible circle"). It was where the near, dense grass passed into the far, sparse one, 12 to 18 m before him, all blades alike. Now each blade has a distance of its own at which it
   thins to nothing, spread over some 40 m, and so have flowers, leaves and pebbles (`THINS`, `GONE`, `WAY` in `grass.gdshaderinc`).
+- **The grass is dealt out in tiles** (2026-12-31; `small.gd`, `Row`; how, mine). Each of its rows was one shape right round the eye with no bounds, so that the card reckoned five million triangles in every frame, though he looked straight up.
+  Now a row is 4 to 25 tiles (124 in all). Each has bounds: where it stands in the world, as low and as high as the land is there (`lie`), and as far out as a blade leans in the hardest wind; what is outside the picture the engine leaves out. In a tile they lie in order, those seen from farthest off first,
+  and of a tile some way off only the first so many are drawn (`left`). Where nothing can grow, in the sea and under the mountain, nothing is drawn at all. The bounds change only when the eye goes over a tile's line, the counts each 0.6 m; 0.013 ms a frame at a run, 0.003 standing.
+  The four numbers of each blade are reckoned while the game loads, on threads beside, the same as the shader made (`seed.gdshaderinc`), and lie in `INSTANCE_CUSTOM`. **Whoever makes a blade larger, or lets it lean further, widens the bounds in `_grass` and `_small`**; `bot=grass_tiles each=30` reckons every blade after, without it the pictures.
 - **Dusk and dawn:** the glow round the low sun lights the slopes that lean its way (`skyLight`), so the ground has form while the sun itself no longer reaches it. The sun's red is kept low, or the roads turn magenta.
 - **The flecks of sun under the crowns are drawn, not cast** (`sunIn` lays them where the shadow map says shade). On things they slide at most 1.1 m along for each metre up (`fleckOn`); the sun's own way (`fleck`) is for the beams in the air only. With that on a trunk a low sun pressed them into level stripes, which looked like a fault in the shadow map.
 - **Under storm clouds the air is dark** (`Weather`, `fog`): what is far off sinks into grey rain. The ink line drowns in mist and rain with its thing (`Ink.fog`), and in a great cloud of dust before it (`Dust.veil`).
@@ -104,6 +108,7 @@ The world turns over 8 seconds when `Play.S.season` changes; the snow lies down 
   What climbs a wall, the flowers in a box on a sill and in a bed by a door go to their twigs as a bush's leaves do, the meadow's flowers root and all under the snow (`tools/export/twigs.gd`, `DRESS`, `MEADOW`; the material `sprout`). They were white with snow and looked like blossom. The ivy that is one piece with a stone wall keeps its withered leaves (2026-12-31, Floyd).
 - **Neither snow nor rain under a roof without walls** (Angus, GD, 2026-12-31; how, mine, Floyd): under stalls, awnings, lean-tos, wood sheds, the quay's roof and the wells' the goods and the ground are dry, with a ragged edge where it drives in; the light there is as before. How high such a roof is over each quarter metre stands in `data/home/covers.json`, made from the shapes by
   `tools/export/covers.gd` (run it again when one is made or changed, or a new kind comes: `KINDS`); `Lights._under` lays it into the fourth place of the map of the roofs (`uRoom`), `openTo` in `common.gdshaderinc` reads it, `under` in `fall.gdshaderinc` for what falls. It reaches as far as that map, 28 m round him.
+- **No snow and no wet on the inner side of a wall** (`openBy` in `common.gdshaderinc`, 2026-12-31): a face asks a step before itself whether it is under a roof, for the map of the rooms has squares of half a metre and the wall stands between two of them. It lay on every log within the villages' new houses. Look: `bot=eyes season=winter at="c:23:@Hallveig:0.5:2"`.
 - **No snow on an upright wall** (`weatherOn`): it ran down the boards and the plaster in white streaks, in every water.
 - **Spring:** small new leaves, green coming up through last year's straw, the last snow in patches for three days, meltwater dripping, wood anemones and liverwort in the woods, coltsfoot in the open.
 - **The bare trees:** `tools/export/twigs.gd` gives every leaf of those trees the twig it hangs on (CUSTOM1 of the shapes; bushes CUSTOM2, `-- bush` and `-- dwarfbirch` for them alone). It must be run again after `shapes.gd`; without it the leaves stay on. `leaves.gd` does the same service for `Brush`.
@@ -160,6 +165,18 @@ seal lifts its head at 75 m, slides in at 17 to 30 and looks at him from the wat
 3440 by 1440, summer, 11 in the morning, 2026-12-28 (`cost=62,4`, the card quiet when it began): the wood's edge takes 10.7 ms of the card, 91 a second. Of it: grass and small plants 2.3, sky and clouds 2.2, the ink pass 1.1, the sea 0.2 there.
 The sky's own code takes 0.3 ms of the processor's 1.5. At the shore (`cost=-50,-93`) others ran on the card at the same time: the lowest figures were 7.5 ms in all and 0.7 for the sea, and the sea as it was before the bent sight came no lower.
 Winter, a storm and the open sea were not measured on a quiet card.
+**The grass in tiles** (`bot=grass_tiles ms=5`, 3440 by 1440, summer, 11 in the morning, 2026-12-31; others ran on the card, old and new in turn in one run, the quietest tenth, the middle of four ways he looks), the card's ms with the one shape, with tiles, with no grass at all:
+
+| | level | down | up | more things drawn, level |
+| --- | --- | --- | --- | --- |
+| The steading | 10.93, 9.80, 8.43 | 6.73, 5.67, 4.17 | 4.04, 2.41, 1.88 | 68 |
+| The thickest wood | 11.45, 10.50, 9.07 | 7.63, 6.76, 5.26 | 5.81, 4.30, 3.67 | 72 |
+| Brynjasmark | 8.39, 7.80, 6.03 | 5.78, 4.88, 3.55 | 3.41, 1.87, 1.25 | 88 |
+| The great city's market | 8.10, 7.10, 5.88 | 6.00, 5.06, 3.79 | 3.89, 2.29, 1.71 | 71 |
+| Its great street | 8.32, 7.17, 5.92 | 6.15, 5.08, 3.88 | 5.37, 3.98, 3.10 | 73 |
+| Humleby | 8.04, 7.20, 5.71 | 5.52, 4.62, 3.29 | 3.54, 1.96, 1.36 | 71 |
+
+Drawing the more things takes 0.03 to 0.06 ms of the processor. **What else goes with the eye and has no bounds** (`bot=unbound ms=5`, him looking at his feet): the sea 0.11 to 0.20 ms, the ice 0.03, and rain, snow, leaves, motes, birds, insects, stars and clouds nothing that can be measured; left as they are.
 The grass without its ring, the lit windows and the further fires were measured on a busy card only, new and old in turn in one run: 0.3 ms more each of some 18; the gliding shadows nothing that can be told from the noise.
 
 ## Not good yet

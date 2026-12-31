@@ -312,7 +312,10 @@ def castle(isle, x, z, seed, size='small', place=None):
         rampart.rails(w, P)
         gw = [i for i, q in enumerate(P) if q['k'] == 'length']
         rampart.timber(w, P, [(P[i]['x'], P[i]['z']) for i in (gw[0], gw[-1])] if size != 'small' else [(P[gw[int(rng.integers(len(gw)))]]['x'], P[gw[0]]['z'])])
-        for n, px, pz, *t in later: kit.piece(w, isle, n, float(px), float(pz), None, t[0] if t else float(rng.uniform(0, 6.28)), p)
+        for n, px, pz, *t in later:
+            a = t[0] if t else float(rng.uniform(0, 6.28))
+            kit.piece(w, isle, n, float(px), float(pz), None, a, p)
+            kit.on_wheels(w, isle, n, float(px), float(pz), a)
         footings.lay(w, isle, p.lots)
         if 'keep' in houses and KEEPS == 'city_keepGreat_1':          # the lord's colours on it
             kx, kz, t = houses['keep']

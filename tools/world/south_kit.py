@@ -101,6 +101,15 @@ def floors(L, wedge=False):
     return out
 
 
+def on_wheels(w, isle, n, x, z, a):
+    """A wagon stands as its wheels do: along the slope, not level with two of them in the air."""
+    if not n.startswith(('city_wagon', 'city_handcart')): return
+    r = w.rows[n][-1]
+    if abs(r[9] - x) > .01 or abs(r[11] - z) > .01: return
+    r[10] = float(isle.y(x, z))
+    isle._lie(n, len(w.rows[n]) - 1, x, z, a)
+
+
 def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
     """One of the city's pieces with its floors and what stops him: a length of wall, a tower, a gate with its leaves. a: its yaw."""
     q = ROWS.get(n, {})

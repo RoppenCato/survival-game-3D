@@ -2,6 +2,7 @@
 fences with their gates, kitchen plots, wood stacks. Fences run along x, 4 m from -2 to 2, and hang on each other's posts."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from city_house import *
+OAKG = ['#8d7f6c', '#7f7261', '#998b77', '#736757']          # what stands out in a yard is grey with weather; city_house.py's own OAKG is a house's brown
 from lines import *
 RED, YEL, BLU, WHT, GRN = '#a34a35', '#cfa647', '#4a6f92', '#e2d8bd', '#6d7f4a'
 def leaves(R, n, c, r_, size, col, slim=.72, droop=.15, inner=.55):
@@ -40,14 +41,19 @@ def skeins(seed):
         for i, x in enumerate(np.linspace(-.72, .72, 7)): c = (RED, YEL, BLU, WHT, GRN, '#b9703f', '#74556b')[(i * 3 + j * 2) % 7]; t = np.linspace(0, 1, 7); s = tube([V(x, -.045, z + .02)] + [V(x + .02 * math.sin(q * 5 + i), -.05 - .02 * math.sin(q * 3), z - .56 * q) for q in t[1:]], .05 * np.array([1, 1, 1.05, 1.1, 1.15, 1.1, .5]), 7); s.normals(); s.c = np.clip(np.tile(hx(c), (len(s.p), 1)) * (.7 + .55 * noise(s.p[:, 0] * 50, s.p[:, 1] * 50, s.p[:, 2] * 3))[:, None], 0, 1); L.append(s)
     return L
 both('city_skeins_1', lambda: skeins(1851), .05, None)
-def hung(x0, x1, z, drop, c, seed, y=0.0, stripe=None, hem=0.0):
-    """a cloth laid over a line or a pole, hanging in soft folds"""
-    n, m = (max(6, int((x1 - x0) * 14)), 8) if not far_() else (3, 2); u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m), indexing='ij'); R = rs(seed); f = R.uniform(0, 6, 3); X = lerp(x0, x1, u) + .03 * np.sin(v * 3 + f[0]) * v; Y = y + .055 * np.sin(u * (x1 - x0) * 7 + f[1] + v * .8) * (.25 + v) + .05 * v * np.sin(f[2] + u * 3); P = np.stack([X, Y, z - drop * v * (1 + .03 * np.sin(u * 9 + f[0])) + .03], -1); C = np.tile(hx(c), (n, m, 1)); 
-    if stripe: C[(np.abs((v * 1.0 - .84)) < .06)] = hx(stripe)
-    C = C * (.84 + .30 * (.5 + .5 * np.cos(u * (x1 - x0) * 7 + f[1] + v * .8)))[..., None] * (1.05 - .12 * v)[..., None]; return sheet(P, np.clip(C, 0, 1).reshape(-1, 3), .008)
+def hung(x0, x1, z, drop, c, seed, y=0.0, stripe=None, fold=None):
+    """a cloth laid over a line or a pole, hanging in soft folds: woven, so its threads are seen, unevenly dyed, with a border whose edges are sharp (two rows of points close together at each) and a seam at its foot. fold: the two halves of one cloth fall in the same folds, or the one comes through the other"""
+    e = .0014; B = [(.775, .850), (.872, .888)] if stripe else []; W = x1 - x0; near = not far_(); rows = [(v, None) for v in np.linspace(0, 1, max(8, int(drop * 9)) if near else 2)]; rows = [q for q in rows if not any(a - .012 < q[0] < b + .012 for a, b in B)]
+    for a, b in B if near else B[:1]: rows += [(a - e, 0), (a + e, 1), (b - e, 1), (b + e, 0)]
+    if near: rows = [q for q in rows if not .955 < q[0] < 1] + [(.970 - e, 0), (.970 + e, 2), (.978 - e, 2), (.978 + e, 0)]
+    rows.sort(); V_ = np.array([q[0] for q in rows]); K = np.array([q[1] or 0 for q in rows]); n = max(7, int(W * 15)) if near else 3; u, v = np.meshgrid(np.linspace(0, 1, n), V_, indexing='ij'); f = rs(fold or seed).uniform(0, 6, 5)
+    X = lerp(x0, x1, u) + .03 * np.sin(v * 3 + f[0]) * v; a = u * W * 7 + f[1] + v * .8; b = u * W * 17 + f[3] + 1.3 * np.sin(v * 2 + f[4]); Y = y + .055 * np.sin(a) * (.25 + v) + .016 * np.sin(b) * (.15 + v) * near + .05 * v * np.sin(f[2] + u * 3); P = np.stack([X, Y, z - drop * v * (1 + .03 * np.sin(u * 9 + f[0])) + .03], -1)
+    C = np.where((K == 1)[None, :, None], hx(stripe or c), hx(c)) * np.where(K == 2, .66, 1.0)[None, :, None]; C = C * (.86 + .15 * (.5 + .5 * np.cos(a)) + .09 * np.cos(b) * v + .16 * (noise(X * 5 + seed, v * drop * 5) - .5) + .10 * (noise(X * 60 + seed, v * drop * 3) - .5))[..., None] * (1.05 - .12 * v)[..., None]; s = sheet(P, np.clip(C, 0, 1).reshape(-1, 3), .008)
+    if not near: return s
+    k = W * drop * 2; return join([s] + [q for q in (slivers(s, int(k * 95), lambda p, N: V(1, 0, 0) + N * 0, (.05, .20), (.0026, .0050), (.80, .92), seed + 1, light=.45, lift=.0022, bright=(1.06, 1.18)), slivers(s, int(k * 65), lambda p, N: V(0, 0, 1) + N * 0, (.06, .26), (.0026, .0048), (.80, .92), seed + 2, (lambda p, N: (lambda v: (v < .775 - .14 / drop) | (v > .888 + .14 / drop))((z + .03 - p[:, 2]) / drop)) if stripe else None, light=.45, lift=.0022, bright=(1.06, 1.18))) if q is not None])
 def cloths(seed, cs, wide=4.2):
     X = (-wide / 2, wide / 2); L = [bars([(x, 0, -.3) for x in X], [(x, 0, 2.35) for x in X], .11, .11, (0, 1, 0), OAKG, seed, 3), log((-wide / 2 - .25, 0, 2.38), (wide / 2 + .25, 0, 2.36), .045, .04, '#8a7558', seed, 7, 5), bars([(x, y, -.1) for x in X for y in (-.55, .55)], [(x, y * .05, 1.5) for x in X for y in (-.55, .55)], .08, .08, (1, 0, 0), OAKG, seed + 1, 2)]; w = (wide - .3) / len(cs)
-    for i, c in enumerate(cs): a = -wide / 2 + .15 + i * w; d = 1.65 + .22 * math.sin(seed + i * 2.2); L += [hung(a + .05, a + w - .05, 2.40, d, c, seed + i, -.06), hung(a + .05, a + w - .05, 2.40, d * .72, c, seed + 40 + i, .06)]
+    for i, c in enumerate(cs): a = -wide / 2 + .15 + i * w; d = 1.65 + .22 * math.sin(seed + i * 2.2); L += [hung(a + .05, a + w - .05, 2.40, d, c, seed + i, -.06, None if i % 2 else WHT, seed + i), hung(a + .05, a + w - .05, 2.40, d * .72, c, seed + 40 + i, .06, fold=seed + i)]
     return L
 both('city_cloths_1', lambda: cloths(1861, (RED, YEL, BLU)), .06, None); both('city_cloths_2', lambda: cloths(1867, (BLU, WHT, '#b9703f', GRN), 4.6), .06, None)
 def staves(seed):

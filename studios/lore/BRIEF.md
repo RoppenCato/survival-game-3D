@@ -56,3 +56,10 @@ The fire and the pack in the first hall are Hogni's, a few days old when the que
 - **The cairn's rune on Vardey, mine:** the Road of Lights (Norm's working name was the North Road). The tale is the fishers' own old belief that the northern lights are herring turning in the sky. No god and no dead men in it.
 - **Who may be named:** the Wanderer never, not even as a hint with a name in it. Thor and Ull may, as folk name them; neither is met.
 - **The stave ᛦ is *ýr*, the yew, and ᛇ is its older kin.** They may stand on a stone; no word in the game says what they mean (no yew, Robin).
+
+**Fishing (2026-12-31; all of it mine):** the old pike is **Long Gudrun**, and Gamli's rival is **Ketil** of Brynjasmark, brother to Gamli's dead wife **Thurid**. They shared a boat until the summer both had the pike on; Thurid carried
+the words between them, and since she died, six winters ago, nobody has. Neither lied: both hooks hang in her lip. Nanna of Torstensdal tells when she comes out. The quest is `quest.gudrun`, chapter 1's thirteenth.
+Which line belongs to which moment: `studios/lore/fishing.md`.
+
+**Village life (2026-12-31; all of it mine):** what is said in passing, nineteen children and fifteen meetings by the way are in `game/text/life.json`; how it is read, `studios/lore/life.md`. Couples it settles: Gunnhild and Arnfinn, Bera and Eyvind
+in Brynjasmark, Asa and Hakon in Saltvik. Vigdis has two children, and nobody says where their father is. The reindeer herder Elle is of the people who were there before the town; she is nobody's joke.
