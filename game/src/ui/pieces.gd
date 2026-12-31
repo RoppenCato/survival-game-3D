@@ -269,14 +269,15 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	if Builder.wreck: rows = [["Left mouse", "Take it down"], ["Z", "Undo"], ["F", "Build again"], ["Right mouse", "Pieces"], ["B", "Done"]]
 	elif Moved.on(): rows = [["Left mouse", "Set it down"], ["Wheel", "Another look" if Builder.to_looks() else "Turn"], ["G", "Put it back"]]
 	elif Builder.is_open: rows = [["Left mouse", "Take it"], ["1 to 6", "Put it there"], ["Right mouse", "Shut"]]
-	elif not brush:
-		if Decor.has(Builder.k): rows = [["Right mouse", "Pieces"], ["Wheel", "Another kind"], ["Alt + wheel", "Turn"], ["V", "The same"], ["Z", "Undo"], ["X", "Free"], ["Ctrl + wheel", "Higher, lower"], ["F", "Take down"], ["G", "Move"], ["B", "Done"]]
-		else:
-			if Builder.to_looks():
-				rows[1][1] = "Another look"
-				if not Skirts.knows(Builder.k): rows.insert(2, ["Alt + wheel", "Turn"])
-			rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"], ["G", "Move"]])
+	elif not brush:      # what the wheel does first, all of it together; the rows stay in their places, and only the word at the wheel changes with where he looks
+		var decor := Decor.has(Builder.k)
+		rows = [["Wheel", "Another kind" if decor else "Another look" if Builder.to_looks() else "Turn"]]
+		if decor or Looks.has(Builder.k) and not Skirts.knows(Builder.k): rows.append(["Alt + wheel", "Turn"])
+		rows.append(["Ctrl + wheel", "Higher, lower"])
 		if Dress.can(Builder.k): rows.append(["Shift + wheel", "Out, in"])
+		rows.append_array([["Right mouse", "Pieces"], ["V", "The same"], ["Z", "Undo"], ["F", "Take down"], ["G", "Move"]])
+		if not decor: rows.append(["Q", "Next point"])
+		rows.append_array([["X", "Free"], ["B", "Done"]])
 	var side := plate.end.x + 34.0
 	var most := 0.0
 	for i in rows.size():
