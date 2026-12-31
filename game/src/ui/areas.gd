@@ -27,7 +27,7 @@ static func outline(a: Dictionary, id: String) -> PackedVector2Array:
 ## P: its line on the glass. inside: what may be drawn on (the small map's round), or none.
 static func wash(c: Control, P: PackedVector2Array, known: bool, over := false, k := 1.0, inside := PackedVector2Array(), faint := 1.0) -> void:
 	var parts: Array = Geometry2D.intersect_polygons(P, inside) if inside else [P]
-	for q: PackedVector2Array in parts: if q.size() > 2: c.draw_colored_polygon(q, Color(GOLD, (0.40 if over else 0.24) * faint))
+	for q: PackedVector2Array in parts: _fill(c, q, Color(GOLD, (0.40 if over else 0.24) * faint))
 	var line := P.duplicate()
 	line.append(P[0])
 	var bits: Array = [line] if known else range(0, P.size(), 4).map(func(i: int) -> PackedVector2Array: return line.slice(i, i + 4))
@@ -37,6 +37,13 @@ static func wash(c: Control, P: PackedVector2Array, known: bool, over := false, 
 		bits = o
 	for q: Array in [[7.0 * k, Color("ffe08a", 0.34 if over else 0.22)], [2.6 * k, Color(INK, 0.92)], [1.1 * k, Color("f6c650", 0.95)]]:
 		for p: PackedVector2Array in bits: if p.size() > 1: c.draw_polyline(p, q[1], q[0], true)
+
+## Where the ground only just reaches into the small map's round, what is left of it can be a sliver with no inside, or with two corners on one spot: that is not filled.
+static func _fill(c: Control, q: PackedVector2Array, col: Color) -> void:
+	var o := PackedVector2Array()
+	for p in q: if o.is_empty() or o[-1].distance_squared_to(p) > 0.04: o.append(p)
+	if o.size() > 3 and o[0].distance_squared_to(o[-1]) < 0.04: o.remove_at(o.size() - 1)
+	if o.size() > 2 and Geometry2D.triangulate_polygon(o).size(): c.draw_colored_polygon(o, col)
 
 ## A quest's number on its gilded boss; when all is done, the mark of one who waits to hear it.
 static func boss(c: Control, at: Vector2, n: int, ready: bool, k := 1.0) -> void:
