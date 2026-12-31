@@ -38,12 +38,34 @@ static func all(k: String, g: Snap.Ghost = null) -> Array:
 
 static func _two(k: String, v: int) -> bool: return (Opening.look(v) if Opening.knows(k) else v) in TWO_FACES.get(k, [])
 
+## Which of them the one in his hand has.
+static func _now(L: Array, g: Snap.Ghost) -> int:
+	var i := 0
+	for j in L.size(): if L[j][0] == _first(g.k, g.v) and (L[j][1] == g.inward or L[j][1] == 0 and not _two(g.k, g.v)): i = j
+	return i
+
 ## The wheel: the look after the one that is shown, or before it.
 static func turn(g: Snap.Ghost, by: int) -> void:
 	var L := all(g.k, g)
-	var i := 0
-	for j in L.size(): if L[j][0] == _first(g.k, g.v) and (L[j][1] == g.inward or L[j][1] == 0 and not _two(g.k, g.v)): i = j
-	chosen[g.k] = L[posmod(i + by, L.size())]
+	chosen[g.k] = L[posmod(_now(L, g) + by, L.size())]
+
+## The same looks as they would stand there, for the row over the bar (ui/pieces.gd): [which of them it has now, [[its kind, its number, what it is set in (opening.gd), whether he would see its other face], ..]].
+static func row(g: Snap.Ghost, him: Vector3) -> Array:
+	var L := all(g.k, g)
+	var out_ := g.a - PI * g.inward      # the way a better face looks out there (put), and whether he stands on that side
+	var before := (Transform3D(Basis(Vector3.UP, out_), g.at()).affine_inverse() * him).z >= 0.0
+	var o := []
+	var p := Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
+	p.out = g.out
+	p.rests = Build.rests_on_ground(p)
+	var K := p.K
+	for e: Array in L:
+		p.v = e[0] * PAIRS.get(g.k, 1)
+		p.skin = ""
+		p.K0 = K
+		Build.settle(p)
+		o.append([g.k, p.v % 10 if Opening.knows(g.k) else p.v, p.skin, _two(g.k, e[0]) and (e[1] == 1) == before])
+	return [_now(L, g), o]
 
 ## The same as this one: its look comes to hand with it.
 static func like(p: Build.Piece) -> void:

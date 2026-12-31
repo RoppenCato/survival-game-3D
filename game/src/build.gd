@@ -828,10 +828,10 @@ static func door(x: float, y: float, z: float) -> Variant:
 
 # ---------------------------------------------------------------- saved and read again
 
-## What he has taken up and not yet set down is in it, where it stood (moved.gd).
+## What he has taken up and not yet set down is in it, where it stood, and what stood round it is as it was then (moved.gd).
 static func save() -> Array:
 	if not Moved.on(): return parts.map(row)
-	var L := parts.map(func(p: Piece) -> Array: return [p.id, row(p)]) + Moved.rows.duplicate(true)      # (who saves may lay the rows over)
+	var L := parts.map(func(p: Piece) -> Array: return [p.id, Moved.stood[p.id].duplicate(true) if Moved.stood.has(p.id) else row(p)]) + Moved.rows.duplicate(true)      # (who saves may lay the rows over)
 	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return L.map(func(q: Array) -> Array: return q[1])
 
@@ -898,6 +898,17 @@ static func put_back(L: Array) -> void:
 			left.erase(q)
 			going = true
 		if left.is_empty(): break
+
+## What stood round a piece that is back has the room it had, by its number: its row then. (Which of two roofs cut a post hangs on the order they were laid in, so it is not worked out again.)
+static func as_it_was(rows: Dictionary) -> void:
+	for id: int in rows:
+		var q: Piece = _by_id.get(id)
+		var r: Array = rows[id]
+		if q == null or row(q) == r: continue
+		var o := _read(r)
+		q.base = o.base
+		_fit_anew(q, Fit.read(r[6]) if r[6] is Array else null)
+		_round(q)
 
 ## Arnor's roof as it is saved once all of it lies.
 static func arnors_roof() -> Array:
@@ -1487,6 +1498,7 @@ static func _fit_anew(q: Piece, c: Fit.Cut) -> void:
 	if not q.rid.is_valid(): return
 	var was := q.pop
 	q.dressed = 0
+	q.lie = PackedFloat32Array()      # a round post is as long as it is now
 	q.ends = _ends(q)
 	_undraw(q)
 	_draw(q)

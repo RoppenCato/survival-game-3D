@@ -79,6 +79,8 @@ static func start(_into: Node = null) -> void:
 	_clock = 0.0
 	_quiet = 0.0
 	_notched = -9.0
+	looks = []
+	_looked = ""
 	Snap.lift = 0.0
 	Snap.level = null
 	Points.auto()
@@ -404,7 +406,7 @@ static func _wheel(s: float, ctrl := false, alt := false, shift := false) -> voi
 	if ctrl or alt and not Looks.has(k):
 		_raise(-s)
 		return
-	if Looks.has(k) and ghost.held and Points.pick < 0 and turned == null and not alt:
+	if to_looks() and not alt:
 		Looks.turn(ghost, int(s))
 		_wait = 1
 		Snd.say("swish", 0.12, 1.8)
@@ -412,6 +414,20 @@ static func _wheel(s: float, ctrl := false, alt := false, shift := false) -> voi
 	turned = ghost.a + s * (PI / 4.0 if ghost.held and Points.pick < 0 else PI / 8.0)
 	_wait = 1
 	Snd.say("swish", 0.12, 1.8)
+
+## Whether the wheel goes through the looks of the piece in his hand: beside what stands, as long as he has not turned it himself and does not hold it by a point of its own. Else it turns it.
+static func to_looks() -> bool: return Looks.has(k) and ghost != null and ghost.held and Points.pick < 0 and turned == null
+
+static var looks: Array = []        ## the looks there are for it where he looks (Looks.row), and whether the wheel goes through them there: [which it has, all of them, whether]; for the row over the bar
+static var _looked := ""
+
+static func _see_looks(him: Vector3, spot: String) -> void:
+	var to := "%s %d %d %d %s %d %s" % [spot, ghost.v, ghost.inward, ghost.out, to_looks(), Build.version, (him - ghost.at()).dot(Vector3(sin(ghost.a), 0, cos(ghost.a))) >= 0.0]
+	if to == _looked: return
+	_looked = to
+	var L := Looks.row(ghost, him) + [to_looks()]
+	if L != looks: UI.dirty()
+	looks = L
 
 static var out := 0          ## how far the wall in his hand is pushed, away from him (dress.gd)
 
@@ -509,6 +525,7 @@ static func aim(dt: float) -> void:
 		var form_ := "%s %d %d %d" % [ghost.k, ghost.v, ghost.mode, ghost.kinds.size()]
 		if form_ != _form: UI.dirty()
 		_form = form_
+	elif Looks.has(k): _see_looks(h.p, spot)
 	_still = _still + dt if spot == _spot else 0.0
 	_spot = spot
 	Build.show_ghost(ghost, state, sight)
