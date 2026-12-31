@@ -177,7 +177,7 @@ func lay_row(r: Row) -> bool:
 			for e in Skirts.edges(q):
 				if e.at.distance_to(at) > 0.1: continue
 				for i in Skirts.open(e, Build.near(q.x, q.z, 3.2)):
-					var g := Skirts._ghost(K, e.at + e.way * (i.x + i.y) / 2.0, e.a, (i.y - i.x) / 2.0)
+					var g := Skirts._ghost("skirt", 0, [], e.at + e.way * (i.x + i.y) / 2.0, e.a, (i.y - i.x) / 2.0)
 					if Build.place(r.k, g.x, g.y, g.z, g.a, 0, g.cut, r.v) != null: return true
 		say("!! no edge for %s" % told(r))
 		return false

@@ -1,6 +1,7 @@
 class_name Dress
 ## What a wall he builds has round it without a piece more (Robin, 2026-12-30: "creating buildings with depth. They end up adding lot of extra pieces and snapping the weirdly offgrid"; "Its so easy to make a building into a square box"):
-## stones along its foot where it stands on the ground, a flat stone before a door, round posts against a long side at every second joint. And a wall can be pushed out or in, a foot or two (Shift and the wheel):
+## round posts against a long side at every second joint, which hold it up. Stones along its foot and a flat one before its door are the player's to lay since 2026-12-31 (Robin: "It should be done by the player with "panel"-options"; skirts.gd);
+## only the villages' houses, made by rule, still have them of themselves (by_rule). And a wall can be pushed out or in, a foot or two (Shift and the wheel):
 ## it stays on its line of the grid with its points and what it bears, only its body stands aside; cheeks, sill, the boards over it and the knees under it close by themselves.
 ## The shapes are tools/sculpt/walls.py. Everything is anew whenever something beside it is laid or taken (Build._round), and is drawn as a roof's eaves are (Eaves.Look).
 
@@ -262,7 +263,7 @@ static func look(p: Build.Piece, b: Bay, R: Array[Build.Piece], in_hand := false
 	var L := Eaves.Look.new()
 	if b != null: _close(L, p, b)
 	if not in_hand and p.slot < 0:      # Arnor's house has its own
-		_foot(L, p, b, R)
+		if by_rule: _foot(L, p, b, R)
 		_posts(L, p, R)
 	return L
 
@@ -288,7 +289,8 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 		var s := 1.0 if i else -1.0
 		_add(L, _cheek("3" if on < 0.45 else "6", b.high, b, false, logs), Transform3D(Basis(Vector3.UP, s * PI / 2.0), Vector3(x1 if i else x0, 0, b.deep)))
 		if b.post_right if i else b.post_left:
-			_add(L, Shades.mesh("wallPost"), Transform3D(Basis.from_scale(Vector3(1, (b.high + 0.02) / 2.74, 1)), Vector3((x1 if i else x0) + s * on, 0, b.deep)))
+			var at := Vector3((x1 if i else x0) + s * on, 0, b.deep)
+			_add(L, _post(_down(p, p.X * at)), Transform3D(Basis.from_scale(Vector3(1, (b.high + 0.02) / 2.74, 1)), at))
 	if b.lid and not b.tops.is_empty():      # under a slope: boards along it, and what bears it on the line of the wall
 		for i in b.tops.size() - 1:
 			var q := b.tops[i]
@@ -360,6 +362,8 @@ static func outside(p: Build.Piece, R: Array[Build.Piece]) -> float:
 	var a := covered(p, 1.0, R)
 	var b := covered(p, -1.0, R)
 	return 0.0 if a == b else -1.0 if a else 1.0
+
+static var by_rule := false      ## the villages' houses are being made (tests/homes_make.gd): stones come along the foot of their walls and a flat one before their doors. What he builds himself has none that he has not chosen (Skirts)
 
 ## The stones along its foot, the flat one before a door.
 static func _foot(L: Eaves.Look, p: Build.Piece, b: Bay, R: Array[Build.Piece]) -> void:
@@ -571,7 +575,32 @@ static func _posts(L: Eaves.Look, p: Build.Piece, R: Array[Build.Piece]) -> void
 		var j := N.size()      # so many walls lie past this joint
 		if mini(j, n - j) % 2 == 1: continue
 		if Faces.on_joint(p.X * Vector3(p.K0.s[1].x if i else p.K0.s[0].x, 0, 0), p.X.basis.z * side, R): continue      # not through a shield that hangs there
-		_add(L, Shades.mesh("wallPost"), Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(p.K0.s[1].x if i else p.K0.s[0].x, 0, side * (OUTSIDE + 0.045))))
+		var at := Vector3(p.K0.s[1].x if i else p.K0.s[0].x, 0, side * (OUTSIDE + 0.045))
+		_add(L, _post(_down(p, p.X * at)), Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), at))
+
+## The ground may lie a little under the foot of a wall: so far a round post against it goes on down, a hand's breadth into the earth. (Under the villages' walls lie stones, and it stands on those.)
+static func _down(p: Build.Piece, at: Vector3) -> float:
+	var g := at.y - Build.ground_at(at.x, at.z)
+	return 0.0 if by_rule or not p.rests or g < -0.02 or g > 0.45 else snappedf(g + 0.14, 0.05)
+
+## Whether a shape is a round post, as it is or gone on down.
+static func is_post(m: Mesh) -> bool: return m == Shades.mesh("wallPost") or m in _long.values()
+
+static var _long := {}
+static func _post(down: float) -> ArrayMesh:
+	var m := Shades.mesh("wallPost")
+	if down <= 0.0: return m
+	var key := "%d %.2f" % [m.get_instance_id(), down]
+	if _long.has(key): return _long[key]
+	var a := m.surface_get_arrays(0)
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in V.size(): if V[i].y < 0.1: V[i].y -= down
+	a[Mesh.ARRAY_VERTEX] = V
+	a[Mesh.ARRAY_TANGENT] = null
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	_long[key] = o
+	return o
 
 static func _bears(p: Build.Piece) -> bool: return p.k in CAN and p.out == 0 and p.K0.cut == null
 
