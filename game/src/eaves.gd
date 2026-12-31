@@ -60,6 +60,7 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 	var top := K.s[2].z
 	var low := K.cut == null or K.cut.z1 > 8.0
 	for s: int in 2:
+		if K.askew and (K.cut.sides.x < 98.0 if s else K.cut.sides.z > -98.0): continue      # it goes on round the corner there
 		var e := x1 if s else x0
 		var w := 1.0 if s else -1.0
 		var free := true
@@ -78,7 +79,7 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 		var on := low and (K.corner != 3 or K.rz > 0.7)
 		if low and not _goes_on(p, p.X * F * Vector3(K.ox, -0.3, foot + 0.3), R): o |= LAST2 if i else LAST
 		if on and _low(p, F, x0, x1, foot, R): o |= LOW2 if i else LOW
-		if o & (LOW2 if i else LOW):
+		if o & (LOW2 if i else LOW) and not K.askew:
 			var l := x0
 			var r := x1
 			if _borne(p.X * F, l, foot, R) and not _bend(p, p.X * F, l, -1.0, R): o |= ARM2 if i else ARM
@@ -290,6 +291,11 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 			var a := x0 - (OUT + 0.05 if e & ((RIGHT if i else LEFT)) else 0.0)
 			var b := x1 + (OUT + 0.05 if e & ((LEFT if i else RIGHT)) else 0.0)
 			var at := F * Transform3D(Basis.IDENTITY, Vector3(0, 0, foot - 1.0))
+			if K.askew:      # round the corners
+				var f := Fit.stretch(K).basis.z.z
+				at = Transform3D(Basis.from_scale(Vector3(1, f, f)), Vector3(0, 0, foot - f))
+				if K.cut.sides.x < 98.0: b = 1.0 + K.cut.sides.y * 0.36 * f
+				if K.cut.sides.z > -98.0: a = K.cut.sides.w * 0.36 * f - 1.0
 			_pole(L, at, a, b, pitch)
 			if e & (ARM2 if i else ARM): _arm(L, at, x0, pitch)
 			if e & (ARM2_R if i else ARM_R): _arm(L, at, x1, pitch)

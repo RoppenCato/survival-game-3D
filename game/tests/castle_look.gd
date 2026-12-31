@@ -31,6 +31,7 @@ func play() -> void:
 	if "yard" in only: await yard()
 	if "bend" in only: await bends()
 	if "slope" in only: await slopes()
+	if "seen" in only: await seen()
 
 ## A front of stone with every opening, as it is and limewashed, a breastwork over the one half.
 func masonry() -> void:
@@ -135,6 +136,24 @@ func bends() -> void:
 	await snap("bend_c", Vector3(13, 1.8, 7.5), Vector3(10, 3.0, -2))
 	await snap("bend_d", Vector3(19.6, 1.9, 3.0), Vector3(15.6, 0.5, -0.4))
 	await snap("bend_e", Vector3(12.0, 1.9, -4.6), Vector3(15.0, 0.4, -0.4))
+
+## What stands between the eye and him: a breastwork he stands behind on a wall, a high wall of stone, one of logs, a stair of beams over his head; and what is beside them both, which stays.
+func seen() -> void:
+	for i in 3: add("stoneT", -9.0 + i * 2.0, 0, 0)
+	for i in 3: add("stoneW", -9.0 + i * 2.0, 2.8, 0, 0.0, 3)
+	for i in 3: add("floor", -9.0 + i * 2.0, 2.8, -1)
+	for i in 3: add("stoneT", -1.0 + i * 2.0, 0, 0)
+	for i in 3: add("logs", 8.0 + i * 2.0, 0, 0)
+	for i in 3: add("logs", 7.0, 0, -1.0 - i * 2.0, PI / 2)
+	for i in 3: add("logs", 8.0 + i * 2.0, 2.8, 0)
+	await set_up()
+	var L := [["work", Vector3(-7, 2.8, -0.9), Vector3(-5.6, 5.4, 4.2)], ["work_low", Vector3(-7, 2.8, -0.9), Vector3(-8.4, 4.9, 3.4)], ["stone", Vector3(1, 0, -1.7), Vector3(1.6, 3.0, 3.0)], ["logs", Vector3(10, 0, -1.7), Vector3(9.4, 3.0, 3.0)], ["beside", Vector3(7.6, 0, -4.0), Vector3(7.9, 2.0, -0.6)]]
+	for q: Array in L:
+		h().place(c + q[1], PI)
+		await step(20)
+		await snap("seen_" + q[0], q[2], q[1] + Vector3(0, 1.35, 0))
+		main.free_eye = false
+		say("%s: he stands at %s" % [q[0], h().p - c])
 
 ## The side of an outhouse in four kinds of wall, a window and a door in it, its low roof laid afterwards: what of them ends under the slope.
 func slopes() -> void:

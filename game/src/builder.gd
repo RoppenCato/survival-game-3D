@@ -628,6 +628,7 @@ static func lay() -> void:
 	_tap()
 	_note({"laid": p.id})
 	Snap.lift = 0.0      # the next one finds its own height beside this one
+	if turned != null and g.held and Points.pick < 0 and Askew.bends(p): turned = null      # it began or goes on with a round: the next goes on by itself as this one bent
 	if Grounds.gratis():
 		ghost = null
 		_dirty()

@@ -194,7 +194,7 @@ void fragment(){
 #endif
     float hid=0.;     // what hides him goes; but a face hides him only if he stands behind it: a wall that runs beside them both stood open to the street
 #ifndef LEAF
-    { vec3 no=normalize(vWN); hid=smoothstep(.10,.28,dot(no.xz,uHero.xz-vW.xz)/max(length(no.xz),.25)); }     // level only: a log is round, and its upper side had a hole in it over his head
+    { vec3 no=normalize(vWN); hid=smoothstep(.10,.28,dot(no.xz,uHero.xz-vW.xz)/max(length(no.xz),.25))*(1.-smoothstep(.90,.96,no.y)*smoothstep(.25,.45,vW.y-uHero.y)); }     // level only: a log is round, and its upper side had a hole in it over his head. What lies level over his feet hides him from an eye above it: the tops of a wall's stones hung there when the wall was gone
 #endif
 #ifdef SLIM
     hid*=1.-sl;

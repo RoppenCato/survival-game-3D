@@ -277,6 +277,7 @@ const N := 52                 ## so many squares a side round a light: it is see
 const AIR := 1                ## a roof is over that square,
 const WALL := 2               ## a wall goes through it,
 const LIT := 4                ## and the light comes there
+const OUT := 1.4              ## what has no roof so far out from a window is outside
 
 static var panes: MultiMeshInstance3D      ## his windows that shine; the pane itself comes with the dusk and goes with the morning by its shader, as the villages' do
 static var lit: Array[Transform3D] = []    ## where they are, each looking out
@@ -295,8 +296,9 @@ static func _gather() -> void:
 	if _windows.is_empty(): return
 	for p in Build._burning:
 		var at := _on(p)
-		if Build.ceiling(at.x, at.z, p.y + 0.2) > 1e8: continue
-		if _windows.any(func(w: Array) -> bool: return Vector2(w[0].x - at.x, w[0].z - at.z).length() < N * CELL * 0.5): _lights.append(Vector3(at.x, Build.floor_at(at.x, at.z, p.y + 0.1), at.z))
+		var foot := Build.floor_at(at.x, at.z, p.y + (p.K.fire_at - 0.3 if p.K.fire_at < 0.0 else 0.1))      # a lamp that hangs under a floor lights the room under it, not the one over it
+		if Build.ceiling(at.x, at.z, foot + 0.1) > 1e8: continue
+		if _windows.any(func(w: Array) -> bool: return Vector2(w[0].x - at.x, w[0].z - at.z).length() < N * CELL * 0.5): _lights.append(Vector3(at.x, foot, at.z))
 
 ## From one light through all of its room: under the roof, no farther than the walls (a door counts as shut, one sees over a half wall), and into which windows it comes.
 static func _flood() -> void:
@@ -344,6 +346,8 @@ static func _flood() -> void:
 			for far: float in [0.6, 0.9, 1.2]:
 				var i := p.face() * Vector3(0, 0, far if s else -far)
 				if not c[_square(at, i)] & LIT: continue
+				var room := p.face() * Vector3(0, 0, OUT if s else -OUT)
+				if Build.ceiling(room.x, room.z, at.y + 0.3) > 1e8: break      # under the eaves, or a storey that leans out, and no room: a lamp by the door there put out the windows of the hall behind it
 				if p.y < at.y + 1.7 or Build.ceiling(i.x, i.z, at.y + 0.3) > p.y + 1.6: w[1] |= 1 << s      # one high up in a hall that is open to the roof
 				break
 
