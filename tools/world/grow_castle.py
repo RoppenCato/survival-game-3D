@@ -215,6 +215,7 @@ def castle(isle, x, z, seed, size='small', place=None):
                     if high is not None and rise and (far(*mid) + max(wide, long) / 2 > chord - 3 if high else far(*mid) - max(wide, long) / 2 < chord + 3): continue
                     k = deep_in(T.x, T.z, Box(*mid, wide + off, long + off, turn), 3.) > 0
                     if (T.d[k] > 0).any() or inner[k].min() < deep: continue
+                    if any(T.d[deep_in(T.x, T.z, Box(*(h + np.array(spun(e['x'], e['z'], np.radians(turn))) + np.array(spun(0, 1.1, np.radians(turn + e['yaw'])))), 1.5, 1.8, turn + e['yaw']), 3.) > 0].max() > 0 for e in q.get('doors', []) if e['y'] < 1.): continue          # a metre and a half free before each door it has: the smithy of world 22 opened on the wall between the yards
                     best = (cost, h, float(turn))
         if best is None: return None
         _, h, turn = best

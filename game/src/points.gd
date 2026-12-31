@@ -155,8 +155,8 @@ static func aim(K: Build.Kind, at: Snap.Sight, o: Vector3, d: Vector3, him: Vect
 	g.e = maxf(0.0, e)
 	return g
 
-## The edges of the piece that meet in such a point: [a point on the edge that is shown, the way from there along the edge], in the piece's own axes, from the side he looks from (eye, in the same axes).
-## A corner has the edges that meet in it and the one through its thickness, the middle of an edge has the edge to both sides, a middle has a cross.
+## The edges of the piece that meet in such a point, to be lit (ui/points.gd): [a point on the edge that is shown, the way from there along the edge, how far it goes], in the piece's own axes, from the side he looks from (eye, in
+## the same axes). A corner has the edges that meet in it and the one through its thickness, the middle of an edge has the edge to both sides, a middle has a cross, the end of a round timber the round of it and one line along it.
 static func edges(K: Build.Kind, i: int, eye: Vector3) -> Array:
 	var L := of(K)
 	var p := L[i]
@@ -165,60 +165,74 @@ static func edges(K: Build.Kind, i: int, eye: Vector3) -> Array:
 	var c := Vector3.ZERO      # and how far aside the middle of its thickness lies
 	if K.fam == "U":      # along the edge it hangs from, and down its end
 		var at := p + Vector3(0, -Skirts.TOP, (Skirts.FACE if Skirts.stone(K.k) else 0.08) * (1.0 if eye.z >= 0.0 else -1.0))
-		if i > 0: o.append([at, Vector3.LEFT])
-		if i < 2: o.append([at, Vector3.RIGHT])
-		if i != 1: o.append([at, Vector3.DOWN])
+		if i > 0: o.append([at, Vector3.LEFT, FAR])
+		if i < 2: o.append([at, Vector3.RIGHT, FAR])
+		if i != 1: o.append([at, Vector3.DOWN, FAR])
 		return o
 	match K.fam:
 		"W", "E", "G": n = Vector3(0, 0, _thick(K))
 		"F", "f": n = Vector3(0, K.box_half[0].y, 0)
 		"R", "r", "H", "V": n = Vector3(0, 0.07, 0)
-		"P", "B", "I", "K":
+		"I":      # along its top, and down both slopes at its end
+			var at := p + Vector3(0, 0.20, 0)
+			for d: Vector3 in [Vector3.LEFT, Vector3.RIGHT]: if d.dot(L[1] - p) >= 0.0: o.append([at, d, FAR])
+			if i != 1: for z: float in [1.0, -1.0]: o.append([at, Vector3(0, -1, z).normalized(), FAR])
+			return o
+		"P", "B", "K":
 			var along := (L[L.size() - 1] - L[0]).normalized()
-			var u := along.cross(Vector3.UP if absf(along.y) < 0.8 else Vector3.BACK).normalized() * (0.11 if K.fam == "I" else K.box_half[0].z * 0.96)
+			var u := along.cross(Vector3.UP if absf(along.y) < 0.8 else Vector3.BACK).normalized() * K.box_half[0].z * 1.16
 			if K.fam == "B" or K.fam == "K": p += K.box_inv[0].affine_inverse().origin - (L[0] + L[L.size() - 1]) / 2.0      # on the log, not on its line
 			var w := along.cross(u)
-			if i == 1:
-				var near := _nearest([u, -u], eye - p) + _nearest([w, -w], eye - p)
-				return [[p + near, along], [p + near, -along]]
-			var out := along if i == 0 else -along
-			for q: Array in [[u, w], [w, -u], [-u, -w], [-w, u]]: o.append([p + q[0] + q[1], -q[0].normalized() * 0.22 / LONG])
-			o.append([p + _nearest([u, -u], eye - p) + _nearest([w, -w], eye - p), out])
+			var side := eye - p
+			side = (side - along * side.dot(along)).normalized() * u.length()      # the side of it that he sees
+			if i == 1: return [[p + side, along, FAR], [p + side, -along, FAR]]
+			for j in ROUND:
+				var a := (u * cos(TAU * j / ROUND) + w * sin(TAU * j / ROUND))
+				var b := (u * cos(TAU * (j + 1) / ROUND) + w * sin(TAU * (j + 1) / ROUND))
+				o.append([p + a, (b - a).normalized(), a.distance_to(b)])
 			return o
 	if n != Vector3.ZERO:
 		if (K.fam == "F" or K.fam == "f") and K.dy0 > 0.0: c = Vector3(0, K.dy0 - K.box_half[0].y - p.y, 0) if p.y < K.dy0 else Vector3(0, -K.box_half[0].y, 0)
-		if n.dot(eye - p - c) < 0.0: n = -n
+		if (K.fam == "F" or K.fam == "f") and K.dy0 <= 0.0 and n.y > 0.2:      # as thick as a footing: the corner itself, above or below, and the edge down or up from it
+			n.y *= signf(p.y - K.box_inv[0].affine_inverse().origin.y)
+			c = -n
+		elif n.dot(eye - p - c) < 0.0: n = -n
 	var at := p + c + n
-	var round_ := L.size() if K.fam != "E" else 6
-	if K.fam in ["F", "f"]: round_ = 8
-	elif K.thing != "": round_ = 9
-	var ring := K.fam not in ["S"] and (K.thing == "" or i > 0) and i < round_
-	if ring:
+	var round_ := 8 if K.fam in ["F", "f"] else 9 if K.thing != "" else L.size()
+	if i < round_ and (K.thing == "" or i > 0):
 		var first := 1 if K.thing != "" else 0
 		var m := round_ - first
-		for by in [1, m - 1]: o.append([at, (L[first + (i - first + by) % m] - p).normalized()])
+		for by in [1, m - 1]:
+			var way := L[first + (i - first + by) % m] - p
+			o.append([at, way.normalized(), FAR])
 		var corner := absf((o[0][1] as Vector3).dot(o[1][1])) < 0.99
-		if K.thing != "": o.append([at, Vector3.UP])
-		elif corner: o.append([at, -n.normalized() * minf(1.0, n.length() * 2.0 / LONG)])
-	else: for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]: o.append([at, d * 0.7])
+		if K.thing != "": o.append([at, Vector3.UP, K.box_half[0].y * 2.0])
+		elif corner and n != Vector3.ZERO: o.append([at, -n.normalized(), n.length() * 2.0])
+	else: for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]: o.append([at, d, 0.22])
 	return o
 
-const LONG := 0.46         ## so far the light goes along an edge from the point
+const FAR := 9.0           ## an edge longer than the light goes along it
+const ROUND := 16          ## the end of a round timber is lit in so many short lines
 
 static func _thick(K: Build.Kind) -> float: return 0.27 if K.k in Joinery.STONES else 0.15 if K.k in Joinery.LOGS else 0.09 if K.fam != "E" else 0.05
 
-static func _nearest(L: Array, to_: Vector3) -> Vector3: return L[0] if (L[0] as Vector3).dot(to_) > 0.0 else L[1]
-
-## The marks on the glass, in the world: {"edges": those of the point in hand, "theirs": those it goes to, "at": the point}; {} when it finds its place by itself.
+## What is to be lit: {"X": how the piece stands as it is drawn, "K": its kind, "i": which point he holds it by, "edges": that point's, in the piece's axes, "at": the point in the world, "theirs": the edges it goes to, in the world,
+## "eye": where he looks from, in the piece's axes}; {} when it finds its place by itself.
 static func marks(X: Transform3D, K: Build.Kind, eye := Vector3.ZERO) -> Dictionary:
 	if pick < 0: return {}
 	var i := mini(pick, of(K).size() - 1)
-	var world := func(Y: Transform3D, L: Array) -> Array: return L.map(func(q: Array) -> Array: return [Y * (q[0] as Vector3), Y.basis * (q[1] as Vector3)])
 	var theirs := []
 	if goes != null and to != null and Build.of(to) != null:
-		var L := of(to.K)
-		for j in L.size():
-			if (to.X * L[j]).distance_squared_to(goes) < 0.0025:
-				theirs = world.call(to.X, edges(to.K, j, to.X.affine_inverse() * eye))
-				break
-	return {"edges": world.call(X, edges(K, i, X.affine_inverse() * eye)), "theirs": theirs, "at": X * of(K)[i]}
+		if to != _to or not (goes as Vector3).is_equal_approx(_goes):      # which of its points that is
+			_to = to
+			_goes = goes
+			_theirs = -1
+			var L := of(to.K)
+			for j in L.size(): if _theirs < 0 and (to.X * L[j]).distance_squared_to(goes) < 0.0025: _theirs = j
+		if _theirs >= 0: for q: Array in edges(to.K, _theirs, to.inv * eye): theirs.append([to.X * (q[0] as Vector3), to.X.basis * (q[1] as Vector3), q[2]])
+	var e := X.affine_inverse() * eye
+	return {"X": X, "K": K, "i": i, "edges": edges(K, i, e), "at": X * of(K)[i], "theirs": theirs, "eye": e}
+
+static var _to: Build.Piece
+static var _goes := Vector3.ZERO
+static var _theirs := -1

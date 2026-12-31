@@ -2,6 +2,7 @@ extends "res://tests/yard_house.gd"
 ## A house out of a save laid once more, by the keys and the mouse, in the order it was laid in: each piece taken from his six or from the board, gone to with the wheel, looked at and pressed; and counted what that asks of him.
 ## What the ordinary way never offers there he lays with X.
 ##   T=590 GODOT="--fixed-fps 60" sh tools/run.sh bot=again_test rows=C:/rows.json most=580 [from=0 to=60] [free=1: all of it with X] [out=C:/folder]      (rows.json: the pieces as a save has them, "built")
+## part=field, without rows: floors, footings and roofs laid as fields in one hold of the button (rows.gd):  T=130 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=again_test part=field most=120
 
 var clicks := 0        ## on the board, or 1 to 6
 var opened := 0        ## times he opened the board
@@ -60,7 +61,7 @@ func take(k: String, v: int) -> bool:
 			turned_on += absi(by)
 			for_kind += absi(by)
 			return Builder.k == k
-		await roll(1 if size < 2 else -1, false, false, true)
+		await roll(1 if size < 2 else -1, Dress.can(Builder.k), false, true)
 		turned_on += 1
 		for_kind += 1
 	return false
@@ -127,7 +128,211 @@ func come(q: Array, free: bool) -> bool:
 				await step(3)
 	return false
 
+## His look goes evenly from where it is to a place in so long.
+func glide(to: Vector3, secs_: float) -> void:
+	var cam: Camera3D = main.cam
+	var n := maxi(1, roundi(secs_ / F))
+	for i in n:
+		var d := (to - cam.global_position).normalized()
+		var w := -cam.global_basis.z
+		main.view.yaw += angle_difference(atan2(w.x, w.z), atan2(d.x, d.z)) / (n - i)
+		main.view.pitch = clampf(main.view.pitch + (asin(w.y) - asin(d.y)) / (n - i), -1.2, 1.3)
+		await step()
+
+func hold(k: String, from: Vector3, square := true) -> Build.Piece:
+	if Builder.k != k:
+		main.building(false)
+		main.building(true, k)
+	if square: Builder.turned = 0.0
+	await see(from)
+	var n := Build.parts.size()
+	button(MOUSE_BUTTON_LEFT)
+	await secs(0.3)
+	return Build.parts[-1] if Build.parts.size() > n else null
+
+func let_go() -> void:
+	button(MOUSE_BUTTON_LEFT, false)
+	await step(4)
+
+## The cells of L on the grid of its first, by two steps of it, each once; "" if they all lie there, whole, or what is wrong.
+func cells(L: Array, u: Vector3, v: Vector3, wide: int, deep: int) -> String:
+	var had := {}
+	for p: Build.Piece in L:
+		var w := p.at - (L[0] as Build.Piece).at
+		var c := Vector2i(roundi(w.dot(u) / u.length_squared()), roundi(w.dot(v) / v.length_squared()))
+		if w.distance_to(u * c.x + v * c.y) > 0.02: return "%s lies off the grid at %s" % [p.k, w.snapped(Vector3.ONE * 0.01)]
+		if had.has(c): return "two at %s" % c
+		had[c] = true
+	for x in wide: for y in deep: if not had.has(Vector2i(x, y)): return "none at %d, %d; %d, in turn: %s" % [x, y, L.size(), had.keys()]
+	return "" if L.size() == wide * deep else "%d and not %d: %s" % [L.size(), wide * deep, had.keys()]
+
+func _field() -> void:
+	var c := Grounds.spot(0.0, 26.0)
+	var R := Vector3(2, 0, 0)
+	var A := Vector3(0, 0, -2)
+	# four by four in one hold, back and forth: along the near row, one on, and back
+	for q: Array in [["floor", 0.22, false], ["floorP", 0.22, false], ["found", 0.22, false], ["floor", 0.12, false], ["floor", 0.22, true]]:
+		var k: String = q[0]
+		Build.clear()
+		await tp(c.x + 3.0, c.z + 4.0, c.x + 3.0, c.z)
+		main.building(false)
+		main.building(true, k)
+		if q[2]:
+			await see(c)
+			tap(KEY_X)
+			await step(3)
+			while Builder.ghost != null and absf(sin(Builder.ghost.a * 2.0)) > 0.03: await wheel_free()
+		var one := await hold(k, c)
+		if not want(one != null, "%s: laid; %s" % [k, told()]): continue
+		var o := one.at
+		var t: float = q[1]
+		for z in 4:
+			for x in range(1, 4): await glide(o + R * (x if z % 2 == 0 else 3 - x) + A * z, t)
+			if z < 3: await glide(o + R * (3 if z % 2 == 0 else 0) + A * (z + 1), t)
+		await secs(0.2)
+		await let_go()
+		var wrong := cells(Build.parts, R, A, 4, 4)
+		want(wrong == "", "%s%s, four by four in one hold, %.2f s a piece%s" % [k, " laid freely" if one.loose else "", t, "" if wrong == "" else ": " + wrong])
+		# back over all of it, held from the first once more: nothing twice
+		tap(KEY_Z)
+		await secs(0.4)
+		want(Build.parts.is_empty(), "   Z, once, and all of it is gone: %d" % Build.parts.size())
+		if q[2]: tap(KEY_X)
+	# over what lies already: none twice, and what is missing is filled
+	Build.clear()
+	for x in 4: for z in 3: if not (x == 2 and z == 1): Build.place("floor", c.x + x * 2, c.y + 0.2, c.z - z * 2)
+	for p in Build.parts: p.pop = 1.0
+	var n := Build.parts.size()
+	await tp(c.x + 3.0, c.z + 4.0, c.x + 3.0, c.z)
+	var one := await hold("floor", c + Vector3(-2, 0.2, 0))
+	if want(one != null and one.at.distance_to(c + Vector3(-2, 0.2, 0)) < 0.05, "a floor with a hole in it, one more laid at its side; %s" % told()):
+		for z in 3:
+			for x in 4: await glide(c + R * (x if z % 2 == 0 else 3 - x) + A * z + Vector3(0, 0.2, 0), 0.15)
+		await secs(0.2)
+		await let_go()
+		want(Build.parts.size() == n + 2 and cells(Build.parts.slice(0, n) + [Build.parts[-1]], R, A, 4, 3) == "", "   his look over all of it: the hole is filled and nothing laid twice; laid: %s" % [Build.parts.slice(n).map(func(p: Build.Piece) -> Vector3: return (p.at - c).snapped(Vector3.ONE * 0.1))])
+		tap(KEY_Z)
+		await secs(0.4)
+		want(Build.parts.size() == n, "   Z takes those two and leaves what lay there: %d" % (Build.parts.size() - n))
+	await let_go()
+	# a slip of his look aside does not turn it
+	Build.clear()
+	one = await hold("floor", c)
+	if want(one != null, "one more: %s" % told()):
+		var o := one.at
+		for x in range(1, 5):
+			await glide(o + R * x, 0.25)
+			await glide(o + R * x + A * (1.1 if x % 2 else -1.1), F)
+			await glide(o + R * (x + 0.05), F)
+		await secs(0.2)
+		await let_go()
+		var wrong := cells(Build.parts, R, A, 5, 1)
+		want(wrong == "", "   four slips aside of a fifteenth of a second: it goes straight on%s" % ("" if wrong == "" else ": " + wrong))
+	# a click held long by a restless hand lays one, near its edge too
+	for by: Vector3 in [Vector3.ZERO, Vector3(0.8, 0, 0.5)]:
+		Build.clear()
+		one = await hold("floor", c)
+		if not want(one != null, "one more: %s" % told()): continue
+		await let_go()
+		var o := one.at
+		Build.clear()
+		await see(o + by)
+		button(MOUSE_BUTTON_LEFT)
+		for i in 20: await glide(o + by + Vector3(sin(i * 2.0) * 0.18, 0, cos(i * 1.7) * 0.18), 0.08)
+		await let_go()
+		want(Build.parts.size() == 1, "   held 1.6 seconds by a restless hand, %s from its middle: %d" % [by, Build.parts.size()])
+	# along the row, his hand not quite steady
+	Build.clear()
+	one = await hold("floor", c)
+	if want(one != null, "one more: %s" % told()):
+		var o := one.at
+		for i in range(1, 25): await glide(o + R * i * 4.0 / 24.0 + A * 0.6 * sin(i * 0.8), 0.06)
+		await secs(0.2)
+		await let_go()
+		var wrong := cells(Build.parts, R, A, 5, 1)
+		want(wrong == "", "   his hand goes 1.2 m up and down on the way: it goes straight on%s" % ("" if wrong == "" else ": " + wrong))
+	# within four walls: up to them, not through, and the hold does not end by them
+	Build.clear()
+	for i in 4:
+		Build.place("wall", c.x + i * 2, c.y, c.z - 7.0)
+		for s: float in [-1.0, 7.0]: Build.place("wall", c.x + s, c.y, c.z - i * 2, PI / 2)
+	for p in Build.parts: p.pop = 1.0
+	n = Build.parts.size()
+	UI.noted = {}
+	await tp(c.x + 3.0, c.z + 3.2, c.x + 3.0, c.z)
+	one = await hold("floor", c + Vector3(0, 0, 0.1))
+	if want(one != null, "in a room open to him: %s" % told()):
+		var o := one.at
+		for z in 4:
+			for x in range(1, 4): await glide(o + R * (x if z % 2 == 0 else 3 - x) + A * z, 0.22)
+			await glide(o + R * (3.7 if z % 2 == 0 else -0.7) + A * z + Vector3(0, 0.3, 0), 0.15)
+			if z < 3: await glide(o + R * (3 if z % 2 == 0 else 0) + A * (z + 1), 0.22)
+		await glide(o + A * 3.6 + Vector3(0, 1.0, 0), 0.2)
+		await secs(0.2)
+		var down := Builder._down
+		await let_go()
+		var wrong := cells(Build.parts.slice(n), R, A, 4, 4)
+		want(wrong == "" and down, "   four by four up to the walls, his look going up on them%s; %s" % ["" if wrong == "" else ": " + wrong, UI.noted.get("x", "no word")])
+	# a floor upstairs, from the near row of it that lies there: he stands on that
+	Build.clear()
+	for i in 4:
+		for s: float in [1.0, -7.0]: Build.place("wall", c.x + i * 2, c.y, c.z + s)
+		for s: float in [-1.0, 7.0]: Build.place("wall", c.x + s, c.y, c.z - i * 2, PI / 2)
+	for i in 4: Build.place("floor", c.x + i * 2, c.y + 2.8, c.z)
+	for p in Build.parts: p.pop = 1.0
+	n = Build.parts.size()
+	h().place(Vector3(c.x + 3.0, c.y + 2.85, c.z + 0.3), PI)
+	await step(10)
+	one = await hold("floor", Vector3(c.x, c.y + 2.8, c.z - 2.0), false)
+	if want(one != null and h().p.y > c.y + 2.5, "upstairs, he stands at %.1f m: %s" % [h().p.y - c.y, told()]):
+		var o := one.at
+		for z in 3:
+			for x in range(1, 4): await glide(o + R * (x if z % 2 == 0 else 3 - x) + A * z, 0.2)
+			if z < 2: await glide(o + R * (3 if z % 2 == 0 else 0) + A * (z + 1), 0.2)
+		await secs(0.2)
+		await let_go()
+		var wrong := cells(Build.parts.slice(n), R, A, 4, 3)
+		want(wrong == "", "   the rest of it, four by three, in one hold%s" % ("" if wrong == "" else ": " + wrong))
+	# a roof over a square room, a slope to a hold
+	for k: String in ["roof", "roofT", "roofL"]:
+		Build.clear()
+		for i in 4:
+			for s: float in [1.0, -7.0]: Build.place("wall", c.x + i * 2, c.y, c.z + s)
+			for s: float in [-1.0, 7.0]: Build.place("wall", c.x + s, c.y, c.z - i * 2, PI / 2)
+		for p in Build.parts: p.pop = 1.0
+		n = Build.parts.size()
+		for side: float in [1.0, -1.0]:
+			var m := Build.parts.size()
+			await tp(c.x + 3.0, c.z - 3.0 + side * 11.0, c.x + 3.0, c.z - 3.0)
+			var from := Vector3(c.x + 3.0 - side * 3.0, c.y + 3.3, c.z - 3.0 + side * 3.5)
+			one = await hold(k, from, false)
+			if not want(one != null and one.K.fam == "R", "%s, over a room of eight metres: %s" % [k, told()]): continue
+			var o := one.at
+			var u := one.X.basis * Vector3(2, 0, 0)
+			if u.x * side < 0.0: u = -u
+			var v: Vector3 = one.X.basis * (one.K0.s[2] - one.K0.s[0])
+			var mid := one.X * (one.K0.s[0] + one.K0.s[2]) / 2.0 + one.X.basis * Vector3(1, 0, 0)
+			mid = o + one.X.basis * Vector3(0, one.K0.s[2].y / 2.0, 0)
+			for x in range(1, 4): await glide(mid + u * x, 0.25)
+			await glide(mid + u * 3 + v, 0.25)
+			for x in range(1, 4): await glide(mid + u * (3 - x) + v, 0.25)
+			await secs(0.2)
+			await let_go()
+			var wrong := cells(Build.parts.slice(m), u, v, 4, 2)
+			want(wrong == "", "   the slope %s him in one hold%s" % ["toward" if side > 0 else "on the other side, toward", "" if wrong == "" else ": " + wrong])
+		want(Build.parts.size() == n + 16, "   both: %d pieces of roof" % (Build.parts.size() - n))
+		tap(KEY_Z)
+		await secs(0.4)
+		want(Build.parts.size() == n + 8, "   Z takes one slope: %d are left" % (Build.parts.size() - n))
+	Build.clear()
+
+
+func wheel_free() -> void: await roll(1, false, true)
+
 func play() -> void:
+	if main.args.get("part", "") == "field":
+		await _field()
+		return
 	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string(str(main.args.rows)))
 	var a := int(main.args.get("from", "0"))
 	var b := mini(int(main.args.get("to", "9999")), rows.size())

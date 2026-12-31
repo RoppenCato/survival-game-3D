@@ -243,11 +243,12 @@ static func _quiet(c: Control, size: Vector2) -> void:
 	var wide := -26.0
 	for q: Array in L: wide += UiLook.wide(q[0], QUIET, UiLook.bold) + 7.0 + UiLook.wide(q[1], QUIET, UiLook.medium) + 26.0
 	var x := (size.x - wide) / 2.0
-	var y := size.y - 6.5
+	var y := 0.0
 	for q: Array in L:
 		var kw := UiLook.wide(q[0], QUIET, UiLook.bold)
 		var ww := UiLook.wide(q[1], QUIET, UiLook.medium)
-		if q[2]: UiLook.nine(c, "key", Rect2(x - 9.0, size.y - 24.5, kw + ww + 25.0, 23.5))
+		if q[2]: UiLook.nine(c, "key", Rect2(x - 9.0, size.y - 25.5, kw + ww + 25.0, 25.0))
+		y = size.y - (9.0 if q[2] else 6.5)      # (on the key's face, over its lower edge)
 		UiLook.write(c, q[0], Vector2(x, y), QUIET, UiLook.INK if q[2] else Color(UiLook.GOLD, 0.92), UiLook.bold, 0.0, 0.0 if q[2] else 2.6)
 		UiLook.write(c, q[1], Vector2(x + kw + 7.0, y), QUIET, UiLook.INK if q[2] else Color(UiLook.CREAM, 0.92), UiLook.bold if q[2] else UiLook.medium, 0.0, 0.0 if q[2] else 2.6)
 		x += kw + 7.0 + ww + 26.0
@@ -292,6 +293,13 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	var pw := Hud.price(c, cost, Vector2.ZERO, true, Builder.wreck) + 20.0 if cost else 0.0
 	var x := size.x / 2.0 - (nw + pw) / 2.0
 	UiLook.write(c, name, Vector2(x, y + 7.0), 22, Color("ff9a7c") if Builder.wreck else UiLook.BRIGHT, UiLook.bold, 0.0, 2.6)
+	var lit := UiPoints.word_lit()
+	if lit > 0.0 and ", by its " in name:      # the point he has just come to with Q, lit for a moment as its corner is
+		var by := name.find(", by its ") + 9
+		var on := Vector2(x + UiLook.wide(name.left(by), 22, UiLook.bold), y + 7.0)
+		UiLook.write(c, name.substr(by), on, 22, Color(1.0, 0.76, 0.34, lit), UiLook.bold, 0.0, 6.0, Color(1.0, 0.62, 0.16, 0.30))
+		UiLook.write(c, name.substr(by), on, 22, Color(1.0, 0.80, 0.42, lit), UiLook.bold, 0.0, 2.6)
+		_next_frame(c)
 	if cost: Hud.price(c, cost, Vector2(x + nw + 20.0 + (pw - 20.0) / 2.0, y), false, Builder.wreck)
 	var brush := Builder.is_brush(Builder.k)
 	if row_up():

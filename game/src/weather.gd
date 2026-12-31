@@ -29,6 +29,7 @@ static var it: Weather
 static var kind := ""        ## held at this one; "": as the days bring it
 static var F1 := -9.0
 static var F2 := -9.0
+const RIM := -7.6            ## there it begins, out of sight behind the horizon in the west
 static var look := {}
 static var _w := {}          ## how much of each kind there is
 static var _lw := {}         ## how much of each look
@@ -41,6 +42,7 @@ static var _drift := Vector2.ZERO
 static var _bolt_at := 9.0   ## seconds to the next flash
 static var _spring := -1          ## the day spring came, as far as is known here
 static var _gale := 0.0
+static var _own := Vector2.ZERO
 
 # ---- which weather a day has (the 2D game's src/weather.js, the same numbers for the same day)
 
@@ -134,7 +136,7 @@ func start() -> void:
 	_bolt_at = 9.0
 	_falling()
 
-static func _pace(f: float) -> float: return 6.3 / LEAD if f < 0.0 else 0.19
+static func _pace(f: float) -> float: return 0.6 if f < -6.6 else lerpf(6.3 / LEAD, 0.12, Sky3.ss(-0.5, 3.0, f))
 
 ## on: what the day has now; soon: a closed sky on its way or here that is not yet going. What is to be felt stays in `on`: nothing before the cover is over him, and not over before it has gone.
 static func _front(on: Dictionary, soon: String, adv: float, jump: bool) -> void:
@@ -149,18 +151,18 @@ static func _front(on: Dictionary, soon: String, adv: float, jump: bool) -> void
 		if cur:
 			for k in _lw: _lw[k] = 1.0 if k == cur else 0.0
 		return
-	var any := F1 > -6.6
+	var any := F1 > RIM - 0.1
 	if soon:
 		if not any:
-			F1 = -6.55
-			F2 = -11.7 if soon == "shower" else -9.0
+			F1 = RIM
+			F2 = RIM - 5.2 if soon == "shower" else -9.0
 			for k in _lw: _lw[k] = 1.0 if k == soon else 0.0
 		if F1 < cap: F1 = minf(cap, F1 + _pace(F1) * adv)
-		if soon == "shower": F2 = minf(-2.7, F2 + _pace(F1) * adv)
+		if soon == "shower": F2 = minf(-2.7, F2 + _pace(F1) * adv) if F2 <= -2.7 else maxf(-2.7, F2 - 0.1 * adv)
 		elif F2 > -9.0: F2 = maxf(-9.0, F2 - 0.1 * adv)
 		for k in _lw: _lw[k] = clampf(_lw[k] + (1.0 if k == soon else -1.0) * adv / 22.0, 0.0, 1.0)
 	elif any:
-		if F2 < -6.55: F2 = -6.55
+		if F2 < RIM: F2 = RIM
 		F1 = minf(9.0, F1 + 0.12 * adv)
 		F2 += _pace(F2) * adv
 		if F2 >= 8.5:
@@ -203,7 +205,9 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 			if LOOK.has(q[0]) and t > q[1] - lead and t < q[2] - lead: soon = q[0]
 	_front(on, soon, dt, jump)
 	var D: Dictionary = Clouds.DAYS[Clouds.kind_of(n)]
-	var p := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "cov": 0.12 + 0.34 * minf(1.0, D.n * D.s / 26.0) + 0.04 * sin(t * 0.7 + n), "dim": 0.0, "dark": 0.0, "flash": 0.0, "wind": 0.75 + 0.35 * _hash(n + 9.0), "sea": 1.0, "f": 1.0}
+	var own := Vector2(0.12 + 0.34 * minf(1.0, D.n * D.s / 26.0), 0.75 + 0.35 * _hash(n + 9.0))      # each day's own clouds and wind; one goes over into the next, they do not change at the stroke of six
+	_own = own if jump else _own.move_toward(own, dt * 0.015)
+	var p := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "cov": _own.x + 0.04 * sin((24.0 * n + fposmod(t - 6.1, 24.0)) * 0.7), "dim": 0.0, "dark": 0.0, "flash": 0.0, "wind": _own.y, "sea": 1.0, "f": 1.0}
 	for k: String in _w:
 		var want := 1.0 if on.has(k) else 0.0
 		_w[k] = want if jump else move_toward(_w[k], want, dt / RAMP[k][0 if want > 0.5 else 1])
@@ -256,7 +260,7 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	var warm := Vector3.ONE.lerp(Vector3(1.05, 1.0, 0.92), look.warm)
 	if p.dim > 0.0:
 		var d: float = p.dim
-		var m: float = ss.call(0.0, 0.55, d) * (ss.call(-3.0, 2.5, F1) * (1.0 - ss.call(-2.5, 2.5, F2)) if F1 > -6.6 and g <= 0.0 else 1.0)
+		var m: float = ss.call(0.0, 0.55, d) * (ss.call(-3.0, 2.5, F1) * (1.0 - ss.call(-2.5, 2.5, F2)) if F1 > RIM - 0.1 and g <= 0.0 else 1.0)
 		var grey: Vector3 = slate * warm * (look.gap if look.gap > 0.0 else 1.7)
 		L.top = L.top.lerp(slate * warm * ((look.ca + look.cb if look.ca > 0.0 else 2.4) * 0.42), m * 0.92)
 		for k in ["hor", "be"]: L[k] = L[k].lerp(grey, m * 0.90)
@@ -319,8 +323,8 @@ static func _paint(dt: float, L: Dictionary, p: Dictionary, s: Vector3, m: Vecto
 	var all := 0.0
 	for k in _lw: all += _lw[k]
 	var sh: float = _lw.shower / maxf(1e-3, all)
-	Clouds.fr = Vector4(F1, F2, 2.6 + (1.0 - sh) * 12.0 if sh > 0.02 else 99.0, 1.0 if F1 > -6.6 else 0.0)
-	if _gale > 0.0: Clouds.fr = Vector4(9, -9, 99, _gale) if F1 <= -6.6 else Vector4(lerpf(F1, 9.0, _gale), lerpf(F2, -9.0, _gale), Clouds.fr.z + 60.0 * _gale, 1.0)
+	Clouds.fr = Vector4(F1, F2, 2.6 + (1.0 - sh) * 12.0 if sh > 0.02 else 99.0, 1.0 if F1 > RIM - 0.1 else 0.0)
+	if _gale > 0.0: Clouds.fr = Vector4(9, -9, 99, _gale) if F1 <= RIM - 0.1 else Vector4(lerpf(F1, 9.0, _gale), lerpf(F2, -9.0, _gale), Clouds.fr.z + 60.0 * _gale, 1.0)
 	var w: Vector3 = slate * warm
 	Clouds.fr.w *= 1.0 - Clouds.away
 	Clouds.give("uFr", Clouds.fr)

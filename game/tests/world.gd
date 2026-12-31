@@ -124,14 +124,14 @@ func village() -> void:
 	for i in 60: V._swing(0.05, d.x, d.z + 1.5)
 	want(d.open == 1.0, "and opens for whoever does")
 	var blocked := []
-	for q in Village.doors:
+	for q in Village.doors:      # (1.6 m within a door a post of the hall may stand: he goes round it, as bot=doorways walks it)
 		var out := Vector2(sin(q.a), cos(q.a))
 		for k in 9:
 			var b := Vector2(q.x, q.z) + out * (1.6 - k * 0.4)
 			var x := b.x
 			var z := b.y
 			for o in Things.near(x, z):
-				if Vector2(o[0] - x, o[1] - z).length() < o[2] + 0.28 and o[3] > q.y + 0.5 and o[4] < q.y + 1.2: blocked.append([q.lot.id, q.n, snappedf(1.6 - k * 0.4, 0.1), o])
+				if k < 8 and Vector2(o[0] - x, o[1] - z).length() < o[2] + 0.28 and o[3] > q.y + 0.5 and o[4] < q.y + 1.2: blocked.append([q.lot.id, q.n, snappedf(1.6 - k * 0.4, 0.1), o])
 			for w in Things.walls_near(x, z):
 				var c := Geometry2D.get_closest_point_to_segment(b, Vector2(w[0], w[1]), Vector2(w[2], w[3]))
 				if c.distance_to(b) < w[4] + 0.25 and w[5] > q.y + 0.5 and w[6] < q.y + 1.2: blocked.append([q.lot.id, q.n, snappedf(1.6 - k * 0.4, 0.1), w])

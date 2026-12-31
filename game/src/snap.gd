@@ -1000,6 +1000,22 @@ static func _by_hand(K: Build.Kind, g: Ghost) -> void:
 		g.taken = true
 	g.h = 0.0 if g.taken else Build.hold(Build.make(K.k, g.x, g.y, g.z, g.a, g.cut))
 
+## The next piece of a row laid with the button held (rows.gd): in that very place, turned as the row's first, cut to the room there is. The ground, a tree, another wall may be in its way; then it is as any other that will not stand.
+static func along(k: String, at: Vector3, a: float, him: Vector3, free: bool) -> Ghost:
+	var K := of_size(k)
+	var g := _ghost(k, at, a, 0.0)
+	g.held = true
+	if free:
+		g.loose = true
+		if K.cut != null: g.cut = K.cut.twin()
+		var p := Build.make(k, at.x, at.y, at.z, a, g.cut)
+		p.loose = true
+		g.h = Build.hold(p)
+	else: _by_hand(K, g)
+	Looks.put(g, K, him, free)
+	if not g.taken: _in_way(g)
+	return g
+
 static func low_at(g: Ghost) -> float: return Build.ground_at(g.x, g.z)
 
 ## How high a piece lies that he sets on a rock: over all of it but a corner here and there, which may go in a little (Bed.POKES).

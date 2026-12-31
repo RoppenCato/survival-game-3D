@@ -90,9 +90,7 @@ func _cost() -> void:
 		l.sort()
 		say("%-20s the sky and the clouds %.2f ms on the card (from %.2f to %.2f)" % [q[0], l[10], l[4], l[15]])
 	main.sky.visible = true
-	for busy: float in [0.0, 1e6]:
-		Clouds.it._busy = busy
-		var t0 := Time.get_ticks_usec()
-		for i in 400: Sky3.tick(0.004)
-		say("the sky's own code: %.3f ms a frame%s" % [(Time.get_ticks_usec() - t0) / 400000.0, ", as a day's clouds change" if busy else ""])
-	Clouds.it._busy = 0.0
+	Sky3.tick(0.004)
+	var t0 := Time.get_ticks_usec()
+	for i in 400: Sky3.tick(0.004)
+	say("the sky's own code: %.3f ms a frame" % ((Time.get_ticks_usec() - t0) / 400000.0))

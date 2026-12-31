@@ -358,12 +358,11 @@ func shift_wheel(n: int) -> void:
 			e.button_index = MOUSE_BUTTON_WHEEL_UP if n > 0 else MOUSE_BUTTON_WHEEL_DOWN
 			e.pressed = on
 			e.shift_pressed = true
-			e.ctrl_pressed = true
 			e.position = get_viewport().get_visible_rect().size / 2.0
 			get_viewport().push_input(e, true)
 		await step(4)
 
-## One wall as he does it: a window with a small roof, a shield beside it, a prop at a joint; Ctrl and Shift and the wheel, Z, a save.
+## One wall as he does it: a window with a small roof, a shield beside it, a prop at a joint; Shift and the wheel, Z, a save.
 func _by_hand() -> void:
 	Build.clear()
 	_stand("flat", 0.25)

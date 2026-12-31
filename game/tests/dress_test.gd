@@ -168,7 +168,6 @@ func notch(up := true, shift := true) -> void:
 		e.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
 		e.pressed = on
 		e.shift_pressed = shift
-		e.ctrl_pressed = shift
 		get_viewport().push_input(e)
 	await step(4)
 	if shift: key(KEY_SHIFT, false)

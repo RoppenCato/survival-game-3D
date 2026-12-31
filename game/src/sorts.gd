@@ -2,8 +2,8 @@ class_name Sorts
 ## Which pieces share a tile on the building board, and what the wheel goes through with one of them in hand (Robin, 2026-12-31: "If we can make it even more easy like that, for example group similar pieces like that in
 ## scroll menu, that would be even better"; "Maybe also some building pieces etc could be sized differently too with some key + scroll"). Eighty-three tiles became forty-four; which goes with which is mine.
 ##
-## The wheel means the same with every piece (mine): the wheel alone, which of its sort it is (its kinds here, and the looks of each, looks.gd); Shift, its size, smaller or larger; Ctrl, higher or lower; Alt, how it is
-## turned; Ctrl and Shift, a wall out or in. A piece there is only one of is turned by the wheel alone.
+## The wheel means the same with every piece (mine): the wheel alone, which of its sort it is (its kinds here, and the looks of each, looks.gd); Shift, how deep a wall stands, out or in (dress.gd), and of anything else its
+## size, smaller or larger; Ctrl and Shift, a wall's size; Ctrl, higher or lower; Alt, how it is turned. A piece there is only one of is turned by the wheel alone.
 ##
 ## A new kind of a thing (another hearth, a finer bed) is one more name in its tile's "of" here, and a kind in Build.OURS: the board, the wheel, the row of pictures, the price and the six keys follow by themselves, and
 ## the wheel passes over it for as long as Builder.may says no. If it is another LOOK of the same kind, its number goes into Looks.OF instead. What a save has of a piece is its kind's own name: the tiles are the board's

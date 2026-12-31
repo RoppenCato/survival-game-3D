@@ -19,4 +19,4 @@ void fragment(){
 #endif
   vec3 n=normalize(vN); float l=toon(dot(n,uSunD)); vec3 c=skyLight(vC,n)*1.15+vC*uSunI/PI*l*.92;
   float g=dot(c,vec3(.3,.6,.1)); c=mix(c,vec3(g)*vec3(.86,.94,1.12)+.03,pale*.80); float rim=1.-abs(dot(normalize(VIEW),NORMAL)); vec3 told=tone*mix(1.,.45,uNight);
-  c=mix(c,told*(.30+.75*g+.25*l),much); c+=told*(rim*rim*.28+.02); if(lit.w>0.){ float q=1.-smoothstep(.12,.55,distance(vP,lit.xyz)); c=mix(c,(c*1.7+vec3(.14,.105,.05)),q); } ALBEDO=c; ALPHA=mix(.84,.55,pale); }
+  c=mix(c,told*(.30+.75*g+.25*l),much); c+=told*(rim*rim*.28+.02); if(lit.w>0.){ float q=1.-smoothstep(.05,.62,distance(vP,lit.xyz)); c=mix(c,(c*vec3(1.75,1.45,1.05)+vec3(.20,.115,.03)),q*q); } ALBEDO=c; ALPHA=mix(.84,.55,pale); }

@@ -499,11 +499,13 @@ func _make(g: int) -> void:
 	if k.cls < 2 and k.end > INDOORS and _within(k, at.origin):
 		far = Vector2(INDOORS, 10.0)
 		on = S.SHADOW_CASTING_SETTING_OFF if k.lods > 1 else on
+	var under := k.name.begins_with("bStoneW") and _at_a_foot(at)
+	if under: on = S.SHADOW_CASTING_SETTING_OFF
 	if k.lods < 2: _add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, far, on, at, tint)
 	else:
 		_add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_OFF, at, tint)
 		_add(L, Data.mesh(k.name, 1), m, near, far, on, at, tint)
-		if k.shade: _add(L, Data.mesh(k.name, 1), mats.bushshadow if k.leafy else mats.treeshadow if k.mat == "tree" else mats.homeshadow if k.mat == "home" else mats.shadow, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_SHADOWS_ONLY, at, tint)
+		if k.shade and not under: _add(L, Data.mesh(k.name, 1), mats.bushshadow if k.leafy else mats.treeshadow if k.mat == "tree" else mats.homeshadow if k.mat == "home" else mats.shadow, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_SHADOWS_ONLY, at, tint)
 	if k.tree: _add(L, Data.mesh(k.far_name, "far"), mats.get(k.mat + "far", m), far, Vector2(1500.0, 0.0), S.SHADOW_CASTING_SETTING_OFF, at.scaled_local(Vector3.ONE * k.far_k), tint)
 	rids[g] = L
 	if k.leafy and not _brushed.has(g):   # known to Brush once and for all: it holds this same list, which empties and fills again
@@ -514,6 +516,14 @@ func _make(g: int) -> void:
 	if off[g] != 0:
 		for r in L: S.instance_set_visible(r, false)
 	_far_show(g, false)
+
+## Whether it is a stone of the wall a house stands on: that house's own shadow falls where its would. (A third of what stands about the cloth square is such stones, 2,200 of them, and each was drawn once more for every step of the sun's shadow: Floyd, 2026-12-31.)
+static func _at_a_foot(at: Transform3D) -> bool:
+	for q: float in [0.0, 0.9, -0.9]:
+		var p := at.origin + at.basis.z.normalized() * q
+		var r: Variant = Houses.room_at(p.x, p.z)
+		if r != null and r.get("lot") != null and at.origin.y < r.y + 0.3: return true
+	return false
 
 ## Whether it stands in a house with a roof on it. (Its door is seen from the street.)
 static func _within(k: Kind, at: Vector3) -> bool:
