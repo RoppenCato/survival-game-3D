@@ -4,7 +4,7 @@ south_land.py: the land; south_city.py: streets, squares, plots; south_wall.py: 
 import sys, time, hashlib
 import water
 from water import *
-import south_wares as wares, south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country, south_raids as raids
+import south_wares as wares, south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country, south_raids as raids, yards as farmyards
 
 w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, haze=.55, wind=.8, smoke=.6, region='south', sea_ice=False,
           weather={'spring': [['clear', .62], ['shower', .33], ['mist', .05]], 'summer': [['clear', .88], ['shower', .10], ['mist', .02]], 'autumn': [['clear', .42], ['overcast', .15], ['rain', .28], ['storm', .05], ['mist', .10]], 'winter': [['clear', .50], ['overcast', .20], ['rain', .20], ['snow', .10]]},
@@ -91,12 +91,17 @@ def way(P):
 
 
 R = country.roads(ak, way(west), way(east))
-country.villages(w, ak, R)
+farms = country.villages(w, ak, R)
 raids.torgnes(w, ak)
 country.signs(ak)
 country.growth(ak)
+for q in farms: farmyards.dress(q)                                          # what lies round the houses of the countryside, by rule and seed
 isles = {k: island(k, r) for k, r in (('skarvey', 'hamlet'), ('lammey', 'farm'), ('kirkey', 'farm'), ('havrey', 'village'), ('vestrey', 'town'))}
 later = [f for f in (getattr(raids, k)(w, i) for k, i in isles.items()) if f]      # what is built of the walls' pieces when the ground lies as it will
+for p in w.places:                                                     # out on the islands no boulder of the wild lies before anybody's door
+    if p.isle is not ak:
+        for q in farmyards.of_place(p):
+            for x, z, a in q.doors: p.isle.clear((float(x + np.sin(a) * 1.6), float(z + np.cos(a) * 1.6), 3.), True)
 
 grid = np.meshgrid(np.arange(city.BOX[0], city.BOX[2], .5), np.arange(city.BOX[1], city.BOX[3], .5))
 room = {r: blur(free * 1., max(1, r * 2)) for r in (.7, .8, 1., 1.2, 1.4, 1.6)}

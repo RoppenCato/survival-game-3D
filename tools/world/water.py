@@ -1080,6 +1080,7 @@ class Isle:
         x, z = g(s.aw, s.ah)
         N = np.zeros(x.shape + (3,))
         for q in s.put_: mark(N, x, z, *q)
+        if getattr(s, 'mown', None): import yards; yards.mown(N, x, z, s.mown)                   # cropped in the yards, tall along their fences
         N[..., 0] = np.maximum(N[..., 0], 255 * np.clip(s._at(sky_shut(blur(s.H, 2), s.step, (4, 10, 24, 48)), x, z) - .05, 0, .5))
         for B, hx, hz, _, a, _, _ in s.lots:                            # no grass up through a floor
             q = s._bits(hx, hz, max(B['w'], B['d']) + 3, s.step)
