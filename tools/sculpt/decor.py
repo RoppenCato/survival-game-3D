@@ -12,6 +12,7 @@ Y = lambda f, a, b: exec(_head_(f, a, b), globals())
 def _head_(f, a, b): s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f), encoding='utf8').read().replace('\r\n', '\n'); i = s.index(a); return s[i:s.index(b, i)]
 Y('village.py', 'def ground(', '\nif want('); Y('village.py', 'def flower(', "if want('flowerBed_1'")
 Y('village.py', 'def leaf2(', 'def cabbage(')
+Y('village_in.py', 'BEAR, WOLF', 'def spiral(')
 Y('village_in.py', 'def crock(', 'def potrow('); Y('village_in.py', 'def fringe(', '\nif want('); Y('village_in.py', 'def band(pen', 'def zig(')
 PALE = ['#a98f69', '#97805c', '#b59b74']; DARKW = ['#6b523c', '#5d4733', '#775d45']; FROMWALL = V(0, -1, 0)
 
@@ -244,13 +245,16 @@ if want('decoWoodbine'):      # honeysuckle: small round leaves in pairs, pale y
         c = P[i] + V(0, -.045, 0); up = unit(V(R.normal(0, .35), -1, R.uniform(-.1, .6))); S = unit(np.cross(up, V(.2, .1, 1))); U = np.cross(up, S); k = 8; A = np.arange(k) / k * 6.2832 + R.uniform(0, 1); D = np.outer(np.cos(A), S) + np.outer(np.sin(A), U) + up * 1.35; L += both(cards(np.tile(c, (k, 1)), D, np.tile(up, (k, 1)) - D * .3, .016, R.uniform(.034, .046, k), pickc(R, k, ('#ecdca0', '#e8cf86', '#dc9a8e', '#f0e6c4'), .92, 1.08), .4, .3, 1.1), .86)
     for s in L: s.w = np.minimum(np.broadcast_to(s.w, (len(s.p),)), np.clip(s.p[:, 2] / 2, 0, 1) * .4)
     out('decoWoodbine', T + L, .035, .50, 0.0, sway=True)
-if want('decoHerbs'):      # a bed 2.3 by 1.2 with a wattle edge: chives, sage, thyme, a few young kale, angelica at the end
-    L, R = [], np.random.RandomState(33); X0, Y0 = 1.12, .56; u, v = np.meshgrid(np.linspace(-1, 1, 40), np.linspace(-1, 1, 20), indexing='ij'); x, y = u * X0 * .97, v * Y0 * .97; P = np.stack([x, y, .165 + .045 * (noise(x * 8, y * 8) - .5) + .02 * (1 - u ** 4)], -1); T = [sheet(P, lerp(np.broadcast_to(hx('#4b3a2b'), P.shape), hx('#6a543d'), noise(x * 6, y * 6)[..., None]) * (.75 + .5 * noise(x * 14, y * 14))[..., None], .02)]
+def wattled(R):
+    """2.24 by 1.12 of dug earth inside a wattle edge"""
+    X0, Y0 = 1.12, .56; u, v = np.meshgrid(np.linspace(-1, 1, 40), np.linspace(-1, 1, 20), indexing='ij'); x, y = u * X0 * .97, v * Y0 * .97; P = np.stack([x, y, .165 + .045 * (noise(x * 8, y * 8) - .5) + .02 * (1 - u ** 4)], -1); T = [sheet(P, lerp(np.broadcast_to(hx('#4b3a2b'), P.shape), hx('#6a543d'), noise(x * 6, y * 6)[..., None]) * (.75 + .5 * noise(x * 14, y * 14))[..., None], .02)]
     for s in (-1, 1):
         for a, b in ((V(-X0, s * Y0, 0), V(X0, s * Y0, 0)), (V(s * X0, -Y0, 0), V(s * X0, Y0, 0))):
             l = np.linalg.norm(b - a); n = int(l / .19) + 1; S = [lerp(a, b, i / (n - 1)) for i in range(n)]; q = unit(V(-(b - a)[1], (b - a)[0], 0)); T += [log(p - V(0, 0, .1), p + V(0, 0, R.uniform(.25, .32)), .014, .011, HAZEL, None, 6, 2, .06, end=ENDW) for p in S]
             for j in range(7): z = .025 + j * .031; T.append(tube([p + q * (.016 if (i + j) % 2 else -.016) + V(0, 0, z) for i, p in enumerate(S)], [.0150], 5, n * 2, hx(HAZEL[j % 3]) * R.uniform(1, 1.35), cap=True))
-    dull(T); z0 = .175
+    return dull(T)
+if want('decoHerbs'):      # a bed 2.3 by 1.2 with a wattle edge: chives, sage, thyme, a few young kale, angelica at the end
+    L, R = [], np.random.RandomState(33); T = wattled(R); z0 = .175
     for i in range(7):      # chives, their purple heads
         c = V(-.90 + R.uniform(-.04, .04), -.42 + i * .14, z0); k = 26; L.append(straws(np.stack([c[0] + R.normal(0, .018, k), c[1] + R.normal(0, .018, k), np.full(k, z0 - .01)], 1), np.stack([R.normal(0, .22, k), R.normal(0, .22, k), np.ones(k)], 1), np.tile(V(0, -1, 0), (k, 1)), .24, .007, 40 + i, ['#6f8f4a', '#5f7f42', '#83a058']))
         for _ in range(4): p = c + V(R.normal(0, .035), R.normal(0, .035), R.uniform(.20, .27)); L += [tube([c, (c + p) / 2, p], [.003], 3, 3, hx('#6f8f4a')), ball(p, (.017, .017, .015), i, hx(['#9a6f9a', '#a880a4'][i % 2]), 7, 5, .25, .3)]
@@ -309,7 +313,7 @@ def stack(high, seed):
     for i in range(6):      # bark laid on it against the rain
         x = -X0 + .16 + i * (2 * X0 - .32) / 5; u, v = np.meshgrid(np.linspace(-1, 1, 6), np.linspace(-1, 1, 5), indexing='ij'); zz = np.interp(x, X, top); P = np.stack([x + u * .19, -.25 + v * .235, np.maximum(np.interp(x + u * .19, X, top), zz - .02) + .012 + .010 * (i % 2) + .016 * u * u - .03 * np.abs(v) ** 3 + .008 * noise(u * 4 + i, v * 4)], -1); L.append(sheet(P, lerp(np.broadcast_to(hx('#a8957a'), P.shape), hx('#76614a'), noise(u * 6 + i * 3, v * 2)[..., None]) * (.85 + .2 * noise(u * 20, v * 20 + i))[..., None], .010))
     return L + [cobble((x, -.27 + R.uniform(-.06, .06), np.interp(x, X, top) + .052), (.075, .062, .042), None, ROCK, 10, 7, 3.6, moss=.3) for x in (-.62, -.05, .55)]
-if want('decoStack0'): out('decoStack0', stack(1.42, 4), .03, .52, 0.0)
+if want('decoStack0'): out('decoStack0', stack(1.10, 4), .03, .52, 0.0)
 if want('decoStack1'): out('decoStack1', stack(.70, 5), .03, .52, 0.0)
 
 # ---------------------------------------------------------------- on the ground
@@ -349,4 +353,123 @@ for v in range(2):      # whitewashed stones, a row two metres long that goes on
         for a, b in widths(-1, 1, 7, 71 + v, .22):
             r = (b - a) / 2 * .90; h = R.uniform(.115, .165); s = cobble(((a + b) / 2, R.uniform(-.02, .02), h * .36), (r, r * R.uniform(.78, .95), h), None, '#ffffff', 13, 9, 2.7); g = noise(s.p[:, 0] * 12, s.p[:, 1] * 12, s.p[:, 2] * 12); lime = ss(.06, .13, s.p[:, 2] + .05 * (g - .5)); s.c = np.clip(lerp(np.broadcast_to(hx('#8c867e'), s.p.shape), hx('#e9e3d4'), (lime * (.80 + .25 * g))[:, None]) * (.88 + .16 * noise(s.p[:, 0] * 40, s.p[:, 1] * 40, s.p[:, 2] * 40))[:, None], 0, 1); L.append(s)
         out('decoWhites%d' % v, L, .03, .40, 0.0)
+
+# ---------------------------------------------------------------- after the three judges (docs/testing/builds-judged.md): what they missed, and what read wrong
+def fuller(x0, x1, y0, y1, z, drop, bulge=.03, seed=0, m=26, n=22):
+    """a net of points for what lies over the bench from y0 at the wall to y1 at its front, and hangs drop down before it"""
+    u, v = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, n), indexing='ij'); l = (y0 - y1) + drop; s = v * l; flat = np.minimum(s, y0 - y1); down = np.maximum(0, s - (y0 - y1)); q = ss(0, .05, down)
+    x = x0 + u * (x1 - x0) + .035 * (noise(u * 5 + seed, v * 5) - .5) * (np.abs(u - .5) > .3); e = np.minimum(np.minimum(u, 1 - u) * (x1 - x0), np.minimum(v, 1 - v) * l)
+    return np.stack([x, y0 - flat - .018 * q - .012 * noise(x * 6, down * 9 + seed), z + .006 + bulge * ss(0, .10, e) * (1 - q) + .018 * noise(x * 5 + seed, s * 5) * (1 - q) - down], -1)
+def wallbench(v):
+    """two metres of the raised bench along a hall's wall: a front of upright boards under a carved rail, a seat of three planks. v 0: a grey pelt and a white, v 1: a striped blanket and a brown pelt"""
+    F_, B_, T = -.33, .33, .44; R = np.random.RandomState(61 + v); L = [plank((-1, y, T - .02), (1, y, T - .02), .212, .040, (0, 0, 1), c=PALE, knots=1, seg=8) for y in (-.236, -.012, .212)]
+    for a, b in widths(-1, 1, 7, 61, .22): x = (a + b) / 2; L.append(plank((x, F_ + .045, 0), (x, F_ + .045, T - .10), b - a - .006, .030, FROMWALL, c=['#7d6549', '#6f583f'], knots=1, seg=4))
+    L += [timber((-1, F_ + .030, T - .100), (1, F_ + .030, T - .100), .125, .052, FROMWALL, c=DARKW, ch=.010, seg=8), timber((-1, F_ + .030, .040), (1, F_ + .030, .040), .080, .048, FROMWALL, c=DARKW, ch=.010, seg=8)]
+    for a, b in ((-.96, -.04), (.04, .96)): L += knot((a, F_ + .002, T - .100), (b, F_ + .002, T - .100), .078, FROMWALL, '#b08a58', .155, 11)
+    for x in (-.985, 0, .985): L.append(timber((x, F_ + .024, 0), (x, F_ + .024, T - .035), .050 if x else .070, .062, FROMWALL, c=DARKW, ch=.008, seg=3)); L.append(nail((x * .985, F_ - .009, T - .10), r=.011))
+    if v == 0:
+        L += [pelt(fuller(-.93, -.02, .30, F_, T, .17, .035, 3), WOLF, 1700, .062, lambda a, b: (np.zeros_like(a) + .15, np.ones_like(b)), 5, wid=.018, lift=.004, out_=.16), pelt(fuller(.06, .90, .28, F_, T, .13, .035, 8), SHEEP, 1500, .055, lambda a, b: (np.zeros_like(a) - .15, np.ones_like(b)), 9, wid=.020, lift=.004, out_=.20)]
+        L += [pillow((-.70, .09, T + .125), (.22, .16, .085), '#8e3f30', 2), pillow((.70, .12, T + .115), (.20, .15, .080), '#4a6072', 5)]
+    else:
+        P = fuller(-.36, .92, .29, F_, T, .20, .016, 4, 40, 26); d = np.linspace(0, 1, 40)[:, None] * np.ones((1, 26)); C = np.broadcast_to(hx('#c9b893'), P.shape).copy()      # undyed wool, woven bands of madder and woad across it
+        for a, b, c in ((.06, .12, RED), (.14, .16, BLUE), (.30, .33, BLUE), (.35, .43, RED), (.45, .48, BLUE), (.62, .64, RED), (.68, .76, BLUE), (.80, .82, RED), (.90, .95, RED)): C = np.where(((d > a) & (d < b))[..., None], hx(c), C)
+        L.append(sheet(P, C * (.80 + .26 * noise(P[..., 0] * 60, P[..., 1] * 20 + P[..., 2] * 20))[..., None], .012)); L += fringe(lambda t: V(-.34 + t * 1.24, F_ - .030, T - .195), 34, .065, BONE, (0, -.05, -1), 4, .0055)
+        L += [pelt(fuller(-.94, -.24, .30, F_, T, .12, .035, 6), BEAR, 1500, .062, lambda a, b: (np.zeros_like(a) + .1, np.ones_like(b)), 7, wid=.018, lift=.006, out_=.18), pillow((-.70, .10, T + .135), (.22, .16, .085), '#a5803f', 7), pillow((.70, .12, T + .100), (.20, .15, .080), '#8e3f30', 8)]
+    s = join(L); s.p[:, 0] = np.clip(s.p[:, 0], -1.0, 1.0); return [s]
+for v_ in range(2):
+    if want('decoBench%d' % v_): out('decoBench%d' % v_, wallbench(v_), .03, .50, 0.0)
+
+def person(pen, x, y, s, c, c2, up=False):
+    """a figure as the weavers of the north made them: a coat like a bell, two legs, a round head, the arms out or raised"""
+    pen([(x + a * s, y + b * s) for a, b in ((-.10, -.70), (.10, -.70), (.24, -.20), (-.24, -.20))], c)
+    for k in (-1, 1): pen([(x + (k * .11 + a) * s, y + b * s) for a, b in ((-.045, -.21), (.045, -.21), (.045, .0), (.045 + .05 * (k > 0), .03), (-.045 - .05 * (k < 0), .03), (-.045, .0))], c2); pen(strokepoly([(x + k * .08 * s, y - .64 * s), (x + k * .26 * s, y - (.72 if up else .50) * s), (x + k * .33 * s, y - (.96 if up else .42) * s)], .075 * s), c)
+    pen([(x + .105 * math.cos(t) * s, y + (-.82 + .115 * math.sin(t)) * s) for t in np.linspace(0, 6.283, 10)[:-1]], c2, 1); pen([(x - .17 * s, y - .42 * s), (x + .17 * s, y - .42 * s), (x + .185 * s, y - .36 * s), (x - .185 * s, y - .36 * s)], c2, 1)
+def lozenges(pen, x0, x1, y, h, n, c1, c2, top=1):
+    w = (x1 - x0) / n
+    for i in range(n): x = x0 + (i + .5) * w; pen([(x - w * .42, y), (x, y - h / 2), (x + w * .42, y), (x, y + h / 2)], c1 if i % 2 else c2, top); pen([(x - w * .16, y), (x, y - h * .20), (x + w * .16, y), (x, y + h * .20)], c2 if i % 2 else c1, top + 1)
+def weave(pen, W=2.86, H=.66):      # undyed wool; two ships in madder and woad, folk between them, riders at the ends, a tree in the middle
+    WO, MD, DK = '#3f5870', '#96392c', '#4a3526'
+    for a, b in ((.0, .075), (H - .075, H)): band(pen, -W / 2, W / 2, a, b, MD); lozenges(pen, -W / 2, W / 2, (a + b) / 2, .056, 40, BONE, OCHRE)
+    for a in (.085, H - .100): band(pen, -W / 2, W / 2, a, a + .014, WO)
+    shipmotif(pen, -.62, .555, .50, DK, BONE, MD); shipmotif(pen, .64, .555, .50, DK, BONE, WO); treemotif(pen, 0, .565, .44, '#5f6f45', MD)
+    for x, s, c, c2, up in ((-.265, .30, WO, DK, True), (.265, .30, MD, DK, True), (-.99, .34, MD, DK, False), (1.00, .34, WO, DK, False)): person(pen, x, .550, s, c, c2, up)
+    horsemotif(pen, -1.24, .500, .34, WO, 1, MD); horsemotif(pen, 1.25, .500, .34, MD, -1, WO)
+    for x, d in ((-.93, 1), (.93, -1), (-.30, 1), (.31, -1)): birdmotif(pen, x, .165, .13, DK, WO if d > 0 else MD, d)
+if want('decoWeave'):
+    W, H = 2.86, .66; L = cloth(W, H, '#cdbd98', weave, 5) + rod(W) + fringe(lambda t: V((t - .5) * W, -.046, -.030 - H), 96, .070, BONE, (0, -.05, -1), 5, .0055)
+    for s_ in (-1, 1): L += [cord([(s_ * W * .5, -.024, .0), (s_ * W * .42, -.014, .050), (s_ * W * .36, -.008, .080), (s_ * W * .30, -.014, .050), (s_ * W * .22, -.024, .0)], .0055, '#8a7450'), nail((s_ * W * .36, 0, .082), r=.014)]
+    s = join(L); s.p[:, 1] = np.minimum(s.p[:, 1], -.002); s.p[:, 2] += H / 2; out('decoWeave', [s], .025, .28)
+
+if want('decoPot'):      # under a beam: a hook, a chain, a pot of soapstone in its iron band; its foot .80 down
+    A = [iron([(0, 0, .02), (0, 0, -.050), (0, -.018, -.075), (0, 0, -.095), (0, .016, -.078)], .0085)] + [ring((0, 0, -.108 - i * .029), .0185, .0050, '#55585c', (1, 0, 0) if i % 2 else (0, 1, 0), 5, 10) for i in range(9)]
+    r = .165; c = V(0, 0, -.80); L = [lathe([(.001, 0), (r * .55, .004), (r * .90, .040), (r * 1.02, .100), (r, .165), (r * .90, .205), (r * .96, .222), (r * .92, .228), (r * .80, .205), (r * .84, .150), (.001, .120)], 26, lambda A_, z, i: hx('#76716a') * (.74 + .34 * noise(np.cos(A_) * 4, np.sin(A_) * 4, z * 34))[:, None] * (.70 + .30 * ss(-.80, -.70, z))[:, None], c)]
+    A += [ring(c + V(0, 0, .196), r * .925, .0085, '#3f4144', (0, 0, 1), 5, 26)] + [ring(c + V(k * r * .97, 0, .206), .020, .0060, '#3f4144', (0, 1, 0), 5, 10) for k in (-1, 1)] + [iron([(-r * .97, 0, -.578), (-r * .92, 0, -.500), (-r * .55, 0, -.420), (0, 0, -.388), (r * .55, 0, -.420), (r * .92, 0, -.500), (r * .97, 0, -.578)], .0080)]
+    L += [tube([c + V(.04, .02, .15), c + V(.10, .05, .25), c + V(.16, .08, .345)], [.011, .009, .011], 7, 5, hx('#a98456'))]; out('decoPot', dull(L + A), .020, .42)
+
+def garment(pen, x, y, w, h, c, trim, sleeves=True):
+    """a tunic hung by its shoulders: y its top"""
+    k = w / 2; pts = [(-k * .28, 0), (-k * .62, .012), (-k * 1.02, .05)] + ([(-k * 1.62, .27), (-k * 1.38, .345), (-k * .80, .185)] if sleeves else [(-k * .84, .20)]) + [(-k * .80, h * .55), (-k * 1.10, h)]; P = pts + [(-a, b) for a, b in reversed(pts)]
+    P = P[:len(pts)] + P[len(pts):] + [(k * .12, .055), (-k * .12, .055)]; pen([(x + a, y + b) for a, b in P], c); pen([(x + a, y + b) for a, b in ((-k * 1.085, h - .060), (k * 1.085, h - .060), (k * 1.10, h - .022), (-k * 1.10, h - .022))], trim, 1)
+    pen(strokepoly([(x - k * .27, y + .012), (x - k * .11, y + .070), (x + k * .11, y + .070), (x + k * .27, y + .012)], .022), trim, 1); pen(strokepoly([(x, y + .07), (x, y + .17)], .018), trim, 1)
+    if sleeves: [pen(strokepoly([(x + s * k * 1.60, y + .262), (x + s * k * 1.37, y + .336)], .030), trim, 1) for s in (-1, 1)]
+if want('decoWash'):      # a line between two forked posts: a blue tunic, a shirt, a striped cloth, a child's red one
+    X0 = 1.12; L = []; z = lambda x: 1.60 - .085 * (1 - (np.asarray(x) / X0) ** 2); f_ = lambda u, v: np.stack([(u - .5) * 2.1, -.004 + .030 * np.sin(u * 19) * v + .018 * np.sin(u * 41 + 1) * v, z((u - .5) * 2.1) - v * .85], -1)
+    for s in (-1, 1): L += [log((s * X0, .0, -.30), (s * (X0 + .03), 0, 1.62), .036, .029, HAZEL, None, 9, 9, .07, end=ENDW, knots=2), log((s * (X0 + .03), 0, 1.58), (s * (X0 - .045), 0, 1.76), .020, .014, HAZEL, None, 7, 3, .05, end=ENDW), log((s * (X0 + .03), 0, 1.58), (s * (X0 + .11), 0, 1.77), .020, .014, HAZEL, None, 7, 3, .05, end=ENDW), log((s * (X0 + .52), .06, -.05), (s * (X0 + .03), 0, 1.30), .022, .018, HAZEL, None, 7, 6, .06, end=ENDW)]
+    L += [cobble((s * X0 + x, y, .03), (.09, .08, .06), None, ROCK, 10, 7, 3.4, moss=.3) for s in (-1, 1) for x, y in ((.09, .06), (-.08, .05), (.0, -.10))]; L.append(cord([V(x, 0, float(z(x)) + .004) for x in np.linspace(-X0 - .02, X0 + .02, 22)] + [V(X0 + .04, 0, 1.56)], .0085, '#a98a5c'))
+    for q in L: q.w[:] = 0
+    at_ = surface(f_, 0, 0); C = []
+    for side in (-1, 1):
+        def pen(poly, c, top=0, side=side):
+            def flat(x, y): p, n = at_(np.asarray(x) / 2.1 + .5, np.asarray(y) / .85, 0.0); n = np.where((n[:, 1] * side < 0)[:, None], -n, n); return p + n * (.0012 + .0026 * top), n
+            C.append(patch(poly, flat, c, .055, .16, 7 + len(C)))
+        garment(pen, -.62, 0, .50, .74, '#3f5870', BONE); garment(pen, .92, 0, .27, .46, '#96392c', OCHRE); garment(pen, .06, 0, .46, .70, '#d8ccb0', '#96392c')
+        band(pen, .40, .70, .0, .62, '#cbb98f'); [band(pen, .40, .70, a, a + b, c, 1) for a, b, c in ((.10, .035, RED), (.155, .015, BLUE), (.40, .035, RED), (.455, .015, BLUE))]
+    C += [timber((x, -.016, float(z(x)) + .030), (x, -.016, float(z(x)) - .045), .016, .030, FROMWALL, c=['#b59a6e'], ch=.003, seg=1) for x in (-.72, -.52, -.05, .17, .43, .67, .86, .98)]
+    for q in C: q.w = np.clip((1.62 - q.p[:, 2]) / .85, 0, 1) ** 1.3 * .55
+    out('decoWash', L + C, .03, .30, 0.0, sway=True)
+
+if want('decoKale'):      # a bed 2.3 by 1.2 with a wattle edge: onions in rows, kale, and flax in flower
+    R = np.random.RandomState(43); T = wattled(R); z0 = .175; L = []
+    for i in range(3):      # onions: stiff blue-green pipes out of a pale bulb
+        for j in range(7):
+            c = V(-.94 + i * .20 + R.uniform(-.02, .02), -.42 + j * .14, z0); L.append(ball(c + V(0, 0, .004), (.026, .026, .024), i * 7 + j, hx('#b98a4c'), 9, 6, .06, 0))
+            for q in range(5): a = q * 1.2566 + R.uniform(-.3, .3); h = R.uniform(.24, .36); L.append(tube([c + V(0, 0, .01), c + V(math.cos(a) * .03, math.sin(a) * .03, h * .5), c + V(math.cos(a) * R.uniform(.05, .11), math.sin(a) * R.uniform(.05, .11), h)], [.0085, .0095, .002], 6, 5, hx(['#6d8f6a', '#5f8260', '#7f9f74'][q % 3]) * R.uniform(.9, 1.1), sway=.4))
+    for i in range(2):      # kale, curled
+        for j in range(4):
+            c = V(-.24 + i * .30, -.38 + j * .255 + .06 * i, z0)
+            for k_ in range(13): a = k_ * 2.4; e = lerp(.35, 1.6, k_ / 13); d = V(math.cos(a), math.sin(a), 0); s = V(-d[1], d[0], 0); l = lerp(.27, .16, k_ / 13); uu, vv = np.meshgrid(np.linspace(0, 1, 6), np.linspace(-1, 1, 5), indexing='ij'); wd = l * .32 * np.interp(uu, [0, .3, .7, 1], [.15, .55, 1, .6]); P = c + d * (l * uu * .9)[..., None] + s * (vv * wd)[..., None] + V(0, 0, 1) * (l * e * uu * (1 - .35 * uu) + .020 * np.sin(vv * 7 + uu * 9) * uu)[..., None]; L.append(leaf2(P, lerp(hx('#54704a'), hx('#8fa468'), (np.abs(vv) < .1)[..., None] * .8) * (R.uniform(.85, 1.1) * (.78 + .32 * uu))[..., None]))
+    k = 460; x, y = R.uniform(.40, .96, k), R.uniform(-.44, .44, k); d = np.stack([R.normal(0, .10, k), R.normal(0, .10, k), np.ones(k)], 1); h = R.uniform(.42, .62, k); P0 = np.stack([x, y, np.full(k, z0 - .01)], 1); L.append(straws(P0, d, np.tile(V(0, -1, 0), (k, 1)), .52, .0065, 47, ['#7f9a58', '#6f8c4c', '#93a868']))      # flax: thin stalks, sky-blue flowers
+    for i in range(170):
+        p = P0[i] + unit(d[i]) * R.uniform(.44, .54); m = 5; A = np.arange(m) / m * 6.2832 + R.uniform(0, 1); D = np.stack([np.cos(A), np.sin(A), np.full(m, .45)], 1); L += both(cards(np.tile(p, (m, 1)), D, np.stack([-np.cos(A) * .4, -np.sin(A) * .4, np.ones(m)], 1), .017, np.full(m, .024), pickc(R, m, ('#7f9fc4', '#8fb0d4', '#6f8fb8'), .92, 1.08), .4, .1, 1.1), .9)
+    for s in L: s.w = np.minimum(np.broadcast_to(s.w, (len(s.p),)), np.clip((s.p[:, 2] - z0) * .9, 0, .5))
+    out('decoKale', T + L, .03, .5, 0.0, sway=True)
+
+def rug():
+    """woven in diamond twill, madder on madder, a tablet-woven band at each end in woad and undyed wool: after the cloths of Birka and Oseberg. It lies along y"""
+    W, D_ = .72, 1.05; MA, ML, WO = '#8a3a2e', '#a85a48', '#3c5468'; f_ = lambda u, v: np.stack([(u - .5) * 2 * W, (v - .5) * 2 * D_, .012 + .010 * noise(u * 4 + 2, v * 5) + .010 * np.exp(-((v - .72 - .06 * u) / .03) ** 2)], -1); at = surface(f_, 0, 0); u, v = np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 34), indexing='ij'); L = [sheet(f_(u, v), hx(MA) * (.80 + .28 * noise(u * 40, v * 12) + .10 * noise(u * 5, v * 60))[..., None], .014)]
+    def pen(poly, c, top=0): L.append(patch(poly, lambda x, y: at(np.asarray(x) / (2 * W) + .5, np.asarray(y) / (2 * D_) + .5, .0095 + .0010 * top), c, .07, .12, len(L)))
+    e = .79; p = .29      # the twill: lozenges within lozenges, .29 by .32
+    for i in range(5):
+        for j in range(5):
+            x, y = -W + p * (i + .5), -e + (j + .5) * 2 * e / 5
+            for k_, w in ((.47, .013), (.30, .011)): q = [(x - p * k_, y), (x, y - e / 5 * 2 * k_), (x + p * k_, y), (x, y + e / 5 * 2 * k_), (x - p * k_, y)]; [pen(strokepoly([q[m], q[m + 1]], w), ML) for m in range(4)]
+            pen([(x - .030, y), (x, y - .034), (x + .030, y), (x, y + .034)], ML)
+    for s in (-1, 1):
+        for a, b, c in ((e, e + .022, OCHRE), (e + .022, e + .150, WO), (e + .150, e + .172, OCHRE), (e + .195, e + .215, BONE)): band(pen, -W, W, min(s * a, s * b), max(s * a, s * b), c)
+        n = 12
+        for i in range(n):      # the band's own figure: a running row of lozenges, each with a hook to the next
+            x = -W + (i + .5) * 2 * W / n; y = s * (e + .086); w = W / n; pen(strokepoly([(x - w, y - .036), (x - w * .45, y - .036), (x, y), (x + w * .45, y + .036), (x + w, y + .036)], .013), BONE, 1); pen(strokepoly([(x - w * .55, y + .034), (x - w * .1, y + .034)], .012), OCHRE, 1); pen(strokepoly([(x + w * .1, y - .034), (x + w * .55, y - .034)], .012), OCHRE, 1)
+        L.extend(fringe(lambda t, s=s: V((t - .5) * 2 * W * .985, s * D_, .012), 46, .085, BONE, (0, s, 0), 3 + s))
+    return L
+for n_ in ('rug', 'piece.rug.0'):
+    if want(n_): out(n_, rug(), .02, .30)
+
+if want('copperLamp'):      # Skuggaby's gift: a hanging bowl of copper, three plates at its rim, three chains; the flame at (0, -.25, -.236)
+    Y = -.25; CU = hx('#b06a3c'); cu = lambda A, z, i: CU * (.70 + .50 * noise(np.cos(A) * 5, np.sin(A) * 5, z * 60))[:, None]; L = [timber((0, -.006, -.085), (0, -.006, .085), .046, .010, FROMWALL, c=['#4b4d50'], ch=.004, seg=2, rough=0)] + [nail((0, -.012, z), r=.008) for z in (-.06, .06)]
+    L += [iron([(0, -.008, .010), (0, -.060, .036), (0, -.140, .056), (0, -.215, .050), (0, -.250, .020), (0, -.268, .014), (0, -.284, .036), (0, -.278, .056)], .0082), ring((0, Y, .004), .017, .0045, '#55585c', (1, 0, 0), 5, 12), ball((0, Y, -.020), .0105, 3, CU * .8, 9, 6, .04, 0)]
+    L += [lathe([(.001, -.352), (.018, -.350), (.052, -.338), (.082, -.312), (.097, -.280), (.100, -.262), (.108, -.258), (.108, -.250), (.098, -.248), (.092, -.262), (.086, -.284), (.001, -.296)], 34, cu, (0, Y, 0)), ring((0, Y, -.286), .0965, .0036, '#d29a62', (0, 0, 1), 5, 30), lathe([(.088, -.272), (.001, -.271)], 18, lambda A, z, i: np.tile(hx('#8a5a24'), (len(A), 1)), (0, Y, 0)), ball((0, Y, -.356), (.012, .012, .010), 4, CU * .9, 9, 6, 0, 0)]
+    for i in range(3):
+        a = i * 2.0944 + 1.5708; e = V(math.cos(a), math.sin(a), 0); p, q = V(0, Y, -.028), V(0, Y, -.246) + e * .100; n = 11; L += [ring(lerp(p, q, (j + .5) / n), .0125, .0030, '#5b5e62', np.cross(unit(q - p), V(-e[1], e[0], 0)) if j % 2 else V(-e[1], e[0], 0), 4, 8) for j in range(n)]
+        L += [ball(V(0, Y, -.268) + e * .104, (.021 * abs(e[1]) + .006, .021 * abs(e[0]) + .006, .023), i, CU * 1.15, 12, 8, 0, 0), ball(V(0, Y, -.268) + e * .110, (.010 * abs(e[1]) + .004, .010 * abs(e[0]) + .004, .011), i, hx('#7a2f25'), 9, 6, 0, 0)]      # round plates with a drop of red enamel
+    L.append(tube([V(.0, Y, -.272), V(.004, Y - .006, -.252)], [.0075, .0060], 6, 3, hx('#d8c9a4'), cap=True)); L = dull(L); fl = lathe([(.001, -.256), (.011, -.248), (.0150, -.235), (.0110, -.214), (.0045, -.196), (.001, -.184)], 12, lambda A, z, i: lerp(hx('#ffe6a0'), hx('#ff9a34'), ss(-.245, -.195, z)[:, None]) if np.ndim(z) else np.tile(lerp(hx('#ffe6a0'), hx('#ff9a34'), float(ss(-.245, -.195, z))), (len(A), 1)), (.004, Y - .006, 0)); fl.w = np.ones(len(fl.p)); out('copperLamp', L + [fl], .010, .40, glow=True)
 O.save()
