@@ -48,7 +48,7 @@ const FORMS := {
 	"bowlO": {"n": "Hanging oil bowl", "on": "under", "of": [["iLamp", 0, 0, 0, 0, 0.75]], "wide": 0.13, "tall": 0.81, "cord": true, "c": {"stone": 2, "fiber": 2}, "fire": 0.13, "at": -0.77, "stuff": "stone"},
 	"onions": {"n": "Onions and dried fish", "on": "under", "of": [["iFood_2", -0.04, 0, 0, 0, 0.92]], "wide": 0.54, "tall": 0.67, "c": {"fiber": 3, "wood": 1}, "stuff": "straw"},
 	"herbsO": {"n": "Herbs to dry", "on": "under", "of": [["hHerb_1", -0.42, -0.17, 0], ["hHerb_2", -0.14, -0.17, 0, 0.8], ["hHerb_3", 0.14, -0.17, 0, 2.0], ["hHerb_1", 0.42, -0.17, 0, 2.9]], "wide": 0.50, "tall": 0.58, "c": {"fiber": 4}, "stuff": "straw"},
-	"hams": {"n": "Hams and sausages", "on": "under", "of": [["iFood_1", -0.045]], "wide": 0.58, "tall": 0.59, "c": {"boarMeat": 2, "wood": 1}, "need": ["boarMeat"]},
+	"hams": {"n": "Hams and sausages", "on": "under", "of": [["decoHams"]], "wide": 0.58, "tall": 0.59, "c": {"boarMeat": 2, "wood": 1}, "need": ["boarMeat"]},
 	"potO": {"n": "Pot on a chain", "on": "under", "of": [["decoPot"]], "wide": 0.19, "tall": 0.80, "c": {"stone": 3, "fiber": 2}, "stuff": "stone"},
 	"dishA": {"n": "A meal laid out", "of": [["iSpread_1", -0.035]], "size": [0.58, 0.18, 0.23], "c": {"wood": 2}},
 	"dishB": {"n": "Bowls and spoons", "of": [["iSpread_2", 0.015, 0, 0.03]], "size": [0.52, 0.18, 0.19], "c": {"wood": 2}},
@@ -91,6 +91,7 @@ const OVERS := ["B", "F", "f", "R", "r", "H", "V", "I"]      ## what a thing can
 const OWN := ["copperLamp", "rug", "piece.rug.0", "piece.bearRug.0", "decoCord"]      ## shapes in the colours they were made in, beside those of the forms
 
 static var chosen := {}                   ## what he has chosen with the wheel: the tile and the kind of place -> [the kind, the look]
+static var latest := {}                   ## the form of a tile he chose last, wherever: its picture and its price on the board
 static var turns := 0                     ## goes up with each choice
 static var _tile := {}                    ## a form -> its tile
 static var _raw := {}
@@ -103,6 +104,7 @@ static func has(k: String) -> bool: return TILES.has(k)
 
 static func start() -> void:
 	chosen = {}
+	latest = {}
 	turns += 1
 
 ## Which part of a wall a form goes to; "" for a thing.
@@ -164,13 +166,17 @@ static func may_tile(tile: String) -> bool: return TILES[tile].of.any(func(e: Ar
 
 ## The form a tile stands for where nothing is aimed at: on the board.
 static func first(tile: String) -> Array:
+	if latest.has(tile) and may(latest[tile][0]): return latest[tile]
 	for e: Array in TILES[tile].of: if may(e[0]): return [e[0], e[1]]
 	return [tile, 0]
 
 static func name_of(k: String, v: int) -> String: return Faces.name_of(k, v) if Faces.knows(k) else Build.KIND[k].n
 
-## Its picture is not on the sheet of the board: it is a form of a tile.
-static func hidden(k: String) -> bool: return tile_of(k) != k
+## Every form there is, each with its look: they have pictures of their own on the board's sheet.
+static func forms() -> Array:
+	var o := []
+	for t: String in TILES: for e: Array in TILES[t].of: if not o.has([e[0], e[1]]): o.append([e[0], e[1]])
+	return o
 
 # ---------------------------------------------------------------- the wheel
 
@@ -181,10 +187,12 @@ static func _key(tile: String, mode: int, k: String) -> String: return "%s %d%s"
 static func take(k: String, v: int) -> void:
 	var t := tile_of(k)
 	if not TILES.has(t): return
+	latest[t] = [k, maxi(v, 0)]
 	for e: Array in TILES[t].of: if e[0] == k and (e[1] == v or not k in Faces.KINDS): chosen[_key(t, e[2], k)] = [e[0], e[1]]
 	turns += 1
 
 static func forget(tile: String) -> void:
+	latest.erase(tile)
 	for q: String in chosen.keys(): if q.get_slice(" ", 0) == tile: chosen.erase(q)
 	turns += 1
 
@@ -195,6 +203,7 @@ static func turn(tile: String, g: Snap.Ghost, by: int) -> bool:
 	for j in g.kinds.size(): if g.kinds[j][0] == g.k and (g.kinds[j][1] == g.v or not g.k in Faces.KINDS): i = j
 	var e: Array = g.kinds[posmod(i + by, g.kinds.size())]
 	chosen[_key(tile, g.mode, e[0])] = e
+	latest[tile] = [e[0], maxi(e[1], 0)]
 	turns += 1
 	return true
 
@@ -462,7 +471,7 @@ static func under(p: Build.Piece, q: Build.Piece) -> bool:
 ## A form by itself; holds: what hangs on the pegs, long: a lamp's cord.
 static func shape(k: String, v := 0, holds := "", long := 0.0) -> ArrayMesh:
 	var F: Dictionary = FORMS[k]
-	if k in ["whites", "frame"]: return Data.mesh((F.of[0][0] as String).trim_suffix("0") + str(clampi(v, 0, 1)))
+	if k in ["whites", "frame"]: return Data.mesh((F.of[0][0] as String).trim_suffix("0") + str(clampi(v, 0, 1 if k == "whites" else 3)))
 	if F.of.size() == 1 and F.of[0].size() == 1 and holds == "" and long < 0.02: return Data.mesh(F.of[0][0])
 	var key := "%s %s %.2f" % [k, holds, long]
 	if _made.has(key): return _made[key]

@@ -61,15 +61,18 @@ if want('decoPegs'):      # a carved board with two forks: whatever one thing he
     L = [timber((-.42, -.020, 0), (.42, -.020, 0), .120, .036, FROMWALL, c=DARKW, ch=.012, seg=7)] + knot((-.14, -.038, 0), (.14, -.038, 0), .062, FROMWALL, '#a58455', .14, 9) + [nail((s * .375, -.038, dz), r=.009) for s in (-1, 1) for dz in (-.036, .036)] + [forkhook(s * .24, .010, s=1.05) for s in (-1, 1)]; out('decoPegs', L, .016, .42)
 
 def wreath():
-    """twigs wound in a ring, leaves of oak and juniper, rowan berries, a red woollen band"""
+    """twigs wound in a ring, oak leaves, ears of barley, ox-eyes and cornflowers: what is bound at midsummer (no red bow and berries: that reads as Christmas)"""
     R = np.random.RandomState(8); L = []; r = .225
     for j in range(5): L.append(tube([V(math.cos(a) * (r + .016 * math.sin(a * 5 + j * 1.3)), -.045 + .016 * math.cos(a * 5 + j * 1.3), math.sin(a) * (r + .016 * math.sin(a * 5 + j * 1.3))) for a in np.linspace(0, 6.2832, 34)], [.0085], 5, 40, hx(HAZEL[j % 3]) * R.uniform(.8, 1.1)))
     k = 340; a = R.uniform(0, 6.2832, k); q = R.uniform(0, 6.2832, k); C = np.stack([np.cos(a), a * 0, np.sin(a)], 1); T = np.stack([-np.sin(a), a * 0, np.cos(a)], 1); n = C * np.cos(q)[:, None] + V(0, -1, 0) * np.abs(np.sin(q))[:, None]; P = C * r + V(0, -.045, 0) + n * .022; D = T * .8 + n * R.uniform(.35, .9, k)[:, None]
     L += both(cards(P, D, n, .036, R.uniform(.055, .095, k), pickc(R, k, ('#5f7a3c', '#4f6a35', '#77904a', '#6a7f3a', '#8a9a52')), 0, .30, 1.12))
-    for i in range(8): a0 = i / 8 * 6.2832 + R.uniform(-.2, .2); c = V(math.cos(a0) * r, -.085, math.sin(a0) * r); L += [ball(c + V(R.normal(0, .016), R.normal(0, .006), R.normal(0, .016)), .0115, int(R.randint(99)), hx('#b5341f') * R.uniform(.85, 1.15), 8, 6, .04, 0) for _ in range(6)]
-    for i in range(3): a0 = 1.5708 + (i - 1) * .10; L.append(ring((math.cos(a0) * r, -.045, math.sin(a0) * r), .040, .0085, '#96392c', (-math.sin(a0), 0, math.cos(a0)), 5, 14))
-    L.append(tube([V(-.02, -.05, r + .035), V(-.012, -.035, r + .10), V(0, -.03, r + .125), V(.012, -.035, r + .10), V(.02, -.05, r + .035)], [.0065], 5, 12, hx('#96392c')))
-    for s_, l in ((-1, .17), (1, .21)): u, v = np.meshgrid(np.linspace(0, 1, 6), np.linspace(-1, 1, 3), indexing='ij'); P = np.stack([s_ * (.012 + .05 * u) + v * .017, -.088 - .004 * np.sin(u * 7), r - .02 - u * l], -1); L.append(sheet(P, hx('#96392c') * (.82 + .25 * noise(u * 9, v * 3 + s_))[..., None], .004))
+    k = 90; a = R.uniform(0, 6.2832, k); C = np.stack([np.cos(a), a * 0, np.sin(a)], 1); T = np.stack([-np.sin(a), a * 0, np.cos(a)], 1); n = C * R.uniform(-.5, 1, k)[:, None] + V(0, -1, 0); P = C * (r + R.normal(0, .012, k))[:, None] + V(0, -.070, 0)
+    L += both(cards(P, T * .9 + n * R.uniform(.12, .45, k)[:, None], n, .012, R.uniform(.09, .15, k), pickc(R, k, ('#d9b765', '#c9a24e', '#e2c67c')), 0, .20, 1.10))
+    for i in range(13):
+        a0 = i / 13 * 6.2832 + R.uniform(-.12, .12); c = V(math.cos(a0) * (r + R.normal(0, .014)), -.094, math.sin(a0) * (r + R.normal(0, .014))); white = i % 5 in (0, 2); m = 11 if white else 9; b = np.arange(m) / m * 6.2832 + R.uniform(0, 1); out_ = np.stack([np.cos(b), b * 0 - .28, np.sin(b)], 1)
+        L += both(cards(np.tile(c, (m, 1)) + out_ * .008, out_, np.tile(V(0, -1, 0), (m, 1)), .0085 if white else .0105, np.full(m, .032 if white else .026), pickc(R, m, ('#eee9da', '#e2dcc8') if white else ('#4468a8', '#37568f', '#5a7dbb')), 0, .10, .9)); L.append(ball(c + V(0, -.006, 0), (.0095, .006, .0095), i, hx('#d8a52f' if white else '#2f3f74'), 7, 5, .05, 0))
+    for i in range(3): a0 = 1.5708 + (i - 1) * .10; L.append(ring((math.cos(a0) * r, -.045, math.sin(a0) * r), .040, .0065, '#a98a5c', (-math.sin(a0), 0, math.cos(a0)), 5, 14))
+    L.append(tube([V(-.02, -.05, r + .035), V(-.012, -.035, r + .10), V(0, -.03, r + .125), V(.012, -.035, r + .10), V(.02, -.05, r + .035)], [.0055], 5, 12, hx('#a98a5c')))
     return L + [pegw(0, r + .118, .075, .011)]
 if want('decoWreath'): out('decoWreath', wreath(), .018, .40)
 
@@ -281,19 +284,24 @@ def beasthead(q, s, red, pale):
     if (cen[side] * fn[side] * V(1, 0, 1)).sum(1).mean() < 0: S_.f[side] = S_.f[side][:, ::-1]
     S_.normals(); S_.w = np.zeros(len(S_.p)); L = [S_]
     L += [ribbon([q(*p, .031) for p in pts], .013, np.full(len(pts), .006), pale, FROMWALL) for pts in ([(.045, -.055), (.13, -.048), (.20, -.020), (.238, .010)], [(.0, .145), (.05, .115), (.10, .065), (.16, .035), (.215, .025)], [(.02, .02), (.045, .06), (.085, .055), (.095, .015), (.06, -.005), (.045, .02)])]; L.append(stud(q(.115, .055, .030), FROMWALL, .013, .010, '#2f2621')); return L
-def frame_(win):
-    """two broad boards and a lintel, plaited, painted as the wind boards are, two beasts' heads that look out from the lintel's ends. The wall's face is at .085"""
-    L = []; y = -.112; x0 = .655; zb, zt = (.90, 2.22) if win else (.03, 2.34); w = .155; red = ['#94754d']; pale = '#d0ad76'
+def frame_(win, low=False):
+    """two broad boards and a lintel, plaited, painted as the wind boards are, two beasts' heads that look out from the lintel's ends. The wall's face is at .085.
+    low: under a round beam, whose underside is 2.32 up"""
+    L = []; y = -.112; x0 = .655; zb, zt = (.90, 2.22) if win else (.03, 2.34); w = .155; hl = .185
+    if low: zt, hl = 2.19, .118
+    red = ['#94754d']; pale = '#d0ad76'
     for s in (-1, 1):
         L.append(timber(V(s * x0, y, zb), V(s * x0, y, zt), w, .045, FROMWALL, c=red, ch=.010, seg=8)); L += knot((s * x0, y - .0225, zb + (.05 if win else .30)), (s * x0, y - .0225, zt - .03), .088, FROMWALL, pale, .24, 9)
         if not win: L += [timber((s * x0, y - .008, zb - .01), (s * x0, y - .008, zb + .24), w + .040, .070, FROMWALL, c=DARKW, ch=.014, seg=2)]
         L += [nail((s * (x0 + d * .058), y - .023, z), r=.009) for z in (zb + (.03 if win else .27), zt - .02) for d in (-1, 1)]
-    hz = zt + .085; W = x0 + w / 2 + .05; L.append(timber((-W, y - .010, hz), (W, y - .010, hz), .185, .058, FROMWALL, c=red, ch=.012, seg=8)); L += knot((-W + .12, y - .0390, hz), (W - .12, y - .0390, hz), .105, FROMWALL, pale, .27, 10)
+    hz = zt + hl * .46; W = x0 + w / 2 + .05; L.append(timber((-W, y - .010, hz), (W, y - .010, hz), hl, .058, FROMWALL, c=red, ch=.012, seg=8)); L += knot((-W + .12, y - .0390, hz), (W - .12, y - .0390, hz), hl * .57, FROMWALL, pale, .27, 10)
     if win: L.append(timber((-W + .03, y - .004, zb - .015), (W - .03, y - .004, zb - .015), .075, .052, FROMWALL, c=red, ch=.010, seg=6))
-    for s in (-1, 1): L += beasthead(lambda a, b, d=0., s=s: V(s * (W - .03 + a), y - .012 - d, hz + b), s, red[0], pale)
+    for s in (-1, 1): L += beasthead(lambda a, b, d=0., s=s, q=.72 if low else 1.: V(s * (W - .03 + a * q), y - .012 - d, hz + b * q), s, red[0], pale)
     return L
 if want('decoFrame0'): out('decoFrame0', frame_(False), .022, .42)
 if want('decoFrame1'): out('decoFrame1', frame_(True), .022, .42)
+if want('decoFrame2'): out('decoFrame2', frame_(False, True), .022, .42)
+if want('decoFrame3'): out('decoFrame3', frame_(True, True), .022, .42)
 
 # ---------------------------------------------------------------- firewood along a wall
 def stack(high, seed):
@@ -399,6 +407,15 @@ if want('decoWeave'):
     for s_ in (-1, 1): L += [cord([(s_ * W * .5, -.024, .0), (s_ * W * .42, -.014, .050), (s_ * W * .36, -.008, .080), (s_ * W * .30, -.014, .050), (s_ * W * .22, -.024, .0)], .0055, '#8a7450'), nail((s_ * W * .36, 0, .082), r=.014)]
     s = join(L); s.p[:, 1] = np.minimum(s.p[:, 1], -.002); s.p[:, 2] += H / 2; out('decoWeave', [s], .025, .28)
 
+if want('decoHams'):      # two smoked hams and a string of sausages tied end to end, its ends up at the beam
+    L = []
+    for x, h, sd in ((-.40, .34, 1), (-.08, .42, 2)):
+        f = Field((x - .17, -.15, -h - .28), (x + .17, .15, -.10), .016); f.ell((x, 0, -h), (.112, .085, .165)); f.limb((x, 0, -h + .12), (x + .01, 0, -h + .24), .050, .026, .06); s = f.mesh(900); s.normals(); g = noise(s.p[:, 0] * 9 + sd, s.p[:, 1] * 9, s.p[:, 2] * 7)
+        s.c = np.clip(lerp(hx('#8d4a30'), hx('#cfa878'), ss(.42, .60, g)[:, None]) * (.80 + .34 * noise(s.p[:, 0] * 40, s.p[:, 1] * 40, s.p[:, 2] * 40))[:, None] * (.78 + .22 * ss(-h - .16, -h + .02, s.p[:, 2]))[:, None], 0, 1); L += [s, cord([V(x, 0, 0), V(x + .01, 0, -h + .23)], .0075, '#a98a5c'), ring((x + .008, 0, -h + .215), .028, .0075, '#a98a5c', (0, 0, 1), 5, 10)]
+    P = [V(.32 - .19 * math.cos(t * math.pi), .012 * (-1) ** i, -.10 - .36 * math.sin(t * math.pi) ** .8) for i, t in enumerate(np.linspace(0, 1, 7))]
+    L += [cord([P[0] + V(0, 0, .10), *P, P[-1] + V(0, 0, .10)], .0060, '#a98a5c')]
+    for i in range(6): a_, b_ = P[i], P[i + 1]; m = (a_ + b_) / 2 + (V(.32, 0, -.22) - (a_ + b_) / 2) * -.10; L.append(tube([lerp(a_, b_, .03), lerp(a_, m, .55), m, lerp(b_, m, .55), lerp(a_, b_, .97)], [.009, .024, .028, .024, .009], 9, 9, lambda t, a, p: lerp(hx('#8f4532'), hx('#b8694a'), noise(p[:, 0] * 50, p[:, 1] * 50, p[:, 2] * 50)[:, None]), cap=True))
+    out('decoHams', dull(L), .018, .42)
 if want('decoPot'):      # under a beam: a hook, a chain, a pot of soapstone in its iron band; its foot .80 down
     A = [iron([(0, 0, .02), (0, 0, -.050), (0, -.018, -.075), (0, 0, -.095), (0, .016, -.078)], .0085)] + [ring((0, 0, -.108 - i * .029), .0185, .0050, '#55585c', (1, 0, 0) if i % 2 else (0, 1, 0), 5, 10) for i in range(9)]
     r = .165; c = V(0, 0, -.80); L = [lathe([(.001, 0), (r * .55, .004), (r * .90, .040), (r * 1.02, .100), (r, .165), (r * .90, .205), (r * .96, .222), (r * .92, .228), (r * .80, .205), (r * .84, .150), (.001, .120)], 26, lambda A_, z, i: hx('#76716a') * (.74 + .34 * noise(np.cos(A_) * 4, np.sin(A_) * 4, z * 34))[:, None] * (.70 + .30 * ss(-.80, -.70, z))[:, None], c)]

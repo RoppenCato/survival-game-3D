@@ -58,7 +58,7 @@ func _on_each() -> void:
 		if Decor.how(p.k) == "under": way = Vector3(0.5, -0.25, -1.0).normalized()
 		if p.k in ["rug", "mat", "bearRug"]: way = Vector3(0.3, 1.0, 0.8).normalized()
 		var e := c + way * far
-		h().place(e + way * (3.0 if Decor.how(p.k) != "under" else 0.3), 0.0)      # what is between the eye and him is thinned
+		h().place(e + way * 3.0 if Decor.how(p.k) != "under" else Vector3(e.x, O.y - 1.5, e.z), 0.0)      # what is between the eye and him is thinned
 		await from("each_%s" % name_, e, c)
 
 func _on_board() -> void:
@@ -67,4 +67,9 @@ func _on_board() -> void:
 	Builder.open_board()
 	await secs(2.5)
 	await pic("board")
+	Decor.start()
+	Decor.take("hood", 3)
+	UI.dirty()
+	await secs(0.5)
+	await pic("board_new")
 	main.building(false)

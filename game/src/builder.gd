@@ -103,7 +103,7 @@ static func is_brush(q: String) -> bool:
 static func label(q: String) -> String:
 	if is_brush(q): return Paint.BRUSH[q].n
 	var n: String = Decor.TILES[q].n if Decor.has(q) else Build.KIND[q].n
-	if q != k or not on or ghost == null: return n
+	if q != k or not on or ghost == null or is_open and Decor.has(q): return n
 	if Decor.has(q): n = Decor.name_of(ghost.k, ghost.v)
 	if Decor.has(q) and ghost.mode != Decor.FLOOR: return n
 	if Snap.level != null and Snap.levels(Build.KIND[q]): n += ", %.1f m up" % maxf(0.0, ghost.y - Snap.heights(ghost).x + 0.05)

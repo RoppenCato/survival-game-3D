@@ -154,13 +154,23 @@ static func settle(p: Build.Piece) -> void:
 				if o < -0.05: p.deep[2] = HOOD_IN
 				elif o > 0.05: p.deep[2] = snappedf(maxf(0.0, HOOD_TOP - Dress.bay(q, Build.near(q.x, q.z, 3.6)).high), 0.01)
 		_:
-			if how == "window" or how == "door": p.deep = PackedFloat32Array([o, float(R.any(func(q: Build.Piece) -> bool: return q.k == "window" and hangs(p, q)))])
+			if how == "window" or how == "door":
+				p.deep = PackedFloat32Array([o, float(R.any(func(q: Build.Piece) -> bool: return q.k == "window" and hangs(p, q)))])
+				if how == "door" and _beam_over(p.X, o, R): p.deep[1] += 2.0      # its lintel lies lower and is narrower
 			else:
 				var e := _under(p.X, p.k, p.v, _plane(p.X, R))
 				p.deep = PackedFloat32Array([e.y if e.y > -5.0 else o + 0.08])
 				if how == "middle": p.deep.append(_soil(p.X, p.deep[0]))
 	p.K = kind(p.k, p.v, p.deep[0], p.deep)
 	Build._fit_boxes(p)
+
+## A round beam lies along the head of the wall there, before its face.
+static func _beam_over(X: Transform3D, o: float, R: Array[Build.Piece]) -> bool:
+	for q in R:
+		if q.K.fam != "B": continue
+		var l := X.affine_inverse() * q.at
+		if absf(l.y - Build.WALL) < 0.12 and absf(l.z) < 0.5 - o and absf(l.x) < 2.0 and absf((X.basis.x).dot(q.X.basis.x)) > 0.9: return true
+	return false
 
 ## Something beside it has been laid or taken: it lies anew where that changes it.
 static func refresh(p: Build.Piece) -> void:      # (what hangs under a beam asks only for the floor beneath it)
