@@ -40,7 +40,7 @@ func told() -> String:
 
 func eyed() -> String:
 	var s := Builder.sight
-	return "%s, %s" % [(s.at() - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01) if not s.air else "the air", s.p.k if s.p else "nothing of his"]
+	return "%s, %s" % [(Vector3(s.x, s.y, s.z) - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01) if not s.air else "the air", s.p.k if s.p else "nothing of his"]
 
 ## A floor of boards five by three at c, and he before its far edge.
 func ground(c: Vector3) -> void:
@@ -270,7 +270,7 @@ func _free(c: Vector3) -> void:
 	await step(3)
 	want(not Builder.freely and not Builder.ghost.loose, "X again, and it finds its place by itself")
 	main.building(true, "hung")
-	await see(w.X * Vector3(-0.72 * far_, 2.2, 0.1))
+	await see(w.X * Vector3(-0.35 * far_, 1.9, 0.1))
 	want(Builder.state == "good" and Builder.ghost.held, "a shield finds its place on the slanting wall by itself: %s" % told())
 	var shield := await lay()
 	want(shield != null, "   and hangs there")

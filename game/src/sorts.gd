@@ -95,10 +95,11 @@ static func turn(tile: String, by: int) -> bool:
 	else: _took[tile] = L[posmod(L.find(last(tile)) + by, L.size())]
 	return true
 
-## What it is called on the board: its own name where he knows but one of it.
+## What it is called on the board: the one piece's own name where he knows but one of it.
 static func name_of(tile: String) -> String:
 	var L := of(tile)
-	return TILES[tile].n if TILES.has(tile) and L.size() > 1 else Decor.TILES[tile].n if Decor.has(tile) else Paint.BRUSH[L[0]].n if Builder.is_brush(tile) else Build.KIND[L[0] if L else tile].n
+	var more: bool = L.size() > 1 or SIZES.get(tile, []).any(func(s: Array) -> bool: return s[0] == "" and Builder.may(s[2][0][0]))
+	return TILES[tile].n if TILES.has(tile) and more else Decor.TILES[tile].n if Decor.has(tile) else Paint.BRUSH[L[0]].n if Builder.is_brush(tile) else Build.KIND[L[0] if L else tile].n
 
 ## How many there are of it, for the board to show that there are more.
 static func many(tile: String) -> int:

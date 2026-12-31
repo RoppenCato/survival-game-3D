@@ -1,0 +1,148 @@
+extends "res://tests/yard_house.gd"
+## A house out of a save laid once more, by the keys and the mouse, in the order it was laid in: each piece taken from his six or from the board, gone to with the wheel, looked at and pressed; and counted what that asks of him.
+## What the ordinary way never offers there he lays with X.
+##   T=590 GODOT="--fixed-fps 60" sh tools/run.sh bot=again_test rows=C:/rows.json most=580 [from=0 to=60] [free=1: all of it with X] [out=C:/folder]      (rows.json: the pieces as a save has them, "built")
+
+var clicks := 0        ## on the board, or 1 to 6
+var opened := 0        ## times he opened the board
+var turned_on := 0     ## notches of the wheel to the kind or the size
+var by_x := {}
+var never := {}
+
+func roll(n: int, ctrl := false, alt := false, shift := false) -> void:
+	for i in absi(n):
+		for on in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_WHEEL_DOWN if n > 0 else MOUSE_BUTTON_WHEEL_UP
+			e.pressed = on
+			e.ctrl_pressed = ctrl
+			e.alt_pressed = alt
+			e.shift_pressed = shift
+			get_viewport().push_input(e, true)
+		await step(2)
+
+func take(k: String) -> bool:
+	var t := Sorts.tile_of(k)
+	if Builder.tile() != t:
+		var i := Builder.six().map(func(q: String) -> String: return Sorts.tile_of(q)).find(t)
+		if i >= 0:
+			tap(KEY_1 + i)
+			clicks += 1
+		else:
+			click(MOUSE_BUTTON_RIGHT)
+			await step(4)
+			opened += 1
+			clicks += 2
+			var b: Control = UI.it.panels.build.get_node_or_null("piece_" + t)
+			if b == null: return false
+			var at := b.get_global_rect().get_center()
+			var e := InputEventMouseMotion.new()
+			e.position = at
+			e.global_position = at
+			get_viewport().push_input(e, true)
+			await get_tree().process_frame
+			button(MOUSE_BUTTON_LEFT, true, at)
+			button(MOUSE_BUTTON_LEFT, false, at)
+		await step(4)
+	if Decor.has(t): return Builder.k == t
+	for size in 4:
+		for n in 12:
+			if Builder.k == k and Builder.part == 0: return true
+			var was := Builder.k
+			await roll(1)
+			turned_on += 1
+			if Sorts.of(t).size() < 2 or was == Builder.k and n > 8: break
+		await roll(1 if size < 2 else -1, false, false, true)
+		turned_on += 1
+	return false
+
+## His ghost is this row's piece where it belongs.
+func fits(q: Array) -> bool:
+	var g := Builder.ghost
+	if g == null or Builder.state != "good" or not (g.k == q[0] or g.k == "rake" and q[0] == "beam"): return false
+	var K: Build.Kind = Build.KIND[q[0]]
+	return Vector2(g.x - q[1], g.z - q[3]).length() < 0.15 and absf(g.y - q[2]) < (0.35 if not g.held or K.fam in ["U", "P"] else 0.12) and absf(sin((g.a - q[4]) * K.alike / 2.0)) < 0.06
+
+## Looked at from where he can see it, and the wheel turned where it has more than one form or lies another way. free: with X.
+func come(q: Array, free: bool) -> bool:
+	var K: Build.Kind = Build.KIND[q[0]]
+	var X := Transform3D(Basis(Vector3.UP, q[4]), Vector3(q[1], q[2], q[3]))
+	var L := [X.origin] if free or K.fam in ["U", "N"] else [X * K.line_a.lerp(K.line_b, 0.35), X * K.line_a.lerp(K.line_b, 0.75), _foot(K, X.origin)]
+	if K.fam == "N":
+		L = [X * Vector3(0, Faces.handle(q[0], int(q[7]), false), 0.12), X * Vector3(0, Faces.handle(q[0], int(q[7]), false), -0.12)]
+	for look_: Vector3 in L:
+		var tries := 0
+		for s: Vector3 in stands(look_):
+			if tries >= 3: break
+			h().place(s, atan2(look_.x - s.x, look_.z - s.z))
+			main.view.y = NAN
+			await see(look_)
+			if Builder.sight == null or not free and Builder.sight.p != null and Builder.sight.t < main.cam.global_position.distance_to(look_) - 0.9: continue
+			if h().p.distance_to(s) > 0.6: continue
+			tries += 1
+			if fits(q): return true
+			if free:
+				var g := Builder.ghost
+				if g == null or Vector2(g.x - q[1], g.z - q[3]).length() > 1.0: continue
+				await roll(roundi(angle_difference(g.a, q[4]) / Builder.TURNS.free) * -1, false, true)
+				if absf(angle_difference(Builder.ghost.a, q[4])) > absf(angle_difference(g.a, q[4])) + 0.01: await roll(roundi(angle_difference(Builder.ghost.a, q[4]) / Builder.TURNS.free), false, true)
+				await roll(-roundi((q[2] - Builder.ghost.y) / 0.05), true)
+				if fits(q): return true
+				continue
+			if Decor.has(Builder.k):
+				for n in Decor.known(Builder.k).size():
+					await roll(1)
+					turned_on += 1
+					if fits(q): return true
+			elif not Builder.ghost or not Builder.ghost.held or K.alike < 4:
+				for n in 8:
+					await roll(1, false, true)
+					if fits(q): return true
+				tap(KEY_R)
+				await step(3)
+	return false
+
+func play() -> void:
+	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string(str(main.args.rows)))
+	var a := int(main.args.get("from", "0"))
+	var b := mini(int(main.args.get("to", "9999")), rows.size())
+	Play.S.q = "free"
+	Play.S.seen.builds = 1
+	for k in ["wood", "timber", "stone", "fiber", "flax", "leather", "hide", "berries", "iron", "flint", "meat", "fish", "feather", "sinew", "elm", "wolfskin", "coal"]: Play.give(k, 900)
+	Build.clear()
+	for i in a: Build.place(rows[i][0], rows[i][1], rows[i][2], rows[i][3], rows[i][4], 0, null, int(rows[i][7]))
+	var mid := Vector3(rows[a][1], 0, rows[a][3])
+	await tp(mid.x + 4.0, mid.z + 4.0, mid.x, mid.z)
+	main.building(true)
+	await step(20)
+	var laid := 0
+	for i in range(a, b):
+		var q: Array = rows[i]
+		var free := main.args.has("free")
+		if not await take(q[0]):
+			say("!! he does not find %s: he has %s" % [q[0], Builder.k])
+			continue
+		if Builder.freely != free: tap(KEY_X)
+		var ok := await come(q, free)
+		if not ok and not free:
+			tap(KEY_X)
+			ok = await come(q, true)
+			if ok: by_x[q[0]] = by_x.get(q[0], 0) + 1
+		var n := Build.parts.size()
+		if ok:
+			click()
+			await step(6)
+		if Build.parts.size() > n: laid += 1
+		else:
+			never[q[0]] = never.get(q[0], 0) + 1
+			say("   never: %s, %s; now %s" % [q, "" if ok else "not come", told()])
+			Build.place(q[0], q[1], q[2], q[3], q[4], 0, null, int(q[7]))
+	say("== %d rows: %d laid by hand, of them with X %s; never %s" % [b - a, laid, by_x, never])
+	say("== the board opened %d times, %d presses for pieces, %d notches of the wheel for kind and size" % [opened, clicks, turned_on])
+	main.building(false)
+	if main.args.has("out"):
+		for p in Build.parts: p.pop = 1.0
+		for v: Array in [["front", 341.5, 136.5], ["side", 337.0, 151.5], ["back", 316.0, 146.0]]:
+			await tp(v[1], v[2], 329.0, 142.0)
+			await secs(0.6)
+			await pic("again_" + v[0], {"pitch": 0.06, "dist": 7.0})
