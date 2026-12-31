@@ -9,12 +9,22 @@ const EVEN := {"wall": [0, 2], "half": [0, 2]}      ## either way round will do:
 
 const PAIRS := {"roofS": 2}      ## each look of these is one of so many alike, and which of them its place says: the short roof of thatch or of turf (2026-12-31)
 
+const NAME := {"stoneT": {1: "Limewashed wall"}, "stoneW": {0: "Breastwork", 1: "Battlement", 2: "Limewashed breastwork", 3: "Limewashed battlement"}, "window": {2: "Hatch"}, "roofS": {1: "Short turf"},
+	"skirt": {0: "Board panel", 1: "Slab panel", 2: "Wattle panel", 3: "Lattice panel"}}      ## what a look is called that is another thing to the eye than its kind says (the words mine)
+
 static var chosen := {}      ## what he has chosen with the wheel: the kind -> [which, 1 if its better face looks in]
 
 static func has(k: String) -> bool: return OF.has(k)
 
 ## The look itself of one of its kind.
 static func look(k: String, v: int) -> int: return v / PAIRS.get(k, 1)
+
+## What a piece is called with the look it has. skin: what it is set in, or "dry", as Build.settle finds it.
+static func name_of(k: String, v: int, skin := "") -> String:
+	var n: String = Build.KIND[k].n
+	if v < 0 or not NAME.has(k) or skin == "dry": return n      # a low wall on the ground is laid dry, and called so
+	if k == "window" and Opening.look(v) == Opening.HATCH and skin in ["stone", "lime"]: return "Arrow slit"
+	return NAME[k].get(v / 3 if k in Joinery.STONES else Opening.look(v) if Opening.knows(k) else look(k, v), n)
 
 ## Sod lies on it, though its kind is thatched as well.
 static func turf(k: String, v: int) -> bool: return k == "roofS" and v > 1

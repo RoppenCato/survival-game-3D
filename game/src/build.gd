@@ -901,12 +901,20 @@ static func put_back(L: Array) -> void:
 			going = true
 		if left.is_empty(): break
 
+## What a roof or a wall beside it has cut, by its number: its row. Asked before a piece is taken: only these change with it.
+static func cut_by_others() -> Dictionary:
+	var o := {}
+	for p in parts: if p.base != null: o[p.id] = row(p)
+	return o
+
 ## What stood round a piece that is back has the room it had, by its number: its row then. (Which of two roofs cut a post hangs on the order they were laid in, so it is not worked out again.)
 static func as_it_was(rows: Dictionary) -> void:
 	for id: int in rows:
 		var q: Piece = _by_id.get(id)
 		var r: Array = rows[id]
-		if q == null or row(q) == r: continue
+		if q == null: continue
+		var now := row(q)
+		if [now[6], now.slice(10)] == [r[6], r.slice(10)]: continue
 		var o := _read(r)
 		q.base = o.base
 		_fit_anew(q, Fit.read(r[6]) if r[6] is Array else null)

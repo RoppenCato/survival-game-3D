@@ -44,7 +44,7 @@ static var _still := 0.0                 ## how long the ghost has stood in one 
 static var _spot := ""
 static var _form := ""
 static var _kept := -1.0
-static var _deeds: Array = []            ## what he did last, for Z: {"laid": the piece's number}, {"gone": [[its number, its row as a save has it]]}, {"pushed": .., "was": ..}, {"boards": [[number, what they were]]} or {"moved": the same as gone}, forty of them
+static var _deeds: Array = []            ## what he did last, for Z: {"laid": the piece's number}, {"gone": [[its number, its row as a save has it]], "cut": what others had cut (Build.cut_by_others)}, {"pushed": .., "was": ..}, {"boards": [[number, what they were]]} or {"moved": the same as gone}, forty of them
 static var _pen: Variant = null          ## where the brush was
 static var _save_in := -1.0
 static var _quiet := 0.0                 ## until then a press is nothing: he has just set something down
@@ -111,6 +111,9 @@ static func label(q: String) -> String:
 	var n: String = Decor.TILES[q].n if Decor.has(q) else Build.KIND[q].n
 	if q != k or not on or ghost == null or is_open and Decor.has(q): return n
 	if Decor.has(q): n = Decor.name_of(ghost.k, ghost.v)
+	elif not is_open and looks and looks[1][0][0] == q:      # as the look he has there: a battlement, an arrow slit
+		var e: Array = looks[1][looks[0]]
+		n = Looks.name_of(e[0], e[1], e[2])
 	if Moved.along: n += ", and what is on it"
 	if Decor.has(q) and ghost.mode != Decor.FLOOR: return n
 	if Snap.level != null and Snap.levels(Build.KIND[q]): n += ", %.1f m up" % maxf(0.0, ghost.y - Snap.heights(ghost).x + 0.05)
@@ -379,7 +382,7 @@ static func back() -> Dictionary:
 ## In words: "Plank wall, and 3 more with it".
 static func goes() -> String:
 	if _eyed == null or Build.of(_eyed) == null: return "Look at what is to go"
-	return _eyed.K.n + (", and %d more with it" % with.size() if with.size() else "")
+	return (Looks.name_of(_eyed.k, _eyed.v, _eyed.skin) if Looks.has(_eyed.k) else _eyed.K.n) + (", and %d more with it" % with.size() if with.size() else "")
 
 const NOTCH := 0.1         ## with Ctrl held a piece goes up or down so much for each notch of the wheel; twice as much when the notches come fast
 
@@ -720,8 +723,9 @@ static func take_away(p: Build.Piece = null, noted := true) -> void:
 		if not Play.room(q): return
 	_empty(p)
 	var stood := Build.parts.duplicate()
+	var cut := Build.cut_by_others() if noted else {}
 	Build.take(p)
-	if noted: _note({"gone": stood.filter(func(q: Build.Piece) -> bool: return Build.of(q) == null).map(func(q: Build.Piece) -> Array: return [q.id, Build.row(q)])})
+	if noted: _note({"gone": stood.filter(func(q: Build.Piece) -> bool: return Build.of(q) == null).map(func(q: Build.Piece) -> Array: return [q.id, Build.row(q)]), "cut": cut})
 	for q in c: Play.give(q, c[q])
 	if p.K.stuff in ["stone", "straw"]: knock(p.k, 1.0, true)
 	else: Snd.say("unlay", 1.0, 0.94 + randf() * 0.12)
@@ -809,6 +813,7 @@ static func undo() -> void:
 		Play.pay(c)
 		_deeds.pop_back()
 		Build.put_back(d.gone)
+		Build.as_it_was(d.cut)
 		knock(d.gone[0][1][0], 1.0)
 		ghost = null
 		_dirty()
@@ -818,7 +823,7 @@ static func undo() -> void:
 static func wipe() -> void:
 	Moved.put_back()
 	if Build.parts.is_empty(): return
-	_note({"gone": Build.parts.map(func(q: Build.Piece) -> Array: return [q.id, Build.row(q)])})
+	_note({"gone": Build.parts.map(func(q: Build.Piece) -> Array: return [q.id, Build.row(q)]), "cut": Build.cut_by_others()})
 	Build.clear()
 	ghost = null
 	UI.dirty()
