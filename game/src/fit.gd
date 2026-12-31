@@ -438,10 +438,8 @@ static func _in_turf(n: String) -> ArrayMesh:
 	var c: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
 	for i in range(0, c.size(), 4):
 		if c[i] > c[i + 1] * 1.27: continue      # wood is redder than straw
-		var l := (c[i] + c[i + 1]) / 282.0
-		c[i] = mini(255, roundi(104.0 * l))
-		c[i + 1] = mini(255, roundi(122.0 * l))
-		c[i + 2] = mini(255, roundi(60.0 * l))
+		var q := Shades.as_sod(c[i], c[i + 1])
+		for j in 3: c[i + j] = mini(255, roundi(q[j]))
 	a[Mesh.ARRAY_CUSTOM0] = c
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)

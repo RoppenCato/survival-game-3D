@@ -1437,7 +1437,7 @@ static func start(main: Node3D = null) -> void:
 	_coming = ""
 	_come = null
 	for k in LIST:
-		if not OURS.has(k) and not Timbers.knows(k): for v in KIND[k].vars: _warm.append("%s.%s.%d" % ["joined" if Joinery.knows(k) else "piece", k, v])
+		if not OURS.has(k) and not Timbers.knows(k): for v in KIND[k].vars: _warm.append("joined.%s.%d" % [k, v] if Joinery.knows(k) else shape_name(k, v))
 	_warm.append("piece.leaf.0")
 	for i in 3: _warm.append_array(["roundA%d" % i, "roundB%d" % i])
 	_warm.append_array(Skirts.names())
