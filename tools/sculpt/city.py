@@ -78,14 +78,16 @@ def snap(X, at_):
     for v in at_:
         if X[0] + 1e-6 < v < X[-1] - 1e-6 and np.abs(X - v).min() > 1e-6: X = np.sort(np.append(X, v))
     return X
-def net(at, u0, u1, z0, z1, step, holes=(), c=None, h=0.0, ua=None, rows=(), fine=False):
+def net(at, u0, u1, z0, z1, step, holes=(), c=None, h=0.0, ua=None, rows=(), fine=False, cols=()):
     """a plain skin over a face, its holes left open; ua: its ends by height, for a toothed one"""
     nu, nz = max(1, int(round((u1 - u0) / step))), max(1, int(round((z1 - z0) / step))); X, Y = np.linspace(u0, u1, nu + 1), np.linspace(z0, z1, nz + 1)
     for o in holes:          # a line of the net on every edge of an opening, so that nothing slants across its corners
         X = snap(X, (o.u - o.r, o.u + o.r)); Y = snap(Y, (o.z0, o.zs)); X, Y = (snap(X, [o.u + o.r * k for k in (-.87, -.5, 0, .5, .87)]), snap(Y, [o.zs + o.r * k for k in (.5, .87, 1)])) if fine and o.arch else (X, Y)          # fine: an arch cut round through a plain skin
-    Y = snap(Y, rows); nu, nz = len(X) - 1, len(Y) - 1; a, b = np.meshgrid(X, Y, indexing='ij'); a, b = a.ravel(), b.ravel(); ins = np.zeros(len(a), bool)
+    X = snap(X, cols); Y = snap(Y, rows); nu, nz = len(X) - 1, len(Y) - 1; a, b = np.meshgrid(X, Y, indexing='ij'); a, b = a.ravel(), b.ravel(); ins = np.zeros(len(a), bool)
     for o in holes: ins |= o.deep(a, b) > -1e-6
-    i, k = np.meshgrid(np.arange(nu), np.arange(nz), indexing='ij'); p = (i * (nz + 1) + k).ravel(); f = np.stack([p, p + nz + 1, p + nz + 2, p + 1], 1); f = f[~ins[f].all(1)]
+    i, k = np.meshgrid(np.arange(nu), np.arange(nz), indexing='ij'); p = (i * (nz + 1) + k).ravel(); f = np.stack([p, p + nz + 1, p + nz + 2, p + 1], 1); ma, mb = a[f].mean(1), b[f].mean(1); mid = np.zeros(len(f), bool)
+    for o in holes: mid |= o.deep(ma, mb) > -1e-6
+    f = f[~(ins[f].all(1) & mid)]          # (a cell between two openings has all its corners on their edges and is wall all the same)
     for i, o in enumerate(holes): a, b = o.push(a, b)
     f = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); u, g = np.unique(f, return_inverse=True); g = g.reshape(-1, 3); a, b = a[u], b[u]; P = at(a, b, a * 0 + h); s = Skin(P, g); s.n = frame_at(at, a, b)[2]; s.a, s.b = a, b; s.c = np.tile(hx(MORTAR) if c is None else hx(c) if isinstance(c, str) else c, (len(P), 1)); v = np.cross(P[g[:, 1]] - P[g[:, 0]], P[g[:, 2]] - P[g[:, 0]]); s.f = s.f[np.linalg.norm(v, axis=1) > 1e-7]; return s
 def mean_of(s, P, r=.55, dim=.93):
@@ -107,7 +109,7 @@ def parted(S, holes):
         l, h, b, t = o.u - o.r, o.u + o.r, o.z0, o.zs + (o.r if o.arch else 0); a0, a1, b0, b1 = S.T; j = (np.minimum(a1, h) - np.maximum(a0, l) > .02) & (b0 < t - .02) & (b1 > b + .02) & ((a1 - a0 > .9 * o.r) | ((a0 < l) & (a1 > h)))
         if j.any(): a0, a1, b0, b1 = S[j].T; q = np.concatenate([np.stack(x, 1) for x in ((a0, np.minimum(a1, l), b0, b1), (np.maximum(a0, h), a1, b0, b1), (np.maximum(a0, l), np.minimum(a1, h), b0, np.minimum(b1, b)), (np.maximum(a0, l), np.minimum(a1, h), np.maximum(b0, t), b1))]); S = np.concatenate([S[~j], q[(q[:, 1] - q[:, 0] > .07) & (q[:, 3] - q[:, 2] > .07)]])
     return S
-def mason(at, u0, u1, z0, z1, seed, holes=(), pal=LIME, big=1.0, tooth=False, cut=.22, step=None, warp=.045, weather=None, keep=None, pals=None, farstep=1.5, long=(1.15, 2.7), back=True, trim=False, split=.10, plain=False, sink=-.9, **kw):
+def mason(at, u0, u1, z0, z1, seed, holes=(), pal=LIME, big=1.0, tooth=False, cut=.22, step=None, warp=.045, weather=None, keep=None, pals=None, farstep=1.5, long=(1.15, 2.7), back=True, trim=False, split=.10, plain=False, sink=-.9, fine=False, **kw):
     """a face laid with stones. holes: ways through it; pals: [(palette, where(a, b) -> bool)] over the common one; weather(s): what the years did to it"""
     S = parted(laid(u0, u1, z0, z1, seed, big, long, tooth, split), holes); m = (S[:, :2].mean(1), S[:, 2:].mean(1)); k = np.ones(len(S), bool)
     for o in holes: k &= o.deep(*m) < .02
@@ -126,7 +128,7 @@ def mason(at, u0, u1, z0, z1, seed, holes=(), pal=LIME, big=1.0, tooth=False, cu
         if back or trim or plain or keep is None: q = net(at, u0 - .012, u1 + .012, z0, z1, farstep, holes, h=.0, rows=np.arange(-.6, 2.7, .55) if z0 < 0 else (), fine=any(o.arch and o.r > .8 for o in holes)); q = cutto(q, keep) if trim else q; q.c = mean_of(s, q.p, dim=.80)          # (who cuts a gable out of the stones lays its own ground)
         s = q if q is not None and (plain or t is None) else join([k for k in (q, flat(at, A, B, t, sink)) if k is not None])
     elif back:
-        q = net(at, u0 - .012, u1 + .012, z0, z1, step or .42, holes); q = cutto(q, keep) if trim else q; q.c = q.c * (.80 + .4 * noise(q.p[:, 0] * 3, q.p[:, 1] * 3, q.p[:, 2] * 3))[:, None]; s = join([s, q]) if s is not None else q
+        q = net(at, u0 - .012, u1 + .012, z0, z1, step or .42, holes, fine=fine); q = cutto(q, keep) if trim else q; q.c = q.c * (.80 + .4 * noise(q.p[:, 0] * 3, q.p[:, 1] * 3, q.p[:, 2] * 3))[:, None]; s = join([s, q]) if s is not None else q
     if weather is not None: weather(s)
     return join([s] + nk) if nk else s
 def both_ways(q): z = Skin(q.p.copy(), q.f[:, ::-1].copy()); z.c, z.w, z.n = q.c.copy(), q.w.copy(), -q.n; return join([q, z])          # a thin skin that shades whichever side the sun is on
@@ -288,9 +290,9 @@ def tiles(at, b0, b1, wide, seed, pal=TILE, w=.25, show=.36, h=.055, moss=.25, l
     s.c = np.clip((c[:, None] * np.concatenate([hol * 1.05, hol * .82, hol * .45, hol * .6])[None, :, None]).reshape(-1, 3), 0, 1); return s
 def thatch(at, b0, b1, wide, seed, pal=REED, th=.30, lay=.55, moss=.35, tuft=1.0):
     """reed laid thick, combed down in courses, its eave cut blunt; at its edges it lies down on the strips that close it (`gable_edge`)"""
-    R = rs(seed + 5); W = wide((b0 + b1) / 2); nu, nb = (max(4, int(W / .8)), max(3, int((b1 - b0) / 1.1))) if far_() else (int(W / .11), int((b1 - b0) / .13)); Y = np.linspace(b0, b1, nb + 1)
+    R = rs(seed + 5); W = wide((b0 + b1) / 2); nu, nb = (max(4, int(W / .30)), max(3, int((b1 - b0) / 1.1))) if far_() else (int(W / .11), int((b1 - b0) / .13)); Y = np.linspace(b0, b1, nb + 1)
     if far_(): k = np.arange(int(math.ceil((b1 - b0) / lay))) * lay + b0; Y = np.unique(np.clip(np.concatenate([k + .01, k + .15, k + lay - .01]), b0, b1)); nb = len(Y) - 1
-    t, b = np.meshgrid(np.linspace(0, 1, nu + 1), Y, indexing='ij'); u = t * W; st = ((b - b0) / lay + (.25 * noise(u * .7 + seed, b * .3) if not far_() else 0)) % 1; q = noise(u * 9 + seed, b * 1.1); g = noise(u * .8 + seed, b * .8)
+    t, b = np.meshgrid(np.linspace(0, 1, nu + 1), Y, indexing='ij'); u = t * W; st = ((b - b0) / lay + (.25 * noise(u * .7 + seed, b * .3) if not far_() else 0)) % 1; q = noise(u * (9 if not far_() else 4.2) + seed, b * (1.1 if not far_() else .7)); g = noise(u * .8 + seed, b * .8)
     h = th + .035 * (1 - st) + .035 * (q - .5) + .09 * (g - .5) if not far_() else th + .03 * (1 - st); h = lerp(h, th, np.maximum(ss(.32, .02, np.minimum(u, W - u)), ss(.16, .01, b - b0))) - .10 * ss(.30, 0, b - b0); P = at(t, b, h); p = np.array([hx(c) for c in pal]); c = p[0] * (.80 + .42 * q)[..., None] * ((.80 + .26 * ss(0, .35, st)) if not far_() else (1.0 - (.05 + .13 * noise(u * 1.3 + seed, b * 2.1)) * ss(.2, 0, st)))[..., None]; c = lerp(c, p[2], (ss(.55, .75, g) * .5)[..., None]); c = lerp(c, hx('#7c8248') * (.7 + .5 * q)[..., None], (ss(.54, .72, noise(u * .45 + seed + 4, b * .5)) * moss)[..., None])
     i, k = np.meshgrid(np.arange(nu), np.arange(nb), indexing='ij'); a = (i * (nb + 1) + k).ravel(); s = Skin(P.reshape(-1, 3), np.concatenate([np.stack([a, a + nb + 1, a + nb + 2], 1), np.stack([a, a + nb + 2, a + 1], 1)])); s.normals(); s.c = np.clip(c.reshape(-1, 3), 0, 1); L = [s]
     e = np.linspace(0, 1, nu + 1); lo = [at(e, e * 0 + b0, e * 0 + th - .10), at(e, e * 0 + b0 + .06, e * 0 - .02), at(e, e * 0 + b0 + .5, e * 0 - .03)]

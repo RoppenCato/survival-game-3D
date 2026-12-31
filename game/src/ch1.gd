@@ -111,7 +111,7 @@ static func home() -> Variant:
 	var fire := false
 	for p in Build.pieces:
 		if _dist(p, s) >= GROUND: continue
-		if p.k == "hearth": fire = true
+		if p.k in Hearths.HOT: fire = true
 		elif p.k in Build.BEDS and bed == null and _roofed(p): bed = p
 	return {"s": s, "bed": bed} if bed and fire else null
 

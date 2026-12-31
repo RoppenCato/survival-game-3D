@@ -17,7 +17,8 @@ from water import Box, Isle, Line, Stock, Water, along, deep_in, near_line, run,
 
 C = .25                                               # the squares the ground is kept in
 OUT = 24.                                             # so far outside the outermost house it is looked at
-SOFT = ('flower', 'tallGrass', 'fern', 'wild', 'grass', 'looseStone', 'heather', 'moss', 'branch', 'bRoof', 'bRidge', 'mushroom', 'lily', 'reeds', 'flint', 'h', 'i', 'swallowNest', 'lanternWall', 'roundShield')      # stops nobody and stands in nobody's way
+BULKY = ('crate', 'barrel', 'sackPile', 'chest', 'grainBin', 'trough', 'logSeat', 'choppingBlock', 'bench', 'cart', 'tub', 'workbench', 'grindstone', 'dryingRack', 'fishRack', 'netRack', 'stall')      # of a house's own things, what one has to go round
+SOFT = ('flower', 'tallGrass', 'fern', 'wild', 'grass', 'looseStone', 'heather', 'moss', 'branch', 'bRoof', 'bRidge', 'mushroom', 'lily', 'reeds', 'flint', *(k + c for k in 'hi' for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'hung', 'hearth', 'highSeat', 'horn', 'iron', 'ivory', 'swallowNest', 'lanternWall', 'roundShield')      # stops nobody and stands in nobody's way
 
 # which of the houses people live in, and what the others are; a kind that is not here is a home if it is large enough
 ROLE = {'store': 'store', 'shed': 'store', 'warehouse': 'store', 'byre': 'byre', 'stable': 'byre', 'barn': 'byre', 'smithy': 'smithy', 'boathouse': 'boats', 'church': 'church', 'oldChurch': 'church', 'chapel': 'church', 'hall': 'hall', 'yard': 'none', 'lean': 'none'}
@@ -178,6 +179,8 @@ CRAFT = {
 class Yards:
     """The ground of a place and all the rules lay out on it. isle: water.py's Isle, or HomeIsle below. put: (name, x, z, turn, size) as Place.put. may: where anything may be set at all."""
     climbs = 1.1                                      # how much of a slope one length of a fence goes up
+    tidy = True                                       # no boulder and no tree of the wild within the yards of a made water
+    through = False                                   # whether every fence is of rails (south_raids.Raided)
 
     def __init__(s, isle, put, lots, focus, roads=(), taken=(), keep=(), may=None, seed=1, south=False, fenced=(), there=()):
         """there: (name, x, z) of what stands there already, for the middle of the place."""
@@ -697,7 +700,7 @@ class Yards:
     def fence(s, kind, P, gaps=(), closed=False, own=None, least=2, dry=False):
         """A fence through the corners P: straight from one to the next, going round each in one short length, over the ground as it lies. gaps: (x, z, wide). own: whose it is, it does not run into another's ground. Nothing of it stands on a way.
         least: so many lengths together at the least, for one that stands by itself is no fence."""
-        names, long, thick, high = FENCES[kind]
+        names, long, thick, high = FENCES['rail' if s.through else kind]
         L, J = bent(P, .95, closed), []
         for a, b in zip(L, L[1:]):
             k = max(1, int(round(np.hypot(*(b - a)) / (long * .985))))
@@ -1037,7 +1040,7 @@ def _lay_panel(s, n, a, b, long, thick, high):
     k = float(np.linalg.norm(e))
     u = e / k
     s.w.row(n, (u[0] * k / long * 1.02, (yb - ya) / long * 1.02, u[1] * k / long * 1.02, 0, 1, 0, -u[1], 0, u[0]), (float(a[0] + b[0]) / 2, (ya + yb) / 2, float(a[1] + b[1]) / 2), [float(s.w.rng.uniform(.86, .98))] * 3)
-    s.w.walls.append([*[round(float(v), 3) for v in (*a, *b)], thick, round(max(ya, yb) + high, 3), round(min(ya, yb) - 1, 3), 1. if high < 1.2 else 0.])
+    s.w.walls.append([*[round(float(v), 3) for v in (*a, *b)], thick, round(max(ya, yb) + high, 3), round(min(ya, yb) - 1, 3), 2. if n.startswith('bFence') else 1. if high < 1.2 else 0.])      # 1: low; 2: low, and one sees through it (Houses.between)
 
 
 def _mow(s, X, Z, short, tall):
@@ -1061,19 +1064,23 @@ Isle.mow = _mow
 
 
 def bed(w, isle, n, x, z, a, place=None):
-    """One of the town's garden beds, laid along the slope and lifted by what the ground bulges under it: level on a slope, half of it was under the earth."""
+    """One of the town's garden beds, laid along the slope: level, half of it was under the earth."""
     import south_kit as kit
-    kit.piece(w, isle, n, x, z, isle.y(x, z), a, place)
-    i = len(w.rows[n]) - 1
-    isle._lie(n, i, x, z, a)
-    r, b = w.rows[n][i], isle.box(n)
-    up = np.array(r[3:6]) / np.linalg.norm(r[3:6])
-    over = []
-    for u in np.linspace(b[0], b[1], 5):
-        for v in np.linspace(b[2], b[3], 5):
-            e = np.array(spun(u, v, a))
-            over.append(isle.y(x + e[0], z + e[1]) - r[10] + (up[0] * e[0] + up[2] * e[1]) / up[1])
-    r[10] += float(np.clip(max(over), 0, .1))
+    b = isle.box(n)
+    u, v = (q.ravel() for q in np.meshgrid(np.linspace(b[0], b[1], 7), np.linspace(b[2], b[3], 7)))
+    dx, dz = spun(u, v, a)
+    H = np.array([isle.y(x + p, z + q) for p, q in zip(dx, dz)])
+    (gx, gz, y), *_ = np.linalg.lstsq(np.stack([dx, dz, np.ones(len(dx))], 1), H, rcond=None)      # the slope of all the ground it covers, not of the one spot under its middle
+    over = H - (y + gx * dx + gz * dz)
+    y += min(max(0., float(over.max()) - .02), max(0., float(over.min()) - b[4]))                   # the ground comes through nowhere, as long as no edge of it hangs for that
+    kit.piece(w, isle, n, x, z, float(y), a, place)
+    r = w.rows[n][-1]
+    size = np.linalg.norm(np.array(r[:9], float).reshape(3, 3), axis=1)
+    up = np.array([-gx, 1., -gz]) / np.sqrt(1 + gx * gx + gz * gz)
+    f = np.array([np.sin(a), 0, np.cos(a)])
+    f = f - up * (f @ up)
+    f /= np.linalg.norm(f)
+    r[:9] = (np.array([np.cross(up, f), up, f]) * size[:, None]).ravel()
 
 
 def setter(p):
@@ -1100,13 +1107,13 @@ def of_place(p):
     return out
 
 
-def dress(p, seed=None, south=True, stall=False, ground=None, maker=None, clear=(), blocks=(), inside=None):
+def dress(p, seed=None, south=True, stall=False, ground=None, maker=None, clear=(), blocks=(), inside=None, off=None):
     """All that lies between the houses of a place in a made water. ground: what kept() gives for it, if it stood there before. maker: the rules, if they are not these alone (grow.py).
-    clear: (x, z, r) where nothing may come to stand, as those who guard a place walk there; blocks: (x, z, broad, deep, turn, more) of what stands there and is not among the things set down, as a palisade; inside: an outline nothing goes beyond."""
+    clear: (x, z, r) where nothing may come to stand, as those who guard a place walk there; blocks: (x, z, broad, deep, turn, more) of what stands there and is not among the things set down, as a palisade; inside: an outline nothing goes beyond; off(X, Z): true where nothing of it may lie, a town's market and the strip along its wall."""
     l, lots = p.isle, of_place(p)
     x0, x1, z0, z1 = (f(getattr(q, k) for q in lots) + e for f, k, e in ((min, 'x', -OUT - 12), (max, 'x', OUT + 12), (min, 'z', -OUT - 12), (max, 'z', OUT + 12)))
     here = lambda x, z: x0 < x < x1 and z0 < z < z1
-    roads = [(P[:, :2][::2], wide) for P, wide, kind, w in l.roads if any(here(*q[:2]) for q in P[::4])]
+    roads = [(P[:, :2][::2], wide) for P, wide, kind, w in l.roads + l.__dict__.get('streets', []) if any(here(*q[:2]) for q in P[::4])]
     taken, keep, there = [], [], []
     gone = {id(q) for q in l.ghosts}
     only = only_there(ground) if ground else None
@@ -1125,7 +1132,7 @@ def dress(p, seed=None, south=True, stall=False, ground=None, maker=None, clear=
             taken.append((q[2], q[3], b[1] - b[0], b[3] - b[2], q[4]))
     fields = [Box(f[0], f[1], f[2] + 1.5, f[3] + 1.5, float(np.degrees(f[5])) if len(f) > 5 else 0.) for f in l.fields if here(f[0], f[1])] + getattr(l, 'hops', [])
     def may(X, Z):
-        m = np.ones(X.shape, bool)
+        m = ~off(X, Z) if off else np.ones(X.shape, bool)
         for f in fields: m &= deep_in(X, Z, f, 6.) < 0
         for q in l.lakes: m &= np.hypot(X - q['x'], Z - q['z']) > q['r'] + 1.5
         for q in l.rivers: m &= near_line(X, Z, along(np.array([v[:2] for v in q['pts']], float), .5), 8.)[0] > 2.6
@@ -1143,9 +1150,34 @@ def dress(p, seed=None, south=True, stall=False, ground=None, maker=None, clear=
     others = [q for q in l.lots if q[5] is not p and here(q[1], q[2])]
     for B, x, z, y, a, _, _ in others: taken.append((x, z, B['w'], B['d'], a, 1.))
     lay = lambda: (maker or Yards)(l, setter(p), lots, p.focus, roads, taken, keep, may, l.w.seed + 31 * p.i if seed is None else seed, south, fenced, there=there).all(True, stall)
-    Y = l.by_rule(lay, [(*p.focus, 7.), *getattr(l, 'shifted', [])] + [Box(q.x, q.z, q.w + 13, q.d + 13, float(np.degrees(q.a))) for q in lots])      # no boulder of the wild in anybody's yard, and no wood
+    late = len(l.late)
+    tidy = getattr(maker, 'tidy', True)
+    Y = l.by_rule(lay, [*getattr(l, 'shifted', [])] + ([(*p.focus, 7.)] + [Box(q.x, q.z, q.w + 13, q.d + 13, float(np.degrees(q.a))) for q in lots] if tidy else []))      # no boulder of the wild in anybody's yard, and no wood
+    no_squeeze(l, late, here)
     Y.told(p.name)
     return Y
+
+
+def no_squeeze(l, late, here):
+    """What a house has of its own beside its walls, a crate or a cask, is not among the things set down. Whatever now stands so near one that a man sticks between them is taken away again, last of all, so that nothing else
+    stands otherwise for it: at Skarvik a drying rack and such a crate shut a garden, and who was in it stayed there."""
+    own = []
+    for B, x, z, y, a, _, _ in l.lots:
+        for t in B['things'] if here(x, z) else ():
+            if not t[0].startswith(BULKY) or t[11] > 1.2 or abs(t[10]) < B['w'] / 2 - .2 and abs(t[12]) < B['d'] / 2 - .2: continue
+            b, m = l.box(t[0]), spun(t[10], t[12], a)
+            own.append((t[0], x + m[0], z + m[1], min(b[1] - b[0], b[3] - b[2]) / 2))
+    away = set()
+    for q in l.late[late:]:
+        if q[0] != 'set' or not q[1].startswith((*BULKY, 'washLine')): continue
+        b = l.box(q[1])
+        if max(b[1] - b[0], b[3] - b[2]) * q[5] < 1: continue             # a cask or a bucket by another shuts no way
+        r = min(b[1] - b[0], b[3] - b[2]) / 2 * q[5]
+        n = next((o[0] for o in own if .2 < np.hypot(q[2] - o[1], q[3] - o[2]) - r - o[3] < .72), None)
+        if n:
+            away.add(id(q))
+            print(f'  taken away: {q[1]} at {q[2]:.1f}, {q[3]:.1f}, too near a {n} to go between')
+    l.late[:] = [q for q in l.late if id(q) not in away]
 
 
 # ---------------------------------------------------------------- home water
@@ -1243,6 +1275,49 @@ OPEN = {'Brynjasmark': dict(tracks=[([(387, 86.6), (391, 84.9), (397, 81.3), (40
                             stock=[['cow', 404, 72, 2, 8.], ['sheep', 402, 94, 5, 13.], ['cow', 412, 91, 1, 7.], ['goat', 390, 117, 2, 7.], ['hen', 383, 113, 5, 6.]])}
 
 
+def hay_away(W, l, lots, taken, keep, there, fenced, may):
+    """No haystack before the front of a house: what stood there since the world was made (the fisher's at Dagnysnes) goes to the nearest byre, or else to the back of a house, on ground the village has already."""
+    def before(q, x, z, r=0.):
+        a = q.doors[0][2] if q.doors else q.a
+        u, v = spun(x - q.x, z - q.z, -a)
+        long, deep = (q.w, q.d) if abs(np.cos(a - q.a)) > .7 else (q.d, q.w)
+        return abs(u) < long / 2 + r and deep / 2 < v < deep / 2 + 4. + r
+    homes_ = [q for q in lots if q.role in ('home', 'hall', 'smithy')]
+    for n in ('haystack_1', 'hayHeap'):
+        for i, r in enumerate(W.rows.get(n, [])):
+            if r[15] > .5 or (n, float(r[9]), float(r[11])) not in there or not any(before(q, r[9], r[11]) for q in homes_): continue
+            was = np.array((r[9], r[11]))
+            rest = [t for t in taken if np.hypot(t[0] - was[0], t[1] - was[1]) > .4]
+            X, Z = np.meshgrid(np.arange(was[0] - 16, was[0] + 16.1, .5), np.arange(was[1] - 16, was[1] + 16.1, .5))
+            ok = may(X, Z)
+            for u, v in ((-1.6, 0), (1.6, 0), (0, -1.6), (0, 1.6)): ok &= may(X + u, Z + v)
+            score = np.hypot(X - was[0], Z - was[1]) * .3
+            wall = np.full(X.shape, 9.)
+            for q in lots:
+                d = q.off(X, Z)
+                ok &= d > 1.75
+                wall = np.minimum(wall, d + (0 if q.role == 'byre' else 2.5))
+                for x, z, a in q.doors: ok &= np.hypot(X - x - np.sin(a) * 1.5, Z - z - np.cos(a) * 1.5) > 3.
+            for t in rest: ok &= deep_in(X, Z, Box(t[0], t[1], t[2], t[3], float(np.degrees(t[4]))), 4.) < -1.6
+            for t in keep: ok &= np.hypot(X - t[0], Z - t[1]) > t[2] + 1.6
+            for a, b in fenced: ok &= near_line(X, Z, np.array([a, b], float), 4.)[0] > 1.8
+            ok &= ~np.vectorize(lambda x, z: any(before(q, x, z, 1.5) for q in homes_), otypes=[bool])(X, Z)
+            score = np.where(ok, score + wall, 1e9)
+            j = np.unravel_index(np.argmin(score), score.shape)
+            if score[j] > 1e8: print(f'  no place for the hay before {n} at {was[0]:.0f}, {was[1]:.0f}'); continue
+            x, z = float(X[j]), float(Z[j])
+            r[10] += float(l.at(l.H, x, z) - l.at(l.H, *was))
+            r[9], r[11] = x, z
+            for p in W.world.home['solids']:
+                if len(p) > 6 and p[5] == n and int(p[6]) == i: p[0], p[1] = p[0] + x - was[0], p[1] + z - was[1]
+            for k in ('v_things', 'v_seats'):
+                for q in W.world.home[k]:
+                    if np.hypot(q['x'] - was[0], q['z'] - was[1]) < 1.8 and 'hay' in str(q.get('n', '')).lower(): q['x'], q['z'] = q['x'] + x - was[0], q['z'] + z - was[1]
+            for L in (taken, there): L[:] = [t for t in L if np.hypot(*( (t[0] - was[0], t[1] - was[1]) if L is taken else (t[1] - was[0], t[2] - was[1]))) > .4]
+            taken.append((x, z, 3., 3., 0.)); there.append((n, x, z))
+            print(f'  {n} before a front at {was[0]:.0f}, {was[1]:.0f} now stands at {x:.0f}, {z:.0f}')
+
+
 def home(info, w, lands, only=None):
     """The yards of home water's villages. Houses, altars, tables, people's places and all that stood there stay; nothing is set outside the ground a village uses already, so that what the player has built beside it stays clear."""
     import south_kit as kit
@@ -1293,6 +1368,7 @@ def home(info, w, lands, only=None):
             if p.get(k): keep.append((p[k]['x'], p[k]['z'], r))
         if p.get('green'): keep.append((*p['focus'], 5.5))
         may = only_there(g)
+        hay_away(W, l, lots, taken, keep, there, fenced, may)
         field = lambda X, Z, c=g['code'] == 3, g=g: c[np.clip(np.floor(Z - g['z0']).astype(int), 0, c.shape[0] - 1), np.clip(np.floor(X - g['x0']).astype(int), 0, c.shape[1] - 1)]
         fade(l, lambda X, Z: may(X, Z) & ~field(X, Z), (g['x0'], g['z0'], g['x0'] + g['code'].shape[1], g['z0'] + g['code'].shape[0]))
         for P, wide, bare in OPEN.get(p['name'], {}).get('tracks', ()): isle.paint('earth', Line(P, wide), 1.7, bare)

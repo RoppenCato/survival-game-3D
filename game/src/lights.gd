@@ -35,6 +35,7 @@ class Source:
 	var beat := randf() * 9.0     ## no two flicker alike
 	var far := 0.0
 	var bare := false             ## in a lantern's own housing, which would shade all of it: it throws no shadows
+	var early := 0.0              ## how early of an evening it is lit (0 to 1): the inn's and the workshops' first (_panes)
 	var lead := 0.0               ## taken so many metres nearer than it is when the lamps are given out: a street's lamp goes before the window behind it
 
 class Lamp:
@@ -73,6 +74,7 @@ func _begin() -> void:
 	RenderingServer.global_shader_parameter_set("uRoom", _tex)
 	RenderingServer.global_shader_parameter_set("uRoomAt", Vector3(-1e4, -1e4, SIDE))
 	_sources()
+	_open_roofs()
 	for i in LAMPS:
 		var l := Lamp.new()
 		l.o.shadow_enabled = false
@@ -132,15 +134,19 @@ func _sources() -> void:
 		var s := source(Vector3(f.x, f.y + 0.10, f.z), f.get("e", 0.55), f.get("reach", 6.0), FIRE if f.get("size", 0.0) > 0.4 else HEARTH if f.get("warm") else OIL, 0.0 if f.get("night") else 0.7)
 		if f.has("under"): s.under = f.under
 		if f.get("night"): s.lead = 16.0
+		s.early = f.get("early", 0.0)
 		s.bare = f.get("night", 0.0) > 0.0 and f.get("size", 0.0) <= 0.4
 	for f: Dictionary in Data.home().get("panes", []):      # the windows of the houses that come whole shine by themselves (tools/world/buildings.py, of_kit); here is their light on the ground
 		var s := source(Vector3(f.x + sin(f.a) * 1.6, f.y - 0.45, f.z + cos(f.a) * 1.6), 0.8, 7.0, OIL, 0.0)
 		s.under = false
 		s.pane = true
+		s.early = f.get("early", 0.0)
 
 ## Of an evening a skin is hung in the windows of the houses folk live in, and the hearth shines through it: warm squares seen from far off, each with its own light on the ground before it (mine).
+## Not all at once: early (0 to 1) is how long before dark, and how long into the morning, it shines; a town's maker says it house by house (dressing.py), the villages' windows by where they are.
 func _panes() -> void:
 	var at: Array[Transform3D] = []
+	var early := PackedFloat32Array()
 	for k in ["bWindow_1", "bWindow_2"]:
 		for i in Things.count(k):
 			var t: Transform3D = Things.thing(k, i).at
@@ -148,19 +154,31 @@ func _panes() -> void:
 			var r: Variant = Houses.room_at(inside.x, inside.z)
 			if r == null or r.get("lot") and r.lot.get("ruin"): continue
 			at.append(t)
-			before_window(t)
+			early.append(_when(t.origin.x, t.origin.z))
+			before_window(t).early = early[-1]
+	var told: bool = Data.home().get("lit", []).any(func(f: Dictionary) -> bool: return f.has("early"))
 	for f: Dictionary in Data.home().get("lit", []):        # and those of the houses that are one shape: {x, y, z: its middle, a, w, h}
 		var b := Basis(Vector3.UP, f.a).scaled_local(Vector3(f.w / 0.94, f.h / 0.78, 1.0))
 		at.append(Transform3D(b, Vector3(f.x, f.y, f.z) - b * Vector3(0, 1.61, -0.05)))      # 3 cm out from the middle of the wall: in the shape for afar a dark plane stands there, and from 40 m every window was unlit
-	add_child(window_panes(at))
+		early.append(f.get("early", 0.0) if told else _when(f.x, f.z))
+	add_child(window_panes(at, early))
+
+## How far a window that is lit so early (0 to 1) has come by now. shaders/pane.gdshader has the same sum.
+static func dusk(early: float, night: float) -> float:
+	var from := 0.003 + 0.30 * pow(1.0 - early, 1.8)
+	return smoothstep(from, from * 1.25 + 0.009, night)
+
+## A third of a village's windows are lit by half past seven, the last ones at nightfall.
+static func _when(x: float, z: float) -> float: return 0.45 + 0.5 * fposmod(x * 0.377 + z * 0.713, 1.0)
 
 ## Windows that shine at night, seen from outside; and the light that falls out of one on the ground before it (hearths.gd has them for what he builds).
-static func window_panes(at: Array[Transform3D]) -> MultiMeshInstance3D:
+static func window_panes(at: Array[Transform3D], early := PackedFloat32Array()) -> MultiMeshInstance3D:
 	var q := QuadMesh.new()
 	q.size = Vector2(0.94, 0.78)
 	q.center_offset = Vector3(0, 1.61, -0.02)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
 	mm.mesh = q
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
@@ -168,12 +186,14 @@ static func window_panes(at: Array[Transform3D]) -> MultiMeshInstance3D:
 	m.shader = load("res://shaders/pane.gdshader")
 	n.material_override = m
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lay_panes(n, at)
+	lay_panes(n, at, early)
 	return n
 
-static func lay_panes(n: MultiMeshInstance3D, at: Array[Transform3D]) -> void:
+static func lay_panes(n: MultiMeshInstance3D, at: Array[Transform3D], early := PackedFloat32Array()) -> void:
 	n.multimesh.instance_count = at.size()
-	for i in at.size(): n.multimesh.set_instance_transform(i, at[i])
+	for i in at.size():
+		n.multimesh.set_instance_transform(i, at[i])
+		n.multimesh.set_instance_custom_data(i, Color(early[i] if i < early.size() else 0.5, 0.0, 0.0))
 
 static func before_window(t: Transform3D) -> Source:
 	var s := source(t * Vector3(0, 1.15, 2.1), 1.0, 9.0, OIL, 0.0)
@@ -218,7 +238,7 @@ func _light(real: float) -> void:
 			continue
 		var a := t * 6.0 + s.beat
 		var beat := 1.0 if s.still else 0.90 + 0.10 * sin(a * 1.7) * sin(a * 0.93 + 1.0) + 0.05 * sin(a * 3.1)
-		l.o.light_energy = s.e * lerpf(s.day, 1.0, night) * beat * l.k
+		l.o.light_energy = s.e * lerpf(s.day, 1.0, night if s.early == 0.0 else maxf(night, 0.45 * dusk(s.early, night))) * beat * l.k
 		l.o.visible = l.o.light_energy > 0.002      # a lantern by day costs the card nothing
 		l.o.position = s.at + Vector3(sin(a * 0.71) * 0.02, sin(a * 1.13) * 0.025, cos(a * 0.83) * 0.02)
 
@@ -284,6 +304,7 @@ static func _open_sky() -> PackedFloat32Array:
 	for i in N * N:
 		p[i * 4] = 1.0
 		p[i * 4 + 1] = -99.0
+		p[i * 4 + 3] = -99.0
 	return p
 
 ## Laid again when he has gone some way, and when a wall, a door or a roof has changed.
@@ -319,7 +340,41 @@ func _map(real: float) -> void:
 	for d in Village.doors:
 		if absf(d.x - h.x) < SIDE / 2.0 - 2.0 and absf(d.z - h.z) < SIDE / 2.0 - 2.0 and Village.lets_in(d): open.append([d.x, d.z, d.a])
 	var tops := _his_roofs(pieces, h, corner)
-	_task = WorkerThreadPool.add_task(func() -> void: _got = [corner, _lay(h.y, corner, rooms, walls, tops, open)], false, "the light under the roofs")
+	var over := _covers.filter(func(c: Array) -> bool: return c[0].origin.x > corner.x and c[0].origin.x < corner.x + SIDE and c[0].origin.z > corner.y and c[0].origin.z < corner.y + SIDE)
+	_task = WorkerThreadPool.add_task(func() -> void: _got = [corner, _under(_lay(h.y, corner, rooms, walls, tops, open), corner, over)], false, "the light under the roofs")
+
+## Every stall, awning and open shed of this water: [where it stands, its table out of data/home/covers.json].
+var _covers := []
+static var _tables := {}
+func _open_roofs() -> void:
+	if _tables.is_empty(): _tables = Data.json("home/covers.json")
+	for n: String in _tables:
+		for i in Things.count(n): _covers.append([Things.xf(Things.index(n, i)), _tables[n]])
+
+## Under a roof without walls it neither rains nor snows, but it is as light as before: how high such a roof is stands in the fourth place of a square, falling away over the squares round it as what drives in under its edge.
+static func _under(out: PackedFloat32Array, corner: Vector2, covers: Array) -> PackedFloat32Array:
+	const EDGE := 1.5
+	for c: Array in covers:
+		var at: Transform3D = c[0]
+		var back := at.affine_inverse()
+		var T: Array = c[1]
+		var nx := int(T[2])
+		var nz: int = T[3].size() / nx
+		var mine := {}
+		var mid := at * Vector3(T[0] + nx * 0.125, 0.0, T[1] + nz * 0.125)
+		var r := Vector2(nx, nz).length() * 0.125 * at.basis.x.length()
+		for j in range(maxi(1, floori((mid.z - r - corner.y) / CELL)), mini(N - 1, ceili((mid.z + r - corner.y) / CELL))):
+			for i in range(maxi(1, floori((mid.x - r - corner.x) / CELL)), mini(N - 1, ceili((mid.x + r - corner.x) / CELL))):
+				var p := back * Vector3(corner.x + (i + 0.5) * CELL, at.origin.y, corner.y + (j + 0.5) * CELL)
+				var a := floori((p.x - T[0]) / 0.25)
+				var b := floori((p.z - T[1]) / 0.25)
+				if a < 0 or b < 0 or a >= nx or b >= nz or T[3][b * nx + a] <= -9999: continue
+				mine[j * N + i] = at.origin.y + T[3][b * nx + a] * 0.01 * at.basis.y.length()
+		for q: int in mine:
+			out[q * 4 + 3] = maxf(out[q * 4 + 3], mine[q])
+			for s: int in [-1, 1, -N, N, -N - 1, 1 - N, N - 1, N + 1]:
+				if not mine.has(q + s): out[(q + s) * 4 + 3] = maxf(out[(q + s) * 4 + 3], mine[q] - EDGE)
+	return out
 
 ## The squares under a roof he has laid himself: {square: how high the roof is}.
 func _his_roofs(pieces: Array, h: Vector3, corner: Vector2) -> Dictionary:

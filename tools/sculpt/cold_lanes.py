@@ -98,18 +98,20 @@ def across(name, arms, seed=0, snow=.50, lamp=True):
         A = LL; d = note(name, shapes=[name], size=[8.0, 8.0], floor=0.0, rooms=[], solids=[], lamps=[], seats=[], shafts=[], smokes=[], fires=[], things=[], arms=arms, roof=dict(half=3.3, eave=3.8, ridge=6.35, snow=.46)); H = LW + .85; base = Roof(LW, LE, LR, -1, 1, .85, 0.0, 1.12, .30); cs = 'n' in arms and 's' in arms or 'n' in arms or 's' in arms
         X0, X1 = -A if 'w' in arms else -H, A if 'e' in arms else H; Y0, Y1 = -A if 's' in arms else -H, A if 'n' in arms else H
         # each arm's own roof runs to the middle and as far beyond as there is one across from it; a corner's end is hipped
-        def z(x, y, soft=.30):
-            ns = np.where(y >= 0, 1.0 if 'n' in arms else 0.0, 1.0 if 's' in arms else 0.0); ew = np.where(x >= 0, 1.0 if 'e' in arms else 0.0, 1.0 if 'w' in arms else 0.0); a = base.z(np.where(ns > 0, x, np.sign(x) * np.maximum(np.abs(x), np.abs(y))), 0, soft); c = base.z(np.where(ew > 0, y, np.sign(y) * np.maximum(np.abs(x), np.abs(y))), 0, soft); return np.maximum(a, c)
+        def z(x, y, soft=.30):          # (never times the sign of x or y: on the middle line that is nought, and a slit as high as the ridge stood open in the closed side)
+            ns = np.where(y >= 0, 1.0 if 'n' in arms else 0.0, 1.0 if 's' in arms else 0.0); ew = np.where(x >= 0, 1.0 if 'e' in arms else 0.0, 1.0 if 'w' in arms else 0.0); a = base.z(np.where(ns > 0, x, np.maximum(np.abs(x), np.abs(y))), 0, soft); c = base.z(np.where(ew > 0, y, np.maximum(np.abs(x), np.abs(y))), 0, soft); return np.maximum(a, c)
         def inside(x, y):             # how far within the edge (negative: outside)
             v = []
             if 'n' in arms or 's' in arms: v.append(np.minimum.reduce([H - np.abs(x), (Y1 - y) if 'n' not in arms else 9 + 0 * y, (y - Y0) if 's' not in arms else 9 + 0 * y]))
             if 'e' in arms or 'w' in arms: v.append(np.minimum.reduce([H - np.abs(y), (X1 - x) if 'e' not in arms else 9 + 0 * x, (x - X0) if 'w' not in arms else 9 + 0 * x]))
             return np.maximum.reduce(v)
-        st = pick(.33, .9); fine = pick([-.14, -.10, 0, .10, .24], [-.10, 0]); L_ = lambda a, c: np.unique(np.round(np.r_[np.linspace(a, c, int((c - a) / st) + 1), [s_ * (H - f_) for s_ in (-1, 1) for f_ in fine], [0]], 3)); xs, ys = L_(X0 - (.14 if 'w' not in arms else 0), X1 + (.14 if 'e' not in arms else 0)), L_(Y0 - (.14 if 's' not in arms else 0), Y1 + (.14 if 'n' not in arms else 0)); X, Y = np.meshgrid(xs, ys, indexing='ij'); In = inside(X, Y)
+        ends = pick([.03, .09, .20, .36], [.10, .36]); st = pick(.33, .9); fine = pick([-.14, -.10, 0, .10, .24], [-.10, 0]); L_ = lambda a, c: np.unique(np.round(np.r_[np.linspace(a, c, int((c - a) / st) + 1), [s_ * (H - f_) for s_ in (-1, 1) for f_ in fine], [0], [s_ * (A - f_) for s_ in (-1, 1) for f_ in ends if a < s_ * (A - f_) < c]], 3)); xs, ys = L_(X0 - (.14 if 'w' not in arms else 0), X1 + (.14 if 'e' not in arms else 0)), L_(Y0 - (.14 if 's' not in arms else 0), Y1 + (.14 if 'n' not in arms else 0)); X, Y = np.meshgrid(xs, ys, indexing='ij'); In = inside(X, Y)
         def cut(s, lim): k = In.reshape(-1) >= lim; s.f = s.f[k[s.f].all(1)]; return s
         Z = z(X, Y); g = fbm(X, Y); b.__iadd__(cut(up_net(np.stack([X, Y, Z], -1), lerp(hx(TURF_), hx(TURF2), g[..., None])), -.001))
         Zu = z(X, Y, .05) - .26; way = np.where(base.z(X, 0) >= base.z(Y, 0), np.abs(X), np.abs(Y)); q = np.floor(way / .30); C = np.array([hx(c) for c in SMOKED])[(q.astype(int)) % 4] * (.80 + .25 * noise(X * 1.2, Y * 1.2))[..., None]; s = up_net(np.stack([X, Y, Zu], -1), C, w=DRY); s.f = s.f[:, ::-1]; s.normals(); b.__iadd__(cut(s, -.001))
-        dd = snow * (1 + .6 * (fbm(X * .34 + seed, Y * .34) - .5) + .35 * (noise(X * 1.15 + seed, Y * 1.15) - .5)) * np.clip(.18 + ss(-.14, .30, In) * .82, 0, 1); b.white(paintsnow(cut(up_net(np.stack([X, Y, Z + dd - .10 * ss(.05, -.14, In)], -1), V(1, 1, 1)), -.141), seed))
+        # where the next piece comes its snow rounds off and lies down on the turf, as a straight piece's does: left as it was cut, one saw in under a thin sheet wherever the next roof lies lower (a stair's, a step in the lane)
+        off = np.minimum.reduce([9 + 0 * X] + [A - q for a, q in (('n', Y), ('s', -Y), ('e', X), ('w', -X)) if a in arms]); over = np.sqrt(np.clip(1 - (1 - np.clip(off / .36, 0, 1)) ** 2, 0, 1))
+        dd = snow * (1 + .6 * (fbm(X * .34 + seed, Y * .34) - .5) + .35 * (noise(X * 1.15 + seed, Y * 1.15) - .5)) * np.clip(.18 + ss(-.14, .30, In) * .82, 0, 1) * over - .02 * (1 - over); b.white(paintsnow(cut(up_net(np.stack([X, Y, Z + dd - .10 * ss(.05, -.14, In)], -1), V(1, 1, 1)), -.141), seed))
         # the edges: turf's cut side, a log along it, icicles; two runs at each outer corner
         E = []
         for sx in (-1, 1):
@@ -122,6 +124,8 @@ def across(name, arms, seed=0, snow=.50, lamp=True):
         for a, c, n in E:
             if n[0] and ('e' if n[0] > 0 else 'w') in arms and abs(a[1]) < H - .01: continue
             T = np.linspace(0, 1, pick(9, 3)); x, y = a[0] + (c[0] - a[0]) * T, a[1] + (c[1] - a[1]) * T; e = np.stack([x, y, z(x, y)], 1); N = V(n[0], n[1], 0); P = np.stack([e, e - V(0, 0, .13) + N * .02, e - V(0, 0, .26)], 1); C = np.stack([hx(TURF_) * .9, hx(TURF2), hx('#3f3527')])[None]; s = net(P, C); b += s if (s.n @ N).sum() > 0 else net(P, C, flip=True); b.white(icicles(e + N * .06 - V(0, 0, .16), seed + int(a[0] * 3), .45)); b += [pole(e[i] + N * .03 - V(0, 0, .06), e[i + 1] + N * .03 - V(0, 0, .06), .058, .055, OLDGREY, i, 8, 1) for i in range(len(T) - 1)] if not far() else []
+        for a in arms:                                                            # and the turf's cut end there
+            D = dict(n=V(0, 1, 0), s=V(0, -1, 0), e=V(1, 0, 0), w=V(-1, 0, 0))[a]; S = V(D[1], -D[0], 0); e = np.array([S * u + D * A for u in np.linspace(-H, H, pick(17, 9))]); e[:, 2] = z(e[:, 0], e[:, 1]); P = np.stack([e, e - V(0, 0, .13), e - V(0, 0, .26)], 1); C = np.stack([hx(TURF_) * .9, hx(TURF2), hx('#3f3527')])[None]; s = net(P, C); b += s if (s.n @ D).sum() > 0 else net(P, C, flip=True)
         for sx in (-1, 1):                                                        # four posts at the crossing, beams between them, braces, hip and ridge timbers
             for sy in (-1, 1):
                 b += carvedpost((sx * LW, sy * LW, 0), LE - .42, .19, seed + sx + sy * 3); d['solids'].append([sx * LW, -sy * LW, .24, 4.0]) if not far() else 0; b += [knee((sx * (LW - .1), sy * LW, 2.6), (sx * (LW - 1.1), sy * LW, LE - .50), .085, .14, PALE, seed, (sx * .5, 0, .5)), knee((sx * LW, sy * (LW - .1), 2.6), (sx * LW, sy * (LW - 1.1), LE - .50), .085, .14, PALE, seed, (0, sy * .5, .5))]

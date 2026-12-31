@@ -154,7 +154,9 @@ static func _hang(f: Dictionary, name: String) -> void:
 			g.add_child(fork)
 	Main.it.add_child(g)
 	g.position = Vector3(f.x, f.y, f.z)
-	g.scale = Vector3.ONE * float(f.get("k", 1.0))
+	g.scale = Vector3.ONE * float(f.get("spit", f.get("k", 1.0)))
+	g.position.y += float(f.get("up", 0.0))
+	g.rotation.y = float(f.get("a", 0.0))
 	_over[f.id] = {"name": name, "g": g, "r": it}
 
 # ---------------------------------------------------------------- what E does at a fire

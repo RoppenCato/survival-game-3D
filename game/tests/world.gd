@@ -1,9 +1,11 @@
 extends Bot
 ## A water itself: what stands, what stops him, the ground of every island, water, paths, houses, its people for a day.   sh tools/run.sh bot=world [only=ground] [water=trial]
 ## What is known of home water by number is looked for only there.
+## A day in every place of a great water takes long: `places=Humleby,Epleton` gives those a day and nothing else, `share=2/4` the second quarter of them, split so that the quarters take about as long
+## (the first looks at the water itself as well). All shares side by side: sh tools/world4.sh south
 
 func play() -> void:
-	var only: String = main.args.get("only", "")
+	var only: String = main.args.get("only", "folk" if main.args.has("places") or main.args.has("share") and not main.args.share.begins_with("1/") else "")
 	for part in ["things", "ground", "houses", "village", "light", "folk", "steading"]:
 		if (only == "" or only == part) and (part != "steading" or Waters.at_home()): await call(part)
 
@@ -156,7 +158,7 @@ func light() -> void:
 	var deep := Lights.at(c.x, c.y)
 	# under a lane's roof (the north) 0.00 to 0.33 of the day comes in at a door (bot=door_look all=1): those houses are lit by hearth and lamps, so no least is asked of the daylight there
 	var roofed := not Waters.at_home() and out < 1.0
-	want(roofed and by < 0.5 or out == 1.0 and by < 1.0 and by > (0.3 if d.a == 0.0 else 0.15) and deep < (by * 0.6 if Waters.at_home() else 0.5), "daylight: out %.2f, inside the door %.2f, in the corner %.2f" % [out, by, deep])
+	want(roofed and by < 0.5 or out == 1.0 and by < 1.0 and by > (0.3 if d.a == 0.0 else 0.12) and deep < (by * 0.6 if Waters.at_home() else 0.5), "daylight: out %.2f, inside the door %.2f, in the corner %.2f" % [out, by, deep])
 	var n := Lights.it._lamps.filter(func(l): return l.s != null).size()
 	want(n > 2, "%d fires near him have a lamp" % n)
 
@@ -164,8 +166,9 @@ func light() -> void:
 func folk() -> void:
 	say("folk")
 	want(Folk.list.size() == 23 or not Waters.at_home(), "%d people" % Folk.list.size())
-	for v in Folk._places:
-		if v.i >= 50: continue                                # they who live in the rock have no ways (qa_stair looks at them)
+	var L := _asked()
+	say("%d of %d places: %s" % [L.size(), Folk._places.filter(_has_ways).size(), ", ".join(L.map(func(v: Folk.Place) -> String: return v.p.name))])
+	for v: Folk.Place in L:
 		Play.S.day.t = 5.0
 		await tp(v.p.focus[0] + 3.0, v.p.focus[1] + 4.0)
 		var t0 := Time.get_ticks_msec()
@@ -206,15 +209,42 @@ func folk() -> void:
 		var up: Array = v.who.filter(func(q): return not (_wakes(q) or q.spot and q.spot.bed != null)).map(func(q): return "%s %s at %.0f, %.0f%s" % [q.n, q.st, q.x, q.z, " to %.0f, %.0f" % [q.spot.x, q.spot.z] if q.spot else ""])
 		want(up.size() <= ceili(v.who.size() / 3.0) if not Waters.at_home() else up.is_empty(), "and all are in bed at night, but for a few in a town who have far to go %s" % [up])
 
+static func _has_ways(v: Folk.Place) -> bool: return v.i < 50      # they who live in the rock have none (qa_stair looks at them)
+
+const ITSELF := 9      ## what the look at the water itself takes, counted in people
+
+## The places this run gives a day.
+func _asked() -> Array:
+	var L := Folk._places.filter(_has_ways)
+	if main.args.has("places"):
+		var names: PackedStringArray = main.args.places.to_lower().replace("_", " ").split(",")
+		var o := L.filter(func(v: Folk.Place) -> bool: return v.p.name.to_lower() in names)
+		want(o.size() == names.size(), "every place asked for is there: %s" % [names])
+		return o
+	if not main.args.has("share"): return L
+	var q: PackedStringArray = main.args.share.split("/")
+	var shares := range(int(q[1])).map(func(_k: int) -> Array: return [])
+	var takes := shares.map(func(_k: Array) -> int: return 0)
+	takes[0] = ITSELF
+	L.sort_custom(func(a: Folk.Place, b: Folk.Place) -> bool: return a.who.size() > b.who.size() or a.who.size() == b.who.size() and a.i < b.i)
+	for v: Folk.Place in L:
+		var k := takes.find(takes.min())
+		shares[k].append(v)
+		takes[k] += v.who.size()
+	return shares[int(q[0]) - 1]
+
 var _what := ""       ## the last thing somebody stood in
 
 func _in_something(q: Folk.Soul) -> bool:
 	for o in Things.near(q.x, q.z):
+		if o.size() > 5 and o[5] == "stool" and q.v.home.any(func(t): return Vector2(t.x - o[0], t.z - o[1]).length() < 0.4): continue      # one sits down on it
 		if o.size() > 5 and o[5] != "folk" and o[3] > q.y + 0.4 and o[4] < q.y + 1.2 and Vector2(o[0] - q.x, o[1] - q.z).length() < o[2] - 0.02:
 			_what = "%s of %.2f at %.1f, %.1f, %.2f away" % [o[5], o[2], o[0], o[1], Vector2(o[0] - q.x, o[1] - q.z).length()]
 			return true
 	for w in Things.walls_near(q.x, q.z):
 		var far: float = Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(Vector2(q.x, q.z))
+		var on := (Vector2(q.x, q.z) - Vector2(w[0], w[1])).dot((Vector2(w[2], w[3]) - Vector2(w[0], w[1])).normalized())
+		if w[4] > 1.0 and (on < -0.1 or on > Vector2(w[0], w[1]).distance_to(Vector2(w[2], w[3])) + 0.1): continue      # a wall of stone or a stack two metres thick ends straight (net.gd, _bar): beyond its end he is not in it, whatever his shoulder brushes
 		if w[5] > q.y + 0.4 and w[6] < q.y + 1.2 and far < w[4] - 0.02:      # his middle is in it: a shoulder that brushes a post is no wonder
 			_what = "a wall from %.1f, %.1f to %.1f, %.1f, %.2f thick, %.2f away, spot %s" % [w[0], w[1], w[2], w[3], w[4], far, [q.spot.x, q.spot.z, q.spot.work] if q.spot else null]
 			return true

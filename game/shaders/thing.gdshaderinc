@@ -50,6 +50,12 @@ varying float vLit; /* a pane of horn or gut with a light behind it: how much it
 #endif
 #ifdef MOSSY
 varying float vMo; /* a village's house in one shape: how much moss may grow on its thatch there, 0 what is not thatched (.98 as for MARKED). Straw of many years and moss lie over the whole roof as they please, by where in the world it is: they end at no piece's edge */
+varying float vUp; /* how high on the house */
+uniform sampler2D burnt:filter_linear,repeat_disable,hint_default_black; uniform vec4 burnAt=vec4(0.); /* what has burnt of it in a raid (src/raid_fire.gd): from x and z, one over its width, and whether there is any */
+#endif
+#ifdef BURNS
+varying float vMo; /* the shadow of such a house once something burns: where the straw is gone the light comes in (src/raid_fire.gd) */
+uniform sampler2D burnt:filter_linear,repeat_disable,hint_default_black; uniform vec4 burnAt=vec4(0.);
 #endif
 #if defined(FADE) && !defined(LEAF) && !defined(SWAY) && !defined(ROCK) && !defined(LIT) && !defined(CROWN) && !defined(MULTI)
 #define MARKED
@@ -135,9 +141,12 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
   vLit=CUSTOM0.a;
 #endif
 #ifdef MOSSY
-  vMo=CUSTOM0.a>.955?0.:CUSTOM0.a; vMark=CUSTOM0.a>.955?CUSTOM0.a:CUSTOM0.a>.015?.91:0.;
+  vUp=VERTEX.y; vMo=CUSTOM0.a>.955?0.:CUSTOM0.a; vMark=CUSTOM0.a>.955?CUSTOM0.a:CUSTOM0.a>.015?.91:0.;
 #elif defined(MARKED)
   vMark=CUSTOM0.a;
+#endif
+#ifdef BURNS
+  vMo=CUSTOM0.a>.955?0.:CUSTOM0.a;
 #endif
 #if defined(LEAF) && defined(FADE) && !defined(SHADOWS)
   if(sway>.12){ vLf=1.; vec3 fp=q-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
@@ -166,6 +175,9 @@ void fragment(){
 #ifdef GLOW
   ALBEDO=vec3(1.,.70,.25); ALPHA=GLOW_A*glow*(uCvK.x>0.?1.:mix(1.,.50,uNight)); /* as faint against the dark as it is by day */
 #elif defined(SHADOWS)
+#ifdef BURNS
+  /* the middle of what the house itself leaves out (f>.78 under MOSSY), without its ragged edge */ if(vMo>.01&&burnAt.w>.5){ vec2 bu=(vW.xz-burnAt.xy)*burnAt.z; if(min(bu.x,bu.y)>0.&&max(bu.x,bu.y)<1.&&textureLod(burnt,bu,0.).r>.70) discard; }
+#endif
   ALBEDO=vec3(0.);
 #else
 #ifndef MULTI
@@ -218,6 +230,10 @@ void fragment(){
 #ifdef MOSSY
   if(vMo>.01){ float n1=texture(uN,vW.xz*.052+vW.y*.021).r, n2=texture(uN,vec2(vW.x+vW.y*.7,vW.z-vW.y*.7)*.23).g, n3=texture(uN,vec2(vW.x-vW.y*.6,vW.z+vW.y*.6)*.92).r; c*=1.+(n1*.65+n2*.35-.5)*.62; c*=mix(vec3(1.03,.995,.95),vec3(.96,1.,1.07),smoothstep(.36,.64,n2));
     /* most at the ridge and towards the north, in clumps with ragged edges */ float mo=smoothstep(.50,.72,vMo*.72+.16*smoothstep(.10,.55,-normalize(vWN).z)+(n1-.5)*.55+(n2-.5)*.62+(n3-.5)*.42); c=mix(c,dot(c,vec3(.35,.5,.15))*vec3(1.02,1.05,.30),mo*.56); }
+  if(burnAt.w>.5){ vec2 bu=(vW.xz-burnAt.xy)*burnAt.z; if(min(bu.x,bu.y)>0.&&max(bu.x,bu.y)<1.){ float b=textureLod(burnt,bu,0.).r; if(b>.004){
+    float bn=textureLod(uN,vec2(vW.x+vW.y*.6,vW.z-vW.y*.6)*.31,0.).r*.6+textureLod(uN,vec2(vW.x-vW.y*.7,vW.z+vW.y*.7)*1.3,0.).g*.4, f=b*1.12+(bn-.5)*.8*smoothstep(0.,.25,b);
+    /* the straw is gone, what carried it stands there black, and the walls are black under the eaves */ if(vMo>.01&&f>.78) discard;
+    c=mix(c,vec3(.016,.013,.011),smoothstep(.06,.42,f)*(vMo>.01?.97:.92*smoothstep(1.7,3.3,vUp+bn-.5))); } } }
 #endif
 #ifndef LEAF
   if(!FRONT_FACING) wn=-wn;

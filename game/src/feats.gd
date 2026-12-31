@@ -123,7 +123,7 @@ static func home() -> Dictionary:
 	if his.is_empty(): return _home      # none of it stands here: in another water it is as he left it
 	_home = {}
 	var from: Array = his.filter(func(p: Build.Piece) -> bool: return p.k in Build.BEDS)
-	for more: Array in [["hearth"], ["bench", "chest", "door"]]: if from.is_empty(): from = his.filter(func(p: Build.Piece) -> bool: return p.k in more)
+	for more: Array in [Hearths.HOT, ["bench", "chest", "door"]]: if from.is_empty(): from = his.filter(func(p: Build.Piece) -> bool: return p.k in more)
 	if from.is_empty() and his: from = [his[-1]]
 	for p: Build.Piece in from.slice(-6):
 		var h := _home_round(p, his)
@@ -139,7 +139,7 @@ static func _home_round(p: Build.Piece, his: Array) -> Dictionary:
 		var d := Vector2(q.x - p.x, q.z - p.z).length()
 		if d > NEAR or absf(q.y - p.y) > 6.0: continue
 		if q.k in Build.BEDS: o.bed = true
-		elif q.k == "hearth": o.fire = true
+		elif q.k in Hearths.HOT: o.fire = true
 		elif q.k == "chest": o.chest = true
 		elif q.k == "bench": o.bench = true
 		elif q.k in LIT: o.light = true

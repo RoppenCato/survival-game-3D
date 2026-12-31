@@ -7,6 +7,7 @@ extends Node
 const SQ := 32.0            ## the squares things come and go in
 const BIG := 6              ## so many of them each way are one square of what is far off
 const REACH := [104.0, 138.0, 175.0, 138.0]   ## how near a square must be before its things are made: small, middling, trees, large
+const INDOORS := 52.0       ## what stands within a house is seen no farther than this: a street of a hundred shut houses drew all their beds and baskets behind their walls (half a millisecond)
 const BUDGET := 700         ## microseconds a frame for making and taking away
 
 class Thing:
@@ -137,10 +138,11 @@ func _materials() -> void:
 	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
 		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["laden", leaf + ["NEEDLE", "LADEN"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
+		["sprout", ["SPRING", "FADE", "GRAIN .25", "INK 1."], ""],     # boards and laths with what grows on them, whose leaves and blossoms go to their twigs in winter (tools/export/twigs.gd)
 		["cloth", ["SWAY .17", "GRAIN .25", "INK 1."], "cull_disabled"],
 		["lit", ["FADE", "LIT", "GRAIN .25", "INK 1."], ""], ["farlit", ["MULTI", "LIT", "GRAIN .25", "INK 1."], ""],     # built things with panes that shine: the colour's alpha is how much (tools/sculpt/cold_kit.py)
 		["slim", ["FADE", "SLIM", "LIT", "GRAIN .25", "INK 1."], ""], ["slender", ["FADE", "SLIM", "GRAIN .25", "INK 1."], ""],     # posts, lanterns, roofed lanes, with panes and without: whole and early they go from before the eye
-		["home", ["FADE", "MOSSY", "GRAIN .25", "INK 1."], "cull_disabled"], ["homeshadow", ["SHADOWS"], "cull_disabled"],     # a village's house in one shape: the colour's alpha is how much moss grows there; both sides are drawn, for under the eaves one sees the straw from within (homes_make.gd)
+		["home", ["FADE", "MOSSY", "GRAIN .25", "INK 1."], "cull_disabled"], ["homeshadow", ["SHADOWS"], "cull_disabled"], ["homeburnt", ["SHADOWS", "BURNS"], "cull_disabled"],     # a village's house in one shape: the colour's alpha is how much moss grows there; both sides are drawn, for under the eaves one sees the straw from within (homes_make.gd)
 		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
 		["far", ["MULTI", "CROWN", "INK 0."], "cull_disabled"], ["treefar", ["LEAF", "SWAY .055", "GRAIN .20", "INK .5", "TWIG", "CROWN"], "cull_disabled"], ["firfar", ["LEAF", "SWAY .055", "GRAIN .20", "INK .5", "CROWN"], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
 		mats[q[0]] = Data.shader("thing", q[2], q[1])
@@ -165,6 +167,7 @@ static func _sort(n: String) -> Kind:
 	if _is(n, ["elmTable", "elmBench", "elmBow"]): k.mat = "thing"
 	if _is(n, ["cold_lane_", "cold_lamppost", "cold_skull_post", "cold_market", "cold_stall", "cold_garland", "cold_fishrack", "cold_hiderack"]): k.mat = "slim"
 	if _is(n, ["lanternWall", "city_lampPost"]): k.mat = "slender"
+	if _is(n, ["city_climb_", "city_flowerBox_", "flowerBed_"]): k.mat = "sprout"
 	if n == "loom": k.mat = "stays"   # seen from before the weaver the eye is close by it; without it her hands wove the air
 	k.lods = int(s.get("n", 1))
 	k.tree = s.has("far")
@@ -188,7 +191,7 @@ static func _sort(n: String) -> Kind:
 	elif (n.begins_with("city_") or n.begins_with("cold_")) and _broad(s) > 3.0:      # houses, walls and towers of the south and the north: seen from as far as the islands are
 		k.full = clampf(_broad(s) * 2.6, 22.0, 46.0)
 		k.end = 620.0 if _broad(s) > 6.0 else 300.0
-		if _is(n, ["city_castleTower", "city_castleWall", "city_castleGate", "city_keep", "city_hall"]): k.end = 1700.0      # the castle on its hill stands against the sky from every island of the south (heights.gd)
+		if _is(n, ["city_castleTower", "city_castleWall", "city_castleGate", "city_keep", "city_hall", "city_crag"]): k.end = 1700.0      # the castle on its hill stands against the sky from every island of the south (heights.gd)
 		k.cls = 3
 	elif part and n[0] != "i":
 		k.full = 24.0
@@ -210,7 +213,7 @@ static func _sort(n: String) -> Kind:
 		k.end -= 6.0
 	var small := k.mat == "plant" or n.begins_with("looseStone") or n == "branch" or n.begins_with("flower")
 	k.shade = not small or n.begins_with("fern") or k.full > 30.0 and not n.begins_with("flower")
-	k.cast = k.tree or k.mat in ["rock", "thing", "stays", "lit", "slim", "slender"]
+	k.cast = k.tree or k.mat in ["rock", "thing", "stays", "lit", "slim", "slender", "sprout"]
 	for q: String in s.get("kind", {}): k.set(q, s.kind[q])      # what a shape says of itself in the list (new.json): full, end, melt, melt_end, cls, shade, cast, far_name, foot ...
 	_foot_of(k)
 	return k
@@ -227,6 +230,7 @@ static func _foot_of(k: Kind) -> void:
 	elif n.begins_with("cliff_"):    # the underside of a shelf goes down into the wall it grows out of
 		k.foot = 1.0
 		k.foot_z = 2.0
+	elif n.begins_with("city_crag"): pass      # the rock under a castle hangs from its upper edge and is set to the hill by tools/world/crag.py: nothing in it bends
 	elif k.mat == "rock":
 		k.foot = maxf(0.3, float(box(n)[1][2]) * 0.75) if n != "caveMouth" else 1.6
 		k.foot_z = 1.0
@@ -492,6 +496,9 @@ func _make(g: int) -> void:
 	_heart = at * Data.mesh(k.name, 0).get_aabb().get_center()
 	var near := Vector2(k.full, k.melt)
 	var far := Vector2(k.end, k.melt_end)
+	if k.cls < 2 and k.end > INDOORS and _within(k, at.origin):
+		far = Vector2(INDOORS, 10.0)
+		on = S.SHADOW_CASTING_SETTING_OFF if k.lods > 1 else on
 	if k.lods < 2: _add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, far, on, at, tint)
 	else:
 		_add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_OFF, at, tint)
@@ -507,6 +514,12 @@ func _make(g: int) -> void:
 	if off[g] != 0:
 		for r in L: S.instance_set_visible(r, false)
 	_far_show(g, false)
+
+## Whether it stands in a house with a roof on it. (Its door is seen from the street.)
+static func _within(k: Kind, at: Vector3) -> bool:
+	if k.name.containsn("door"): return false
+	var r: Variant = Houses.room_at(at.x, at.z)
+	return r != null and r.get("lot") != null and not r.lot.get("ruin") and at.y > r.y - 0.6 and at.y < r.ridge
 
 ## How its foot follows the ground where it stands.
 func _foot_at(k: Kind, at: Transform3D) -> Vector4:
@@ -689,7 +702,7 @@ func _far() -> void:
 		mm.buffer = buf
 		mm.custom_aabb = AABB(low - Vector3(6, 3, 6), top - low + Vector3(12, 20, 12))
 		var i := S.instance_create2(mm.get_rid(), _scene)
-		S.instance_geometry_set_material_override(i, mats["far" if k.tree else "farrock" if k.mat == "rock" else "farlit" if k.mat in ["lit", "slim"] else "farthing"].get_rid())
+		S.instance_geometry_set_material_override(i, mats["far" if k.tree else "farrock" if k.mat == "rock" and not k.name.begins_with("city_crag") else "farlit" if k.mat in ["lit", "slim"] else "farthing"].get_rid())
 		S.instance_geometry_set_cast_shadows_setting(i, S.SHADOW_CASTING_SETTING_OFF)
 		S.instance_geometry_set_visibility_range(i, 0.0, (1500.0 if k.tree else k.end) + (top - low).length() / 2, 0.0, 0.0, S.VISIBILITY_RANGE_FADE_DISABLED)
 		var one_ := Many.new()

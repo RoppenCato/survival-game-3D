@@ -1,6 +1,7 @@
 extends Bot
 ## Lays the villages' houses out of their plans (homes_plan.gd, homes_kinds.gd) on the building ground, as the player lays his own, and looks at them; with write=1 it writes them out for the worlds (docs/state/world.md, "The villages' houses").
 ##   GODOT="--fixed-fps 60" W=3440 H=1440 T=280 sh tools/run.sh ground=build bot=homes_make out=C:/folder most=260 [only=long1,house1] [view=round,in,near]
+## rows=1 view=none: writes the rows anew (doors, walls, what stops one, what stands within) and leaves the shapes as they are, where nothing one sees of a house has changed.
 const Kinds := preload("res://tests/homes_kinds.gd")
 const Bake := preload("res://tests/homes_bake.gd")
 const LIST := [      ## [the kind, the craft, the rank, the seed, what else]: which lot each stands on is tools/world/homes.py's
@@ -10,6 +11,8 @@ const LIST := [      ## [the kind, the craft, the rank, the seed, what else]: wh
 	["store3", "", 0, 1], ["store4", "", 2, 1], ["store5", "", 1, 1], ["store6", "", 1, 1], ["byre2", "", 1, 1], ["smithy1", "", 1, 1], ["boathouse1", "", 1, 1],
 	["long3", "fisher", 1, 1], ["long4", "smith", 1, 1], ["veranda3", "fisher", 1, 1],
 	["hall1", "jarl", 2, 1], ["inn1", "merchant", 1, 1],      # for the south; none stands at home
+	["farm1", "farmer", 2, 1], ["farm2", "farmer", 2, 1], ["farm3", "farmer", 2, 1], ["broad1", "", 1, 1], ["broad2", "", 1, 1], ["broad3", "weaver", 1, 1],
+	["gable1", "weaver", 1, 1], ["gable2", "", 1, 1], ["gable3", "weaver", 2, 1], ["gable4", "", 1, 1], ["cot1", "", 0, 1], ["cot2", "", 0, 1], ["cot3", "", 0, 1], ["hut1", "fisher", 0, 1], ["fish1", "fisher", 1, 1], ["fish2", "fisher", 1, 1],
 	["byre2t", "", 1, 1, {"turf": true, "wall": "logs", "at": 2, "side": 1}], ["boathouse1t", "", 1, 1, {"roof": "roofT", "west": "gable", "tar": true}]]
 const H := PI / 2.0
 const W := 2.8
@@ -33,7 +36,8 @@ func play() -> void:
 			otherwise()
 			continue
 		await lay()
-		if main.args.has("bake"):
+		if main.args.has("rows"): write(true)
+		elif main.args.has("bake"):
 			bake()
 			if main.args.bake == "write": write()
 			elif main.args.bake != "none": shown(main.args.bake == "far")
@@ -41,7 +45,8 @@ func play() -> void:
 		if out and main.args.get("view", "") != "none": await pictures(q[0])
 		for m: Node in _shown: m.queue_free()
 		_shown = []
-	if main.args.get("bake", "") == "write": written(only == "")
+	if main.args.has("rows"): written(false)
+	elif main.args.get("bake", "") == "write": written(only == "")
 
 ## plans=1: only says which houses would stand otherwise within than they are written, so that no more than those are built again.
 func otherwise() -> void:
@@ -255,6 +260,10 @@ func pictures(n: String) -> void:
 				for s: Vector2 in [Vector2(1, 1), Vector2(-1, -1)]:
 					await from("%s_in%d" % [n, i], O + mid + Vector3(s.x * ((r.x1 - r.x0) / 2.0 - 0.7), 1.1, s.y * ((r.z1 - r.z0) / 2.0 - 1.1)), O + mid + Vector3(-s.x * 1.5, 0.0, -s.y * 0.8))
 					i += 1
+		elif v == "gables":      # the point of its gables, from a height
+			for i in 4:
+				var a := PI / 4.0 + i * H
+				await from("%s_gable%d" % [n, i], O + Vector3(sin(a) * (far + 1.0), 8.5, cos(a) * (far + 1.0)), O + Vector3(0, 4.6, 0))
 		elif v == "top": await from("%s_top" % n, O + Vector3(0.01, 13.0, 0.0), O)
 
 func from(name_: String, eye: Vector3, to: Vector3) -> void:
@@ -322,11 +331,11 @@ func bake() -> void:
 	if main.args.has("count"): say("   %s" % [of])
 	var had := near_.i.size() / 3
 	_bury(near_)
-	if main.args.bake != "near" or main.args.has("cull"): near_ = Bake.seen(near_, 0.9, false, 24)      # what one piece hides of another
+	if main.args.get("bake", "") != "near" or main.args.has("cull"): near_ = Bake.seen(near_, 0.9, false, 24)      # what one piece hides of another
 	Bake.laid(near_, panes, Transform3D.IDENTITY)      # after it: a panel that shows only through slits was taken for hidden, and there was daylight in the smithy's gable
 	near_ = Bake.welded(near_)
 	var was := whole.i.size() / 3
-	if main.args.bake != "near": whole = Bake.welded(Bake.outside(Bake.bold(whole, 0.12)))
+	if main.args.get("bake", "") != "near": whole = Bake.welded(Bake.outside(Bake.bold(whole, 0.12)))
 	if not main.args.has("high"): for j in whole.v.size(): whole.v[j].y -= 0.12 * clampf((whole.v[j].y - 1.6) / 0.8, 0.0, 1.0)      # the shape for afar throws the shadow near by as well: where its roof lay higher than the fine one it threw a dark blot on it. All of the roof goes down together, or what lies under it comes through
 	say("%s: %d triangles near of %d, %d far of %d; %d ms, %d ms" % [plan.id, near_.i.size() / 3, had, whole.i.size() / 3, was, t1 - t0, Time.get_ticks_msec() - t1])
 
@@ -433,6 +442,7 @@ var _shown := []
 const TO := "res://../assets/models/"
 var kit := {}                     ## what is written of every house (tools/world/buildings.py, of_kit)
 var list := {}                    ## the shapes' own list (assets/models/shapes/new.json)
+var straw := {}                   ## where each house has thatch: the middle of every piece of it
 
 func _save(m: ArrayMesh, n: String) -> void:
 	ResourceSaver.save(m, "%sshapes/%s.res" % [ProjectSettings.globalize_path(TO), n], ResourceSaver.FLAG_COMPRESS)
@@ -472,17 +482,28 @@ func hole(p: Build.Piece) -> Rect2:
 		_holes[key] = r.grow_individual(0.05, 0.1, 0.05, 0.1)
 	return _holes[key]
 
-func write() -> void:
+func write(rows := false) -> void:
 	var name_ := "homes_" + plan.id
-	var far := Bake.mesh(whole)
-	var b := far.get_aabb()
-	_save(far, name_ + ".1")
-	_save(Bake.mesh(near_), name_ + ".0")
-	list[name_] = {"box": box_of(far), "mat": "home", "n": 2, "kind": {"full": FULL, "melt": MELT, "end": 620.0, "melt_end": 0.0, "cls": 3, "shade": true, "cast": true, "far_name": name_}}
-	leaf()
+	var b := AABB()
+	if rows:
+		if not _was: _was = JSON.parse_string(FileAccess.get_file_as_string("res://../assets/models/home_buildings.json"))
+		var had: Array = _was[name_].reach
+		footed = _was[name_].foot
+		b = AABB(Vector3(had[0], 0.0, had[1]), Vector3(had[2] - had[0], had[4], had[3] - had[1]))
+	else:
+		var far := Bake.mesh(whole)
+		b = far.get_aabb()
+		_save(far, name_ + ".1")
+		_save(Bake.mesh(near_), name_ + ".0")
+		list[name_] = {"box": box_of(far), "mat": "home", "n": 2, "kind": {"full": FULL, "melt": MELT, "end": 620.0, "melt_end": 0.0, "cls": 3, "shade": true, "cast": true, "far_name": name_}}
+		leaf()
 	var o := {"id": plan.id_of(), "what": plan.craft_of(), "kind": plan.kind, "rank": plan.rank, "south": plan.south, "size": [plan.w, plan.d], "floor": plan.base, "shapes": [name_], "reach": [_r(b.position.x, 0.01), _r(b.position.z, 0.01), _r(b.end.x, 0.01), _r(b.end.z, 0.01), _r(b.end.y, 0.01)]}
 	for k in ["doors", "walls", "solids", "slabs", "lit", "panes", "seats"]: o[k] = []
+	straw[name_] = []
 	for p in Build.parts:
+		if p.k.begins_with("roof") and not p.k.begins_with("roofT"):      # what of it burns in a raid (raid_fire.gd): the middle of each piece of thatch
+			var m := Transform3D(Basis.IDENTITY, -O) * p.X * Vector3(0, 0.8 if p.k.begins_with("roofL") else 1.3, 0)
+			straw[name_].append([_r(m.x, 0.01), _r(m.y, 0.01), _r(m.z, 0.01)])
 		var X := Transform3D(Basis.IDENTITY, -O) * p.X
 		if p.out != 0: X = X.translated_local(Vector3(0, 0, Dress.out(p)))
 		var at := X.origin
@@ -506,7 +527,7 @@ func write() -> void:
 		elif p.K.fam == "P" and at.y < 1.0: o.solids.append([_r(at.x), _r(at.z), 0.16, _r(at.y + W)])
 	o.doors.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.main and not y.main)
 	for d: Dictionary in o.doors: d.erase("main")
-	for q: Array in plan.bars: o.walls.append([_r(q[0]), _r(q[1]), _r(q[2]), _r(q[3]), q[4], _r(q[5]), _r(plan.base - 0.3)])
+	for q: Array in plan.bars: o.walls.append([_r(q[0]), _r(q[1]), _r(q[2]), _r(q[3]), q[4], _r(q[5]), _r(maxf(plan.base - 0.3, q[5] - 1.85))])      # a shelf: as high as a screen it was taken for one, and the hand's breadth to the gable beside it for a doorway, through which all went out through the wall (net.gd, _gaps)
 	for q: Array in plan.solids + plan.solids_out: o.solids.append([_r(q[0]), _r(q[1]), q[2], _r(q[3])])
 	o.covers = plan.covers
 	_floors(o)
@@ -599,6 +620,7 @@ func written(whole_list: bool) -> void:
 	if FileAccess.file_exists(f + "home_shapes.json"): before = JSON.parse_string(FileAccess.get_file_as_string(f + "home_shapes.json"))
 	if whole_list: had = {}
 	else: list.merge(before)
+	for n: String in straw: if list.has(n): list[n].straw = straw[n]
 	had.merge(kit, true)
 	var o := FileAccess.open(f + "home_buildings.json", FileAccess.WRITE)
 	var lines := []

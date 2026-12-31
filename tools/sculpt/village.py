@@ -312,6 +312,8 @@ if want('woodshed'):
     L += [log((-W - .22, y, z), (W + .22, y, z), .045, .042, GREY, None, 9, 7, .05) for y, z in ((-D_, 2.05), (D_, 1.72))] + [log((-W, y, .05), (W, y, .05), .050, .048, GREY, None, 9, 6, .05) for y in (-.18, .24)]
     n = 6; N = unit(V(0, .43, 1.0) * V(1, 1, 1)); e = V(0, 1, -.445); e = unit(e); N = unit(np.cross(X_, e)); N = N if N[2] > 0 else -N          # boards laid lapping down the slope
     for i in range(n): t = (i + .5) / n * 1.40 - .02; p = V(0, -D_ - .36, 2.155) + e * t; L.append(board(p + V(-W - .26, 0, 0) + N * (.012 + (i % 2) * .0), p + V(W + .26, 0, 0) + N * .012, .285, .030, N + e * .10, GREY, 90 + i, 7, rag=.02))
+    from lines import grained; B_ = join(L[-n:]); L += [grained(B_, 210, 90, X_, N), grained(B_, 170, 91, X_, -N)]          # the grain of the boards above and below, and the dark in every lap: one sees most of its underside
+    for i in range(1, n): t = (i + .5) / n * 1.40 - .02 - .125; L.append(board(V(-W - .24, -D_ - .36, 2.155) + e * t + N * .031, V(W + .24, -D_ - .36, 2.155) + e * t + N * .031, .018, .006, N, ['#3c342c'], 190 + i, 4)); L.append(board(V(-W - .22, -D_ - .36, 2.155) + e * (t + .02) - N * .010, V(W + .22, -D_ - .36, 2.155) + e * (t + .02) - N * .010, .022, .008, N, ['#2e2822'], 290 + i, 4))
     L += [log(V(x, -D_ - .30, 2.20) + N * .02, V(x, -D_ - .30, 2.20) + e * 1.30 + N * .02, .022, .020, GREY, None, 7, 4, .06) for x in (-.7, .7)] + [cobble(V(x, -D_ - .33, 2.16) + e * t + N * .085, (.12, .09, .06), None, ['#8c867e', '#78736c'], moss=.4) for x, t in ((-.95, .3), (.15, .5), (.98, .8), (-.3, 1.05))]
     L += [board((-W, D_ + .03, z), (W, D_ + .03, z), .21, .022, (0, 1, 0), GREY, None, 5, rag=.01) for z in (.30, .58, .86, 1.14, 1.42)]
     row, z = 0, .175
@@ -322,7 +324,7 @@ if want('woodshed'):
             if z < top: L.append(log((x, -.36 + y, z), (x + R.uniform(-.02, .02), .34 + y, z), r * .82, None, BARK, None, 9, 1, .05) if R.rand() < .22 else split((x, -.36 + y, z), (x + R.uniform(-.02, .02), .34 + y, z), r * 1.32, R.uniform(0, 6.28)))
             x += r * .90
         z += .122; row += 1
-    L += [split((.62, -.78, .06), (.98, -.70, .06), .085, 1.2), split((.70, -.60, .06), (.42, -.82, .06), .08, 2.2), *trunk('birch', (-.80, -.86, 0), (-.80, -.86, .40), .19, .185, 8, 24, 5)] + axe((-.79, -.90, .385), (.50, -.12, .62), (-.55, .1, .80), .62); add('woodshed', L, .045, .7)
+    L += [split((.62, -.78, .06), (.98, -.70, .06), .085, 1.2), split((.70, -.60, .06), (.42, -.82, .06), .08, 2.2), *trunk('birch', (-.80, -.86, 0), (-.80, -.86, .40), .19, .185, 8, 24, 5)] + axe((-.79, -.90, .385), (.50, -.12, .62), (-.55, .1, .80), .62); add('woodshed', L, .045, .7, far=4300)
 # ================================================================ boxes, casks, sacks, lights
 if want('crate2'):          # long and low, for fish and iron; its lid thrown aside, straw and pots in it
     L, R = [], np.random.RandomState(7); hx2, hy, H = .52, .27, .36
@@ -339,7 +341,7 @@ if want('barrel2'):          # a tall cask of ale with a lid and a dipper, hoope
     L += [tube([V(-.10, -.10, H - .12), V(-.17, -.16, H + .05), V(-.26, -.235, H + .17), V(-.30, -.27, H + .12)], [.012, .011, .010, .008], 7, 8, hx('#a98458'), cap=True), peg((0, -rp(.18) + .01, .18), (0, -1, -.1), .024, .06), log((0, -.36, .172), (0, -.36, .245), .012, .015, DARK, None, 7, 1, .02), board((-.40, 0, -.0), (.40, 0, -.0), .10, .05, c=DARK)]; add('barrel2', L)
 if want('sackPile'):
     L = sack((-.42, .10, 0), .29, .52, 3, '#b5a27e', lean=(.03, 0)) + sack((.14, .18, 0), .30, .56, 4, '#a8946c', lean=(-.02, .05)) + sack((.62, .02, 0), .26, .44, 5, '#beac88', lean=(.05, -.02)) + sack((.02, -.30, 0), .25, .42, 6, '#ad9a72', mouth='#c9a860')
-    b = join(sack((0, 0, 0), .24, .50, 7, '#b09c74')); nn = b.normals(); M = rot(-1.42, 0, .55); b.p = b.p @ M.T + V(-.50, -.52, .185); b.n = nn @ M.T; b.p[:, 2] = np.maximum(b.p[:, 2], .003); L.append(b); R = np.random.RandomState(3); L += [ball((.02 + R.normal(0, .16), -.58 + R.normal(0, .07), .006), (.007, .005, .004), i, hx('#cfae66'), 4, 3, 0, 0) for i in range(46)]; add('sackPile', L, .03)
+    b = join(sack((0, 0, 0), .24, .50, 7, '#b09c74')); nn = b.normals(); M = rot(-1.42, 0, .55); b.p = b.p @ M.T + V(-.50, -.52, .185); b.n = nn @ M.T; b.p[:, 2] = np.maximum(b.p[:, 2], .003); L.append(b); R = np.random.RandomState(3); L += [ball((.02 + R.normal(0, .16), -.58 + R.normal(0, .07), .006), (.007, .005, .004), i, hx('#cfae66'), 4, 3, 0, 0) for i in range(46)]; add('sackPile', L, .03, far=1200)
 def lamp(c, s=1.0):
     """a lantern of oak and horn: four posts, thin panes with the light behind them, an iron cap and ring"""
     c = V(*c); w, h = .085 * s, .24 * s; L = [timber(c + V(-w - .018, 0, .012), c + V(w + .018, 0, .012), 2 * w + .036, .024, (0, 0, 1), OAK, .005), timber(c + V(-w - .012, 0, h - .008), c + V(w + .012, 0, h - .008), 2 * w + .024, .020, (0, 0, 1), OAK, .005)] + [timber(c + V(x * w, y * w, .02), c + V(x * w, y * w, h - .012), .022, .022, (0, -1, 0), OAK, .004, seg=2) for x in (-1, 1) for y in (-1, 1)]

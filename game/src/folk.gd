@@ -108,6 +108,7 @@ class Place:
 	var fire: Array[Spot] = []    ## round the fire outdoors
 	var market: Array[Spot] = []  ## before the stalls and round the well, where whoever has nothing better to do is by day (the place's own "market": [[x, z, yaw], ...])
 	var home: Array[Spot] = []    ## by the hearths
+	var eve: Array[Spot] = []     ## in a town: by the doors and stalls a street's lantern shines on, where they stand and talk before they go home
 	var on := false
 	var t := 3.0
 	var task := -1
@@ -327,15 +328,21 @@ static func _wake(v: Place) -> void:
 	for o in _lots(p): box = box.merge(Houses.box({"x0": o.x - o.w / 2.0, "x1": o.x + o.w / 2.0, "z0": o.z - o.d / 2.0, "z1": o.z + o.d / 2.0, "a": o.get("a", 0.0)}))
 	if p.get("pier"): box = box.expand(Vector2(p.pier.x, p.pier.z))
 	if p.get("altar"): box = box.expand(Vector2(p.altar.x, p.altar.z))
+	for q: Array in p.get("reach", []): box = box.expand(Vector2(q[0], q[1]))      # where its ways go that lie beyond its houses: the ramp and the stair between a castle's two yards
 	box = box.grow(9.0)
+	var on := what_stands(box)
+	var l := Land.land_at(p.focus[0], p.focus[1])
+	v.task = WorkerThreadPool.add_task(func() -> void: v.net = Net.new(l, box, on[0], on[1], on[2], on[3], Vector2(p.focus[0], p.focus[1])), false, "the ground of " + p.name)
+
+## What a net is laid out from: the walls, what stands on the ground, the floors and the doors there (Net._init).
+static func what_stands(box: Rect2) -> Array:
 	var walls := Things.walls_in(box.grow(2.2))      # a town's wall is as thick as that, and reaches in from outside their ground
 	var solids := Things.solids.filter(func(q): return box.grow(q[2] + 0.3).has_point(Vector2(q[0], q[1])) and (q.size() < 6 or q[5] != "folk") and (q[4] < -50.0 or _on_the_ground(q)))
 	var slabs: Array = Data.home().slabs.filter(func(s): return box.intersects(Houses.box(s)))
 	var doors := []
 	for d in Village.doors:
 		if box.has_point(Vector2(d.x, d.z)): doors.append(Vector3(d.x, d.z, d.a))
-	var l := Land.land_at(p.focus[0], p.focus[1])
-	v.task = WorkerThreadPool.add_task(func() -> void: v.net = Net.new(l, box, walls, solids, slabs, doors, Vector2(p.focus[0], p.focus[1])), false, "the ground of " + p.name)
+	return [walls, solids, slabs, doors]
 
 ## Whatever stands on the ground, or on a floor low over it, also what was set there at a height of its own.
 static func _on_the_ground(q: Array) -> bool:
@@ -390,13 +397,19 @@ static func _spots(v: Place) -> void:
 					s.z = q.z + cos(a) * AT_THE_LOOM
 					s.yaw = a + PI
 			break
+	var looks := {}      # which way each door looks: a house's first need not be on its front (a smithy with its back to the yard: they stood inside its wall)
+	for d in Village.doors: looks[Vector2(d.x, d.z)] = d.a
 	for o: Dictionary in _lots(p):
 		if o.get("door") and not o.get("ruin") and not o.get("only"):
-			var side := Vector2(1.5, 1.7).rotated(-o.get("a", 0.0))
-			var on := Vector2(1.5, 6.0).rotated(-o.get("a", 0.0))
-			_spot(v, o.door.x + side.x, o.door.z + side.y, o.door.x + on.x, o.door.z + on.y)
+			var way: float = looks.get(Vector2(o.door.x, o.door.z), o.get("a", 0.0))
+			var side := Vector2(1.5, 1.7).rotated(-way)
+			var on := Vector2(1.5, 6.0).rotated(-way)
+			var s := _spot(v, o.door.x + side.x, o.door.z + side.y, o.door.x + on.x, o.door.z + on.y)
+			if s and _lantern_near(s): v.eve.append(s)
 	for q: Array in p.get("market", []):
 		if v.net.is_free(q[0], q[1]): v.market.append(_here(q[0], q[1], q[2]))
+	v.eve.append_array(v.market.filter(_lantern_near))
+	if v.eve: for l: Dictionary in Village.lamps: if l.get("night"): _two_under(v, l)
 	if p.get("pier"):
 		var e: Dictionary = p.pier
 		_spot(v, e.x - e.dx * 0.8, e.z - e.dz * 0.8, e.x + e.dx * 9.0, e.z + e.dz * 9.0, "fisher")
@@ -451,14 +464,32 @@ static func _spots(v: Place) -> void:
 			if q.bed: break
 		if q.bed == null: q.bed = _hide_down(v, q)
 		if q.bed == null and q.home != null:      # his house cannot be walked into (its doors look at a bank, in a town on a hill): he moves to another
-			for o: Dictionary in _lots(p):
-				if o.get("only") or v.who.any(func(w): return w != q and _same(w.home, o)): continue
-				for b: Dictionary in Village.beds:
-					if _in(o, b): q.bed = _lie_in(v, b)
-					if q.bed: break
-				if q.bed:
-					q.home = o
-					break
+			for with_others: bool in [false, true]:      # to one that stands empty, else to somebody who has a bed to spare
+				for o: Dictionary in _lots(p):
+					if o.get("only") or not with_others and v.who.any(func(w): return w != q and _same(w.home, o)): continue
+					for b: Dictionary in Village.beds:
+						if _in(o, b): q.bed = _lie_in(v, b)
+						if q.bed: break
+					if q.bed:
+						q.home = o
+						break
+				if q.bed: break
+
+## Room for two to stand and talk under a street's lantern.
+static func _two_under(v: Place, l: Dictionary) -> void:
+	var k := v.net.near(l.x, l.z, 1.6)
+	if k < 0: return
+	var a := v.net.place(k)
+	for i in 8:
+		var b := a + Vector2(sin(i * PI / 4.0 + l.x), cos(i * PI / 4.0 + l.x)) * 1.3
+		if not v.net.is_free(b.x, b.y) or not v.net.clear(a, b): continue
+		var yaw := atan2(b.x - a.x, b.y - a.y)
+		v.eve.append_array([_here(a.x, a.y, yaw), _here(b.x, b.y, yaw + PI)])
+		return
+
+## Whether a street's lantern shines on that place.
+static func _lantern_near(s: Spot) -> bool:
+	return Village.lamps.any(func(l: Dictionary) -> bool: return l.get("night") and absf(l.x - s.x) < 11.0 and absf(l.z - s.z) < 11.0)
 
 ## His place by a bed, if it is nobody's yet and he can come to it.
 static func _lie_in(v: Place, b: Dictionary) -> Spot:
@@ -559,6 +590,9 @@ static func _way_home(q: Soul) -> float:
 
 static func _wet() -> bool: return Weather.sheltered()
 
+## In a town the street is not empty the moment the stalls close: one goes home at seven, another stands by a lit door until nine. The hour he goes, each his own (19.2 to 21.2).
+static func _goes_home(q: Soul) -> float: return 19.2 + 2.0 * fposmod(q.i * 0.618 + 0.35, 1.0)
+
 static func _any(q: Soul, L: Array) -> Spot:
 	var F := L.filter(func(s): return not q.v.who.any(func(w): return w != q and w.spot == s) and _room(q, s.x, s.z, null, 0.45))
 	var wide := F.filter(func(s): return _room(q, s.x, s.z, null, 0.7))      # not close up to another while there is room elsewhere
@@ -587,6 +621,11 @@ static func _pick(q: Soul) -> Spot:
 	if h == "night": return q.bed if q.bed else _hearth(q)
 	if h == "late" or h == "dawn": return _or(_hearth(q), _any(q, v.fire))
 	if _wet() and q.role != "godi" and q.role != "elder" or h == "eve" and _wet(): return _or(_hearth(q), _any(q, v.fire))
+	if h == "eve" and q.at and q.more.has("late"): return q.at      # who has guests of an evening
+	if h == "eve" and v.eve and Play.S.day.t < _goes_home(q):
+		if q.at and Play.S.day.t < 19.3 and randf() < 0.5: return q.at      # he packs his stall together
+		var s := _out_late(q)
+		if s: return s
 	if h == "eve": return _or(_any(q, v.fire), _hearth(q))
 	if h == "noon" and randf() < (0.75 if v.market.is_empty() else 0.25): return _or(_any(q, v.fire), _hearth(q))      # a town with a market eats there, standing
 	if q.at and randf() < 0.85: return q.at
@@ -601,6 +640,13 @@ static func _pick(q: Soul) -> Spot:
 	return _or(_or(_any(q, own) if randf() < 0.68 else null, _any(q, free)), _or(_any(q, own), _any(q, v.spots.filter(func(s): return not s.own))))
 
 static func _or(a: Spot, b: Spot) -> Spot: return a if a else b
+
+## Where one stands of an evening: rather in the streets he walks in just now, up to eleven of them, for a town's few are lost in all its lanes. They come there on foot.
+static func _out_late(q: Soul) -> Spot:
+	var by := q.v.eve.filter(func(s: Spot) -> bool: return absf(s.x - _eye.x) < 42.0 and absf(s.z - _eye.z) < 42.0)
+	var s: Spot = null
+	if randf() < 0.75 and q.v.who.filter(func(o: Soul) -> bool: return o != q and o.spot in by).size() < 11: s = _any(q, by)
+	return s if s else _any(q, q.v.eve)
 
 static func _stand_at(q: Soul, s: Spot) -> void:
 	q.spot = s
@@ -711,7 +757,7 @@ static func tick(dt: float, h: Hero) -> void:
 		v.t -= dt
 		if v.t < 0.0:
 			v.t = 14.0 + randf() * 14.0
-			if ph == "day": _meet(v)
+			if ph == "day" or ph == "eve" and v.eve: _meet(v)
 		for q in v.who:
 			if change and q.post == null: q.t = randf() * 9.0      # who has been set at a post stays there (a torch went out of a hand for a frame in the rite, when the weather turned)
 			_one(q, dt, h)

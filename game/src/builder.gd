@@ -729,6 +729,7 @@ static func _judge(now := false) -> void:
 		var p := Build.make(ghost.k, ghost.x, ghost.y, ghost.z, ghost.a, ghost.cut)
 		p.out = ghost.out
 		why = Dress.why(p, Build.near(p.x, p.z, 3.6))
+	if why == "": why = Flues.hinders(ghost, now or _kept >= 0.0)
 	if why == "" and _drowned(): why = Why.say("way", "ice") if Ice.at(ghost.x, ghost.z) > 0.0 else Why.say("water")
 	state = "bad" if why else "good" if Moved.on() or Play.can(price(k)) else "dear"
 
@@ -891,7 +892,7 @@ static func _empty(p: Build.Piece) -> void:
 				if s: Lying.add(s.it, int(s.n), p.at)
 			Play.S.chest.erase(id)
 		"pegs": Decor.let_go(p)
-		"hearth":
+		"hearth", "hearthB", "fireC", "fireS":
 			Cooking.empty(Build.fire_id(p))
 		"butch":
 			if _beast_on(p):

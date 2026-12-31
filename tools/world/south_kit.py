@@ -144,6 +144,8 @@ INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52
                           'things': [('bearRug', 0, 4.51, .2, 90), ('barrel', -3.5, 4.5, -3.6, 0), ('barrel2', -2.7, 4.5, -4.2, 30), ('grainBin', 3.3, 4.5, -3.8, 40), ('chest', 4.5, 4.5, 1.1, 270), ('stool', 1.9, 4.5, -.9, 0), ('roundShield_2', -4.6, 4.5, 1.2, 90),
                                      ('bearRug', 0, 9.53, .3, 0), ('shelf', -4.9, 9.5, 1.0, 90), ('cradle', 1.5, 9.5, -3.9, 90), ('stool', 1.2, 9.5, .3, 0), ('chair', -3.4, 9.5, 3.5, 135), ('stool', -2.4, 9.5, 3.9, 0),
                                      ('table', -.2, 14.5, 0, 0), ('stool', .9, 14.5, .7, 0), ('stool', -1.1, 14.5, -.6, 0), ('barrel', -3.6, 14.5, 3.5, 0), ('shelf', 4.9, 14.5, 1.0, 270), ('sackPile', -3.4, 14.5, -3.5, 40)]},
+          'city_keepGreat_1': {'skip': ('wallHanging_1', 'wallHanging_2'), 'beds': [('strawBed', -4.2, 4.5, 3.9, 0), ('strawBed', 4.2, 17.0, 3.8, 0)],
+                               'things': [('bearRug', 0, 4.51, .9, 90), ('barrel', -4.6, 4.5, -4.0, 0), ('grainBin', 4.4, 4.5, -4.0, 40), ('stool', 1.9, 4.5, -.9, 0), ('bearRug', 0, 11.43, .3, 0), ('shelf', -5.9, 11.4, 1.2, 90), ('stool', 1.2, 11.4, .3, 0), ('stool', .9, 17.0, .7, 0), ('stool', -1.1, 17.0, -.6, 0), ('barrel', -4.6, 17.0, 3.7, 0), ('shelf', 5.9, 17.0, 1.2, 270), ('sackPile', -4.4, 17.0, -3.7, 40)]},
           # the soup Osric has for whoever comes, by the door; hangings on the long walls, a cloth before the altar
           'city_church_1': {'things': [('rug', 0, .32, -8.6, 90), ('rug', 0, .32, -5.6, 90), ('basket', 3.7, .3, 3.4, 20), ('barrel', -3.6, .3, 5.9, 0), ('chest', -3.7, .3, 4.4, 90),
                                        ('wallHanging_1', -4.1, 1.7, .2, 90), ('wallHanging_2', 4.1, 1.7, .2, 270), ('wallHanging_3', -4.1, 1.7, -4.4, 90), ('wallHanging_3', 4.1, 1.7, -4.4, 270)]},
@@ -154,10 +156,11 @@ INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52
 
 
 def jambs(e, half, doors):
-    """A wall's ends as the game takes them: there they are round and reach on by the wall's half thickness, so that a thick one would close the doorway it ends at. Such an end is drawn in."""
+    """A wall's ends as the game takes them: there they are round and reach on by the wall's half thickness, so that a thick one would close the doorway it ends at. Such an end is drawn in
+    (a thin wall's too, since 2026-12-31: the baker's back door, 0.95 m between walls of 0.42, left 0.53 for a man of 0.64)."""
     A, B = np.array(e[:2], float), np.array(e[2:4], float)
     L = float(np.hypot(*(B - A)))
-    if half < .25 or L < .05: return e
+    if half < .12 or L < .05: return e
     u, by = (B - A) / L, [0., 0.]
     for d in doors:
         a = np.radians(d['yaw'])
@@ -171,9 +174,19 @@ def jambs(e, half, doors):
 
 
 def drawn(L):
-    """The walls of a tower or a gate with their ends drawn in at every doorway (jambs does it for the houses, which say where their doors are). A doorway is what is under a piece that hangs over it from one wall's end to the next."""
+    """The walls of a tower or a gate with their ends drawn in at every doorway (jambs does it for the houses, which say where their doors are). A doorway is what is under a piece that hangs over it from one wall's end to the next,
+    or what is between two walls in one line that end over against each other: a gatehouse's room on the walk has nothing over its two (1.15 m wide in the picture, 0.66 for him, who is 0.64: he slid along air beside the jamb)."""
     L = [list(e) for e in L]
     by = {}
+    for e in L:
+        for f in L:
+            if f is e or max(e[4], f[4]) >= 1. or min(e[6], f[6]) - max(e[5], f[5]) < 1.6: continue
+            for k in (0, 2):
+                for m in (0, 2):
+                    way = np.array([f[m] - e[k], f[m + 1] - e[k + 1]]); wide = np.hypot(*way)
+                    if not .7 < wide < 2.6: continue
+                    out = [np.array(g[i:i + 2]) - np.array(g[2 - i:4 - i]) for g, i in ((e, k), (f, m))]
+                    if out[0] @ way > .98 * wide * np.hypot(*out[0]) > 0 and -(out[1] @ way) > .98 * wide * np.hypot(*out[1]) > 0: by[id(e), k] = e[4] - .02
     for e in L:
         for f in L:
             if f is e or f[4] >= 1. or not f[5] < e[5] - 1.2 or not f[6] > e[5] - .6: continue
@@ -212,10 +225,57 @@ def blocks(L, gate=False, stair=False):
         for P, Q in ((A + v + t, B + v - t), (A - v + t, B - v - t), (A + v + t, A - v + t)): yield [*(round(float(x), 3) for x in (*P, *Q)), .15, e[5], e[6]]
 
 
-def building(w, n, wares=None):
-    """A row as water.py keeps a building: everything about the middle of its plot, its front to the south. wares: what is sold there (south_wares.py) instead of what the row has in the shop."""
+# What a town's roofs are laid with, by where the house stands (Angus, GD, 2026-12-31, after Ross's pictures: shared out by quarter, not house by house, or a town is confetti from afar). Each covering has three shades (what the shape's own is multiplied by); of thatch one in five is new and golden.
+COVERS = {'market': (('tile', .72), ('shake', .28)), 'castle': (('tile', .55), ('shake', .45)), 'wall': (('thatch', .62), ('shake', .38)), 'harbour': (('shake', .62), ('thatch', .30), ('tile', .08)), 'town': (('shake', .80), ('thatch', .15), ('tile', .05)), 'village': (('thatch', .62), ('turf', .18), ('shake', .20))}
+SHADES = {'shake': ((1, 1, 1), (.98, 1.05, 1.14), (.78, .74, .73), (1.12, 1.15, 1.20)), 'tile': ((1, 1, 1), (.88, .82, .80), (1.06, 1.08, 1.06)), 'thatch': ((1, 1, 1), (.86, .87, .90), (.95, .92, .88), (.80, .80, .80), (1.20, 1.07, .84)), 'turf': ((1, 1, 1), (.90, .92, .86)), 'board': ((1, 1, 1),)}
+WALLS = ((1, 1, 1), (.95, .92, .90), (1, .97, .93), (.90, .90, .92), (.97, .94, .97))          # and the house under it: a shade paler, darker, warmer than the next of its kind
+
+
+def patch(x, z, size, seed):
+    """A number from 0 to 1 that changes slowly from place to place."""
+    f = lambda i, j: np.modf(abs(np.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453))[0]
+    u, v = x / size, z / size
+    i, j = np.floor(u), np.floor(v)
+    a, b = u - i, v - j
+    a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+    return float((f(i, j) * (1 - a) + f(i + 1, j) * a) * (1 - b) + (f(i, j + 1) * (1 - a) + f(i + 1, j + 1) * a) * b)
+
+
+def roofs_on(rows):
+    """No small house without its roof, whoever set it down: where a shape whose roof is one of its own (tools/sculpt/city_house.py) stands bare, the roof is laid on it. rows: {name: [the 16 numbers of each]}, as every water has them;
+    what is there keeps its number. A henhouse, privies and sheds stood open to the sky in every farmyard until 2026-12-31. How many."""
+    n = 0
+    for k in [k for k in rows if ROWS.get(k, {}).get('roofs')]:
+        R = ROWS[k]['roofs']
+        has = {tuple(np.round(q[9:12], 1)) for c in R.values() for q in rows.get(c, [])}
+        for q in rows[k]:
+            if tuple(np.round(q[9:12], 1)) in has: continue
+            L = [R[c] for c in ('thatch', 'shake', 'turf', 'board') if c in R] or list(R.values())
+            rows.setdefault(L[int(abs(q[9] * 7 + q[11] * 3)) % len(L)], []).append(np.array([*q[:12], 1., 1., 1., q[15]], float))
+            n += 1
+    return n
+
+
+def clad(w, n, x, z, zone='village', wares=None, seed=1):
+    """That house with a roof and a shade that suit where it stands: the name of a building water.py knows. Neighbours tend to the same covering, never quite the same shade."""
+    if n not in ROWS: return house(w, n, wares=wares)
+    roofs = ROWS[n].get('roofs')
+    if not roofs: return building(w, n, wares)
+    L = [(c, k) for c, k in COVERS[zone] if c in roofs] or [(c, 1.) for c in roofs]
+    r = np.random.default_rng([seed, int((x + 5000) * 10), int((z + 5000) * 10)])
+    t = np.clip(patch(x, z, 26., seed) * 1.5 - .25 + r.uniform(-.16, .16), 0, .999) if zone in ('town', 'wall') else r.random()
+    t *= sum(k for _, k in L)
+    for cover, k in L:
+        t -= k
+        if t < 0: break
+    return building(w, n, wares, (cover, int(r.integers(len(SHADES.get(cover, (1,))))), int(r.integers(len(WALLS)))))
+
+
+def building(w, n, wares=None, look=None):
+    """A row as water.py keeps a building: everything about the middle of its plot, its front to the south. wares: what is sold there (south_wares.py) instead of what the row has in the shop. look: its roof's covering, that one's shade and the walls' (clad)."""
     made = w.__dict__.setdefault('_made', {})
     own, made_as = (sold.SHELL[n][wares], f'{n}~{wares}') if wares else ((), n)
+    if look: made_as += '/' + '.'.join(str(k) for k in look)
     if made_as in made: return made_as
     q = ROWS[n]
     f, stock = q['foot'], w.stock
@@ -225,12 +285,23 @@ def building(w, n, wares=None):
              win=[[p['x'], p['z']] for p in q.get('windows', []) if p['y'] < 3.2], floor=True, doors=[])
     v = q.get('over', f)
     o['roofs'] = [[(v['x0'] + v['x1']) / 2, (v['z0'] + v['z1']) / 2, v['x1'] - v['x0'], v['z1'] - v['z0'], 0.]]
+    down = lambda y: y - .3 if y > 2. else -99.                       # what stands upstairs is no pillar down through the rooms under it
     row = lambda name, x, y, z, a=0., s=1.: [name, np.cos(a) * s, 0, -np.sin(a) * s, 0, s, 0, np.sin(a) * s, 0, np.cos(a) * s, x, y, z, 1, 1, 1, 0.]
     o['things'].append(row(n, 0, 0, 0))
+    if look: o['things'][0][13:16] = WALLS[look[2]]
+    if q.get('roofs'):                                                 # its roof is a shape of its own (tools/sculpt/city_house.py): the covering it was given, or its first
+        cover = look[0] if look else next(iter(q['roofs']))
+        o['things'].append(row(q['roofs'][cover], 0, 0, 0))
+        if look: o['things'][1][13:16] = SHADES.get(cover, ((1, 1, 1),))[look[1]]
     for e in blocks(q.get('walls', [])): o['walls'].append([*jambs(e[:4], e[4], q.get('doors', [])), max(.06, e[4]), e[6], e[5], 0.])
     for d in q.get('doors', []):
-        if d['y'] > 1. or not d.get('open', True): continue
+        if d['y'] > 1.: continue
         a = float(np.radians(d['yaw']))
+        if not d.get('open', True):                                    # shut for good, its leaf drawn with the house: a man went in through it all the same, and so did they
+            u, v = np.cos(a) * d['w'] / 2, np.sin(a) * d['w'] / 2
+            x, z = d['x'] - np.sin(a) * .12, d['z'] - np.cos(a) * .12
+            o['walls'].append([x - u, z + v, x + u, z - v, .08, d['y'] + d['h'] + .1, min([e[5] for e in q.get('walls', [])], default=d['y'] - .3), 0.])
+            continue
         leaf = d['leaf'] if d.get('leaf') in stock.shapes else 'bLeaf_1'
         b = stock.box(leaf)
         wide = b[1] - b[0]
@@ -238,7 +309,7 @@ def building(w, n, wares=None):
         left = -(d['w'] - .06) / 2
         t = a + buildings.SWING                                        # it stands open in the row; the game shuts it
         u, z = left * np.cos(a) - .03 * np.sin(a), -left * np.sin(a) - .03 * np.cos(a)
-        o['doors'].append(dict(x=d['x'], z=d['z'], y=y0, a=a, leaf=len(o['things'])))
+        o['doors'].append(dict(x=d['x'], z=d['z'], y=y0 if d['y'] > y0 - 1. else d['y'], a=a, leaf=len(o['things'])))      # (a keep's lower door opens on its ground, not on the hall over it)
         o['things'].append([leaf, np.cos(t) * k, 0, -np.sin(t) * k, 0, h, 0, np.sin(t), 0, np.cos(t), d['x'] + u, d['y'], d['z'] + z, 1, 1, 1, 0.])
     for r in q.get('rooms', []): o['rooms'].append(dict(x0=r['x0'], x1=r['x1'], z0=r['z0'], z1=r['z1'], y=r['y'] + .02, eave=min(r['ceil'], r['top']), ridge=r['top'], along=float(q.get('along', 0)), loft=None))
     o['slabs'] = floors(q.get('stands', []))
@@ -256,7 +327,7 @@ def building(w, n, wares=None):
     if front: o['panes'].append(dict(x=front[0]['x'], y=front[0]['y'], z=front[0]['z'], a=0.))
     for h in q.get('hearths') or ([q['hearth']] if q.get('hearth') else []):
         o['things'].append(row('hearth_base', h['x'], h['y'], h['z'], 0., h.get('size', .6) / .6))
-        o['solids'].append([h['x'], h['z'], .42, h['y'] + .45, -99., len(o['things']) - 1])
+        o['solids'].append([h['x'], h['z'], .42, h['y'] + .45, down(h['y']), len(o['things']) - 1])
         o['fires'].append(dict(x=h['x'], y=h['y'] + .1, z=h['z'], k=1., size=h.get('size', .62), big=False, high=.34))
         o['shafts'].append(dict(x=h['x'], y=h['y'] + .1, z=h['z'], top=q.get('ridge', 6.) - .3))
     s = q.get('smoke')
@@ -272,15 +343,15 @@ def building(w, n, wares=None):
         if src and 'solid' in src[0] and t['y'] < y0 + .5:
             g = src[0]['solid']
             u, z = buildings._spun(g[0], g[1], a - src[0]['yaw'])
-            o['solids'].append([t['x'] + u, t['z'] + z, g[2], t['y'] + g[3], -99., len(o['things']) - 1])
+            o['solids'].append([t['x'] + u, t['z'] + z, g[2], t['y'] + g[3], down(t['y']), len(o['things']) - 1])
         e = stock.use.get((t['n'], 'use'))
-        if e:
+        if e and t['y'] < y0 + .5:                                      # nobody goes up to work: she wove in the air under a loom one floor up
             u, z = buildings._spun(e['dx'], e['dz'], a)
             o['use'].append({**{k: v for k, v in e.items() if k not in ('dx', 'dz', 'da')}, 'x': t['x'] + u, 'z': t['z'] + z, 'a': a + e['da']})
     more = INSIDE.get(n, {})
     for k, x, y, z, turn in more.get('beds', []) + ([(k, x, y + y0, z, a) for k, x, y, z, a in sold.BED] if own and not q.get('beds') else []):
         o['things'].append(row(k, x, y, z, float(np.radians(turn))))
-        o['solids'].append([x, z, .62, y + .58, -99., len(o['things']) - 1])
+        o['solids'].append([x, z, .62, y + .58, down(y), len(o['things']) - 1])
         o['beds'].append(dict(x=x, y=y + .1, z=z, a=float(np.radians(turn + (90 if k == 'strawBed' else 0)))))
     for k, x, y, z, turn in more.get('things', []): o['things'].append(row(k, x, y, z, float(np.radians(turn))))
     for k, x, y, z, turn, *lean in own:

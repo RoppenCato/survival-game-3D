@@ -48,7 +48,7 @@ def walk(name):
     return X, Z, L, free, seen, levels
 if __name__ == '__main__':
     A = [a for a in sys.argv[1:] if '=' not in a]; O = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a); bad = 0
-    for n in A or sorted(D):
+    for n in A or sorted(k for k in D if D[k].get('walls') or D[k].get('stands')):
         X, Z, L, free, seen, lv = walk(n); t = ['%s: %d%%' % (y, 100 * a / max(1, b)) for y, (a, b) in sorted(lv.items())]; f = [y for y, (a, b) in lv.items() if a < .6 * b or b == 0]; bad += bool(f); print(('?? ' if f else 'ok ') + n, '  '.join(t))
         if 'out' in O:
             from PIL import Image

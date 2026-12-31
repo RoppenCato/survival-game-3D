@@ -14,7 +14,8 @@ rng = np.random.default_rng(909)
 class Guarded:
     """A place to be raided: its houses set down, its row filled in as one goes."""
     def __init__(s, w, isle, id, role, at, rung, r=60., name=None, **row):
-        s.w, s.isle, s.id, s.at, s.lots = w, isle, id, at, {}
+        s.w, s.isle, s.id, s.at, s.lots, s.now = w, isle, id, at, {}, {}          # (now: what stands in a house's place since anew)
+        s.zone = 'village'                                             # which roofs its houses have (south_kit.COVERS)
         s.p = isle.place(id if name is None else name, role, *at, r=r)
         s.row = {'rung': rung, 'at': [round(float(at[0]), 2), round(float(at[1]), 2)], 'seed': rung * 7, 'chests': [], 'great': [], 'men': [], 'night': [], 'folk': [], 'folk_night': [], 'bars': [], 'refuge': [], **row}
         w.about.setdefault('raids', {})[id] = s.row
@@ -22,11 +23,31 @@ class Guarded:
 
     def to(s, x, z): return [round(float(x - s.at[0]), 2), round(float(z - s.at[1]), 2)]
 
-    def house(s, name, kind, x, z, turn, **o):
-        if kind.startswith('city_'): kit.building(s.w, kind)
+    def house(s, name, kind, x, z, turn, new=None, **o):
+        """new: a house of the villages' own kit in its place (tools/world/homes.py). Its size, its doors, its floor and its beds are that one's within a metre, and all that is said of the place in the house's own metres (inn, door, bed, chest, bar) is reckoned
+        from the old one, so that what there is to take and who guards it stand to a hand where they stood: the raids are balanced on it."""
+        if kind.startswith('city_'): kind = kit.clad(s.w, kind, x, z, s.zone)
         o.setdefault('what', 'farmer')
-        s.p.house(kind, x, z, turn + float(rng.uniform(-4, 4)), **o)
-        s.lots[name] = s.p.lots[-1]
+        turn += float(rng.uniform(-4, 4))
+        if new: s.lots[name] = s.p.instead(kind, new, x, z, turn, **o)
+        else:
+            s.p.house(kind, x, z, turn, **o)
+            s.lots[name] = s.p.lots[-1]
+        return s
+
+    def before(s): return [g.copy() for g in (s.isle.H, s.isle.kept, s.isle.busy)], len(s.isle.lots), len(s.p.lots)
+
+    def anew(s, was, other):
+        """Other houses in the places of those that stand, their doors where those had theirs. was: how it lay before any house was set down (before()). other: name: (its kind, {new: a house of the villages' own kit, or zone: its roofs, or nothing}).
+        The row is still reckoned by the old ones, their beds too, for this raid is weighed to the last man; in the game each lies down in the nearest bed there is (raid_men.gd, _to_bed), a metre from there."""
+        i = s.isle
+        i.H, i.kept, i.busy = was[0]
+        del i.lots[was[1]:], s.p.lots[was[2]:]
+        for name, (B, x, z, _, a, _, o) in s.lots.items():
+            kind, q = other[name]
+            kind, t = kit.clad(s.w, kind, x, z, q.get('zone', s.zone)) if kind.startswith('city_') else kind, float(np.degrees(a))
+            if 'new' in q: s.now[name] = s.p.instead(kind, q['new'], x, z, t, like=B['n'], **{k: v for k, v in o.items() if k != 'like'})
+            else: s.p.house(kind, x, z, t, like=B['n'], **{k: v for k, v in o.items() if k != 'like'})
         return s
 
     def inn(s, name, u, v):
@@ -34,6 +55,41 @@ class Guarded:
         q = s.lots[name]
         m = spun(u, v, q[4])
         return float(q[1] + m[0]), float(q[2] + m[1])
+
+    def spot(s, name, u, v, r, now=False):
+        """The nearest spot to there on a new house's floor, in the same room, where something so broad stands free: the beds and tables are not where the old one's were. now: also in one of those that stand there anew (anew)."""
+        q = (s.now.get(name) if now else None) or s.lots.get(name)
+        if not name or 'new' not in q[0]: return u, v
+        B, du, dv = q[0]['new']
+        own, L = set(B['row']['shapes']), []
+        for t in B['things']:
+            if t[0] in own or t[0] == 'home_leaf' or t[16] > .5: continue
+            m, b = np.array(t[1:10], float).reshape(3, 3), s.w.stock.box(t[0])
+            k = np.linalg.norm(m, axis=1)
+            if t[11] + b[4] * k[1] > .95 + B['row']['floor'] or t[11] + b[5] * k[1] < .14 + B['row']['floor']: continue      # what hangs, and what lies flat
+            L.append((np.array([t[10], t[12]]), m[0, [0, 2]] / k[0], m[2, [0, 2]] / k[2], np.array(b[:4]) * [k[0], k[0], k[2], k[2]]))
+        W = [(np.array(w[:2], float), np.array(w[2:4], float), w[4] / 2) for w in B['walls'] if w[5] > B['row']['floor'] + .4 and w[6] < B['row']['floor'] + .9]
+        D = [np.array([d['x'], d['z']]) for d in B.get('doors') or [B['door']]]
+        w, d = B['w'] / 2, B['d'] / 2
+        def room(p):
+            o = min([9.] + [np.hypot(max(b[0] - (p - at) @ e, 0., (p - at) @ e - b[1]), max(b[2] - (p - at) @ f, 0., (p - at) @ f - b[3])) for at, e, f, b in L])
+            for a, c, t in W:
+                n = np.clip((p - a) @ (c - a) / max((c - a) @ (c - a), 1e-6), 0, 1)
+                o = min(o, np.hypot(*(a + n * (c - a) - p)) - t)
+            return min(o, w - abs(p[0]), d - abs(p[1]), min(np.hypot(*(p - q)) - .75 for q in D))
+        at = np.array([u - du, v - dv])
+        P = [at + [i * .1, j * .1] for i in range(-25, 26) for j in range(-25, 26)]
+        def through(p):          # whether a wall lies between there and here
+            for a, c, _ in W:
+                e, g = c - a, p - at
+                k = e[0] * g[1] - e[1] * g[0]
+                if abs(k) > 1e-9 and 0 <= ((at - a)[0] * g[1] - (at - a)[1] * g[0]) / k <= 1 and 0 <= ((at - a)[0] * e[1] - (at - a)[1] * e[0]) / k <= 1: return True
+            return False
+        free = [p for p in P if room(p) >= r and not (now and through(p))]
+        if not free: raise SystemExit(f'{s.id}, {name}: nothing {2 * r} m broad stands free within 2.5 m of {u}, {v}')
+        p = min(free, key=lambda p: np.hypot(*(p - at)))
+        if np.hypot(*(p - at)) > .05: print(f'   {s.id}, {name}: what lay at {u:.1f}, {v:.1f} lies {np.hypot(*(p - at)):.1f} m off')
+        return (u, v) if room(at) >= r else (float(p[0] + du), float(p[1] + dv))
 
     def door(s, name, out=1.2, which=0):
         q = s.lots[name]
@@ -69,11 +125,13 @@ class Guarded:
         return s
 
     def chest(s, house, u, v, label, hidden=False, **within):
+        if not hidden: u, v = s.spot(house, u, v, .42)
         r = s.to(*(s.inn(house, u, v) if house else (u, v)))
         s.row['chests'].append({'x': r[0], 'z': r[1], 'label': label, 'in': within, **({'hidden': True} if hidden else {})})
         return s
 
-    def great(s, k, house, u, v, turn=0.):
+    def great(s, k, house, u, v, turn=0., now=False):
+        u, v = s.spot(house, u, v, .45 if k == 'chest' else .36, now)
         r = s.to(*(s.inn(house, u, v) if house else (u, v)))
         s.row['great'].append([k, *r, round(float(np.radians(turn)), 2)])
         return s
@@ -101,6 +159,8 @@ ALL = []
 class Raided(farmyards.Yards):
     """What lies round the houses of a guarded place: cover to go from to, and room to fight in. A fence there is short and stands by a garden or a pen; no yard is shut in, for the men come from all sides and he goes where he likes."""
     fenced_in, climbs = True, .75
+    tidy = False            # the wild's boulders and trees stay: they are cover to go to and bend the ways, and the places are weighed with them
+    through = True          # every fence is of rails, which one sees through: a wall of stones or wattle hides who goes bent, and these places are weighed without that (raid_cover.gd)
 
     def rails(s, h):
         if s.fenced_in: return super().rails(h)
@@ -143,9 +203,12 @@ def between(G, ground=None):
 
 
 def yards(ground):
-    """Every guarded place but Vesterborg, whose lanes are a town's (south_town.py)."""
+    """Every guarded place but Vesterborg, whose lanes are a town's (south_town.py). They took 1,988 m2 more once (Angus, GD, 2026-12-31; assets/world/their_ground_south.json.gz) and lie within that since.
+    What is kept free there for its men and their rounds (TheirGround.HELD) is the place's own ground: a fence may cross it wherever none of them stands or goes (between)."""
     for G in ALL:
-        if G.id != 'vesterborg': between(G, ground.get(G.id.title()))
+        if G.id == 'vesterborg': continue
+        g = ground.get(G.id.title())
+        between(G, {**g, 'code': np.where(g['code'] == 6, 1, g['code'])} if g else None)
 
 
 def beach(isle, x, z, way):
@@ -159,7 +222,7 @@ def beach(isle, x, z, way):
 
 def skarvey(w, i):
     G = Guarded(w, i, 'skarvey', 'farm', (-634, -512), 1, r=26., plan='hunt', wealth=12, fits=0)
-    G.house('hut', 'house', -638, -516, 70, like=27, what='fisher').house('store', 'store', -629, -522, 20)
+    G.house('hut', 'house', -638, -516, 70, like=27, what='fisher', new='hut1').house('store', 'store', -629, -522, 20, new='store3')
     G.props(('netRack', -628, -510, 40), ('beachedBoat', -646.5, -500, 200), ('woodpile', -641.5, -510.6, 70), ('fishRack', -631, -503, 10))
     G.chest('hut', 1.6, -2.6, 'Open the chest', silver=3, leather=2).great('barrel', 'store', .6, -.6)
     x, z = G.door('hut', 2.5)
@@ -168,8 +231,8 @@ def skarvey(w, i):
 
     # eight houses and an eel barrel; one silver spoon between them
     S = Guarded(w, i, 'skarvik', 'hamlet', (-560, -522), 2, r=54., plan='hunt', wealth=35, fits=0)
-    S.house('tyge', 'house', -572, -533, 12, like=6, what='fisher').house('gro', 'city_narrow_2', -553, -537, -14, what='fisher').house('mid', 'city_poor_1', -566, -508, 150, what='fisher').house('west', 'house', -588, -520, 76, like=16, what='fisher')
-    S.house('smoke', 'store', -561, -541, -4, like=1).house('nets', 'store', -536, -519, 262, like=3).house('byre', 'byre', -538, -541, 215, like=8).house('boats', 'boathouse', -548, -492, 178)
+    S.house('tyge', 'house', -572, -533, 12, like=6, what='fisher', new='fish1').house('gro', 'city_narrow_2', -553, -537, -14, what='fisher', new='gable2').house('mid', 'city_poor_1', -566, -508, 150, what='fisher', new='cot1').house('west', 'house', -588, -520, 76, like=16, what='fisher', new='fish2')
+    S.house('smoke', 'store', -561, -541, -4, like=1, new='store5').house('nets', 'store', -536, -519, 262, like=3, new='store2').house('byre', 'byre', -538, -541, 215, like=8, new='byre2').house('boats', 'boathouse', -548, -492, 178, new='boathouse1t')
     S.p.hearth(-557, -519, seats=5)
     S.props(('fishRack', -574, -503, 20), ('fishRack', -577, -506, 24), ('netRack', -569.5, -494, 80), ('netRack', -559.6, -494, 96), ('brineTub', -546, -528, 0), ('well', -548, -512, 120), ('beachedBoat', -572, -487, 12), ('beachedBoat', -579, -488, -20), ('chest', -536.9, -521.6, 262))
     farmyard(S.p, list(S.lots.values()), .7, gone=True)
@@ -194,9 +257,9 @@ def lammey(w, i):
     """She keeps her silver under the dogs. The smokehouse stands by itself, with its back to the wood."""
     i.level((-797, 380, 30.), edge=16.)
     A = Guarded(w, i, 'alderholt', 'farm', (-797, 380), 3, r=64., plan='hall', wealth=55, fits=2)
-    A.house('hall', 'longhouse', -800, 366, 4, like=5).house('men', 'city_broad_1', -775, 377, 278).house('byre', 'byre', -820, 384, 96, like=4).house('barn', 'byre', -817, 396, 80, like=8).house('store', 'store', -780, 393, 215)
-    A.house('smokehouse', 'city_poor_2', -846, 402, 60, y=None)
-    A.house('dogs', 'lean', -787.5, 372.5, 20)
+    A.house('hall', 'longhouse', -800, 366, 4, like=5, new='farm2').house('men', 'city_broad_1', -775, 377, 278, new='broad2').house('byre', 'byre', -820, 384, 96, like=4, new='byre1').house('barn', 'byre', -817, 396, 80, like=8, new='byre2').house('store', 'store', -780, 393, 215, new='store2')
+    A.house('smokehouse', 'city_poor_2', -846, 402, 60, y=None, new='cot2')
+    A.house('dogs', 'lean', -787.5, 372.5, 20, new='lean1')
     A.p.hearth(-798, 379, seats=5)
     A.props(('well', -792, 388, 60), ('haystack_1', -826, 390, 0), ('haystack_1', -827.5, 394, 60), ('hayRack', -806, 398, 10), ('trough', -789.4, 376.2, 10), ('woodpile', -842, 397, 60), ('woodpile', -840.6, 398.6, 60), ('fishRack', -838, 407, 150), ('cart', -783, 386, 30), ('grindstone', -781, 371, 0))
     farmyard(A.p, [A.lots[k] for k in ('hall', 'men')], .8, gone=True)
@@ -230,7 +293,7 @@ def kirkey(w, i):
     K = Guarded(w, i, 'kirkholm', 'farm', (738, 494), 4, r=54., plan='hunt', wealth=80, fits=3)
     kit.special(w, K.p, 'oldchurch', 738.2, 489.6, 270, y=y, name='church', what='priest')
     K.lots['church'] = K.p.lots[-1]
-    K.house('priests', 'city_broad_2', 716, 503, 60, what='priest').house('guest', 'city_narrow_4', 762, 505, 285, what='farmer')
+    K.house('priests', 'city_broad_2', 716, 503, 60, what='priest', new='broad1').house('guest', 'city_narrow_4', 762, 505, 285, what='farmer', new='gable4')
     i.level(Box(742, 470, 7, 7, 0), y - 2.2, edge=2.)
     K.house('cellar', 'store', 742, 470, 180, y=y - 2.2)
     K.props(('runestone_2', 733, 504, 0), ('bench', 740.6, 494.6, 0), ('well', 728, 510, 200), ('kitchenPlot', 707, 498, 60), ('kitchenPlot', 708.6, 494.6, 60), ('beeSkeps', 713, 492, 30))
@@ -260,8 +323,8 @@ def havrey(w, i):
     """Oats to the edge of the cliffs; two men and a horn; all the tribute they never sent is in the storehouse."""
     H = Guarded(w, i, 'havrestad', 'village', (806, -240), 5, r=84., plan='hall', wealth=95, fits=4)
     i.level((806, -246, 26.), edge=22.)
-    H.house('hall', 'longhouse', 806, -264, 3, like=5).house('tribute', 'city_merchant_1', 834, -250, 286, what='merchant').house('asser', 'city_broad_1', 780, -254, 60).house('tola', 'city_narrow_1', 828, -224, 240)
-    H.house('north', 'city_narrow_3', 782, -276, 40).house('smith', 'smithy', 786, -232, 100, like=9, what='smith').house('byre', 'byre', 830, -270, 210, like=4).house('low', 'city_poor_1', 800, -214, 190).house('store', 'store', 838, -236, 270).house('west', 'city_broad_2', 764, -238, 84)
+    H.house('hall', 'longhouse', 806, -264, 3, like=5, new='farm1').house('tribute', 'city_merchant_1', 834, -250, 286, what='merchant').house('asser', 'city_broad_1', 780, -254, 60, new='broad2').house('tola', 'city_narrow_1', 828, -224, 240, new='gable1')
+    H.house('north', 'city_narrow_3', 782, -276, 40, new='gable4').house('smith', 'smithy', 786, -232, 100, like=9, what='smith', new='smithy1').house('byre', 'byre', 830, -270, 210, like=4, new='byre1').house('low', 'city_poor_1', 800, -214, 190, new='cot1').house('store', 'store', 838, -236, 270, new='store5').house('west', 'city_broad_2', 764, -238, 84, new='broad1')
     H.p.hearth(806, -245, size=1.35, seats=7)
     H.props(('well', 816, -236, 40), ('stall_1', 796, -238, 100), ('dragonPost', 799, -257, 0), ('dragonPost', 813, -257, 0), ('haystack_1', 838, -276, 0), ('haystack_1', 841, -272, 0), ('cart', 822, -254, 70), ('woodshed', 776, -266, 60), ('hayRack', 822, -280, 10), ('scarecrow', 868, -262, 0))
     farmyard(H.p, [H.lots[k] for k in ('hall', 'asser', 'tola', 'north', 'low', 'west')], .8, gone=True)
@@ -291,7 +354,7 @@ def torgnes(w, i):
     cx, cz = 466, -104
     y = i.level((cx, cz, 30.), edge=14.)
     T = Guarded(w, i, 'torgnes', 'post', (cx, cz), 6, r=60., plan='gate', wealth=140, fits=6)
-    T.house('frode', 'city_merchant_1', cx - 2, cz - 17, 4, what='merchant').house('hall', 'city_broad_2', cx + 18, cz - 4, 285, what='merchant').house('ware', 'city_merchant_2', cx - 18, cz - 6, 82, what='merchant').house('store', 'store', cx - 16, cz + 9, 110, like=11).house('store2', 'store', cx + 14, cz + 13, 230, like=15).house('smith', 'smithy', cx + 16, cz - 18, 220, like=9, what='smith')
+    T.house('frode', 'city_merchant_1', cx - 2, cz - 17, 4, what='merchant').house('hall', 'city_broad_2', cx + 18, cz - 4, 285, what='merchant', new='broad1').house('ware', 'city_merchant_2', cx - 18, cz - 6, 82, what='merchant').house('store', 'store', cx - 16, cz + 9, 110, like=11, new='store2').house('store2', 'store', cx + 14, cz + 13, 230, like=15, new='store3').house('smith', 'smithy', cx + 16, cz - 18, 220, like=9, what='smith', new='smithy1')
     T.house('cellar', 'store', cx + 7, cz - 21, 268, y=y - .9)
     T.p.hearth(cx, cz + 1, seats=5)
     T.props(('stall_1', cx - 7, cz + 8, 160), ('stall_2', cx + 6, cz + 7, 200), ('stall_1', cx - 9, cz - 1, 90), ('well', cx + 8, cz + 1, 20), ('cart', cx - 5, cz + 15, 10), ('lantern', cx + 4.4, cz + 27, 180), ('lantern', cx - 4.4, cz + 27, 180), ('trough', cx + 11, cz + 18, 40))
@@ -325,6 +388,13 @@ def torgnes(w, i):
 RING = [(-1196, 62), (-1222, 60), (-1250, 48), (-1264, 26), (-1262, 0), (-1248, -26), (-1222, -42), (-1192, -46), (-1162, -38), (-1140, -18), (-1130, 8), (-1136, 34), (-1158, 54), (-1180, 61)]
 RING_ON = [(-1226, 58, 'half'), (-1256, 38, 'water'), (-1264, 8, 'drum'), (-1244, -31, 'cone'), (-1206, -46, 'half'), (-1168, -41, 'roofed'), (-1140, -18, 'drum'), (-1130, 8, 'saddle'), (-1140, 40, 'half'), (-1170, 59, 'cone')]
 
+# which shape stands over which piece of its ring (tools/sculpt/city_vest.py): the gatehouse and beside it the high tower, seen before all else from where one lands; the red spire toward the sea; the broad one with its gallery by the small gate;
+# two of the four half towers with a room of boards; the breach of last summer, mended.
+# Every one has the old one's foot, doors and floors: the raid is balanced on them.
+VEST = [(-1196, 62, 'city_gateSmallVest_1'), (-1183.5, 62.9, 'city_towerVest_1'), (-1272.7, 4.3, 'city_towerVest_3'), (-1238.8, -28.7, 'city_towerDrum_1'), (-1138.9, -7, 'city_towerVest_2'),
+        (-1226.1, 59.7, 'city_towerVestHalf_1'), (-1199.1, -41.6, 'city_towerVestHalf_1'), (-1142.3, 55.1, 'city_towerVestHalf_2'), (-1164.2, -32.9, 'city_towerVestHalf_2'),
+        (-1213.9, 60.7, 'city_wallVest_2'), (-1202, 61.6, 'city_wallVest_1'), (-1246.9, 48.3, 'city_wallVest_1'), (-1263, 30.6, 'city_wallVest_1'), (-1133.9, 16.6, 'city_wallVest_1'), (-1133.9, 28.6, 'city_wallVest_1')]
+
 
 def rise(x, z):
     """How high the town lies: at its water gate a man's height over the sea, and up from there to the hall in the north-east."""
@@ -339,6 +409,7 @@ def vestrey(w, i):
     i._lay(ss(-20, 3, d), rise(i.x, i.z))
     P = rampart.even(rampart.follow([(-1196, 62)] + RING[1:], RING_ON, lambda x, z: float(rise(x, z)), 1, 'saddle', y=float(rise(-1196, 62)), closed=True, plain=3, seed=9))
     print('Vesterborg: %d pieces of wall, its ring closes within %.3f m, a tower turned %.1f degrees at most; it ends %.1f m from the height it began at' % (len(P), *P[0]['miss'][:2], abs(P[-1]['y'] + rampart.STEP * max(0, P[-1]['step']) - P[0]['y'])))
+    rampart.shown(P, VEST)
     # the ground under the wall is as high as its foot
     for q in P:
         half = rampart.SPAN.get(q['k'], 6.) / 2
@@ -349,6 +420,19 @@ def vestrey(w, i):
         y = q['y'] + (rampart.STEP * np.clip(q['step'] * u / 6 + .5, 0, 1) if q['step'] else 0.) - .1
         i.H[a], i.kept[a] = np.where(f, y, i.H[a]), np.where(f, 1, i.kept[a])
         i.busy[a] |= f
+    # and falls from there as a bank does, where it ended a man's height up in the air; far steeper where the land falls away so that nobody throws a rope there (hook.gd, `_before`): a gentle bank gave him a ninth way up
+    def sheer(q): return q['k'] == 'length' and q['y'] - .1 - i.y(q['x'] + 4.2 * np.sin(rampart.yaw(q)), q['z'] + 4.2 * np.cos(rampart.yaw(q))) > 1.6
+    steep = [k for k, q in enumerate(P) if sheer(q)]
+    for k, q in enumerate(P):
+        if q['k'] == 'water': continue
+        a = i._win(q['x'], q['z'], 14.)
+        dx, dz = i.x[a] - q['x'], i.z[a] - q['z']
+        u, v = dx * np.cos(q['h']) + dz * np.sin(q['h']), dx * np.sin(rampart.yaw(q)) + dz * np.cos(rampart.yaw(q))
+        off = np.hypot(dx, dz) - 5.6 if q['k'] in ('drum', 'cone', 'half', 'roofed') else np.hypot(np.maximum(0., v - 3.4), np.maximum(0., np.abs(u) - rampart.SPAN.get(q['k'], 6.) / 2))
+        bank = q['y'] + (rampart.STEP * np.clip(q['step'] * u / 6 + .5, 0, 1) if q['step'] else 0.) - .1 - (2.2 if k in steep else .48) * np.maximum(0., off)
+        up = (v > 0) & (bank > i.H[a]) & (i.H[a] > .4)
+        i.H[a] = np.where(up, bank, i.H[a])
+        i.kept[a] = np.where(up, 1, i.kept[a])
     g = next(q for q in P if q['k'] == 'water')
     ax = rampart.yaw(g)
     out = np.array([np.sin(ax), np.cos(ax)])
@@ -369,20 +453,30 @@ def vestrey(w, i):
     fish = [(-1202, 24), (-1222, 22), (-1234, 14), (-1236, -4), (-1222, -20), (-1200, -26), (-1180, -20)]
     for r, q, k in ((main, 4., 'cobble'), (lane, 3.6, 'cobble'), (fish, 3.4, 'earth')): i.road(r, q, k, steep=.24, edge=2.)
     i.paint('cobble', (-1194, 8, 9.), 1.5)
+    # the old town is laid out first, for all in the row is reckoned by it, and then Earl's houses stand in its places. By quarter: along the great street the merchants' tall houses under tiles, down by the water gate the fishers'
+    # under sod and grey boards. Not all of them: one of Earl's is drawn with about twice the triangles of the town's own (south_kit), and thirty men fight here
+    was = V.before()
     V.house('hall', 'longhouse', -1180, -28, 2, like=5).house('guards', 'city_broad_1', -1158, -20, 300).house('church', 'house', -1204, -10, 100, like=10, what='merchant')
     V.p.hearth(-1188, 4, seats=4, size=1.1)
-    L = []
-    for line, side, K in ((main[2:], 1, ('city_narrow_1', 'city_tall_1', 'city_merchant_1')), (main[2:], -1, ('city_poor_1', 'city_narrow_3', 'city_tall_2')), (lane[:4], 1, ('city_broad_2', 'city_narrow_2', 'store')), (lane[:4], -1, ('city_merchant_2', 'city_poor_2', 'city_narrow_4')),
-                          (fish, -1, ('store', 'city_narrow_2', 'city_poor_1', 'city_narrow_1', 'city_tall_3', 'store')), (fish, 1, ('city_poor_2', 'city_narrow_4', 'byre'))):
-        L += houses(V.p, line, K, side, back=(.4, 1.6), gap=(1.4, 4.), start=1.5, turn=5., what=('merchant', 'fisher', 'smith', 'weaver'))
+    new, T, F = lambda n: {'new': n}, {'zone': 'market'}, {'zone': 'harbour'}
+    L, other = [], {'hall': ('longhouse', new('farm2')), 'guards': ('city_broad_1', new('broad2')), 'church': ('house', new('loft1'))}
+    for line, side, K in ((main[2:], 1, (('city_narrow_1', new('gable1')), ('city_tall_1', T), ('city_merchant_1', T))), (main[2:], -1, (('city_poor_1', new('cot1')), ('city_narrow_3', new('gable4')), ('city_tall_2', T))),
+                          (lane[:4], 1, (('city_broad_2', T), ('city_narrow_2', F), ('store', new('store2')))), (lane[:4], -1, (('city_merchant_2', T), ('city_poor_2', new('cot2')), ('city_narrow_4', new('gable2')))),
+                          (fish, -1, (('store', new('store5')), ('city_narrow_2', new('hut1')), ('city_poor_1', new('cot3')), ('city_narrow_1', F), ('city_tall_3', F), ('store', new('store3')))),
+                          (fish, 1, (('city_poor_2', new('cot2')), ('city_narrow_4', F), ('byre', new('byre2'))))):
+        l = houses(V.p, line, [k for k, _ in K], side, back=(.4, 1.6), gap=(1.4, 4.), start=1.5, turn=5., what=('merchant', 'fisher', 'smith', 'weaver'))
+        assert len(l) == len(K), 'a house of Vesterborg has no room any more'
+        other.update({f'h{len(L) + k}': q for k, q in enumerate(K)})
+        L += l
     for k, q in enumerate(L): V.lots[f'h{k}'] = q
+    V.anew(was, other)
     farmyard(V.p, L, .35)
     V.props(('well', -1199, 14, 40), ('stall_1', -1194.6, .4, 14), ('stall_2', -1199, 2, 60), ('stall_1', -1201, 7, 95), ('dragonPost', -1184, -21, 0), ('dragonPost', -1176, -21, 0), ('netRack', -1236, 34, 30), ('fishRack', -1228, 38, 100), ('cart', -1186, 17, 80), ('brineTub', -1230, 32, 0))
     heap(V.p, -1226, 32, GOODS, 1.6, 5)
     rich = [k for k, q in V.lots.items() if k[0] == 'h' and q[0]['rooms'] and any(t[0].startswith('city_') for t in q[0]['things'][:1])]
     V.chest('hall', 9.2, -2.6, "Open Hemming's chest", silver=34, copperBar=4, ironBar=2).chest('guards', 4., -1.8, 'Feel under the straw: their pay', True, silver=18)
     for k, (h, n) in enumerate(zip(rich, (12, 9, 8, 7, 6, 5))): V.chest(h, float(rng.uniform(-1.2, 1.2)), -float(V.lots[h][0]['d'] * .30), 'Open the chest', silver=n, **({'copperBar': 1} if k < 2 else {'salt': 1}))
-    V.great('chest', 'hall', 9.6, .6, 270).great('chest', 'hall', -9.4, -1.8, 90).great('crate', 'guards', -4, -1.6)
+    V.great('chest', 'hall', 9.6, .6, 270).great('chest', 'hall', -9.4, -1.8, 90).great('crate', 'guards', -4, -1.6, now=True)          # (it stood in a bed of the new house: to free floor beside it)
     for h in rich[:5]: V.great(any_('sack', 'barrel', 'crate'), h, float(rng.uniform(-1.2, 1.2)), float(rng.uniform(-1.5, .5)), 0)
     gx, gz = way(s, 9)
     V.man('spearman', gx - 2.2, gz, 0, night=True).man('spearman', gx + 2.2, gz, 0, night=True).man('sword', *way(s, -8), 0).man('spearman', *(np.array(way(e, 9)) + (0, 2)), 90, night=True).man('spearman', *(np.array(way(e, 9)) - (0, 2)), 90)
@@ -408,9 +502,77 @@ def vestrey(w, i):
     orchard(i, -1300, -40, 10, 4, 5)
     i.wood([(-1310, -110), (-1350, -90), (-1370, -150), (-1330, -230), (-1290, -220), (-1300, -160)], 'leaf', .8); i.wood([(-1320, 10), (-1350, 40), (-1330, 70), (-1300, 50), (-1296, 14)], 'leaf', .8); i.wood([(-1210, -240), (-1230, -200), (-1190, -180), (-1160, -190)], 'birch', .8)
     i.wild('meadow', .6)
+    # within the walls no meadow stands: geese, goats and feet keep the grass short, shortest about the square, the houses and where the watch goes round. Beds of leeks and cabbage in the sun. Flat, all of it, for thirty men fight here; and less than
+    # half of it is bare, for a trodden way is one the men go sooner (net.gd), and they shall go as they went
+    round_ = [None if q['k'] == 'water' else way(q, -4.3) for q in P]
+    cut = next(k for k, q in enumerate(round_) if q is None)
+    walk = Line((round_[cut + 1:] + round_[:cut])[1:-1], 1.7)
+    i.paint('earth', walk, 1.5, .46)
+    beds = []
+    for x, z, t, L in ((-1163, 35, 8, ((0, 0, 1), (3.4, .3, 2), (6.7, 0, 3), (.1, 4.9, 3), (3.5, 5.1, 1), (6.8, 4.8, 2))), (-1217, -31, -12, ((0, 0, 2), (3.3, .2, 1), (6.6, -.1, 3))), (-1171, 43, 8, ((0, 0, 2), (3.4, .2, 1)))):
+        for u, v, n in L:
+            m = spun(u, v, np.radians(t))
+            beds.append((f'city_plot_{n}', float(x + m[0]), float(z + m[1]), float(np.radians(t))))
+            i.busy |= deep_in(i.x, i.z, Box(*beds[-1][1:3], 2.6, 3.8, t), 6.) > -.2
+        m = spun(3.3, 2.4, np.radians(t))
+        i.paint('earth', (x + m[0], z + m[1], 3.4), 2.6, .46)
+    a = i._win(*c, 96.)
+    X, Z = i.x[a], i.z[a]
+    much = np.maximum.reduce([.95 * ss(-5, 1, deep_in(X, Z, walk, 12.)), .92 * ss(-9, 3, deep_in(X, Z, (-1194, 6, 14.), 20.))] + [.92 * ss(-4.5, 0, deep_in(X, Z, Box(q[1], q[2], q[0]['w'], q[0]['d'], float(np.degrees(q[4]))), 8.)) for q in V.p.lots])
+    i.mow(X, Z, np.maximum(much, .72 + .12 * noise(X, Z, 9., 77)) * ss(2., 4., deep_in(X, Z, RING, 12.)), np.zeros(X.shape))
     def stand():
-        rampart.build(w, i, P, V.p, up=[(-1196 - 12, 60), (-1132, 18)])
+        feet = rampart.build(w, i, P, V.p, up=[(-1196 - 12, 60), (-1132, 18)])
+        rampart.over_water(w, g)
+        had = len(w.walls), len(w.solids)
+        for n, x, z, t in beds: farmyards.bed(w, i, n, x, z, t, V.p)
+        del w.walls[had[0]:], w.solids[had[1]:]                         # one runs through the cabbage
+        ready(w, i, V, s, e, g, feet)
     return stand
+
+
+def ready(w, i, V, great, small, water, feet):
+    """What a town does that was raided last summer and waits for this one (tools/sculpt/city_vest.py). Looks only: nothing stands in a way, within four metres of the line in to a beam of hook.gd, or where a man of theirs has his place; the ground before the walls stays clear.
+    great, small, water: its three gates, feet: where its two stairs begin."""
+    def by(q, u, k):          # u to the right as one looks out of a gate, k out of it (under nought: within)
+        a = rampart.yaw(q)
+        m = spun(u, k, a)
+        return q['x'] + m[0], q['z'] + m[1], a
+    def put(n, x, z, a, y=None): kit.piece(w, i, n, x, z, y, a, V.p)
+    # logs with stakes through them, on both sides of the two roads: they are carried in when the horn blows
+    for q, L in ((great, ((-8.2, 13.5, 14), (8.0, 14.2, -10), (-9.4, 17.6, -8))), (small, ((-7.0, 12.4, -12), (7.2, 11.6, 10)))):
+        for u, k, t in L:
+            x, z, a = by(q, u, k)
+            put('city_vestStakes_1', x, z, a + np.radians(t))
+    # iron baskets with fire by night, beside both gates and within the water gate
+    for q, L in ((great, ((-3.7, 3.4), (3.7, 3.4))), (small, ((-3.7, 3.2), (3.7, 3.2))), (water, ((-7.4, -4.6),))):
+        for u, k in L: put('city_fireBasket_1', *by(q, u, k)[:2], 0.)
+    # stones to throw, by the stairs and within the gates; spears, where one runs past with empty hands
+    for q, L in ((great, (('city_vestStones_1', 5.0, -3.0, 0), ('city_spearRack_1', 8.0, -2.7, 180), ('city_vestStones_1', -20.0, -3.0, 40))), (small, (('city_vestStones_1', -4.6, -3.0, 0), ('city_spearRack_1', -7.6, -2.7, 180))), (water, (('city_spearRack_1', 9.6, -2.7, 180),))):
+        for n, u, k, t in L:
+            x, z, a = by(q, u, k)
+            put(n, x, z, a + np.radians(t))
+    # stakes in the shallows on both sides of the canal, a boat's breadth and more from it; the ship's own landing lies round the point
+    out = np.array(by(water, 0, 1)[:2]) - np.array(by(water, 0, 0)[:2])
+    for u, n in ((-17., 1), (-24.5, 2), (16., 2), (22.5, 1), (30., 2)):
+        x, z, a = by(water, u, 4.)
+        for _ in range(140):
+            if i.y(x, z) < -.75: break
+            x, z = x + out[0] * .5, z + out[1] * .5
+        else: continue
+        put(f'city_vestPiles_{n}', x, z, a + np.radians(6. * np.sin(u)), 0.)
+    # the windows toward the great gate are barred, and no light comes out of them (a shop has a flap of its own)
+    x0, z0, _ = by(great, 0, 0)
+    L = w.v['lit']
+    n = 0
+    for q in list(L):
+        d = np.hypot(q['x'] - x0, q['z'] - z0)
+        if d > 34 or q['y'] - i.y(q['x'], q['z']) > 2.6 or not .4 < q['w'] < 1.2 or int(q['x'] * 31 + q['z'] * 17) % 3 == 0: continue
+        L.remove(q)
+        w.v['panes'][:] = [r for r in w.v['panes'] if np.hypot(r['x'] - q['x'], r['z'] - q['z']) > .5]
+        o = np.array([np.sin(q['a']), np.cos(q['a'])]) * .10
+        w.row('city_vestShut_1', yaw_row(q['a'], q['w'] + .10, q['h'] + .10), (q['x'] + o[0], q['y'] - q['h'] / 2 - .05, q['z'] + o[1]))
+        n += 1
+    print('Vesterborg: %d windows barred' % n)
 
 
 # ---------------------------------------------------------------- Alfric's other two ships (quest.alfric)

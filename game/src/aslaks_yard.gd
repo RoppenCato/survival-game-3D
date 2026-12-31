@@ -193,8 +193,8 @@ func _outside() -> void:
 	for s: float in [-1.0, 1.0]: _trestle(LOG.x + sin(a) * 1.25 * s, LOG.z + cos(a) * 1.25 * s, a)
 	var y := (_g(LOG.x + sin(a) * 1.25, LOG.z + cos(a) * 1.25) + _g(LOG.x - sin(a) * 1.25, LOG.z - cos(a) * 1.25)) / 2.0
 	var tilt := atan2(_g(LOG.x - sin(a) * 1.25, LOG.z - cos(a) * 1.25) - _g(LOG.x + sin(a) * 1.25, LOG.z + cos(a) * 1.25), 2.5)
-	var log := Things.put("bigLog", LOG.x, LOG.z, {"y": y + 0.80})
-	Things.it.move_thing(log, Transform3D(Basis.from_euler(Vector3(tilt, a, 0.0)) * Basis.from_euler(Vector3(0, E, 0)) * Basis.from_scale(Vector3(0.80, 0.46, 0.46)), Vector3(LOG.x, y + 0.80, LOG.z)), true)
+	var log := Things.put("bigLog", LOG.x, LOG.z, {"y": y + 0.76})
+	Things.it.move_thing(log, Transform3D(Basis.from_euler(Vector3(tilt, a, 0.0)) * Basis.from_euler(Vector3(0, E, 0)) * Basis.from_scale(Vector3(0.80, 0.46, 0.46)), Vector3(LOG.x, y + 0.76, LOG.z)), true)
 	for t: float in [-1.8, -0.62, 0.0, 0.62, 1.8]: Things.solid([LOG.x + sin(a) * t, LOG.z + cos(a) * t, 0.28, y + 1.0, -99.0])
 	# logs that wait for him, boards that dry
 	for q: Array in [[344.0, 53.9, 0.0], [344.1, 53.05, 0.0], [343.9, 53.5, 0.62]]:
@@ -217,7 +217,7 @@ func _outside() -> void:
 	Things.put("city_shopsign_ship", 355.13, 56.5, {"y": 6.10, "ry": E, "s": 1.3})
 	# nets by the cove
 	var down := Shipyard.down(341.4, 51.2)
-	Things.put("netRack", 341.4, 51.2, {"ry": atan2(down.x, down.y), "r": 0.7, "top": 1.6, "sink": 0.12})
+	Things.put("netRack", 341.4, 51.2, {"ry": atan2(down.x, down.y), "r": 0.7, "top": 1.6, "sink": 0.26})
 	# a bench to the west, for the evening sun
 	Things.put("bench", 340.55, 59.4, {"y": _g(340.55, 59.4), "ry": W, "r": 0.35, "top": 0.5})
 
@@ -238,7 +238,7 @@ func _shed() -> void:
 	for along: float in [8.6, 11.4]:
 		_in("bBeam_1", along, 4.55, E, {"up": 0.42, "sx": 0.8})
 		for across: float in [3.9, 5.2]: _in("bBeam_2", along, across, 0.0, {"up": 0.16, "rz": E, "sx": 0.16})
-	_in("rowboat", 10.0, 4.55, E, {"up": 0.78})
+	_in("rowboat", 10.0, 4.55, E, {"up": 0.71})
 	for along: float in [8.3, 10.0, 11.7]: Things.solid([WEST + along, NORTH + 4.55, 0.75, FLOOR + 1.4, -99.0])
 	# his bench and his tools on the wall over it
 	_in("workbench", 6.42, 4.1, E, {"r": 0.5, "top": 0.95})

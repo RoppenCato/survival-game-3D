@@ -30,10 +30,10 @@ def name_of(w, r, sea):
 def kinds(w):
     """Which houses there are: the villages' own kit (assets/models/home_buildings.json) where it has any of a sort, else home water's. role: [(kind, craft, rank), ...]."""
     if '_grown' in w.__dict__: return w._grown
-    out = {'long': [], 'house': [], 'store': [], 'byre': [], 'smithy': [], 'boathouse': []}
+    out = {'long': [], 'house': [], 'store': [], 'byre': [], 'smithy': [], 'boathouse': [], 'hall': []}
     for n, q in buildings.kits().items():
         if not n.startswith('homes_'): continue
-        k = {'longhouse': 'long'}.get(q.get('id'), q.get('id'))
+        k = 'hall' if q.get('what') == 'jarl' else {'longhouse': 'long'}.get(q.get('id'), q.get('id'))
         if k in out: out[k].append((n, q.get('what', ''), q.get('rank', 1)))
     for k, old in (('long', 'longhouse'), ('house', 'house'), ('store', 'store'), ('byre', 'byre'), ('smithy', 'smithy'), ('boathouse', 'boathouse')):
         if len(out[k]) < 2 and any(q['id'] == old for q in w.stock.houses): out[k] += [(old, '', 1)] * (2 if k in ('long', 'house') and out[k] else 1)
@@ -111,10 +111,10 @@ def looks(p, x, z, lane_, r):
     return float(np.clip(a, -78, 78) * (.75 if abs(a) < 110 else 1.) + r.normal(0, 4))
 
 
-def farm(w, r, craft, rank, big):
+def farm(w, r, craft, rank, big, great=False):
     """The houses of a farm in its own axes, the dwelling's middle at nought, its door the way of +v: [(kind, u, v, how it is turned to the dwelling, what, which), ...]. They stand 1 to 3 m from one another round a yard:
-    wings before the dwelling's corners, a store beside it in a row, or the byre across from it."""
-    home = pick(w, r, 'long' if big or r.random() < .35 else 'house', craft, rank)
+    wings before the dwelling's corners, a store beside it in a row, or the byre across from it. great: the first farm of a large village, whose dwelling is the hall."""
+    home = pick(w, r, 'hall' if great and kinds(w)['hall'] else 'long' if big or r.random() < .35 else 'house', craft, rank)
     B = w.building(home, None, craft)
     W, D = B['w'], B['d']
     out = [(home, 0., 0., 0., craft, B['n'])]
@@ -190,7 +190,7 @@ def farms(p, g, r, S, lane_):
     for n in range(many):
         craft = crafts[n]
         rank = 2 if n == 0 else int(r.choice((0, 1, 1, 2))) if n < 4 else int(r.choice((0, 0, 1, 1)))
-        F = farm(w, r, craft, rank, n == 0)
+        F = farm(w, r, craft, rank, n == 0, n == 0 and many > 6)
         W, D = (w.building(F[0][0], F[0][5])[k] for k in 'wd')
         yard = [(u * W, D / 2 + v) for u in (-.35, 0, .35) for v in (3, 6)]
         best, at = -1e9, None
@@ -579,7 +579,7 @@ def reached(p, C=.25, broad=.36):
         shut[q] |= np.hypot(X[q] - ax - e[0] * t, Z[q] - az - e[1] * t) < r
     for q in w.walls:                                                  # (from, to, thick, top, bottom): not a lintel, nor what lies under the ground
         g = float(l.y((q[0] + q[2]) / 2, (q[1] + q[3]) / 2))
-        if q[5] > g + .35 and q[6] < g + 1.6: near(*q[:4], q[4] / 2 + broad)
+        if q[5] > g + .35 and q[6] < g + 1.6: near(*q[:4], q[4] + min(broad, .30))          # (q[4] is half of how thick it is, as in net.gd, _bar: a stack two metres thick counted as one)
     for q in w.solids:
         g = float(l.y(q[0], q[1]))
         if q[3] > g + .35 and q[4] < g + 1.6: near(q[0], q[1], q[0], q[1], q[2] + broad)

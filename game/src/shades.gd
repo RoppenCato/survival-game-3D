@@ -27,6 +27,7 @@ static func _begin() -> void:
 const THATCH := 232
 const DRY := 250
 const EMBER := 242           ## what glows by itself, as the shapes come (tools/sculpt/smithy.py)
+const MARKED := ["smokeHole", "flueCollar", "flueHeadClay0"]
 const STRAW := 128           ## and what is straw in a smoke hole, by its shape's own word: soot and shadow made wood of straw and straw of wood
 
 const OF_ROLE := {Joinery.POST: "timber", Joinery.TONGUE: "frame", Joinery.PEG: "end", Joinery.SPAN: "frame", Joinery.OUTER: "frame", Joinery.PLANK: "plank", Joinery.BATTEN: "plank", Joinery.STUD: "frame", Joinery.BAY: "frame", Joinery.BRACE: "frame",
@@ -69,6 +70,7 @@ static func _of_shape(n: String) -> String:
 	if n.begins_with("propStone"): return "stone"      # what is on a wall's face (faces.gd)
 	if n.begins_with("hung") or n.begins_with("roundShield"): return ""      # as they are made (decor.py)
 	if n.begins_with("hearth"): return "stones"
+	if n.begins_with("flue") or n.begins_with("fire"): return ""      # chimneys and hearths of his (flues.py): made in the shades they have
 	return "timber"
 
 ## A shape of the building pieces in its shade.
@@ -102,7 +104,7 @@ static func in_sod(n: String) -> ArrayMesh:
 	var sod := Color(WAS.sod)
 	var full: Vector3 = Vector3(sod.r8, sod.g8, sod.b8) * _to.sod / (straw.r8 + straw.g8)
 	for i in range(0, c.size(), 4):
-		if was[i + 3] < STRAW - 8 if n == "smokeHole" else was[i] > was[i + 1] * 1.27 or was[i + 2] > was[i] * 0.585: continue      # wood is redder than straw, and its cut ends less yellow
+		if was[i + 3] < STRAW - 8 if n in MARKED else was[i] > was[i + 1] * 1.27 or was[i + 2] > was[i] * 0.585: continue      # wood is redder than straw, and its cut ends less yellow
 		var q := full * (was[i] + was[i + 1])
 		for j in 3: c[i + j] = mini(255, roundi(q[j]))
 		if c[i + 3] == THATCH: c[i + 3] = 0
@@ -172,6 +174,13 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 			c[i + 2] = mini(255, roundi(c[i + 2] * f.z))
 			c[i + 3] = THATCH if f == straw or f == eave or f == within else 0
 		if n in ["smokeHole", "smokeHat"]: _dry(c, a[Mesh.ARRAY_VERTEX])
+		return c
+	if n in MARKED:      # the rest of these is as it is made
+		var up: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		for i in range(0, c.size(), 4):
+			if absi(c[i + 3] - STRAW) > 8: continue
+			_some(c, i / 4, i / 4 + 1, _to.straw if up[i / 4].y > 0.08 else _to.eave)
+			c[i + 3] = THATCH
 		return c
 	if n.begins_with("hoodB") or n.begins_with("hoodC"):      # a small roof of boards: only what is carved is as the wind boards are
 		var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]

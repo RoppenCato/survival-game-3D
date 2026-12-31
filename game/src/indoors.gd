@@ -15,9 +15,9 @@ const HOLDS := {
 	# Brynjasmark. The fisherman's: stockfish under the roof, tubs of salt fish; a cod as long as his arm on a hook of its own
 	1: [["pole", 2.0, 0.75, 0.0], ["pole", 2.0, 1.5, 0.0], ["brineTub", 0.75, 0.75, 0.4, {"r": 0.55}], ["barrel2", 1.75, 0.55, 0.3, {"r": 0.45}], ["barrel2", 3.4, 0.6, 2.0, {"r": 0.45}],
 		["crate2", 2.6, 0.45, N, {"r": 0.4}], ["netTangle", 0.95, 2.2, 1.2], ["basket", 0.5, 1.75, 0.3], ["oar", 0.28, 3.05, W, {"rx": -0.09}], ["oar", 0.28, 3.25, W, {"rx": -0.11}],
-		["saltBag", 1.75, 0.5, 0.6, {"up": 1.14}], ["bigFish", 3.8, 1.9, E, {"up": 1.55, "rz": -1.45, "s": 1.75}]],
+		["saltBag", 1.75, 0.5, 0.6, {"up": 1.03}], ["bigFish", 3.8, 1.9, E, {"up": 1.55, "rz": -1.45, "s": 1.75}]],
 	# The weaver's: wool and flax, cloth folded away; behind the bales a child has a den, with a ship, a cup and berries for the crew
-	3: [["iNook_1", 3.9, 0.1, N, {"r": 0.0}], ["shelf", 0.32, 0.95, W, {"r": 0.4}], ["sailcloth", 0.34, 0.75, W, {"up": 1.02}], ["leather", 0.34, 1.3, W, {"up": 1.02}], ["flaxSheaf", 1.45, 0.35, 0.1, {"up": 0.0}],
+	3: [["iNook_1", 3.9, 0.1, N, {"r": 0.0}], ["shelf", 0.32, 0.95, W, {"r": 0.4}], ["sailcloth", 0.34, 0.75, W, {"up": 0.92}], ["leather", 0.34, 1.3, W, {"up": 0.92}], ["flaxSheaf", 1.45, 0.35, 0.1, {"up": 0.0}],
 		["flaxSheaf", 1.5, 0.5, 0.0, {"up": 0.17}], ["flaxSheaf", 1.5, 0.38, 0.05, {"up": 0.33}], ["loomParts", 3.7, 2.4, E, {"up": 0.02}], ["hangRow", 3.86, 2.0, E, {"what": "flaxSheaf"}],
 		["sackPile", 0.95, 2.45, 1.4, {"r": 0.6}], ["rug", 0.75, 3.35, 0.05, {"s": 0.55}], ["toyShip", 0.7, 3.3, 0.7, {"up": 0.02}], ["cup", 1.0, 3.5, 0.0, {"up": 0.055}], ["berries", 0.45, 3.6, 1.0, {"up": 0.02}]],
 	# Dagnysnes. The farmer's barley: a bin, sacks, a quern, rakes in the corner; and one who found the bin first
@@ -35,7 +35,7 @@ const HOLDS := {
 		["beeSkeps", 3.55, 1.75, E, {"r": 0.5, "s": 0.85}], ["iFood_1", 1.9, 0.22, N, {"up": 2.05}], ["bucket", 0.4, 2.2, 0.0], ["rug", 0.95, 3.1, 0.12, {"s": 0.8}], ["sack", 0.5, 2.75, 1.4, {"rz": 1.64, "up": 0.2}], ["horn", 1.6, 3.35, 0.8, {}], ["cup", 1.45, 2.85, 0.0, {"up": 0.036, "rz": 1.5}]],
 	# The fisherman's gear: nets, oars, rope; in the corner the dragon's head of a ship he does not talk about
 	17: [["netRack", 0.75, 1.75, W, {"r": 0.4}], ["oar", 1.6, 0.3, 0.0, {"rx": -0.10}], ["oar", 1.75, 0.3, 0.06, {"rx": -0.10}], ["oar", 1.92, 0.3, -0.05, {"rx": -0.11}], ["crate2", 2.75, 0.5, 0.0, {"r": 0.5}], ["rope", 2.7, 0.55, 0.5, {"up": 0.48}],
-		["barrel2", 3.5, 1.6, 0.6, {"r": 0.42}], ["rope", 3.5, 1.6, 2.0, {"up": 1.10}], ["netTangle", 0.95, 3.35, 0.3], ["spear", 3.75, 2.35, E, {"up": 0.86, "rx": -0.10}], ["spear", 3.75, 2.5, E, {"up": 0.86, "rx": -0.12}], ["dragonPost", 3.5, 0.55, -0.75, {"up": 0.03, "s": 0.66, "r": 0.35}]],
+		["barrel2", 3.5, 1.6, 0.6, {"r": 0.42}], ["rope", 3.5, 1.6, 2.0, {"up": 1.03}], ["netTangle", 0.95, 3.35, 0.3], ["spear", 3.75, 2.35, E, {"up": 0.86, "rx": -0.10}], ["spear", 3.75, 2.5, E, {"up": 0.86, "rx": -0.12}], ["dragonPost", 3.5, 0.55, -0.75, {"up": 0.03, "s": 0.66, "r": 0.35}]],
 	# Torstensdal, under the wolves' mountain. Skins: one laced up to dry, furs on the chest, a wolf's and a bear's
 	20: [["hideFrame", 0.42, 1.55, W, {"rx": -0.14, "r": 0.4}], ["chest", 1.9, 0.42, N, {"r": 0.45}], ["iFurs_3", 1.9, 0.45, N, {"up": 0.47}], ["barrel2", 3.45, 0.6, 1.0, {"r": 0.45}], ["leather", 3.55, 1.45, E, {}], ["leather", 3.55, 1.75, E, {}], ["leather", 3.55, 1.6, E, {"up": 0.12}],
 		["brineTub", 0.75, 3.2, 1.2, {"r": 0.55}], ["wolfPelt", 3.82, 2.2, E, {"up": 1.5, "rx": 1.45, "s": 1.25}], ["antler", 2.9, 0.4, 0.4, {}], ["antler", 2.75, 0.5, 2.0, {"up": 0.02}], ["bearPelt", 1.2, 0.2, N, {"up": 1.75, "rx": 1.5, "s": 1.5}]],
@@ -43,11 +43,11 @@ const HOLDS := {
 	22: [["saltBaskets", 0.85, 0.75, 0.3, {"r": 0.65}], ["saltBaskets", 0.8, 2.0, 1.7, {"r": 0.6}], ["brineTub", 3.2, 0.75, -2.4, {"r": 0.55}], ["chest", 2.05, 0.42, N, {"r": 0.45}], ["sack", 3.65, 1.75, 0.2, {"r": 0.25}], ["sack", 3.6, 2.2, 1.1, {"r": 0.25}],
 		["saltBag", 1.85, 0.4, 0.3, {"up": 0.47}], ["saltBag", 2.1, 0.36, 0.0, {"up": 0.47}], ["saltBag", 2.32, 0.42, -0.4, {"up": 0.47}], ["basket", 0.5, 2.95, 0.0], ["iPlay", 0.95, 3.45, 2.6, {}]],
 	# The other house's dairy and smoked meat; one of the cheeses is cut, and not only by people
-	25: [["shelf", 1.1, 0.32, N, {"r": 0.4}], ["cheeses", 1.05, 0.34, N, {"up": 1.02}], ["cheeses", 2.55, 0.32, 0.03, {"up": 0.47}], ["bench", 2.55, 0.32, N, {"r": 0.35}], ["barrel", 3.5, 0.55, 0.0, {"r": 0.38}], ["bucket", 3.55, 1.25, 0.6], ["bucket", 3.45, 1.65, 2.0], ["stool", 3.0, 1.3, 0.0, {"r": 0.2}],
+	25: [["shelf", 1.1, 0.32, N, {"r": 0.4}], ["cheeses", 1.05, 0.34, N, {"up": 0.92}], ["cheeses", 2.55, 0.32, 0.03, {"up": 0.47}], ["bench", 2.55, 0.32, N, {"r": 0.35}], ["barrel", 3.5, 0.55, 0.0, {"r": 0.38}], ["bucket", 3.55, 1.25, 0.6], ["bucket", 3.45, 1.65, 2.0], ["stool", 3.0, 1.3, 0.0, {"r": 0.2}],
 		["iFood_1", 0.2, 1.7, W, {"up": 1.95}], ["iFood_2", 0.2, 2.9, W, {"up": 1.95}], ["crate2", 0.6, 1.9, W, {"r": 0.5}], ["basket", 0.45, 2.85, 0.4], ["mouse", 2.78, 0.44, -0.6, {"up": 0.5}]],
 	# Tangholm. Gamli's lean-to: fish and nets; and on the shelf three small ships he has carved, all alike but in size
 	28: [["pole", 2.0, 0.8, 0.0], ["shelf", 0.32, 1.1, W, {"r": 0.4}], ["barrel2", 1.6, 0.6, 0.3, {"r": 0.45}], ["crate2", 2.7, 0.5, 0.0, {"r": 0.5}], ["netTangle", 0.95, 2.7, 0.8], ["oar", 0.28, 3.2, W, {"rx": -0.09}], ["rope", 2.7, 0.5, 0.4, {"up": 0.48}], ["basket", 3.5, 0.45, 0.0],
-		["toyShip", 0.34, 0.72, W, {"up": 1.02, "s": 1.25}], ["toyShip", 0.34, 1.08, W, {"up": 1.02}], ["toyShip", 0.34, 1.38, W, {"up": 1.02, "s": 0.75}]],
+		["toyShip", 0.34, 0.72, W, {"up": 0.92, "s": 1.25}], ["toyShip", 0.34, 1.08, W, {"up": 0.92}], ["toyShip", 0.34, 1.38, W, {"up": 0.92, "s": 0.75}]],
 	# The byres stand empty by day in summer, the cows are out. Brynjasmark's: three stalls; under the beam the swallows
 	4: [["stallSide", 4.95, 1.9, E, {"walls": true}], ["stallSide", 4.95, 3.7, E, {"walls": true}], ["stallSide", 4.95, 5.5, E, {"walls": true}], ["trough", 5.7, 1.0, E, {}], ["trough", 5.7, 2.8, E, {}], ["trough", 5.7, 4.6, E, {}], ["iRush_1", 4.7, 1.0, W, {"s": 0.55}],
 		["iRush_2", 4.6, 2.8, 0.2, {"s": 0.6}], ["iRush_1", 4.6, 4.6, 3.0, {"s": 0.6}], ["hayHeap", 1.35, 1.45, 0.4, {"r": 1.0, "up": -0.05}], ["iNook_2", 0.12, 7.88, S, {}], ["stool", 4.1, 2.5, 0.6, {}], ["bucket", 4.35, 2.95, 0.2, {}], ["barrel", 0.5, 3.6, 0.0, {"r": 0.38}], ["basket", 0.45, 4.3, 0.0], ["swallowNest", 3.0, 0.24, N, {"up": 2.35}]],
@@ -98,8 +98,12 @@ static func _clear(room: Dictionary, names: Array, keep := 0) -> void:
 			Things.off[g] = 1
 			if Things._solid_of.has(g): Things.drop_solid(Things._solid_of[g])
 
+## How high one stands in it: on its boards (room.y is two centimetres over them), or on the trodden earth the game lays where it has none, eight over that. Until 2026-12-31 the eight
+## were added in the houses of boards as well, and every tub in a store hung ten centimetres in the air.
+static func _floor_of(room: Dictionary) -> float: return room.y + (-0.02 if room.lot.get("floor") else 0.08)
+
 static func _fill(room: Dictionary, holds: Array) -> void:
-	var floor_y: float = room.y + 0.08
+	var floor_y := _floor_of(room)
 	for q: Array in holds:
 		var o: Dictionary = q[4].duplicate() if q.size() > 4 else {}
 		var x: float = room.x0 + q[1]
@@ -139,7 +143,7 @@ static func _water(x: float, y: float, z: float) -> void:
 
 ## A boat up for the winter's work on two trestles, the way she lies or keel up to be tarred; nets, oars and stores along the walls.
 static func _boathouse(room: Dictionary, keel_up: bool) -> void:
-	var floor_y: float = room.y + 0.08
+	var floor_y := _floor_of(room)
 	var x := func(along: float) -> float: return room.x0 + along
 	var z := func(across: float) -> float: return room.z0 + across
 	var stand := func(n: String, along: float, across: float, turn := 0.0, o := {}) -> void:
@@ -148,7 +152,7 @@ static func _boathouse(room: Dictionary, keel_up: bool) -> void:
 	for along: float in [1.9, 4.5]:      # the trestles: a beam on two short legs
 		stand.call("bBeam_1", along, 1.75, PI / 2, {"y": floor_y + 0.42, "sx": 0.8})
 		for across: float in [1.1, 2.4]: stand.call("bBeam_2", along, across, 0.0, {"y": floor_y + 0.16, "rz": PI / 2, "sx": 0.16})
-	stand.call("rowboat", 3.2, 1.75, PI / 2, {"y": floor_y + (1.14 if keel_up else 0.78), "rz": PI if keel_up else 0.0})
+	stand.call("rowboat", 3.2, 1.75, PI / 2, {"y": floor_y + (1.14 if keel_up else 0.71), "rz": PI if keel_up else 0.0})
 	for along: float in [1.7, 3.2, 4.7]: Things.solid([x.call(along), z.call(1.75), 0.75, floor_y + 1.4, -99.0])
 	stand.call("netRack", 9.25, 2.0, -PI / 2, {"r": 0.6})
 	stand.call("netTangle", 8.2, 2.3, 0.7)

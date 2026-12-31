@@ -44,7 +44,7 @@ func _peace() -> void:
 func _walk(q: Dictionary) -> void:
 	var W: Array = q.way
 	await tp(W[0][0], W[0][1], W[1][0], W[1][1])
-	want(Land.coast(W[0][0], W[0][1]) < 14.0, "%s: the way begins %.0f m from the water" % [_name(q), Land.coast(W[0][0], W[0][1])])
+	want(q.has("town") or Land.coast(W[0][0], W[0][1]) < 14.0, "%s: the way begins %.0f m from the water" % [_name(q), Land.coast(W[0][0], W[0][1])])
 	var t := secs_played
 	var stuck := 0
 	for i in range(1, W.size()):

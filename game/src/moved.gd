@@ -179,7 +179,7 @@ static func undo(d: Dictionary) -> bool:
 
 static func _key(p: Build.Piece) -> String:
 	if p.k == "chest": return Play.chest_id(p.d)
-	if p.k == "hearth": return Build.fire_id(p)
+	if p.k in Hearths.HOT: return Build.fire_id(p)
 	if p.k in Build.BEDS and Play.S.get("bed") is Dictionary and Vector2(Play.S.bed.x - p.x, Play.S.bed.z - p.z).length() < 0.3: return "his"
 	return ""
 

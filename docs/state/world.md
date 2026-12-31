@@ -25,7 +25,7 @@ mountain and the starter island, which are shaped here ("How the land is made");
 
 ## How the land is made (2026-12-28)
 
-`sh tools/world/world.sh` (half a minute) makes the whole of home water anew out of `assets/world/` (the lands as they were taken over; since 2026-12-28 the source of every island, changed only by these scripts) and lays it in `game/data/`; its last step is `settle.sh`.
+`sh tools/world/world.sh` (half a minute) makes the whole of home water anew out of `assets/world/` (the lands as they were taken over; since 2026-12-28 the source of every island, changed only by these scripts) and lays it in `game/data/`; then `settle.sh` (it wants the gate: `LIGHT=1 GODOT="--headless" sh tools/world/world.sh` goes while somebody plays), `heights.py` and last `keep.py`, by which whatever can be gathered keeps its number.
 **To change a land, change its script and run that;** nothing of the land in `game/data/` is edited, and what `pack.js` and `pack_home.js` write there is no longer what the game has.
 
 | Script | What |
@@ -86,7 +86,8 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
   looked at again when it has come (`_wanted`, `_late`, `_catch_up`). Before, one thing set down after the start whose shape nobody had sent for (the altar's cloth at Brynjasmark) held up all that stood further off than it, and the wood behind the village
   stayed the shape made for 165 m and more. A long jump (over 60 m) makes everything at once and never shows such a fault: test by going there, `bot=trees_come` (how many near things are made, and how many are not).
   **The crowns of far trees** (`CROWN` in `thing.gdshaderinc`) are light and dark as leaves are: one look into the noise, no measurable cost. Denser far birches (36 lumps, 130 sprays for 25 and 80) cost the card 0.7 ms everywhere and were taken back.
-- **Nothing hangs over an edge.** `sh tools/run.sh bot=footing n=25 [kind=juniper]` holds the foot of every thing out of doors against the ground on eight sides and lists what hangs
+- **Nothing hangs over an edge.** `LIGHT=1 GODOT="--headless" sh tools/run.sh [water=south] bot=footing n=25 [kind=juniper] [list=1]` holds the foot of every thing against what is under it on eight sides, the ground, a floor or whatever is drawn there, and raises a fault that names the thing,
+  the place and the centimetres: **it floats** (5 cm of air and more on every side; on tables, shelves and counters too) or **it gapes** (30 cm and more on one side). What hangs on a wall, lies in the groove between two others or climbs a pole is let be; a rock that leans out more than 3 m is told and no fault (the numbers mine). `list=1` is the old list by the ground alone: what hangs
   over 5 cm (1117 things, up to 4.3 m, before; 13 after, all of them indoors or on a pile). `sh tools/export/settle.sh` is what sets them, **after every `pack_home.js`**: plants and trees off
   bare rock, rims and house walls (with their solid, stump and what is gathered), stones sunk, what fell or washed up laid along the slope, a cliff's shelves pushed into their wall. It writes
   `things.bin.gz` and `home.json.gz` anew and may be run again. The shader does the rest: a foot follows the slope, a shelf is drawn down to the wall as a rib (`ribAt` in `thing.gdshaderinc`).
@@ -180,7 +181,7 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
 ## The villages' houses
 
 Robin, 2026-12-31: "Go update all the villages/cities/castles to have much nicer houses and places. So that they can be generated well with new worlds also." How it is done is mine (Earl), nothing Checked. **All 29 houses of home water are new since that day**: Brynjasmark 5, Dagnysnes 14,
-Torstensdal 2, Saltvik 6, Tangholm 2, out of 25 different ones. Arnor's steading and Old Aslak's yard are as they were; the south and the north still have the old lists of parts.
+Torstensdal 2, Saltvik 6, Tangholm 2, out of 25 different ones. Arnor's steading and Old Aslak's yard are as they were; the villages of the south and six of its raided places got theirs after it; the north has the old lists of parts.
 
 - **They are built of the player's own pieces by the player's own rules**, so that what is bettered in the building is bettered in the villages when the houses are made anew. A plan comes out of a kind, a craft, a rank (0 poor, 1 plain, 2 rich) and a seed;
   it is laid with `Build` on the building ground, furnished by craft and written out.
@@ -226,21 +227,50 @@ Torstensdal 2, Saltvik 6, Tangholm 2, out of 25 different ones. Arnor's steading
 | `homes_boathouse1` | 10 by 6 | 6.6 | boathouse, open at its east end |  |
 | `homes_boathouse1t` | 10 by 6 | 6.7 | the same, tarred, under sod |  |
 | `homes_lean1` | 4 by 4 | 4.7 | lean-to, boards |  |
-  Not made yet, for the south: `hall1` (26 by 12, a jarl's hall with bowed walls) and `inn1` (18 by 10, two storeys at one end). Their plans stand and were looked at as pieces.
+| `homes_hall1` | 26 by 12 | 8.2 | a jarl's hall: boards, a porch, carved gables with horns, leaning posts on both long sides | 6 |
+| `homes_inn1` | 18 by 10 | 9.5 | inn, merchant's: two storeys at one end, a long room with two hearths | 6 |
+| `homes_farm1` | 22 by 8 | 7.0 | farmer's, rich: clay, low aisles to the south, a carved gable | 4 |
+| `homes_farm2` | 22 by 8 | 8.2 | farmer's, rich: grey boards, one broad roof, leaning posts | 4 |
+| `homes_farm3` | 18 by 10 | 8.0 | farmer's, rich: an angle with a veranda in its corner | 4 |
+| `homes_broad1` | 12 by 6 | 7.0 | house, white clay, a small gable over the door, a back door | 2 |
+| `homes_broad2` | 12 by 6 | 7.0 | the same size and doors: tarred boards under sod | 2 |
+| `homes_broad3` | 12 by 8 | 8.0 | weaver's: a veranda along the front | 3 |
+| `homes_gable1` | 6 by 10 | 7.0 | weaver's, gable to the lane: clay, a back door | 2 |
+| `homes_gable2` | 6 by 10 | 7.0 | the same of logs under sod, no back door | 2 |
+| `homes_gable3` | 6 by 10 | 9.4 | weaver's, rich: two storeys to the lane | 2 |
+| `homes_gable4` | 6 by 10 | 7.0 | gable to the lane: tarred boards, a back door | 2 |
+| `homes_cot1` | 6 by 6 | 7.0 | cot: clay, hipped | 1 |
+| `homes_cot2` | 6 by 6 | 7.0 | cot: logs under sod | 1 |
+| `homes_cot3` | 6 by 6 | 6.0 | cot: a low roof for firewood along one side | 1 |
+| `homes_hut1` | 6 by 8 | 7.0 | fisher's hut under sod | 2 |
+| `homes_fish1`, `homes_fish2` | 8 by 10 | 8.2, 7.0 | fishers' houses, gable to the south | 3 |
+  The last eighteen are the south's and the raided places'. `hall1` stands nowhere yet but in large grown villages (`grow.py`, the first farm). **Its long walls were tried bowed and are straight:** in steps of a tenth of a metre, all the pieces allow without gaps, it looked like a bay with a shelf, not like a bow.
+  In a plan: `fixed` are beds with a place of their own ([x, z, yaw]), `keep` floor that stays bare ([x, z, r]), `roomy` gives a long room a second round of goods, `crown` lays a crest where two ridges as high meet.
 - **Setting them down:** at home `tools/world/homes.py`, last in `make.py`: `LOTS` says which old house gives way to which new one. The old one's parts, walls and furniture go, the lot's number stays, for people, beds, quests and `indoors.gd` know it by that (stores, byres, the smithy, the boathouses and the
   lean-to are as large within as the old ones and are filled by `indoors.gd`). Under its floors the ground is bare and grows no grass, before them half a metre is trodden, and where the old house reached further there is grass again. What stood across a door goes along the wall to the freer side
-  (`ways_clear`; five stores had a rack of fish across theirs since the world was made). In a made water: `p.house('homes_long1', x, z)`.
+  (`ways_clear`; five stores had a rack of fish across theirs since the world was made). In a made water: `p.house('homes_long1', x, z)`; there the stores, byres, smithies, boathouses and lean-tos are filled with what stands in home water's old ones as large with the same door (`buildings.py`, `FILLED`, `filled`), in turn, or they stood empty.
+- **In the south** (`south_country.py`, `south_raids.py`): Humleby 10 new houses, Epleton 9, Sildevik 5, Tarwick 5, and in the raided places 32: Skarvey 2, Skarvik 8, Alderholt 7, Kirkholm 2, Havrestad 9, Torgnes 4. **The old house is still what the place is reckoned by**, and the new one is set down so that its door is
+  where the old one's was (`water.py`, `Place.instead`; `new` in a row of either script): so roads, gardens, neighbours, chests, guards and bars stand where they stood. In the raided places only the sleepers moved, with their beds, by 1.2 m at the most,
+  and what there is to take where a bed or a table now stands: it lies at the nearest free spot of the floor, 0.1 to 1.5 m off (`Guarded.spot`). No house covers ground that was free to build on; before their doors the four villages use 214 m² they did not (22 of them further than 1.5 m from what they used), and they have given back a thousand.
+  Left as they were, for they carry a raid or have no like among the kinds: Torgnes' two merchants' houses and its cellar, Havrestad's house of the tribute (a merchant's), Kirkholm's church and dug-in cellar. The great city and the castle are not of these houses; Vesterborg is in part (`south.md`, "Vesterborg's looks").
 - **With what stands round them** (`tools/world/yards.py`, `docs/state/villages.md`): for the yards a house's door is where the floor of its porch ends, never the leaf within it, and the porch counts as house: a door stone lay hidden under six porches, and a fence was drawn over one. A low roof without a floor stays open ground.
+  The city's own small buildings (sheds, privies, henhouses, sties) have their roof as a shape of its own, and `south_kit.roofs_on` lays one on each that stands bare when a water is written, since 2026-12-31 (thatch, shingle, turf or boards by where it stands): 37 of them stood open to the sky.
   `homes.py`, `MOVED`: two things of the old villages that a new house's roof came down over (a haystack at Dagnysnes, a woodshed at Tangholm) stand somewhat aside.
 - **Panels behind stones and boards** (`homes_make.gd`, `_backed`) are laid in after what nobody sees is taken away, never before: they were taken away with it, and daylight stood in the smithy's gable.
 - **How they are drawn:** a house is one shape near (`homes_<id>.0`) and one for afar and for its shadow (`.1`); within 38 m of its middle the first, over the last 5 m one melts into the other. The near one has what its pieces hide of each other taken away. The one for afar lies 12 cm lower in its roof, or its shadow falls in blots on the fine one; its boards are as light behind as before, or they show in broad stripes.
   **What they cost** (`bot=frames`, 3440 by 1440, old and new in turns twice, 2026-12-31, other builders' games on the same card): Brynjasmark 102 and 103 a second with the old houses, 109 and 105 with the new; Dagnysnes 91 and 67 (something else ran then) against 96 and 93. A house has 47,000 to 323,000 triangles
-  near and 9,000 to 45,000 far; the old longhouse had 650,000 and 106,000. Ready to play in 3.0 and 3.2 s with the old, 3.2 and 4.5 with the new.
-- **Tests:** **`bot=homes_ways`** walks from each village's middle to every bed and door and counts how much of each floor is walked on (`all=1` draws every house in letters, `water=south`); `plans=1` with `homes_make` says which houses would stand otherwise within than they are written, so that no more than those are built again (`plans=floor` draws where one comes). `bot=world`, `bot=footing`, `bot=door_look all=1 only=none`, the parts `village back blot old` of `play1`. `bot=world` counts the fires at home and looks for the floor a metre inside each door: where the houses change, so may the count.
-- **Lines of others this asks for:** `village.gd` (`_floors`: the old islands' earth under the houses is drawn at Old Aslak's yard only), `net.gd` (what is overhead, the wall over a door or a gable, is no wall to who finds his way: the way in ended a step inside the door), `thing.gdshaderinc` (`MOSSY`), `buildings.py` (`of_kit`).
+  near and 9,000 to 45,000 far; the old longhouse had 650,000 and 106,000. Ready to play in 3.0 and 3.2 s with the old, 3.2 and 4.5 with the new. Home water as last laid that day (43 houses baked anew), the same way: the middle frame in Brynjasmark 9.2 and 9.5 ms before, 9.7 and 10.0 after; Dagnysnes 11.2 and 12.0, 11.8 and 11.6; the steading the same.
+- **One sees into a house by its doors, its windows and its smoke hole alone** (since 2026-12-31, when Robin saw a hole beside a red door): `LIGHT=1 GODOT="--headless" T=600 sh tools/run.sh ground=build bot=homes_holes most=550` looks from rings of eyes round each house (a crouching man's height, a man's, 4, 9 and 14 m up, near the walls and in the porch) at places in every room, through the shape as it is baked, and raises a fault for any other way in wider than 10 cm (mine; narrower ones it tells with `chinks=1`; `out=` two pictures of each hole). **`made=1` lays and bakes each out of its plan first and writes nothing: before a bake of them all.** What it found is mended by rule in `homes_plan.gd`: the point of a gable six metres wide goes up under its ridge, and over a hip a small gable stands on the hip's edge (`_ends`, `_closes`); an aisle's end is closed where a porch stands before it; no aisle and no lean-to goes on to a whole hip, where its straw stood out over it like a board (`_past_a_hip` raises an error for a plan that would; `view=gables` shows every house from its four corners above).
+- **Tests:** **`bot=homes_ways`** walks from each village's middle to every bed and door and counts how much of each floor is walked on (`all=1` draws every house in letters, `water=south`); `plans=1` with `homes_make` says which houses would stand otherwise within than they are written, so that no more than those are built again (`plans=floor` draws where one comes); `rows=1` writes the rows alone (doors, walls, what stops one, what stands within) and leaves the shapes, where nothing one sees has changed. `bot=world`, `bot=footing`, `bot=door_look all=1 only=none`, the parts `village back blot old` of `play1`. **`footing` and `door_look` raise faults since 2026-12-31** (before, "no faults" from them meant nothing, and the wares in every store, byre, smithy and boathouse hung 8 to 10 cm over the new boards without a word): `door_look opens=1` swings every leaf in the shapes as they are drawn and says which one meets something, which doorway is barred and which has no ground before it; a leaf that cuts a hand's breadth into its own frame is only told. Without `opens=1` it measures the light within as well (`all=1`; the 54 new doors of the south have 0.18 to 1 of the day a metre within, the middle one 0.31, as the older ones have). `bot=world` counts the fires at home and looks for the floor a metre inside each door: where the houses change, so may the count.
+- **Lines of others this asks for:** `village.gd` (`_floors`: the old islands' earth under the houses is drawn at Old Aslak's yard only), `net.gd` (what is overhead, the wall over a door or a gable, is no wall to who finds his way: the way in ended a step inside the door; a bridge may lie 3.4 m over its water: Humleby's lies 2.75 m, and those across the brook never came home), `thing.gdshaderinc` (`MOSSY`), `buildings.py` (`of_kit`).
+- **What the raids taught** (`raid_plays`, the same 42 raids before and after): a truss over a door has its post in the doorway (`cot2`); and a shelf as high as a screen was taken for one by whoever finds his way (`net.gd`, `_gaps`), so that he went out through the wall beside it: shelves are written 1.85 m high.
+- **They burn in a raid** (`raid_fire.gd`, `_of_one_shape`; `raid_town only=fire`): a house in one shape has no pieces of thatch to take away, so the shapes' list says where the middle of each piece of its straw is (`straw`, written by `homes_make`, `rows=1` as well), the fire creeps from one to the next as before,
+  and what has burnt is written in a small map of the place (512 points over 230 m) that the houses' material reads (`burnt`, `burnAt` in `thing.gdshaderinc`, `MOSSY`): the straw blackens, opens, and the house's own rafters and laths stand there black, the walls black under the eaves. Turf does not burn (`broad2`, `gable2`, `cot2`, `hut1`, `turf1`, `long4`, `store3`, the turfed byre and boathouse).
+  The map is wiped as the next raid begins; from the first fire on the houses' shadow reads it too (`homeburnt`, put in the place of `homeshadow` by `raid_fire.gd`), so that the light falls in where the straw is gone.
+- **Measured in the south, 2026-12-31** (3440 by 1440, the card shared, old and new in turn): Humleby 118 and 123 a second, Epleton 110 and 114, Tarwick 104 to 110 and 95 to 109, Havrestad 115 and 121, Alderholt 110 and 122. Every bed and door of the four villages reached (`homes_ways only=`), 42 raids (seed 7) with nobody held longer than two seconds,
+  what is brought home as before.
 - **Known:**
   - Eyvind and the seat log (for Howard, who mends the middles): once in seven runs of `bot=world` Eyvind brushed the log to sit on by the great fire of Brynjasmark, from (373.9, 105.6) to (375.8, 105.3), by two centimetres.
-  - `hall1` and `inn1` are plans, not built: the hall's bowed walls want a closer look, and its ridge has no crest where the porch's ridge meets it.
   - The bark under the sod and the far shapes were judged on seven kinds, the others only as they stand in their villages.
 
 ## Old Aslak's yard
@@ -289,6 +319,7 @@ see from those places ... Dont overdo it tho." Everything else here is mine.
 - `Land.height, coast, normal, fresh` (a lake's height or null), `worn, kind_at, land_at, paint(x, z, r, kind), tread, painted, paint_back`.
 - `Houses.mended(i, on)`, `roofed(on)`, `mend_all(on)`, `room_at`, `roof_over(x, z, y)`, `between` (a wall between two places).
 - `Village.places, place_at(x, z, m), free_spot(x, z), is_free, fires, beds, seats, doors`; `Folk.list, by_name, near(p), of(place), put(name, x, z, yaw), send, release`.
+- Small things in a room with a whole roof are drawn no farther than 52 m off (`Things.INDOORS`, 2026-12-31; mine): in the city the furniture behind the walls had cost half a millisecond.
 - `Lights.source(at, strength, reach, colour, by day)` and `drop`; `Lights.at(x, z)` how lit a place is.
 - `Cave.MOUTH, inside(), enter(), leave(), what(add, p), path(), hogni(), oak(), rock(x, y, z), reach`.
 
@@ -306,7 +337,7 @@ of the processor at Brynjasmark, half or less elsewhere. Ready to play in 1.2 to
 - `sh tools/run.sh bot=eyes out=<folder> at="name:hour:x,z[,eye]:look x,look z[,height]; name:hour:@Dagny/weave:0.5; name:hour:isle,3,220; name:hour:cave,x,z,height:x,z,height"`
   takes pictures (`game/tests/eyes.gd`); `mended=1` with Arnor's house and the steading whole (`mended=house` only his), `pace=1` with what a frame takes. Further forms: `name:hour:his,x,z:look x,look z[:torch]`
   as the player sees it (in the cave `his,cave,x,z`), `name:hour:beside,cliff_1,19[,metres]` a thing from below, `name:hour:air,x,y,z:x,y,z` from any point.
-- `sh tools/run.sh bot=footing n=25` what hangs over the ground.
+- `LIGHT=1 GODOT="--headless" sh tools/run.sh bot=footing n=25` what hangs over the ground; `bot=door_look opens=1` what a door opens into.
 - `bot=tops_test` what he can stand on; `bot=critters_test [only=crab,walk,winter,cost]` the small beasts, each in its place and hour, what he meets in 90 seconds and what they cost; `bot=pets_test [only=stranger,pat,follow,cats,swing,night,cost] [place=0]`.
 
 ## Not there yet

@@ -16,6 +16,6 @@ added = [k for k in new if k not in old]
 old.update(new)
 json.dump(old, open(lst, 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':') if '\n' not in raw.strip() else None, indent=None if '\n' not in raw.strip() else 0)
 print(n, 'shapes copied;', len(new), 'in the list, new:', ', '.join(added))
-if some and not any(old[k]['mat'] == 'tree' or k.startswith(('bush_', 'berryBush_', 'dwarfBirch_')) for k in some): sys.exit()      # nothing with twigs
+if some and not any(old[k]['mat'] == 'tree' or k.startswith(('bush_', 'berryBush_', 'dwarfBirch_', 'city_climb_', 'city_flowerBox_', 'flowerBed_', 'flower_')) for k in some): sys.exit()      # nothing with twigs
 main = R.split('/.claude/')[0].split('\\.claude\\')[0]
 subprocess.run([main + '/engine/Godot_v4.8-stable_win64_console.exe', '--path', R + '/game', '--headless', '--script', R + '/tools/export/twigs.gd'], check=True)

@@ -14,11 +14,11 @@ const FAMILY := {"wall": "W", "daub": "W", "logs": "W", "stoneT": "W", "half": "
 	"roof": "R", "roofT": "R", "roofL": "R", "roofS": "r", "roofO": "H", "roofTO": "H", "roofLO": "H", "roofI": "V", "roofTI": "V", "roofLI": "V",
 	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "rakeL": "K", "stair": "S", "skirt": "U", "skirtS": "U", "prop": "N", "hood": "N", "hung": "N"}
 const ALIKE := {"W": 2, "E": 2, "B": 2, "I": 2, "F": 4, "f": 4, "P": 8}
-const STONE := ["skirtS", "found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim3", "altarO"]
+const STONE := ["skirtS", "found", "stoneW", "stoneT", "hearth", "hearthB", "fireC", "fireS", "claim", "claim2", "claim3", "altarO"]
 const BEDS := ["bed", "bedC", "benchW", "benchB"]          ## what he can sleep in
 const STRAW := ["bed", "rug", "bearRug"]      ## what his feet and the mallet hear
-const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
-const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
+const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "hearthB", "fireC", "fireS", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
+const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "hearthB", "fireC", "fireS", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const EDGE := 0.35             ## nor so far beside these: a bit of the ground's picture is half a metre wide, and blades lean
 const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "seat", "elmBench"]      ## a thing may stand on these
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW", "prop", "hood", "hung"]   ## the eye goes over and through these
@@ -33,6 +33,10 @@ const OURS := {"gate": Gate.OF, "floorP": {"like": "floor", "n": "Floor on posts
 	"hung": {"like": "beam", "n": "Hung on a wall", "s": [[0, 0, 0]], "m": [], "b": [[0, 0, 0.1, 0.44, 0.44, 0.07]], "loss": 0.5, "c": {"wood": 2, "leather": 1}, "vars": 4, "after": "hood", "r": 1.1},
 	"yardP": {"like": "pier", "n": "Yard on a pier", "c": {"timber": 2, "wood": 6, "rope": 1}, "vars": 1, "after": "slip"},      ## the head of a pier where ships are built (src/shipyard.gd)
 	"rakeL": {"like": "rake", "n": "Gable beam", "s": [[-1, 0, 0], [1, 1, 0], [0, 0.5, 0]], "vars": 3, "after": "rake"},      ## the same for a low roof: he has one of them in hand, the roof says which (timbers.gd)
+	# the other fires he can have, on one tile with the ring of stones (src/hearths.gd): a raised bed, a fireplace of clay, one of stone
+	"hearthB": {"like": "hearth", "n": "Raised hearth", "thing": "fireBed", "c": {"stone": 10}, "vars": 1, "after": "hearth", "b": [[0, 0.17, 0, 0.78, 0.17, 0.62]], "w": [[-0.36, 0.36, 0, 0.34, 0.46]], "r": 1.05, "at": 0.33, "fire": 0.95},
+	"fireC": {"like": "hearth", "n": "Clay fireplace", "thing": "fireplaceClay", "c": {"stone": 10, "wood": 4, "fiber": 4}, "vars": 1, "after": "hearthB", "b": [[0, 0.2, 0.02, 0.76, 0.2, 0.44], [0, 1.72, -0.08, 0.70, 0.62, 0.34]], "w": [[-0.44, 0.44, 0, 2.3, 0.36]], "r": 2.4, "at": 0.42, "out": 0.06, "fire": 0.72},
+	"fireS": {"like": "hearth", "n": "Stone fireplace", "thing": "fireplaceStone", "c": {"stone": 24}, "vars": 1, "after": "fireC", "b": [[0, 0.2, 0.02, 0.80, 0.2, 0.46], [0, 1.72, -0.08, 0.74, 0.62, 0.36]], "w": [[-0.46, 0.46, 0, 2.3, 0.38]], "r": 2.4, "at": 0.42, "out": 0.06, "fire": 0.72},
 	# chapter 2: the smithy (src/smithy.gd)
 	# a roof over a bed before he builds houses (src/camp.gd): poles and spruce boughs, open to the front
 	"leanTo": {"like": "bench", "n": "Shelter", "thing": "leanTo", "c": {"wood": 8, "fiber": 6}, "vars": 1, "after": "chest", "b": [[0, 1.02, -0.14, 1.26, 0.10, 1.56, -0.70], [0, 2.0, 1.02, 1.3, 0.08, 0.08]],
@@ -1101,6 +1105,7 @@ static func _solid(p: Piece) -> void:
 		_wall(p, p.X * Vector3(w[0], 0, w[5]), p.X * Vector3(w[1], 0, w[6]), w[4], w[2], w[3])
 	if p.k == "gate": for l: Array in Gate.stops(p): _wall(p, p.X * (l[0] as Vector3), p.X * (l[1] as Vector3), 0.06, 0.0, Gate.HIGH)
 	elif p.K.leaf: _wall(p, p.face() * Vector3(-0.5, 0, 0), p.face() * _leaf_end(p), 0.05, 0.0, 2.2)
+	if p.K.fire > 0.0: for q: Array in Flues.stops(p): _wall(p, Vector3(q[0] - 0.02, 0, q[1]), Vector3(q[0] + 0.02, 0, q[1]), Flues.HALF - 0.02, q[2] - p.y, q[3] - p.y)
 	for i in p.deep.size():
 		if p.k == "found":
 			if p.deep[i] > 1.0:
@@ -1323,14 +1328,20 @@ static func _touch(m: Mesh, X: Transform3D, c: Fit.Cut, only_top: bool, o: Vecto
 static func leaf_of(p: Piece, two := false) -> ArrayMesh: return Gate.leaf(two) if p.k == "gate" else shape_of("leaf")
 static func _leaf_at(p: Piece, two := false) -> Transform3D: return Gate.leaf_at(p, two) if p.k == "gate" else Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52 * _leaf_side(p)), p.face() * Vector3(-0.51, 0, 0.03))
 
-static func fire_id(p: Piece) -> String: return "h%.1f%.1f" % [p.x, p.z]
+static func fire_id(p: Piece) -> String: return fire_name(p.x, p.y, p.z)
+
+## The name his cooking knows a fire by: where it lies; and one a storey over another how high as well, so that each has its own pot.
+static func fire_name(x: float, y: float, z: float) -> String:
+	var id := "h%.1f%.1f" % [x, z]
+	for q in _burning: if q.y < y - 0.5 and absf(q.x - x) < 0.1 and absf(q.z - z) < 0.1 and q.k in Hearths.HOT and "h%.1f%.1f" % [q.x, q.z] == id: return id + "o%.0f" % y
+	return id
 
 ## His fires that burn: where, how large, and whether he can cook there.
 static func fires(_l = null) -> Array:
 	var o := []
 	for p in _burning:
 		var w := p.X * Vector3(0, 0, p.K.fire_out)
-		o.append({"id": fire_id(p), "x": w.x, "y": w.y, "z": w.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k == "hearth", "lamp": p.k in Decor.LANTERNS})
+		o.append({"id": fire_id(p), "x": w.x, "y": w.y, "z": w.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k in Hearths.HOT, "lamp": p.k in Decor.LANTERNS})
 	return o
 
 static var _burning: Array[Piece] = []

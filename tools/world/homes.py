@@ -172,6 +172,7 @@ def shapes():
     new = json.loads(raw)
     mine = lambda n: n.startswith(('home_', 'homes_'))
     old = {n for n in new if mine(n)} - set(own)
+    if len(old) > 8: raise SystemExit(f'home_shapes.json lacks {len(old)} houses that are in the game: something went wrong as they were written, and nothing is taken away')
     new = {**{n: q for n, q in new.items() if not mine(n)}, **own}
     json.dump(new, open(lst, 'w', encoding='utf8', newline='\n'), ensure_ascii=False, **(dict(indent=0) if '\n' in raw.strip() else dict(separators=(',', ':'))))
     game = os.path.join(HERE, '../../game')

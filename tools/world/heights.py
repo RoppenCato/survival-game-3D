@@ -284,10 +284,10 @@ def judge(s, i, j, S, low, high):
 
 Isle.judge = judge
 
-# What marks each: mark one of heights.gd's (varde: the great cairn stands there already). at: only within so many metres of a point; fell: so many trees; cairns: small ones up the way there, so many metres apart.
+# What marks each: mark one of heights.gd's (varde: the great cairn stands there already). at: only within so many metres of a point; fell: so many trees; cairns: small ones up the way there, so many metres apart; start: the way up is reckoned from there and not from the shore (a town's gate is too narrow for a grid of one metre); along: and goes by that street of ways.json.
 PLACES = {
     'home': [{'mark': 'seat'}, {'mark': 'varde', 'at': (509.5, -131.7, 1)}, {'mark': 'pole'}, {'mark': 'beacon'}, {'mark': 'cairn', 'at': (143, 312, 9)}, {'mark': 'seat'}, {'mark': 'cairn'}, {'mark': 'stone'}, {'mark': 'seat'}, {'mark': 'cairn'}, {'mark': 'watch'}],
-    'south': [{'mark': 'bench', 'at': (56.2, 75.8, .8)}, {'mark': 'cairn'}, {'mark': 'beacon'}, {'mark': 'varde', 'at': (806, 474, 1)}, {'mark': 'beacon'}, {'mark': 'watch'}],
+    'south': [{'mark': 'bench', 'at': (56.2, 75.8, 1.6), 'start': (-14, 148), 'along': 'street long'}, {'mark': 'cairn'}, {'mark': 'beacon'}, {'mark': 'varde', 'at': (806, 474, 1)}, {'mark': 'beacon'}, {'mark': 'watch'}],
     'north': [{'mark': 'great', 'cairns': 26, 'from': (176, -88)}, {'mark': 'cairn'}, {'mark': 'pole'}, {'mark': 'seat'}],
 }
 PATH = (9, 175)      # a trodden way near by leads on up to the place, faintly, when it is so far (cells); where nobody lives nobody has trodden one
@@ -296,6 +296,7 @@ PATH = (9, 175)      # a trodden way near by leads on up to the place, faintly, 
 def one(s, S):
     """Everything there is to say of an island's high place."""
     mine = PLACES[s.w.name][s.i]
+    if 'start' in mine: s.cost, s.back = s.spread([s.ij(*mine['start'])])
     b = ({'x': mine['at'][0], 'z': mine['at'][1]} if mine['mark'] == 'varde' else (choose(s, S) or [None])[0])
     if b is None: return None
     if mine['mark'] == 'varde':      # he stands beside it
@@ -308,6 +309,10 @@ def one(s, S):
     x, z = b.get('stand', (b['x'], b['z']))
     o = {'l': s.i, 'x': round(b['x'], 1), 'z': round(b['z'], 1), 'mark': mine['mark'], 'see': b['see'], 'fell': [[n.split(' ')[0], int(n.split(' ')[1])] for n in b['fell']], 'open': round(b['open'], 2)}
     o['way'] = soft(s.way(x, z), 5, s.free)
+    if 'along' in mine:
+        with open(os.path.join(s.w.a, 'ways.json')) as f: P = next(q[1] for q in json.load(f) if q[0] == mine['along'])
+        a, b = (min(range(len(P)), key=lambda i: math.hypot(P[i][0] - q[0], P[i][1] - q[1])) for q in (mine['start'], (x, z)))
+        o['way'], o['town'] = [[round(float(v), 1) for v in q] for q in P[a:b + 1]] + [[round(x, 1), round(z, 1)]], True          # its way begins in a street
     if 'from' in mine:
         cost, back = s.spread([s.ij(*mine['from'])])
         L = [s.ij(x, z)]

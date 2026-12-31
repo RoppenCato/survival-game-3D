@@ -92,8 +92,8 @@ LAKE = {'x': 2., 'z': -362., 'r': 21., 'y': 3.2}          # the anchor's eye
 LAKES = {'akkerey': [LAKE, {'x': 372., 'z': 96., 'r': 15., 'y': 5.4}]}          # and the mill's pond
 
 
-def bare(k, x, z):
-    """The land as it lay before anybody came, and how near it is to the shore."""
+def bare(k, x, z, rock=True):
+    """The land as it lay before anybody came, and how near it is to the shore. rock: with the castle's rock in it, roughly (its cliffs: crag.py)."""
     d, i = inside(k, x, z), ORDER.index(k)
     y = np.interp(d, *BEACH)
     hi = np.zeros(x.shape)
@@ -104,7 +104,7 @@ def bare(k, x, z):
         if q[0] == k: y = y + q[4] * (1 - ss(0, 1, np.hypot(x - q[1], z - q[2]) / q[3] + .12 * fbm(x, z, 50, SEED + 8, 2))) * ss(4, 40, d)
     if k == 'akkerey':
         y = np.maximum(y, y * .3 + hill(x, z) * ss(0, 26, d))
-        r = rock_d(x, z) + 1.5 * fbm(x, z, 17, SEED + 90, 2)
+        r = rock_d(x, z) + 1.5 * fbm(x, z, 17, SEED + 90, 2) - (0 if rock else 1e3)
         y = np.where(r > -26, np.maximum(y, y + (ROCK['top'] - y) * ss(-9.5, .5, r)), y)
     for q in LAKES.get(k, []):
         e = np.hypot(x - q['x'], z - q['z']) + 2.5 * fbm(x, z, 22, SEED + 3, 2)

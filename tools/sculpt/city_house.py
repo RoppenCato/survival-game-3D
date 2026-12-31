@@ -3,14 +3,18 @@ jut out over the street; shutters, shop boards, doors; and what stands inside. A
 plot over 0,0; `turned` lays it with its long side to the street. Beside the shape it writes down what the game must know (`Row`), in the game's axes: x to the right, y up, z out to the street."""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from city import *
+from city_parts import *
+import village_kit as kit_
 PL_ = lambda y0, sg=1: (lambda a, b, h: np.stack(np.broadcast_arrays(sg * np.asarray(a, float), y0 - sg * np.asarray(h, float), np.asarray(b, float)), -1))
 SD_ = lambda x0, sg=1: (lambda a, b, h: np.stack(np.broadcast_arrays(x0 + sg * np.asarray(h, float), sg * np.asarray(a, float), np.asarray(b, float)), -1))
 UP_ = lambda z: (lambda a, b, h: np.stack(np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float), z + np.asarray(h, float)), -1))
-WASH = dict(cream=['#d9cba8', '#cbbb94'], white=['#e0d8c2', '#d3c9b0'], ochre=['#bd9c66', '#ab8a57'], rose=['#b58b72', '#a77e66'], straw=['#c9b686', '#b9a577'], blue=['#a9b4ae', '#9ca8a3'], mud=['#a68f6d', '#94805f'], clay=['#b99b70', '#a98b62'])
-PAINT = dict(red='#7a3b2d', blue='#465a66', green='#535f40', ochre='#96733c', black='#38322d', white='#cfc5ab', bare=None)
-TIMB = dict(tar=TARD, oak=OAKG, new=NEW, brown=['#6f563e', '#664e38', '#785e45', '#5f4833'], red=['#7a4236', '#703a2f', '#81493c', '#6b4238'], grey=['#8f887c', '#857e72', '#999286'], honey=['#a07c50', '#957248', '#ab885a', '#8b6a44'], dark=['#5d4a3a', '#554334', '#665241', '#4d3d30'])
+# The town's shades (Floyd, 2026-12-31), of the same family as game/src/shades.gd: limewash whose own hue lies under 38, for in the shade of a street the grass and the sky make it greener by some ten degrees; frames dark and warm; nothing green but what grows
+WASH = dict(cream=['#e6cdb3', '#d6b99c'], white=['#efdfcf', '#e1ccb7'], ochre=['#d29e68', '#c28d59'], rose=['#cf9179', '#bf7f67'], straw=['#e2c09b', '#d2ad87'], blue=['#b1b3bb', '#a0a3ad'], mud=['#b08c6c', '#a07c5e'], clay=['#c5996f', '#b5885f'], rust=['#b8725a', '#a8644d'])
+PAINT = dict(red='#84402f', blue='#4c6272', green='#626455', ochre='#b17f3d', black='#38322d', white='#dccfb4', bare=None)
+TIMB = dict(tar=['#463429', '#3d2d24', '#503c30', '#372920'], oak=['#8d7258', '#7f654d', '#9a7e62', '#735b45'], new=NEW, brown=['#5b4230', '#51392a', '#664a37', '#493325'], red=['#794031', '#6d3829', '#86493a', '#623124'], grey=['#988a7a', '#8b7d6e', '#a59787', '#7e7163'], honey=['#a77a4c', '#9a6f43', '#b48757', '#8c633b'], dark=['#4d3a2d', '#433227', '#574334', '#3a2b22'], ochre=['#bb8745', '#ad7b3d', '#c79350', '#9f7036'], blue=['#61737d', '#566872', '#6c7e88', '#4c5d67'], plank=['#80603f', '#735538', '#8d6b48', '#664a30'], green=['#6a7257', '#5f674e', '#757d61', '#555c46'])
+OAKG = TIMB['oak']; ASHLAR = ['#bcad9b', '#b4a493', '#c4b5a2', '#ad9e8e', '#bdafa0', '#b2a596', '#c8b8a3', '#b9a792']          # what is bare wood in this file; the houses' limestone, a shade redder than the walls' (LIME), which in a street's shade goes green
 TURF = ['#7b8b45', '#879650', '#6d7d3c', '#93a05a']
-SOD = ['#6b7040', '#83844a', '#a3955a', '#b7a566']          # a roof's: two greens, two of straw
+SOD = ['#6d703f', '#84834a', '#a4935c', '#b49f68']          # a roof's: two greens, two of straw
 class Row(dict):
     """what the game is told about a house; the makers give it Blender's axes, it keeps the game's"""
     def __init__(s, name): super().__init__(name=name, doors=[], rooms=[], windows=[], lamps=[], beds=[], seats=[], walls=[], stands=[], things=[])
@@ -67,11 +71,12 @@ class Op(Hole):
 flat_top = lambda z: (lambda a: np.full(np.shape(a), z, float))
 def tent(half, eave, rise, d=0.0): return lambda a: eave + rise * (1 - np.abs(np.asarray(a, float)) / half) - d
 def nrm(at): v = at(np.array([0.]), np.array([0.]), np.array([1.]))[0] - at(np.array([0.]), np.array([0.]), np.array([0.]))[0]; return v / np.linalg.norm(v)
+def peakof(top, u0, u1): g = np.linspace(u0, u1, 129); return float(g[int((np.asarray(top(g), float) * np.ones(129)).argmax())])
 def panel(at, u0, u1, z0, z1, ops, top, h=0.0, step=.34, wash='cream', seed=0, inner=None, foul=1.0, bump=.012):
     """a skin of limewashed clay between the timbers, worn at its foot, dark under the eaves; inner: how thick the wall is, for the same skin seen from within"""
-    A = lambda a, b, q: at(a, np.minimum(b, top(a)), q + (bump * (noise(np.asarray(a) * 1.7 + seed, np.asarray(b) * 1.7) - .5) * 2 if not far_() else 0)); s = net(A, u0, u1, z0, z1, step if not far_() else 1.3, ops, h=h, fine=not far_()); N = nrm(at); s.n = np.tile(N, (len(s.p), 1)); v = np.cross(s.p[s.f[:, 1]] - s.p[s.f[:, 0]], s.p[s.f[:, 2]] - s.p[s.f[:, 0]]); s.f = s.f[np.linalg.norm(v, axis=1) > 1e-6]
-    a, b = s.a, np.minimum(s.b, top(s.a)); w = WASH[wash]; n1, n2 = noise(a * .7 + seed, b * .7), noise(a * 3.1 + seed, b * 3.1); c = hx(w[0]) * (.90 + .16 * n1 + .05 * (n2 - .5))[:, None]; c = lerp(c, hx(w[1]) * .92, ss(.5, .75, n2 * .5 + n1 * .5)[:, None]); g = np.maximum(ss(.75, .05, b - z0 + .5 * (n1 - .5)), .0) * foul; c = lerp(c, hx('#8f7c5e'), (g * .55)[:, None]); e = ss(.55, .0, top(a) - b) * .22; c = c * (1 - e)[:, None]; c = c * (1 + .10 * (noise(a * .9 + seed, b * 7.0) - .5) * 2)[:, None]; s.c = np.clip(c, 0, 1); L = [s] + ([cracks(at, u0, u1, z0, ops, top, seed, w[1])] if not far_() and foul > 0 else [])
-    if inner: q = Skin(s.p - N * (inner + 0 * h), s.f[:, ::-1].copy()); q.n = -s.n; soot = ss(1.4, 3.4, b) * .28; q.c = np.clip(lerp(hx('#e2d6ba') * (.88 + .18 * n1)[:, None], hx('#8a7355'), soot[:, None]), 0, 1); L.append(q)
+    A = lambda a, b, q: at(a, np.minimum(b, top(a)), q + (bump * (noise(np.asarray(a) * 1.7 + seed, np.asarray(b) * 1.7) - .5) * 2 if not far_() else 0)); s = net(A, u0, u1, z0, z1, step if not far_() else 1.3, ops, h=h, fine=not far_(), cols=(peakof(top, u0, u1),) if far_() else ()); N = nrm(at); s.n = np.tile(N, (len(s.p), 1)); v = np.cross(s.p[s.f[:, 1]] - s.p[s.f[:, 0]], s.p[s.f[:, 2]] - s.p[s.f[:, 0]]); s.f = s.f[np.linalg.norm(v, axis=1) > 1e-6]
+    a, b = s.a, np.minimum(s.b, top(s.a)); w = WASH[wash]; n1, n2 = noise(a * .7 + seed, b * .7), noise(a * 3.1 + seed, b * 3.1); c = hx(w[0]) * (.90 + .16 * n1 + .05 * (n2 - .5))[:, None]; c = lerp(c, hx(w[1]) * .92, ss(.5, .75, n2 * .5 + n1 * .5)[:, None]); g = np.maximum(ss(.75, .05, b - z0 + .5 * (n1 - .5)), .0) * foul; c = lerp(c, hx('#8c7052'), (g * .50)[:, None]); e = ss(.55, .0, top(a) - b) * .22; c = c * (1 - e)[:, None]; c = c * (1 + .10 * (noise(a * .9 + seed, b * 7.0) - .5) * 2)[:, None]; s.c = np.clip(c, 0, 1); L = [s] + ([cracks(at, u0, u1, z0, ops, top, seed, w[1])] if not far_() and foul > 0 else [])
+    if inner: q = Skin(s.p - N * (inner + 0 * h), s.f[:, ::-1].copy()); q.n = -s.n; soot = ss(1.4, 3.4, b) * .28; q.c = np.clip(lerp(hx('#e6d6bb') * (.88 + .18 * n1)[:, None], hx('#8a7355'), soot[:, None]), 0, 1); L.append(q)
     return join([q for q in L if q is not None])
 def hexed(c): return '#%02x%02x%02x' % tuple(int(np.clip(v, 0, 1) * 255) for v in c)
 def cracks(at, u0, u1, z0, ops, top, seed, c):
@@ -107,14 +112,14 @@ def spans(lo, hi, ops, u, pad=0.0):
     for o in ops:
         if abs(u - o.u) < o.r + pad: S = [q for a, b in S for q in ((a, min(b, o.z0)), (max(a, o.z1), b)) if q[1] - q[0] > .04]
     return S
-def frame(at, u0, u1, z0, z1, ops, top, seed, wood='tar', posts=None, rails=(), braces=True, inner=.16, w=.18, gable=None, step=1.25, foot_=True):
+def frame(at, u0, u1, z0, z1, ops, top, seed, wood='tar', posts=None, rails=(), braces=True, inner=.16, w=.19, gable=None, step=1.25, foot_=True):
     """the timbers of a wall: sill, posts, rails, plate, braces, and the studs of a gable over them"""
     N = nrm(at); c = TIMB[wood]; hc = -.075; T = .21; R = rs(seed); n = max(1, int(round((u1 - u0) / step))); P = list(np.linspace(u0 + w / 2, u1 - w / 2, n + 1)) if posts is None else list(posts); P = [p for p in P if not any(abs(p - o.u) < o.r + w * .5 for o in ops)]; A, B, W = [], [], []
     for o in ops: P += [q for q in (o.u - o.r - w / 2, o.u + o.r + w / 2) if u0 < q < u1 and o.k != 'win']
     for p in P:
         for a, b in spans(z0, float(min(z1, top(p)) - .02), [o for o in ops if o.k != 'win'], p): A.append(at(p, a, hc)); B.append(at(p, b, hc)); W.append(w)
     L = [bars(A, B, np.array(W), T, N, c, seed, 4, grain=2)]
-    def rail(z, h=.17, t=.18, wide_=None):
+    def rail(z, h=.17, t=.20, wide_=None):
         S = [(u0, u1)] if wide_ is None else [wide_]
         for o in ops:
             if o.z0 - .05 < z < o.z1 + .05: S = [q for a, b in S for q in ((a, min(b, o.u - o.r)), (max(a, o.u + o.r), b)) if q[1] - q[0] > .08]
@@ -122,45 +127,81 @@ def frame(at, u0, u1, z0, z1, ops, top, seed, wood='tar', posts=None, rails=(), 
     for z in rails: L += rail(z)
     if foot_: L += rail(z0 + .09, .20, .23)
     L += rail(z1 - .09, .20, .23) if gable is None else rail(z1 - .09, .20, .23)
-    if braces and not (far_() and False):
-        zr = min([r for r in rails if r > z0 + .3] or [z1]); d = min(.95, (u1 - u0) * .28)
-        for s, u in ((1, u0 + w), (-1, u1 - w)):
-            a, b = (u, zr - .12), (u + s * d, z0 + .22)
-            if not any(o.u - o.r - .1 < x < o.u + o.r + .1 for o in ops for x in np.linspace(a[0], b[0], 5)): L.append(bar(at(*a, hc + .005), at(*b, hc + .005), .14, .17, N, c, seed + 50 + s, 4, grain=2))
+    if braces and braces not in ('knees', 'arch') and not len(rails): L += rail(z0 + (z1 - z0) * .5, .15, .20)          # a rail halfway up and nothing aslant (Angus, GD: three who judged blind took slanting braces for later and German)
+    if braces in ('knees', 'arch'):
+        zt, bz = z1 - .18, z0 + .16; E = [u0 + w * .5, u1 - w * .5]; PP = sorted(p for p in P if u0 + w < p < u1 - w); Q = []; d = min(1.05, (u1 - u0) * .30)
+        Q = [q for p in PP + E for q in (((p - .04, zt - .62), (p - .56, zt), .10), ((p + .04, zt - .62), (p + .56, zt), -.10)) if u0 < q[1][0] < u1]
+        for i, (a, b, bow) in enumerate(Q):
+            c_ = arc_(a, b, bow)
+            if not any((abs(x - o.u) < o.r + .13 and o.z0 - .1 < z < o.z1 + .1) for o in ops for x, z in c_) and all(z < float(top(x)) - .05 for x, z in c_): L.append(swept(at, c_, [.17, .15, .14, .15, .17], hc - T / 2, .018, c, seed + 50 + i, .2, .012, 2))
     if gable:          # over the plate: a king post, two studs, a collar
         half, eave, rise = gable; q = tent(half, eave, rise, .10)
         U = [u for u in np.linspace(-half * .62, half * .62, 4 if half > 2.4 else 3) if not any(abs(u - o.u) < o.r + .12 and o.z1 > eave for o in ops)]; L.append(bars([at(u, eave + .02, hc) for u in U], [at(u, float(q(u)) - w * .5 * rise / half, hc) for u in U], w * .9, T * .9, N, c, seed + 60, 3, grain=2)); zc = eave + rise * .46; e = half * (1 - .46) - .12; L += rail(zc, .15, .17, (-e, e))
     return join(L)
-def upright(at, u0, u1, z0, top, ops, seed, pal, w=.25, th=.05, h=0.0, batten=False):
+def upright(at, u0, u1, z0, top, ops, seed, pal, w=.25, th=.05, h=0.0, batten=False, double=False):
     """standing planks, each with its own breadth and length"""
-    if far_(): return panel(at, u0, u1, z0, float(np.max(top(np.linspace(u0, u1, 9)))), ops, top, h + .02, wash='cream', seed=seed), 'far'
     R = rs(seed); e = [u0]
     while e[-1] < u1 - .001: e.append(min(u1, e[-1] + w * R.uniform(.72, 1.28)))
     if e[-1] - e[-2] < .09: e.pop(-2)
-    A, B, W = [], [], []
+    for v in [v for o in ops if o.k != 'win' or True for v in (o.u - o.r, o.u + o.r) if u0 + .03 < v < u1 - .03]: e = sorted([q for q in e if abs(q - v) > .07 or q in (u0, u1)] + [v])
+    A, B, W, F_ = [], [], [], []
     for a, b in zip(e[:-1], e[1:]):
         u = (a + b) / 2; t = float(max(top(a + .01), top(b - .01), top(u)))
-        for p, q in spans(z0, t - .01, ops, u): j = R.uniform(-.007, .009); A.append(at(u, p, h - th / 2 + j)); B.append(at(u, q, h - th / 2 + j)); W.append(b - a - .010)
-    L = [bars(A, B, np.array(W), th, nrm(at), pal, seed, 3, wob=.006, grain=4)]
+        for p, q in spans(z0, t - .01, ops, u): j = R.uniform(-.007, .009); A.append(at(u, p, h - th / 2 + j)); B.append(at(u, q, h - th / 2 + j)); W.append(b - a - .010); F_.append((a, b, p, min(q, float(top(a)) - .01), min(q, float(top(b)) - .01)))
+    if far_(): return boardsfar(at, u0, u1, z0, float(np.max(top(np.linspace(u0, u1, 9)))), ops, top, np.array(F_), pal, seed, h, double)
+    L = [bars(A, B, np.array(W), th, nrm(at), pal, seed, 3, wob=.006, grain=4)]; back = None
+    q = np.array([(a - .006, b + .006, p, r) for a, b in zip(e[:-1], e[1:]) for p, r in spans(z0, float(min(top(a + .01), top(b - .01), top((a + b) / 2))) - .02, ops, (a + b) / 2)])
+    if len(q):          # dark behind the joints: one saw the sky through them
+        P = at(q[:, [0, 1, 1, 0]].ravel(), q[:, [2, 2, 3, 3]].ravel(), np.full(len(q) * 4, h - th - .004)); back = Skin(P, (np.arange(len(q))[:, None, None] * 4 + np.array([(0, 1, 2), (0, 2, 3)])[None]).reshape(-1, 3)); back.n = np.tile(nrm(at), (len(P), 1)); back.c = np.tile(hx(pal[0]) * .35, (len(P), 1))
+        if np.cross(P[1] - P[0], P[2] - P[0]) @ nrm(at) < 0: back.f = back.f[:, ::-1]
     A0, D0 = at(np.array([0.]), np.array([0.]), np.array([0.]))[0], unit(at(np.array([1.]), np.array([0.]), np.array([0.]))[0] - at(np.array([0.]), np.array([0.]), np.array([0.]))[0]); q = L[0]; q.p[:, 2] = np.minimum(q.p[:, 2], top((q.p - A0) @ D0) - .01)          # sawn off along the roof
+    if back is not None: L.append(back)
     if batten: X = e[1:-1]; Q = [(u, p, q) for u in X for p, q in spans(z0, float(top(u)) - .03, ops, u, .03)]; L.append(bars([at(u, p, h + .018) for u, p, q in Q], [at(u, q, h + .018) for u, p, q in Q], .065, .03, nrm(at), pal, seed + 9, 3, grain=1))
+    return join(L)
+def shades(pal, n, seed): R = rs(seed + 77); return np.array([hx(q) for q in pal])[R.randint(len(pal), size=n)] * R.uniform(.86, 1.12, n)[:, None]          # the shade `bars` gives each of its pieces
+def boardsfar(at, u0, u1, z0, z1, ops, top, F, pal, seed, h, double=False):
+    """a wall of planks from afar: each one a face of its own as broad as it is near by and in the same shade, somewhat darker at its foot, dark between them. (Until 2026-12-31 it was one field of one colour with a line every 0.8 m, and from 26 m on a red house was a red sheet.)"""
+    if not len(F): return None
+    peak = peakof(top, u0, u1); tm = float(top(peak)); a, b, p, q0, q1 = F.T; k = (b - a > .06) & (np.minimum(q0, q1) - p > -.3); c = shades(pal, len(F), seed)[k]; a, b, p, q0, q1 = a[k], b[k], p[k], np.maximum(q0[k], p[k] + .01), np.maximum(q1[k], p[k] + .01)
+    j = (a < peak - .01) & (peak + .01 < b) & (np.maximum(q0, q1) < tm - .02) & (np.maximum(q0, q1) > tm - .6)          # the board under the peak of a gable goes up into it
+    if j.any(): o = np.ones(j.sum()); a, b, p, q0, q1, c = np.concatenate([a, o * peak]), np.concatenate([np.where(j, peak, b), b[j]]), np.concatenate([p, p[j]]), np.concatenate([q0, o * tm - .01]), np.concatenate([np.where(j, tm - .01, q1), q1[j]]), np.concatenate([c, c[j]])
+    n = len(a); L = []
+    for gap, h_, tone in ((0., .006, [.42 / np.mean([.90, .86, 1.05, 1.0])] * 4), (.016, .022, [.90, .86, 1.05, 1.0])):          # the dark behind them, then they themselves
+        q = Skin(at(np.stack([a + gap, b - gap, b - gap, a + gap], 1).ravel(), np.stack([p, p, q1, q0], 1).ravel(), np.full(4 * n, h + h_)), (np.arange(n)[:, None, None] * 4 + np.array([(0, 1, 2), (0, 2, 3)])[None]).reshape(-1, 3)); q.n = np.tile(nrm(at), (4 * n, 1)); q.c = np.clip((c[:, None] * np.array(tone)[None, :, None]).reshape(-1, 3), 0, 1); L.append(q)
+    if double:          # seen from behind as well: the same once more, turned and a board's breadth further back (a mere copy, turned, showed the dark that lies behind the planks)
+        for q, h_ in zip(L[:2], (.006, .022)): b_ = Skin(q.p - nrm(at) * (2 * (h + h_) + .03), q.f[:, ::-1].copy()); b_.n, b_.c = -q.n, q.c.copy(); L.append(b_)
     return join(L)
 def planks(at, u0, u1, z0, top, ops, seed, wood='grey', **k):
     """the same, near and far"""
-    q = upright(at, u0, u1, z0, top, ops, seed, TIMB[wood], **k)
-    if isinstance(q, tuple): s = q[0]; m = np.mean([hx(c) for c in TIMB[wood]], 0); s.c = np.clip(m * (.86 + .24 * noise(s.p[:, 0] * 2 + seed, s.p[:, 1] * 2, s.p[:, 2] * .5))[:, None], 0, 1); a = np.arange(u0 + .4, u1, .8); S = [(u, p, r) for u in a for p, r in spans(z0, float(top(u)) - .05, ops, u, .05)]; return join([s] + [thinline(at, u, p, r, m * .62) for u, p, r in S])
-    return q
-def thinline(at, u, p, r, c): s = Skin(at(np.array([u - .02, u + .02, u + .02, u - .02]), np.array([p, p, r, r]), np.zeros(4) + .035), [(0, 1, 2), (0, 2, 3)]); s.n = np.tile(nrm(at), (4, 1)); s.c = np.tile(c, (4, 1)); return s
+    return upright(at, u0, u1, z0, top, ops, seed, TIMB[wood], **k)
+def lyingfar(at, S, w, pal, seed, kind):
+    """lying boards or round logs from afar, S: (from, to, how high its middle): a log is three strips that turn from dark over light to dark again, so that the wall stays a wall of logs; its sawn ends are light"""
+    a, b, z = np.array(S).T; n = len(a); c = shades(pal, n, seed); N, U = nrm(at), V(0, 0, 1)
+    if kind == 'log': rows = ((-.66, -.12, .30, 0), (-.5, -.055, .36, 0), (-.27, .035, .94, -.3), (.24, .035, 1.08, .35), (.5, -.055, .58, 0))          # (two logs meet at one edge with one normal, or the drawn line breaks up in dots along the seam; and each goes on a little behind the one below, or the sky shines through the seam in dots)
+    else: rows = ((-.56, .020, .40, -.2), (-.42, .024, .94, -.1), (.52, .004, 1.03, .05))
+    m = len(rows); r = np.array(rows); A = np.repeat(np.stack([a, b], 1)[:, None], m, 1); B = np.repeat((z[:, None] + r[None, :, 0] * w)[:, :, None], 2, 2); H = np.broadcast_to(r[None, :, 1, None], A.shape); s = Skin(at(A.ravel(), B.ravel(), H.ravel()), (np.arange(n)[:, None, None] * 2 * m + np.array([q for i in range(m - 1) for q in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))])[None]).reshape(-1, 3))
+    v = N[None] + r[:, 3:] * U; v /= np.linalg.norm(v, axis=1, keepdims=True); s.n = np.tile(np.repeat(v, 2, 0), (n, 1)); s.c = np.clip((c[:, None, None] * r[None, :, None, 2:3] * np.array([.97, 1.03])[None, None, :, None]).reshape(-1, 3), 0, 1); L = [s]
+    if kind == 'log':
+        T = unit(at(1., 0., 0.) - at(0., 0., 0.))
+        for e, g in ((a, -1), (b, 1)):          # its sawn ends, where the wall itself ends
+            i = np.nonzero(e < a.min() + .05 if g < 0 else e > b.max() - .05)[0]; k = len(i); y = np.array([-.5, -.27, .24, .5]); q = Skin(at(np.repeat(e[i], 8), (z[i][:, None, None] + (y[:, None] * w + 0 * np.zeros(2))[None]).ravel(), np.tile([.03, -.22], 4 * k)), (np.arange(k)[:, None, None] * 8 + np.array([r_ for m_ in range(3) for r_ in ((2 * m_, 2 * m_ + 2, 2 * m_ + 3), (2 * m_, 2 * m_ + 3, 2 * m_ + 1))])[None]).reshape(-1, 3)); q.n = np.tile(T * g, (8 * k, 1)); q.c = np.clip((hx('#a98a60') * rs(seed + 9).uniform(.80, 1.0, n)[i][:, None, None, None] * np.array([.36, .95, 1.0, .5])[None, :, None, None] * np.ones((1, 1, 2, 1))).reshape(-1, 3), 0, 1); L.append(q)
+            if np.cross(q.p[2] - q.p[0], q.p[3] - q.p[0]) @ q.n[0] < 0: q.f = q.f[:, ::-1]
+            z0, z1 = z[i].min() - w / 2, z[i].max() + w / 2; x = e[i[0]]; k = Skin(at(np.array([x, x - g * .34] * 2), np.array([z0, z0, z1, z1]), np.full(4, -.22)), np.array([(0, 1, 3), (0, 3, 2)])); k.n = np.tile(-N, (4, 1)); k.c = np.tile(hx(pal[0]) * .55, (4, 1)); L += [k] if i.size > 2 and np.ptp(e[i]) < .02 else []          # and what reaches out past the corner has a back, or a thin strip stands there by itself
+            if np.cross(k.p[1] - k.p[0], k.p[3] - k.p[0]) @ -N < 0: k.f = k.f[:, ::-1]
+    q = L[0]
+    if np.cross(q.p[1] - q.p[0], q.p[3] - q.p[0]) @ N < 0: q.f = q.f[:, ::-1]
+    return join(L)
 def courses(at, u0, u1, z0, z1, ops, seed, wide=None, wood='brown', kind='board', w=.24, inner=False):
     """lying boards that overlap, or round logs; wide(z): from where to where the wall reaches at that height"""
-    N = nrm(at); R = rs(seed); n = max(1, int(round((z1 - z0) / w))); A, B = [], []; hh = 0 if kind == 'board' else -.10
+    N = nrm(at); R = rs(seed); n = max(1, int(round((z1 - z0) / w))); A, B, Q = [], [], []; hh = 0 if kind == 'board' else -.10
     for i in range(n):
         z = z0 + (i + .5) * (z1 - z0) / n; a, b = (u0, u1) if wide is None else wide(z + (.3 if kind == 'board' else .1) * w); S = [(a, b)] if b - a > .1 else []
         for o in ops:
             if o.z0 - .02 < z < o.z1 + .02: S = [q for a, b in S for q in ((a, min(b, o.u - o.r)), (max(a, o.u + o.r), b)) if q[1] - q[0] > .06]
         for a, b in S:
             m = max(1, int(round((b - a) / 4.5))) if kind == 'board' else 1; e = np.linspace(a, b, m + 1)
-            for p, q in zip(e[:-1], e[1:]): A.append(at(p, z, hh)); B.append(at(q, z, hh))
+            for p, q in zip(e[:-1], e[1:]): A.append(at(p, z, hh)); B.append(at(q, z, hh)); Q.append((p, q, z))
+    if far_() and Q: return lyingfar(at, Q, (z1 - z0) / n, TIMB[wood], seed, kind)
     if kind == 'board': return bars(A, B, (z1 - z0) / n * 1.16, .035, N + V(0, 0, -.16), TIMB[wood], seed, 5, wob=.005, grain=3)
     return bars(A, B, (z1 - z0) / n * 1.02, .27, N, TIMB[wood], seed, 5, ch=.085, wob=.010, grain=2, end='#a98a60')
 # --- windows, shutters, doors
@@ -172,7 +213,7 @@ def shutter(at, u, z0, z1, w, seed, paint, side, ajar=0.0, ledges=True):
 def window_(at, o, seed, wood='tar', paint=None, open_=False, d=.15):
     """a framed window: posts, sill, head, two bars within, shutters laid back; dark behind when nobody can go in"""
     N = nrm(at); c = TIMB[wood]; u0, u1, z0, z1 = o.u - o.r, o.u + o.r, o.z0, o.z1; b = .09; L = [bars([at(u0 - .02, z0 - .10, -.05), at(u1 + .02, z0 - .10, -.05)], [at(u0 - .02, z1 + .10, -.05), at(u1 + .02, z1 + .10, -.05)], b, .22, N, c, seed, 3, grain=1), bar(at(u0 - .16, z0 - .04, -.02), at(u1 + .16, z0 - .04, -.02), .08, .30, N, c, seed + 1, 3), bar(at(u0 - .12, z1 + .05, -.04), at(u1 + .12, z1 + .05, -.04), .11, .24, N, c, seed + 2, 3)]
-    if not open_: L.append(dark(at, u0, u1, z0, z1, -.11 if not far_() else -.02, '#2b2521'))
+    if not open_ or far_(): L.append(dark(at, u0, u1, z0, z1, -.11 if not far_() else -.02, '#2b2521'))          # from afar one sees no room through it, and must not see the sky through the house
     m = 1 if o.r < .34 else 2; X = [u0 + (i + 1) * o.r * 2 / (m + 1) for i in range(m)]
     if not far_(): L.append(bars([at(x, z0, -.06) for x in X], [at(x, z1, -.06) for x in X], .045, .045, N, c, seed + 3, 2, grain=0))
     s = o.o.get('shut', 2); r = rs(seed)
@@ -242,6 +283,78 @@ def roof(half, y0, y1, eave, rise, seed, kind='shake', over=.45, wood='tar', ins
     elif kind == 'thatch': L += thatchridge(y0, y1, eave + rise + .30 / C, S, C, K, seed, wood)
     elif kind == 'turf': L += [log((0, y0, zr + .02), (0, y1, zr + .02), .09, .09, '#6b5a45', seed, 7, 3)]
     return [q for q in L if q is not None]
+# --- the town's roofs since 2026-12-31 (Floyd): their foot bent out over the wall, their edges thick, painted boards at the gables with the beams' ends under them
+THICK = dict(shake=.075, tile=.085, thatch=.34, turf=.20, board=.07)
+def gablecut(half, eave, rise, hip): return lambda a: np.minimum(eave + rise * (1 - np.abs(np.asarray(a, float)) / half), eave + rise * (1 - hip) if hip else 1e9)
+def roofed(half, y0, y1, eave, rise, seed, kind='shake', over=.55, wood='tar', inside=False, moss=None, horns=True, shade=None, heads=None, size=.85, kick=.42, board='red', plait=True, w0=None, w1=None, hip=0.0, hip1=0.0, ends=None, ridge=True, back=True, verge_=True, under=True):
+    """a gabled roof, its ridge along y from y0 to y1, over walls that end at w0 and w1 along it. hip, hip1: how much of its height is cut back at the front and behind. ends(q): from which y to which it reaches at q up its side (a roof that runs into another)"""
+    L = []; S = math.hypot(half, rise); C, K = half / S, rise / S; th = THICK[kind]; near = not far_(); pals = ROOFS[kind]; pal = pals.get(shade) or next(iter(pals.values())); w0, w1 = y0 if w0 is None else w0, y1 if w1 is None else w1; bh = [S * (1 - h) for h in (hip, hip1)]          # where the hips begin, up the slope from the wall
+    def reach(q): e0, e1 = ends(q) if ends else (y0, y1); d = 1 / 1.05; return e0 + (np.maximum(0, q - bh[0]) * C * d if hip else 0 * q), e1 - (np.maximum(0, q - bh[1]) * C * d if hip1 else 0 * q)
+    cutw = ends or hip or hip1
+    for s in (1, -1):
+        at, ln = bent(half, y0, y1, eave, rise, over, s, kick, (lambda b: reach(np.asarray(b, float))) if cutw else None); W0 = y1 - y0; wd = (lambda b: float(max(.05, np.subtract(*reach(np.array(b - over))[::-1])))) if cutw else (lambda b: W0); top_ = ln
+        if ends: top_ = min(ln, next((q for q in np.linspace(.3, ln, 40) if wd(q) < .12), ln))
+        W = wd(0.); N = unit(at(np.array([.5]), np.array([ln]), np.array([1.]))[0] - at(np.array([.5]), np.array([ln]), np.array([0.]))[0]); D_n = unit(at(np.array([.5]), np.array([-.2]), np.array([0.]))[0] - at(np.array([.5]), np.array([0.]), np.array([0.]))[0])
+        if kind == 'shake': L += [shakes(lambda t, b, h: at(t, b, h + .035), -.01, top_, wd, seed + s, pal, moss=.26 if moss is None else moss, w=.185, show=.245, th=.030, jag=.32), lip(at, W, -.06, .055, [pal[1]], seed)]
+        elif kind == 'tile': L += [tiles(lambda t, b, h: at(t, b, h + .03), .0, top_ - .03, wd, seed + s, pal, moss=.20 if moss is None else moss, h=.062), lip(at, W, -.06, .05, ['#6b4a38'], seed)]
+        elif kind == 'thatch': L.append(reed(at, 0, top_ + (.10 if not ends else 0), W, seed + s, pal, th, moss=.35 if moss is None else moss, tuft=.55, rods=(max(1, int(round((ln - .3) / .62)) - 1),) if not cutw else ()))
+        elif kind == 'turf': L += turf(at, top_, W, seed + s)
+        else: n = max(1, int(W / .27)); T = (np.arange(n) + .5) / n; B_ = [0, over, ln]; L += [bars([at(t, a, .035 + .022 * (i % 2)) for i, t in enumerate(T)], [at(t, b, .035 + .022 * (i % 2)) for i, t in enumerate(T)], W / n * 1.12, .035, N, TIMB['grey'], seed + s, 4, grain=3) for a, b in zip(B_[:-1], B_[1:])]
+        if under: B_ = np.unique(np.concatenate([np.linspace(.03, over, 5), [over + (ln - over) * .5, ln]])); T = np.linspace(.002, .998, 9); P = np.stack([at(T, T * 0 + b, T * 0 - .05) for b in B_]); L.append(strip(P, np.tile(-N, (len(B_), 1)), np.tile(hx('#66503d'), (len(B_), 9, 1)) * np.linspace(1.05, .75, len(B_))[:, None, None], seed, .12))
+        if under and kind in ('shake', 'tile'): B_ = np.unique(np.concatenate([[-.045 if kind == 'shake' else -.02], np.linspace(.04, over, 7), [over + (ln - over) * .5, top_]])); T = np.linspace(0, 1, 9); P = np.stack([at(T, T * 0 + b, T * 0 + (.055 if kind == 'shake' else .075)) for b in B_]); m = len(B_); L.append(strip(P, np.tile(-N, (m, 1)), np.tile(hx('#5a4636'), (m, 9, 1)), seed, .1)); L.append(strip(P[1:] - N * .035, np.tile(N, (m - 1, 1)), np.tile(hx('#4a3a2e' if kind == 'shake' else '#6b3b2b'), (m - 1, 9, 1)), seed, .1))          # from below, from the lowest shingle's tip (one saw a line of sky there); from above, in the joints
+        if near and not ends:          # the rafters' tails under the eaves, bent as the roof is; indoors the whole of them
+            m = max(2, int(round(W / .66)) + 1); T = np.linspace(.03, .97, m); c = TIMB[wood]; q = [(.05, over * .55), (over * .55, over + (.30 if not inside else .02))]
+            for a, b in q: L.append(bars([at(t, a, -.115) for t in T], [at(t, b, -.115) for t in T], .10, .13, N, c, seed + 3 + s, 1, grain=0, end='#9c7854'))
+            if inside: L.append(bars([at(t, over, -.115) for t in T], [at(t, ln - .06, -.115) for t in T], .11, .13, N, c, seed + 3 + s, 3, grain=1)); q = np.arange(over + .3, ln, .8); L.append(bars([at(0.01, b, -.05) for b in q], [at(.99, b, -.05) for b in q], .07, .035, N, OAKG, seed + 5 + s, 3, grain=0))
+        if verge_:
+            lo, hi = dict(shake=(-.17, .11), tile=(-.17, .13), thatch=(-.24, .12), turf=(-.17, .27), board=(-.15, .10))[kind]
+            for t, sg, yb, h_ in ((0, -1 if s > 0 else 1, None, 0), (1, 1 if s > 0 else -1, None, 0)):
+                f = sg < 0; hp = hip if f else hip1; end = over + bh[0 if f else 1] if hp else ln + (.30 if (horns or heads) and f else .05)
+                if not f and (not back or ends): continue
+                L.append(verge(at, -.05, end, t, sg, lo, hi, board if f else 'tar', seed + 11 + s + (0 if f else 5), out=.02 + (.012 if s > 0 else 0), plait=plait and f and board is not None))
+    # the ends of the beams that bear it, under what stands out past the gables
+    if near and not ends:
+        A, B = [], []
+        for y, w, sg, hp in ((y0, w0, -1, hip), (y1, w1, 1, hip1)):
+            if abs(w - y) < .18: continue
+            P = [(sx * (half - .10), eave - .08) for sx in (1, -1)] + [(sx * half * .5, eave + rise * .5 - .20) for sx in (1, -1)] + ([] if hp else [(0., eave + rise - .24)])
+            for x, z in P: A.append((x, w - sg * .1, z)); B.append((x, y - sg * .07, z))
+        if A: L.append(bars(A, B, .17, .20, (0, 0, 1), TIMB[wood], seed + 21, 2, ch=.03, grain=1, end='#9c7854'))
+    for h_, y, w, sg, k in ((hip, y0, w0, -1, 0), (hip1, y1, w1, 1, 1)):          # the slope over a gable that is cut back
+        if not h_: continue
+        zt, ze = eave + rise, eave + rise * (1 - h_); hw = half * h_; dy = hw * 1.0 / 1.05; ov = .12 if kind == 'thatch' else .20; LN = math.hypot(dy, zt - ze); cy, cz = dy / LN, (zt - ze) / LN
+        def at_(t, b, h, sg=sg, y=y, ze=ze, LN=LN, cy=cy, cz=cz, hw=hw): t, b, h = np.broadcast_arrays(np.asarray(t, float), np.asarray(b, float), np.asarray(h, float)); b = b - ov; w_ = hw * np.clip(1 - b / LN, 0, 1.6) + .06; return np.stack([(1 if sg < 0 else -1) * (2 * t - 1) * w_, y - sg * (b * cy) + sg * h * cz, ze + b * cz + h * cy], -1)
+        wd = lambda b, LN=LN, hw=hw: max(.06, 2 * hw * (1 - (b - ov) / LN) + .12); l_ = LN + ov
+        if kind == 'thatch': L.append(reed(at_, 0, l_ - .02, wd(0.), seed + 31 + k, pal, th * .95, moss=.35 if moss is None else moss, tuft=.5, rods=()))
+        elif kind == 'tile': L += [tiles(lambda t, b, h: at_(t, b, h + .03), 0, l_ - .04, wd, seed + 31 + k, pal, moss=.2, h=.062), lip(at_, wd(0.), -.06, .05, ['#6b4a38'], seed)]
+        else: L += [shakes(lambda t, b, h: at_(t, b, h + .035), -.01, l_, wd, seed + 31 + k, pal, moss=.26 if moss is None else moss, w=.185, show=.245, th=.030), lip(at_, wd(0.), -.06, .055, [pal[1]], seed)]
+        L.append(strip(np.stack([at_(np.array([0., 1.]), np.full(2, b), np.full(2, -.04)) for b in (.02, l_)]), np.tile(V(0, 0, -1), (2, 1)), np.tile(hx('#5c4837'), (2, 2, 1)), seed))
+        e_, d_ = hw + .10, w - sg * .10          # boarded across beneath it, back to the gable: one saw the sky past the gable's shorn top
+        L.append(strip(np.array([[V(-e_, v, ze - .02), V(e_, v, ze - .02)] for v in (y + sg * .04, d_)]), np.tile(V(0, 0, -1), (2, 1)), np.tile(hx('#5c4837') * .9, (2, 2, 1)), seed))
+        L.append(strip(np.array([[V(-e_, y + sg * .05, v), V(e_, y + sg * .05, v)] for v in (ze - .10, ze + .13)]), np.tile(V(0, sg, 0), (2, 1)), np.tile(hx('#5c4837') * .8, (2, 2, 1)), seed))
+        if near: L.append(bar(at_(.03, .06, -.10), at_(.97, .06, -.10), .12, .12, (0, 0, 1), TIMB[wood], seed + 41, 4, grain=1))
+        if kind in ('shake', 'tile'):          # its arrises
+            for t in (0, 1): P0, P1 = at_(t, .05, .07), at_(t, l_, .07); L.append(bar(P0, P1, .17, .06, unit(V((1 if (t > .5) == (sg < 0) else -1) * .6, sg * .5, .7)), TIMB[wood] if kind == 'shake' else [pal[1], pal[3]], seed + 43 + t, 4, grain=1))
+    if heads and not hip:
+        for s in (1, -1): L.append(head(V(s * .02, y0 - .075, eave + rise + th - .02), s, size, heads, BOARD.get(board, BOARD['tar'])[0], seed, C, K))
+    r0, r1 = y0 + (half * hip / 1.05 if hip else 0), y1 - (half * hip1 / 1.05 if hip1 else 0); zr = eave + rise + th / max(C, .3) - (.05 if kind == 'tile' else 0)
+    if ends: r1 = float(ends(np.array(S))[1])
+    if ridge:
+        if kind in ('shake', 'board'): L += [bar((s * .11, r0 - .03, zr + .005), (s * .11, r1 + .03, zr + .005), .27, .045, (s * K, 0, C), TIMB[wood], seed + 9 + s, 6) for s in (1, -1)]
+        elif kind == 'tile': L.append(ridgetiles(r0 - .02, r1 + .02, zr + .02, seed, pal))
+        elif kind == 'thatch': L += reedridge(r0, r1, eave + rise + th / C, C, K, seed, wood, pal, bool(hip), bool(hip1))
+        elif kind == 'turf': L += [log((0, r0, zr + .02), (0, r1, zr + .02), .09, .09, '#6b5a45', seed, 7, 3)]
+    return [q for q in L if q is not None]
+def reedridge(y0, y1, z, C, K, seed, wood, pal, h0=False, h1=False):
+    """the cap of reed bent over the ridge, its lower edge cut in bows, held by crossed sticks"""
+    near = not far_(); n = max(2, int((y1 - y0) / (.13 if near else 1.2))); y = np.linspace(y0 - .02, y1 + .02, n + 1); q = np.array([-1, -.98, -.62, -.28, 0, .28, .62, .98, 1]); w = .66 + (.07 * np.abs(np.sin(y * math.pi / .7)) if near else 0); g = noise(y * 3 + seed, y * 0) - .5; P, C_ = [], []
+    for k in q: a = np.abs(k); P.append(np.stack([y * 0 + np.sign(k) * a * w * C, y, z + .10 - .02 * (a > .9) - a * w * K * 1.0 + .04 * (1 - a) + .05 * g - (.10 if a == 1 else 0)], 1)); C_.append(np.tile(hx(pal[2] if a < .9 else pal[1]) * (.98 if a < .9 else .55 if a == 1 else .9), (n + 1, 1)) * (.86 + .28 * noise(y * 11, y * 0 + k * 5, seed))[:, None])
+    s = strip(np.stack(P), np.tile(Z_, (9, 1)), np.stack(C_), seed); s.normals(); L = [s]; k = np.arange(y0 + .45, y1 - .3, .80); A, B = [], []
+    if len(k):
+        for v in k:
+            for sg in (1, -1): A.append((sg * .60 * C, v, z + .17 - .60 * K)); B.append((-sg * .17, v + .10 * sg, z + .17 + .20))
+        if A: L.append(bars(A, B, .060, .055, (0, 1, 0), TIMB[wood], seed, 2 if near else 1, grain=0, ends=near))
+    return L
 DRAGON = [(-.02, -.30), (.17, -.30), (.17, .10), (.12, .28), (.13, .42), (.20, .50), (.32, .50), (.46, .45), (.60, .44), (.67, .49), (.60, .53), (.46, .56), (.38, .60), (.50, .63), (.66, .61), (.78, .66), (.80, .75), (.72, .78), (.62, .76), (.54, .82), (.44, .88), (.36, .98), (.33, 1.14), (.25, 1.02), (.12, .98), (.02, .86), (-.05, .66), (-.06, .40), (-.03, .10)]
 HORSE = [(-.02, -.30), (.17, -.30), (.17, .12), (.16, .34), (.22, .46), (.36, .42), (.52, .32), (.62, .33), (.66, .42), (.58, .54), (.46, .66), (.38, .80), (.34, .98), (.27, .86), (.16, .86), (.05, .74), (-.04, .52), (-.06, .24)]
 CURL = [(-.02, -.30), (.15, -.30), (.15, .20), (.18, .48), (.28, .62), (.42, .64), (.50, .54), (.46, .43), (.36, .42), (.34, .50), (.40, .52), (.36, .57), (.27, .52), (.26, .40), (.36, .32), (.52, .34), (.62, .48), (.60, .68), (.46, .80), (.26, .78), (.08, .64), (-.03, .38), (-.05, .10)]
@@ -263,7 +376,7 @@ def ridgetiles(y0, y1, z, seed, pal):
     n = max(1, int((y1 - y0) / .36)); L = []; R = rs(seed); t = np.linspace(-1.25, 1.25, 6 if not far_() else 4)
     if far_(): n = max(1, n // 4)
     e = np.linspace(y0, y1, n + 1)
-    for i in range(n): k = len(t); r0, r1 = .165, .145; P = np.concatenate([np.stack([np.sin(t) * r, t * 0 + y, z - .13 + np.cos(t) * r], 1) for y, r in ((e[i] - .02, r0), (e[i + 1], r1))]); j = np.arange(k - 1); s = Skin(P, np.concatenate([np.stack([j, j + 1, j + 1 + k], 1), np.stack([j, j + 1 + k, j + k], 1)])); s.normals(); s.c = np.tile(hx(pal[R.randint(len(pal))]) * R.uniform(.82, 1.05), (2 * k, 1)); s.c[:k] *= .8; L.append(s); L[-1] = s if (s.n[2] @ V(0, 0, 1)) > 0 else flipped(s)
+    for i in range(n): k = len(t); r0, r1 = .165, .145; P = np.concatenate([np.stack([np.sin(t) * r, t * 0 + y, z - .13 + np.cos(t) * r], 1) for y, r in ((e[i] - .02, r0), (e[i + 1], r1))]); j = np.arange(k - 1); s = Skin(P, np.concatenate([np.stack([j, j + 1, j + 1 + k], 1), np.stack([j, j + 1 + k, j + k], 1)])); s.normals(); s.c = np.tile(hx(pal[R.randint(len(pal))]) * R.uniform(.82, 1.05), (2 * k, 1)); s.c[:k] *= .8; L.append(s); s = s if (s.n[2] @ V(0, 0, 1)) > 0 else flipped(s); u = Skin(s.p - V(0, 0, .012), s.f[:, ::-1].copy()); u.n = -s.n; u.c = s.c * .5; L[-1] = join([s, u])
     return join(L)
 def flipped(s): s.f = s.f[:, ::-1]; s.n = -s.n; return s
 def thatchridge(y0, y1, z, S, C, K, seed, wood):
@@ -293,7 +406,7 @@ def chimney(x, y, w, d, z0, z1, seed):
     W = lambda u, z, h: np.stack(np.broadcast_arrays(np.asarray(u, float) + x, y - np.asarray(h, float), np.asarray(z, float)), -1); return L + [cope(W, -w / 2 - .06, w / 2 + .06, -d / 2 - .02, d / 2 + .02, z1 - .02, seed + 7, .10, .05, 1), dark(UP_(z1 + .09), x - w * .3, x + w * .3, y - d * .3, y + d * .3, .012)]
 def plinth(x0, x1, y0, y1, z, seed, deep=-1.6, ops=(), out_=.10):
     """the row of field stones a house stands on, going down as far as a slope may fall away"""
-    q = dict(pal=FIELD, big=1.35, warp=.02, cut=.34, nick=0, farstep=2.5, step=1.2, weather=worn(-.1, None, .5, 0, seed), sink=-.8); o = out_; dr = [Hole(p.u, p.r * 2 + .1, -.02, z + .5, arch=False) for p in ops if p.k == 'door' and False]; return [mason(PL_(y0 - o), x0 - o, x1 + o, deep, z, seed, dr, **q), mason(PL_(y1 + o, -1), -x1 - o, -x0 + o, deep, z, seed + 1, **q), mason(SD_(x1 + o), y0 - o, y1 + o, deep, z, seed + 2, **q), mason(SD_(x0 - o, -1), -y1 - o, -y0 + o, deep, z, seed + 3, **q), *[cope(lambda u, zz, h, s=s: np.stack(np.broadcast_arrays(np.asarray(u, float), (y0 if s else y1) - (1 if s else -1) * np.asarray(h, float), np.asarray(zz, float)), -1), x0 - o, x1 + o, -.12, o, z - .05, seed + 5, .05, 0, 6) for s in (1, 0)]]
+    q = dict(pal=STONEF, big=1.35, warp=.02, cut=.34, nick=0, farstep=2.5, step=1.2, weather=worn(-.1, None, .18, 0, seed), sink=-.8); o = out_; dr = [Hole(p.u, p.r * 2 + .1, -.02, z + .5, arch=False) for p in ops if p.k == 'door' and False]; return [mason(PL_(y0 - o), x0 - o, x1 + o, deep, z, seed, dr, **q), mason(PL_(y1 + o, -1), -x1 - o, -x0 + o, deep, z, seed + 1, **q), mason(SD_(x1 + o), y0 - o, y1 + o, deep, z, seed + 2, **q), mason(SD_(x0 - o, -1), -y1 - o, -y0 + o, deep, z, seed + 3, **q), *[cope(lambda u, zz, h, s=s: np.stack(np.broadcast_arrays(np.asarray(u, float), (y0 if s else y1) - (1 if s else -1) * np.asarray(h, float), np.asarray(zz, float)), -1), x0 - o, x1 + o, -.12, o, z - .05, seed + 5, .05, 0, 6) for s in (1, 0)]]
 def floorboards(x0, x1, y0, y1, z, seed, along='x', pal=OAKG, w=.26, th=.05, hatch=None):
     if far_(): return None
     n = int(round(((y1 - y0) if along == 'x' else (x1 - x0)) / w)); e = (np.arange(n) + .5) / n; A, B = [], []
@@ -321,22 +434,34 @@ def arcade(at, u0, u1, z0, z1, n, seed, wood='brown', back=.95, trim='#b99a5e', 
     if door: L += [doorframe(B, D, seed + 6, 'dark'), doorleaf(B, D.u - D.r, D.r * 2, D.z0, D.z1, seed + 7, PAINT['red'])]
     return join([k for k in L if k is not None])
 def quad4(at, u0, u1, z, back, up, c): p = at(np.array([u0, u1, u1, u0]), np.full(4, z), np.array([0, 0, back, back], float)); s = Skin(p, [(0, 1, 2), (0, 2, 3)] if up > 0 else [(0, 2, 1), (0, 3, 2)]); s.n = np.tile(Z_ * up, (4, 1)); s.c = np.tile(hx(c), (4, 1)); return s
-def rakes(half, ys, z1, seed, wood='brown', out_=.75):
-    """posts that lean against the long walls from without and take the roof's thrust, as at Hedeby and Trelleborg"""
-    return bars([(s * (half + out_), y, -.5) for y in ys for s in (1, -1)], [(s * (half + .02), y, z1 - .25) for y in ys for s in (1, -1)], .15, .15, (0, 1, 0), TIMB[wood], seed, 3, ch=.04, grain=2)
+def rakes(half, ys, z1, seed, wood='brown', out_=.75, ops=None):
+    """posts that lean against the long walls from without and take the roof's thrust, as at Hedeby and Trelleborg: none in a doorway"""
+    at = [(s, y) for y in ys for s in (1, -1) if not any(getattr(o, 'k', '') == 'door' and abs(y - s * o.u) < o.r + .32 for o in (ops or {}).get('right' if s > 0 else 'left', []))]
+    return bars([(s * (half + out_), y, -.5) for s, y in at], [(s * (half + .02), y, z1 - .25) for s, y in at], .15, .15, (0, 1, 0), TIMB[wood], seed, 3, ch=.04, grain=2)
 def freeleaf(w, h, seed, paint=None, round_=False):
     """a door's leaf by itself, hung at 0,0, reaching to x = w, its outer side toward the street"""
     at = PL_(0.); s = doorleaf(at, 0, w, 0.02, h, seed, paint, 1, h=-.03)
     if round_: r_ = w / 2; zs = h - r_; s.p[:, 2] = np.minimum(s.p[:, 2], zs + np.sqrt(np.maximum(0, r_ ** 2 - (s.p[:, 0] - r_) ** 2)))
     return [s]
 def bayposts(u0, u1, bays): return np.linspace(u0 + .11, u1 - .11, bays + 1)
-def openwall(at, u0, u1, z0, z1, bays, counter, seed, wood='dark', paint=None, top=None, flap=True, prop=1.15):
+def suncloth(out, a, b, deep, cs, seed):
+    """a cloth laced over the poles before a shop, for the sun: a weave without any gloss, slack between its laces, in broad stripes; its edge hangs over the pole"""
+    n = 9 if not far_() else 4; w = np.sort(np.concatenate([(np.arange(6) + q) / 6 for q in ((.0006, .25, .5, .75, .9994) if not far_() else (.0006, .9994))])); u, v = np.meshgrid(w, np.linspace(0, 1, n), indexing='ij'); R = rs(seed); f = sum(R.uniform(.5, 1) * np.cos(u * math.pi * 2 * k + R.uniform(0, 6)) for k in (3, 5, 8)) / 3
+    P = np.array([[out(lerp(a, b, p), min(deep, deep * q / .84), -.075 * math.sin(min(1, q / .84) * math.pi) + .022 * g * min(1, q * 3) - max(0, q - .84) / .16 * (.17 + .02 * g)) for q, g in zip(v[i], f[i])] for i, p in enumerate(u[:, 0])])
+    k = (np.floor(u * 6).astype(int) % len(cs)); C = np.array([hx(c) for c in cs])[k] * (.84 + .20 * noise(u * 34 + seed, v * 30) + .10 * noise(u * 3 + seed, v * 3) + .05 * f)[..., None] * (1 - .16 * (v < .06))[..., None]; return sheet(P, np.clip(C, 0, 1).reshape(-1, 3), .010)
+def openwall(at, u0, u1, z0, z1, bays, counter, seed, wood='dark', paint=None, top=None, flap=True, prop=1.15, awn=None):
     """a front that stands open by day: posts and a beam, its boards let down to work and sell over (counter: which bays), others held out above to keep the sun off"""
     N = nrm(at); c = TIMB[wood]; X = bayposts(u0, u1, bays); L = [bars([at(x, z0 - .1, -.09) for x in X], [at(x, z1 - .05, -.09) for x in X], .20, .20, N, c, seed, 4, ch=.03), bar(at(u0, z1 - .10, -.08), at(u1, z1 - .10, -.08), .26, .24, N, c, seed + 1, 6)]
     L.append(bars([at(x, z1 - .75, -.09) for x in X[:-1]] + [at(x, z1 - .75, -.09) for x in X[1:]], [at(x + .5, z1 - .2, -.09) for x in X[:-1]] + [at(x - .5, z1 - .2, -.09) for x in X[1:]], .12, .13, N, c, seed + 2, 2))
     for i in counter: a, b = X[i] + .1, X[i + 1] - .1; L += [planks(at, a, b, z0 - .06, flat_top(z0 + .84), [], seed + 10 + i, 'oak', h=-.06, w=.2), bars([at(a - .04, z0 + .89, h) for h in (-.24, -.02, .20)], [at(b + .04, z0 + .89, h) for h in (-.24, -.02, .20)], .21, .05, Z_, OAKG, seed + 20 + i, 4)]
     if flap:
-        for i, (a, b) in enumerate(zip(X[:-1], X[1:])): e = (np.arange(5) + .5) / 5 * prop; L.append(bars([at(a + .05, z1 - .24 - h * .30, h + .04) for h in e], [at(b - .05, z1 - .24 - h * .30, h + .04) for h in e], prop / 5 - .006, .035, N * .29 + Z_ * .95, [paint] if paint and i % 2 == 0 else ['#c0ad86'] if paint else OAKG, seed + 30 + i, 5, tone=(.88, 1.08)))
+        out = lambda x, h, d=0.: at(x, z1 - .24 - h * .30 + d, h + .04); up = N * .29 + Z_ * .95
+        for i, (a, b) in enumerate(zip(X[:-1], X[1:])):
+            if awn: L.append(suncloth(out, a + .02, b - .02, prop, awn, seed + 30 + i)); L.append(bar(out(a - .04, prop, -.02), out(b + .04, prop, -.02), .05, .05, N, OAKG, seed + 60 + i, 3, grain=0)); continue
+            # a hatch: its boards run down it, so that one sees that they are boards, none quite as long as the next (lying across they ran together into one bent sheet, like tin: Angus, GD)
+            R = rs(seed + 30 + i); m = max(3, int(round((b - a - .1) / .21))); e = a + .05 + np.concatenate([[0], np.cumsum(w_ := R.uniform(.8, 1.2, m))]) / w_.sum() * (b - a - .1); x = (e[1:] + e[:-1]) / 2; o = R.uniform(-.035, .035, m)
+            L.append(bars([out(u, 0) for u in x], [out(u, prop + q) for u, q in zip(x, o)], np.diff(e) - .014, .032, up, [paint] if paint and i % 2 == 0 else TIMB['plank'], seed + 30 + i, 2, tone=(.74, 1.10)))
+            L.append(bars([out(a + .04, h, -.045) for h in (prop * .22, prop * .80)], [out(b - .04, h, -.045) for h in (prop * .22, prop * .80)], .10, .045, up, TIMB['brown'], seed + 50 + i, 2, grain=0))
         L.append(bars([at(x, z1 - 1.05, .0) for x in X], [at(x, z1 - .30 - prop * .28, prop * .92) for x in X], .06, .06, N, c, seed + 40, 2, grain=0))
     if top is not None: L.append(planks(at, u0, u1, z1, top, [], seed + 50, wood, batten=True))
     return join([q for q in L if q is not None])
@@ -351,6 +476,37 @@ def shift(L, d):
     for q in L: q.p = q.p + d
     return L
 # --- a whole house
+def boulders(at, u0, u1, doors, seed, base):
+    """the field stones laid against a house's foot, no two alike"""
+    R = rs(seed); u = u0 - .10; C = []; S = []
+    while u < u1 + .05:
+        w = R.uniform(.28, .74); h = R.uniform(.12, .27); c = u + w / 2
+        if not any(abs(c - o.u) < o.r + w / 2 + .16 for o in doors): C.append((c, w, h))
+        u += w * R.uniform(.88, 1.04)
+    for c, w, h in C:          # a lump: a box whose corners are rounded off, sunk into the ground
+        m, k = 9, 5; A = np.linspace(-1, 1, m); B = np.linspace(-1, 1, k); a, b = np.meshgrid(A, B, indexing='ij'); d = R.uniform(.10, .17); f = np.maximum(0, 1 - np.abs(a) ** 3.2) ** .5 * np.maximum(0, 1 - np.abs(b) ** 3.0) ** .5; q = noise(a * 1.4 + c * 9, b * 1.4 + seed) - .5; P = at(c + a * w / 2 * (1 + .08 * q), np.maximum(-.6, base - .01 - h * .9 + b * h * .9 + .02 * q), .085 + d * .62 * f + .04 * q * f); i, j = np.meshgrid(np.arange(m - 1), np.arange(k - 1), indexing='ij'); v = (i * k + j).ravel(); s = Skin(P.reshape(-1, 3), np.concatenate([np.stack([v, v + k, v + k + 1], 1), np.stack([v, v + k + 1, v + 1], 1)])); s.normals()
+        if (s.n[(m // 2) * k + k // 2] @ nrm(at)) < 0: s = flipped(s)
+        cc = hx(STONEF[R.randint(len(STONEF))]) * R.uniform(.88, 1.12); s.c = np.clip(cc * ((.72 + .34 * f) * (.90 + .24 * noise(a * 3 + c * 5, b * 3)) * (1 + .10 * b)).reshape(-1)[:, None], 0, 1); S.append(s)
+    return join(S) if S else None
+STONEF = ['#a39789', '#998b7c', '#aca093', '#a8937f', '#8f867c', '#b1a48f']
+def gable(at, half, eave, rise, hip, ops, G, jut, seed, wood, inside=False):
+    """what stands over the plate: planks or clay, a little before the wall under it on the ends of the beams"""
+    A = lambda a, b, h: at(a, b, np.asarray(h, float) + jut); top = gablecut(half, eave, rise, hip); zt = eave + rise * (1 - hip); L = []; k = G.get('wall', 'plank'); z0 = eave + (.02 if jut else -.02)
+    if k == 'plank': L.append(planks(A, -half, half, z0, top, ops, seed, G.get('plank', 'brown'), batten=G.get('batten', True), w=.27))
+    elif k == 'board': L.append(panel(A, -half, half, z0, zt, ops, top, -.03, wash='mud', seed=seed)); L.append(courses(A, -half, half, z0, zt - .08, ops, seed, lambda z: (-half * min(1, 1 - (z - eave) / rise), half * min(1, 1 - (z - eave) / rise)), G.get('plank', 'brown'), 'board'))
+    else: L.append(panel(A, -half, half, z0, zt, ops, top, 0, wash=G.get('wash', 'cream'), seed=seed, foul=.3)); L.append(gableframe(A, half, eave, rise, hip, ops, top, seed + 1, wood))
+    if inside: q = panel(A, -half, half, z0, zt, ops, top, -.12, wash='mud', seed=seed, foul=0); q.f = q.f[:, ::-1]; q.n = -q.n; L.append(q)
+    N = nrm(at); c = TIMB[wood]; L.append(bar(A(-half - .02, eave + .03, -.04), A(half + .02, eave + .03, -.04), .22, .24, N, c, seed + 3, 6, grain=2))
+    if jut:
+        n = max(2, int(round(2 * half / .72))); X = np.linspace(-half + .14, half - .14, n + 1); L.append(bars([at(x, eave - .15, -.3) for x in X], [at(x, eave - .15, jut + .07) for x in X], .15, .18, Z_, c, seed + 4, 2, ch=.03, grain=1, end='#9c7854')); p = np.stack([at(np.array([-half, half]), np.full(2, eave - .055), np.full(2, h)) for h in (-.02, jut)]); L.append(strip(p, np.tile(-Z_, (2, 1)), np.tile(hx('#5a4636'), (2, 2, 1)), seed))
+    return join([q for q in L if q is not None])
+def gableframe(A, half, eave, rise, hip, ops, top, seed, wood):
+    """posts and a collar in a gable of clay"""
+    N = nrm(A); c = TIMB[wood]; hc = -.075; free = lambda u, z0, z1: not any(abs(u - o.u) < o.r + .10 and o.z0 < z1 and o.z1 > z0 for o in ops); X = [x for x in np.linspace(-half, half, max(3, int(round(2 * half / 1.15))) + 1)[1:-1] if free(x, eave, 99)]; L = []
+    for i, x in enumerate(X): z = float(top(x)) - .06; L.append(bar(A(x, eave + .06, hc), A(x, z, hc), .17, .19, N, c, seed + i, 3, grain=2))
+    zc = eave + rise * .46
+    if zc < eave + rise * (1 - hip) - .3 and free(0, zc - .1, zc + .1): e = half * .54 - .06; L.append(bar(A(-e, zc, hc), A(e, zc, hc), .16, .18, N, c, seed + 20, 4, grain=2))
+    return join(L)
 def quadz(x0, x1, y0, y1, z, c): s = Skin([V(x0, y0, z), V(x1, y0, z), V(x1, y1, z), V(x0, y1, z)], [(0, 2, 1), (0, 3, 2)]); s.n = np.tile(-Z_, (4, 1)); s.c = np.tile(hx(c), (4, 1)); return s
 def flight_(x0, x1, y, z0, z1, wide, seed):
     n = max(3, int(round((z1 - z0) / .24))); d = np.sign(x1 - x0); e = np.arange(1, n) / n; X, Z = lerp(x0, x1, e), lerp(z0, z1, e); k = math.hypot(x1 - x0, z1 - z0); U = V(-(z1 - z0) * d / k, 0, abs(x1 - x0) / k); return [bars([(x0, y + s * wide / 2, z0) for s in (1, -1)], [(x1, y + s * wide / 2, z1) for s in (1, -1)], .06, .22, U, OAKG, seed, 4), bars(np.stack([X, X * 0 + y - wide / 2 + .02, Z], 1), np.stack([X, X * 0 + y + wide / 2 - .02, Z], 1), .24, .045, (0, 0, 1), OAKG, seed + 2, 2, grain=2)]
@@ -360,33 +516,42 @@ GOLD = ('#b99a5e', '#8e3b2a'); PALE = ('#c4ab74', '#c4ab74')
 def hoist(y, z, seed, wood='dark'):
     return lambda L: [bar((0, y + .8, z), (0, y - .95, z), .16, .20, (0, 0, 1), TIMB[wood], seed, 3), bar((0, y - .1, z - .75), (0, y - .7, z - .08), .11, .12, (0, 1, 0), TIMB[wood], seed + 1, 2)] + ([cord([V(0, y - .82, z - .08), V(.01, y - .82, z - 1.2), V(0, y - .82, z - 2.2)], .018), tube([V(0, y - .82, z - 2.2), V(.0, y - .82, z - 2.32), V(.05, y - .82, z - 2.40), V(.09, y - .82, z - 2.33)], [.014, .016, .014, .008], 6, 4, hx(IR)), lathe([(.02, 0), (.10, .0), (.10, .05), (.02, .05)], 10, hx('#6a5a48'))] if not far_() else [])
 SIDES = ('front', 'back', 'right', 'left')
-def house(name, kind, half, y0, y1, st, cover, rise, seed, enter=True, hearth=None, walls_in=(), over=.45, eaves=.40, turn=False, extra=None, wood='tar', deep=-1.6, vent=True, horns=True, chim=None, floor='board', base=.22, stair=None, moss=None, pal=None, sag=.10, back_over=.22, carve=None, heads=None, size=.85, rake=0, bow=0.0, things=(), lamps=(), beds=(), seats=(), fill=None):
-    """st: its storeys from the ground up, each a dict: z0, z1, jut (how far it stands out over the street), wall, wash, wood, rails, ops {side: [openings]}"""
+def house(name, kind, half, y0, y1, st, cover, rise, seed, enter=True, hearth=None, walls_in=(), over=.55, eaves=.55, turn=False, extra=None, wood='tar', deep=-1.6, vent=True, horns=True, chim=None, floor='board', base=.22, stair=None, moss=None, pal=None, sag=.10, back_over=.22, carve=None, heads=None, size=.85, rake=0, bow=0.0, things=(), lamps=(), beds=(), seats=(), fill=None, board='red', hip=0.0, hip1=0.0, covers=(), shade=None, kick=.42, onroof=None, stones=True, whole=False):
+    """st: its storeys from the ground up, each a dict: z0, z1, jut (how far it stands out over the street), wall, wash, wood, rails, ops {side: [openings]}; the last one's gable, a dict of its own: wall, plank, wash, jut, that is what stands over the plate.
+    The roof is a shape of its own, one for each covering it may have: <name>_<cover>, the first in the row's `roofs` (cover, then covers), so that a town can share its roofs out by quarter. onroof(cover): what stands on it (dormers); extra(L): what is set on the walls."""
     if not want(name): return
+    if kit_.NAMES is not None and not whole: kit_.NAMES = list(kit_.NAMES) + [name + '_' + c for c in (cover, *covers)]          # its roofs with it
     row = Row(name); row['kind'] = kind; H = st[-1]['z1'] + rise; top_y0 = y0 - st[-1].get('jut', 0); R = rs(seed); IN = .16
     def faces(yf): return dict(front=(PL_(yf), -half, half), back=(PL_(y1, -1), -half, half), right=(SD_(half), yf, y1), left=(SD_(-half, -1), -y1, -yf))
+    GB = st[-1].get('gable') or {}; gj = {'front': GB.get('jut', .0) if GB else 0., 'back': 0.}; HP = dict(front=hip, back=hip1)
     def build():
         L = []; far = far_()
         L += plinth(-half, half, y0, y1, base - .02, seed, deep)
+        if stones and not far: L += [boulders(at, u0, u1, [o for o in st[0].get('ops', {}).get(k, []) if getattr(o, 'k', 'door') == 'door'], seed + 7 * i, base) for i, (k, (at, u0, u1)) in enumerate(faces(y0).items()) if st[0].get('wall_' + k, st[0]['wall']) not in ('open', 'stone')]
         for i, s in enumerate(st):
             yf = y0 - s.get('jut', 0); z0, z1 = s['z0'], s['z1']; last = i == len(st) - 1; F = faces(yf); op = s.get('ops', {}); en = enter and i == 0; wd_ = s.get('wood', wood)
             for k in SIDES:
-                at, u0, u1 = F[k]; ops = op.get(k, []); g = last and k in ('front', 'back'); top = tent(half, z1, rise, .0) if g else flat_top(z1); zt = z1 + rise if g else z1; w = s.get('wall_' + k, s['wall']); sd = seed + i * 40 + SIDES.index(k) * 9
+                at, u0, u1 = F[k]; ops = op.get(k, []); g = last and k in ('front', 'back')
+                if g and GB: L.append(gable(at, half, z1, rise, HP[k], [o for o in ops if o.z0 > z1], GB, gj[k], seed + 60 + SIDES.index(k), wd_, enter and len(st) == 1)); ops = [o for o in ops if o.z0 <= z1]; g = False
+                top = gablecut(half, z1, rise, HP[k]) if g else flat_top(z1); zt = z1 + rise * (1 - HP[k]) if g else z1; w = s.get('wall_' + k, s['wall']); sd = seed + i * 40 + SIDES.index(k) * 9
                 if w == 'daub':
-                    L.append(panel(at, u0, u1, z0, zt, ops, top, 0, wash=s.get('wash_' + k, s.get('wash', 'cream')), seed=sd, inner=IN if en or (last and enter and len(st) == 1) else None, foul=1 if i == 0 else .35)); L.append(frame(at, u0, u1, z0, z1, ops, top, sd, wd_, rails=s.get('rails', ()), gable=(half, z1, rise) if g else None, step=s.get('step', 1.1), braces=s.get('braces', False)))
-                    for q in range(s.get('bald', 1) if k != 'back' else 0): m = max(1, int(round((u1 - u0) / s.get('step', 1.1)))); u, z = u0 + (R.randint(m) + .5) * (u1 - u0) / m, z0 + R.uniform(.45, 1.5); L.append(bald(at, u, z, min(R.uniform(.17, .30), (u1 - u0) / m * .27), sd + q, s.get('wash', 'cream'))) if not any(abs(u - o.u) < o.r + .5 for o in ops) else None
+                    L.append(panel(at, u0, u1, z0, zt, ops, top, 0, wash=s.get('wash_' + k, s.get('wash', 'cream')), seed=sd, inner=IN if en or (last and enter and len(st) == 1) else None, foul=1 if i == 0 else .35)); L.append(frame(at, u0, u1, z0, z1, ops, top, sd, wd_, rails=s.get('rails', ()), gable=(half, z1, rise) if g and not HP[k] else None, step=s.get('step', 1.1), braces=s.get('braces', 'foot')))
+                    for q in range(s.get('bald', 0) if k != 'back' else 0): m = max(1, int(round((u1 - u0) / s.get('step', 1.1)))); u, z = u0 + (R.randint(m) + .5) * (u1 - u0) / m, z0 + R.uniform(.45, 1.5); L.append(bald(at, u, z, min(R.uniform(.17, .30), (u1 - u0) / m * .27), sd + q, s.get('wash', 'cream'))) if not any(abs(u - o.u) < o.r + .5 for o in ops) else None
                 elif w == 'arcade': L.append(arcade(at, u0, u1, z0, z1, s.get('bays', 4), sd, s.get('plank', 'brown'))); L.append(planks(at, u0, u1, z1, top, [o for o in ops if o.z0 > z1], sd + 1, s.get('plank', 'brown'))) if g else None
-                elif w == 'open': L.append(openwall(at, u0, u1, z0, z1, s.get('bays', 3), s.get('counter', ()), sd, wd_, PAINT[s.get('flap', 'bare')], top if g else None))
+                elif w == 'open': L.append(openwall(at, u0, u1, z0, z1, s.get('bays', 3), s.get('counter', ()), sd, wd_, PAINT[s.get('flap', 'bare')], top if g else None, awn=s.get('awn')))
                 elif w == 'plank': L.append(planks(at, u0, u1, z0, top, ops, sd, s.get('plank', 'grey'), batten=s.get('batten', False))); L.append(frame(at, u0, u1, z0, z1, ops, flat_top(z1), sd, wd_, posts=(u0 + .1, u1 - .1), rails=(), braces=False, gable=None))
                 elif w in ('board', 'log'):
                     if w == 'log': wide = (lambda z: (-half * (1 - max(0, z - z1) / rise), half * (1 - max(0, z - z1) / rise))) if g else None; L.append(courses(at, u0 - (.22 if w == 'log' else 0), u1 + .22, z0, z1, ops, sd, wood=s.get('plank', 'brown'), kind='log', w=.25)); L.append(courses(at, u0, u1, z1, zt - .1, ops, sd + 1, wide, s.get('plank', 'brown'), 'log', .25)) if g else None
                     else: wide = (lambda z: (-half * min(1, 1 - (z - z1) / rise), half * min(1, 1 - (z - z1) / rise))) if g else None; q = panel(at, u0, u1, z0, zt, ops, top, -.03, wash='mud', seed=sd, inner=IN - .03 if en else None); L.append(q); L.append(courses(at, u0, u1, z0, zt - .08, ops, sd, wide, s.get('plank', 'brown'), 'board')); L.append(frame(at, u0, u1, z0, z1, ops, top, sd, wd_, posts=(u0 + .09, u1 - .09), braces=False, foot_=True))
                 elif w == 'stone':
-                    q = dict(pal=s.get('pal', LIME), weather=worn(0, zt, .4, .4, sd), farstep=2.5, step=.7, big=s.get('big', 1.4)); L.append(mason(at, u0, u1, z0 - .3, zt, sd, ops, keep=(lambda a, b: b < top(a) - .12) if g else None, back=not g, **q))
+                    q = dict(pal=s.get('pal', ASHLAR), weather=worn(0, zt, .4, .4, sd), farstep=2.5, step=.7, big=s.get('big', 1.4)); L.append(mason(at, u0, u1, z0 - .3, zt, sd, ops, keep=(lambda a, b: b < top(a) - .12) if g else None, back=not g, **q))
                     if g: L.append(panel(at, u0, u1, z0 - .3, zt, ops, top, 0, wash='mud', seed=sd, step=.8, foul=0))
                     if en: L.append(mason(lambda a, b, h, at=at: at(-np.asarray(a, float), b, -.42 - np.asarray(h, float)), -u1 + .42, -u0 - .42, z0, z1, sd + 4, [o.flip() if isinstance(o, Op) else Hole(-o.u, o.r * 2, o.z0, o.zs) for o in ops], big=1.9, warp=0, nick=0, step=.9)) if not far else None
+                if g is False and GB and last and k in ('front', 'back'): ops = op.get(k, [])
                 for j, o in enumerate(ops):
-                    if not isinstance(o, Op): L += [arch(at, o, sd + j, .26, out_=(.06, .09)), tunnel(at, o, 0, .45 if en else .30, sd + j, big=1.2, plain=True, nick=0) if not far else dark(at, o.u - o.r, o.u + o.r, o.z0, o.top - .06, .012, '#2b2521' if en else '#6f5a42')] + ([roundleaf(at, o, sd + j)] if not en and not far else []); continue
+                    at = F[k][0]
+                    if GB and last and k in ('front', 'back') and o.z0 > z1: at = (lambda a, b, h, A=F[k][0], d=gj[k]: A(a, b, h + d))
+                    if not isinstance(o, Op): L += [arch(at, o, sd + j, .26, out_=(.06, .09), pal=ASHLAR), tunnel(at, o, 0, .45 if en else .30, sd + j, big=1.2, plain=True, nick=0) if not far else dark(at, o.u - o.r, o.u + o.r, o.z0, o.top - .06, .012, '#2b2521' if en else '#6f5a42')] + ([roundleaf(at, o, sd + j)] if not en and not far else []); continue
                     if w == 'arcade' and o.z0 < z1: continue
                     if w == 'stone' and en and not far and o.k != 'shop': L.append(tunnel(at, o, .12, .46, sd + 60 + j, big=1.3, plain=True, nick=0)); L.append(bar(at(o.u - o.r - .02, o.z0 - .025, -.27), at(o.u + o.r + .02, o.z0 - .025, -.27), .42, .07, Z_, FLAG, sd + 70 + j, 1, grain=0))          # through the thick of the wall
                     if o.k == 'win': L.append(window_(at, o, sd + j, wd_, PAINT[o.o.get('paint')] if o.o.get('paint') else None, en and o.o.get('open', True)))
@@ -403,13 +568,13 @@ def house(name, kind, half, y0, y1, st, cover, rise, seed, enter=True, hearth=No
                 n = int(round((z1 - base) / .33)); e = np.linspace(base - .02, z1 - .02, n + 1); A, B, up = [], [], []
                 for sx, sy, cy in ((1, -1, yf), (-1, -1, yf), (1, 1, y1), (-1, 1, y1)):
                     for q in range(n): a, b = (.62, .32) if q % 2 else (.32, .62); z = (e[q] + e[q + 1]) / 2; A.append((sx * (half + .035), cy + sy * (.035 - b / 2), z)); B.append((sx * (half + .035 - a), cy + sy * (.035 - b / 2), z)); up.append(b)
-                L.append(bars(A, B, (z1 - base) / n - .014, np.array(up), (0, 1, 0), LIME, seed + 78, 2, ch=.035, wob=.008, grain=0, tone=(.96, 1.10)))
+                L.append(bars(A, B, (z1 - base) / n - .014, np.array(up), (0, 1, 0), ASHLAR, seed + 78, 2, ch=.035, wob=.008, grain=0, tone=(.96, 1.10)))
             if i and s.get('jut', 0):          # what carries the storey that juts out: beam ends, a cut sill, knees
-                j = s['jut']; n = int(round(2 * half / .62)); X = np.linspace(-half + .12, half - .12, n + 1); N = V(0, -1, 0); L.append(bars([(x, y0 + .5, z0 - .14) for x in X], [(x, yf - .10, z0 - .14) for x in X], .15, .20, (0, 0, 1), TIMB[wd_], seed + 70, 3, grain=1, end='#8d7658')); L.append(bar((-half - .04, yf + .02, z0 + .05), (half + .04, yf + .02, z0 + .05), .22, .24, N, TIMB[wd_], seed + 71, 6)); q = floorboards(-half, half, yf, y0 + .3, z0 - .02, seed + 72); L.append(q if q is not None else quadz(-half, half, yf, y0 + .2, z0 - .05, '#4d4034'))
-                L.append(bars([(x, y0 - .02, z0 - .85) for x in (-half + .12, half - .12)], [(x, yf + .10, z0 - .24) for x in (-half + .12, half - .12)], .13, .16, N, TIMB[wd_], seed + 73, 3))
+                j = s['jut']; n = int(round(2 * half / .62)); X = np.linspace(-half + .12, half - .12, n + 1); N = V(0, -1, 0); L.append(bars([(x, y0 + .5, z0 - .14) for x in X], [(x, yf - .10, z0 - .14) for x in X], .15, .20, (0, 0, 1), TIMB[wd_], seed + 70, 3, grain=1, end='#8d7658')); L.append(bar((-half - .04, yf + .02, z0 + .05), (half + .04, yf + .02, z0 + .05), .22, .24, N, TIMB[wd_], seed + 71, 6)); q = floorboards(-half, half, yf, y0 + .3, z0 - .02, seed + 72); L.append(q if q is not None else quadz(-half, half, yf, y0 + .2, z0 - .05, '#5a4534'))
+                m = max(1, int(round(2 * half / 2.4))); L += [knee(x, y0, z0 - .24, j - .02, min(1.0, .45 + j * .8), TIMB[wd_], seed + 73 + i_, .16, .14, .10 * min(1, j)) for i_, x in enumerate(np.linspace(-half + .13, half - .13, m + 1)) if not any(abs(x - o.u) < o.r + .26 and (o.z1 if isinstance(o, Op) else o.top) > z0 - 1.45 for o in st[i - 1].get('ops', {}).get('front', []))]
                 if s.get('frieze') and not far: x = np.linspace(-half + .1, half - .1, 60); L.append(ribbon(np.stack([x, x * 0 + yf - .125, z0 + .05 + .045 * np.sin(x * 9)], 1), .028, np.full(60, .008), PAINT[s['frieze']], N)); L.append(ribbon(np.stack([x, x * 0 + yf - .125, z0 + .05 - .045 * np.sin(x * 9)], 1), .028, np.full(60, .008), '#cbb27e', N))
-        z1 = st[-1]['z1']; L += roof(half, top_y0 - over, y1 + back_over, z1, rise, seed + 90, cover, eaves, wood, inside=enter and len(st) == 1, horns=horns and not heads, moss=moss, pal=pal, cut=carve, heads=heads, size=size); L.append(rakes(half, np.arange(y0 + .9, y1 - .5, (y1 - y0 - 1.8) / rake), st[0]['z1'], seed + 93, wood)) if rake else None
-        if vent and cover != 'tile': L += louver(hearth[1] if hearth else (y0 + y1) / 2, H + .1, seed + 95, wood)
+        L.append(rakes(half, np.arange(y0 + .9, y1 - .5, (y1 - y0 - 1.8) / rake), st[0]['z1'], seed + 93, wood, ops=st[0].get('ops'))) if rake else None
+        z1 = st[-1]['z1']
         if chim: L += chimney(*chim, seed + 97)
         if enter and not far:
             x0, x1, a0, a1 = -half + IN, half - IN if st[0].get('wall_right') != 'open' else half - .02, y0 + IN if st[0].get('wall_front') != 'open' else y0 + .02, y1 - IN; L.append(floorboards(x0, x1, a0, a1, base, seed + 100) if floor == 'board' else clayfloor(x0, x1, a0, a1, base, seed + 100))
@@ -419,20 +584,33 @@ def house(name, kind, half, y0, y1, st, cover, rise, seed, enter=True, hearth=No
                 o = [Op('door', u, w, base, base + 2.0)]; tz = tent(half, z1, rise, .3) if zz == 'gable' else flat_top(zz); s_ = net(PL_(y + .022), x0, x1, base, float(tz(np.array([0.]))[0]), .5 if not far else 2, o); s_.p[:, 2] = np.minimum(s_.p[:, 2], tz(s_.p[:, 0])); s_.c = np.tile(hx('#4c3f31'), (len(s_.p), 1)); L.append(both_ways(s_)); L += [upright(PL_(y), x0, x1, base, tent(half, z1, rise, .3) if zz == 'gable' else flat_top(zz), o, seed + 105, OAKG, th=.05), bars([(u + q * (w / 2 + .05), y + .025, base) for q in (1, -1)], [(u + q * (w / 2 + .05), y + .025, base + 2.06) for q in (1, -1)], .10, .12, (0, 1, 0), TIMB[wood], seed + 106, 3), bar((u - w / 2 - .12, y + .025, base + 2.10), (u + w / 2 + .12, y + .025, base + 2.10), .13, .13, (0, 1, 0), TIMB[wood], seed + 107)]
             if stair: L += flight_(*stair, seed + 110)
             for x, y, z in lamps: d, n = min(((half - abs(x), V(math.copysign(1, x), 0, 0)), (y - y0, V(0, -1, 0)), (y1 - y, V(0, 1, 0))), key=lambda q: q[0]); L.append(walllamp((x, y, base + z), n, max(.08, d - (.42 if st[0]['wall'] == 'stone' else IN))))
+        if far and st[0].get('wall') != 'open':          # the dusk within: through an open door or a shop's hatch one saw the sky on the other side of the house
+            for k, (at, u0, u1) in faces(y0).items(): q = dark(at, u0 + .3, u1 - .3, base, z1 - .05, -.5 if st[0].get('wall_' + k) != 'open' else -.32, '#4a3d30'); q.f = q.f[:, ::-1]; q.n = -q.n; q.c = q.c * np.array([.62, .62, .85, .85])[:, None]; L.append(q)
         if extra: L += extra(L)
         L = [q for q in L if q is not None]
         if bow:          # the long walls bulge a little and the ridge with them, like a ship turned over
             for q in L: q.p[:, 0] *= 1 + bow * (1 - np.clip(2 * (q.p[:, 1] - (y0 + y1) / 2) / (y1 - y0), -1.15, 1.15) ** 2)
         return warped(L, seed, H, y1 - y0, sag=sag, eave=st[0]['z1'])
+    def lid(cov):
+        """its roof by itself, leaning and sagging as the house does"""
+        z1 = st[-1]['z1']; L = roofed(half, top_y0 - gj['front'] - over, y1 + back_over, z1, rise, seed + 90, cov, eaves, wood, inside=enter and len(st) == 1, horns=horns and not heads, moss=moss, shade=shade, heads=heads, size=size, kick=kick, board=board, plait=carve is not None or board == 'red', w0=top_y0 - gj['front'], w1=y1, hip=hip, hip1=hip1)
+        if vent and cov != 'tile': L += louver(hearth[1] if hearth else (y0 + y1) / 2, H + .1, seed + 95, wood)
+        if onroof: L += onroof(cov)
+        L = [q for q in L if q is not None]
+        for q in L:
+            if q.n is None: q.normals()
+        if bow:
+            for q in L: q.p[:, 0] *= 1 + bow * (1 - np.clip(2 * (q.p[:, 1] - (y0 + y1) / 2) / (y1 - y0), -1.15, 1.15) ** 2)
+        return warped(L, seed, H, y1 - y0, sag=sag, eave=st[0]['z1'])
     # --- what the game is told
-    row['foot'] = dict(x0=rd(-half - .1), x1=rd(half + .1), z0=rd(-y1 - .1), z1=rd(-y0 + .1)); row['over'] = dict(x0=rd(-half - eaves), x1=rd(half + eaves), z0=rd(-y1 - back_over), z1=rd(-top_y0 + over)); row['eave'], row['ridge'], row['floor'] = rd(st[-1]['z1']), rd(H), rd(base); row['enter'] = bool(enter); row['cover'] = cover
+    row['foot'] = dict(x0=rd(-half - .1), x1=rd(half + .1), z0=rd(-y1 - .1), z1=rd(-y0 + .1)); row['over'] = dict(x0=rd(-half - eaves), x1=rd(half + eaves), z0=rd(-y1 - back_over), z1=rd(-top_y0 + gj['front'] + over)); row['eave'], row['ridge'], row['floor'] = rd(st[-1]['z1']), rd(H), rd(base); row['enter'] = bool(enter); row['cover'] = cover; row['roofs'] = {c: name + '_' + c for c in (cover, *covers)}
     YAW = dict(front=0, back=180, right=90, left=-90); s0 = st[0]; th = .42 if s0['wall'] == 'stone' else IN
     for i, s in enumerate(st):
         F = faces(y0 - s.get('jut', 0))
         for k in SIDES:
             at, u0, u1 = F[k]; ops = sorted(s.get('ops', {}).get(k, []), key=lambda o: o.u); cut = []
             for o in ops:
-                p = at(o.u, o.z0, 0.0); t = getattr(o, 'k', 'door'); zt = o.z1 if isinstance(o, Op) else o.top
+                p = at(o.u, o.z0, gj.get(k, 0.) if i == len(st) - 1 and o.z0 > st[-1]['z1'] else 0.0); t = getattr(o, 'k', 'door'); zt = o.z1 if isinstance(o, Op) else o.top
                 if t == 'door': row.put('doors', p[0], p[1], o.z0, YAW[k], w=rd(o.r * 2), h=rd(zt - o.z0), open=bool(enter and i == 0), leaf='city_doorRound_1' if not isinstance(o, Op) else 'city_door_' + (o.o.get('paint') or 'bare'), hinge=-1); cut.append((o.u - o.r, o.u + o.r)) if i == 0 else None
                 if t == 'win': row.put('windows', p[0], p[1], (o.z0 + zt) / 2, YAW[k], w=rd(o.r * 2), h=rd(zt - o.z0), open=bool(enter and i == 0))
                 if t == 'shop': row.put('windows', p[0], p[1], (o.z0 + zt) / 2, YAW[k], w=rd(o.r * 2), h=rd(zt - o.z0), open=bool(enter and i == 0), shop=True)
@@ -469,4 +647,6 @@ def house(name, kind, half, y0, y1, st, cover, rise, seed, enter=True, hearth=No
     for n, x, y, z, a in things: row.put('things', x, y, base + z, a, n=n)
     if fill: fill(row)
     if turn: row.turn()
+    if whole: del row['roofs']; keep(row); f = lambda: build() + lid(cover); return both(name, lambda: turned(f()) if turn else f(), .12, None)          # one shape with its roof on: there is one of it and it takes no other cover
     keep(row); both(name, lambda: turned(build()) if turn else build(), .12, None)
+    for c in (cover, *covers): both(name + '_' + c, lambda: turned(lid(c)) if turn else lid(c), .12, None)

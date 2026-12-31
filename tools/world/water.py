@@ -12,7 +12,7 @@ Metres; x east, z south. A turn is in degrees and says which way a thing looks: 
 Where something is, `where`: (x, z, r) a circle; [(x, z), ...] an outline, rounded at its corners; Box(x, z, wide, deep, turn); Line([(x, z), ...], wide); or a function of x and z that gives 0 to 1."""
 import sys, time
 from base import *
-import buildings
+import buildings, wild
 
 SEA = ((-300, -29.62), (-44, -29.6), (-38, -26.5), (-35.1, -23.5), (-27.7, -15.07), (-22.6, -10.5), (-19.7, -8.3), (-14.9, -5.07), (-9.8, -2.63), (-6.8, -1.57), (-4.2, -.87), (-2.1, -.46), (-.5, -.14), (0, 0))   # how deep it is so far from land
 RISE = ((0, 1, 2, 3, 4, 6, 8, 12, 16, 20, 30, 46), (0, .2, .3, .41, .5, .68, .88, 1.3, 1.7, 2.05, 2.7, 3.2))      # how the land rises from the shore
@@ -103,6 +103,10 @@ def run(points, closed, long):
 
 # ---------------------------------------------------------------- what there is to set down: taken from home water
 
+# What lay so much over the board of its shelf, the lid of its barrel or its trestles in the houses kept (assets/world/houses.json.gz; at home indoors.gd sets it down itself): tests/footing.gd found it
+LOW = {'toyShip': .10, 'cheeses': .10, 'leather': .10, 'sailcloth': .10, 'saltBag': .11, 'rope': .07}
+
+
 class Stock:
     """Each kind of thing as it stands in home water, over and over: with its size and lean, what stops a man there, what is gathered of it and what is left of it, who works or sits at it."""
     def __init__(s, of=None):
@@ -169,6 +173,8 @@ class Stock:
                 s.use[best[0], what] = {**{q: b for q, b in d.items() if q not in ('x', 'z', 'l', 'a')}, 'dx': float(u), 'dz': float(v), 'da': float(d['a'] - a)}
         for n, (word, r) in buildings.WORK_TOO.items(): s.use.setdefault((n, 'use'), {'n': word, 'r': r, 'dx': 0., 'dz': 0., 'da': 0.})
         s.houses = json.loads(gzip.open(os.path.join(FROM, 'houses.json.gz')).read())
+        for t in (t for o in s.houses if o['id'] in ('store', 'byre', 'smithy', 'boathouse', 'lean') for t in o['things']):
+            t[11] -= .07 if t[0] == 'rowboat' and t[11] < 1. else LOW.get(t[0], 0.) if t[11] > 1.1 else 0.
 
     def box(s, n):
         """x0, x1, z0, z1, y0, y1 of a shape."""
@@ -272,6 +278,8 @@ class Water:
             for l in s.isles: getattr(l, f)()
         for p in s.places: p._people()
         for f in getattr(s, 'last', []): f(s)      # what a water changes when all of it stands
+        import south_kit
+        south_kit.roofs_on(s.rows)
         F, far = s._far()
         lands = [l._write() for l in s.isles]
         out = lambda n, b: write(f'{s.id}/{n}', b)
@@ -356,6 +364,7 @@ class Isle:
         s.n = 0                                  # so many shapings: each has noise of its own
         s.lakes, s.rivers, s.roads, s.lots, s.todo, s.fences, s.fields, s.plots = [], [], [], [], [], [], [], []
         s.woods, s.wilds, s.open_, s.paints, s.terraces, s.info = [], [], [], [], [], {}
+        s.sparse = []                            # f(x, z), 0 to 1: how much of its trees the wild keeps there (the land round a town: grow_town.country)
         s.late, s.ghosts, s.settled = [], [], None      # what stands last, and what gives way to it (_late)
 
     # ---- the land
@@ -504,7 +513,7 @@ class Isle:
     def path(s, points, wide=1.1): return s.road(points, wide, 'earth', steep=.6, edge=1.5, keep=False, worn=.85)
 
     def paint(s, kind, where, edge=2., strength=1.):
-        """The ground of a place: earth, gravel, ash, moss, snow, heath, cobble, flags (flagstones)."""
+        """The ground of a place: earth, gravel, ash, moss, snow, heath, cobble, flags (flagstones), and grass, which takes away what was laid there before."""
         s.paints.append((kind, where, edge, strength))
         return s
 
@@ -989,6 +998,7 @@ class Isle:
             d = deep_in(x, z, where, 8.)
             trees *= ss(3, -3, d)
             if all_: shut |= d > 0
+        for f in s.sparse: trees *= f(x, z)
         for B, hx, hz, _, a, _, _ in s.lots:                           # nothing leans on a house, nothing stands before its door
             q = s._win(hx, hz, max(B['w'], B['d']) + 4)
             deg = np.degrees(a)
@@ -996,6 +1006,8 @@ class Isle:
             trees[q] *= deep_in(x[q], z[q], Box(hx, hz, B['w'] + 6, B['d'] + 8, deg), 6.) <= 0
         for k, where, edge, strength in s.paints:
             if k in ('cobble', 'flags'): shut |= deep_in(x, z, where, 6.) > 0
+        K = wild.kept(s)
+        if K is not None: return wild.sow(s, K, shut, trees)      # this water's wild is kept: it stands where it stood
         S.taken |= shut
         cold = np.zeros(x.shape)
         for k, where, edge, strength in s.paints:
@@ -1084,7 +1096,7 @@ class Isle:
         e = noise(x, z, 2.7, n + 66) * .4 + noise(x, z, 8, n + 67) * .35
         def lay(kind, v, at=(slice(None), slice(None))):
             S[(slice(None), slice(None)) + at] *= 1 - v
-            S[KIND[kind] + at] += v
+            if kind != 'grass': S[KIND[kind] + at] += v
         for kind, where, edge, strength in s.paints:
             if np.isscalar(where): v = ss(where - edge / 2, where + edge / 2, H + e * edge * .6 + 5 * noise(x, z, 30, n + 68)) * ss(.55, .70, s._at(s.up, x, z))
             else: v = ss(-edge / 2, edge / 2, deep_in(x, z, where, 10.) + e * min(1.5, edge))
@@ -1153,13 +1165,14 @@ class Place:
         s.key, s.name = named(name)
         s.green, s.trod, s.pic, s.rank, s.own = green, trod, pic, rank, people
         s.who, s.lots, s.known = [], [], set()
+        s.reach = None                                                 # [[x, z], ...]: where its people's ways go beyond its houses; their net (folk.gd) takes those in too
         s.focus, s.jet, s.pier, s.table, s.altar, s.market, s.stock = (x, z), None, None, None, None, None, None      # market: [[x, z, turn in radians], ...], where people stand about by day (folk.gd); stock: its beasts, [[kind, x, z, how many, how far about], ...]; else what every village has (Ch1._livestock)
 
     def data(s):
         B = [(q[1], q[2], max(q[0]['w'], q[0]['d']) / 2 + 4) for q in s.lots] or [(s.x, s.z, s.r)]
         d = {'i': s.i, 'name': s.name, 'role': s.role, 'x': s.x, 'z': s.z, 'focus': list(s.focus), 'green': [*s.focus, *s.green], 'l': s.isle.i, 'jetty': s.jet,
              'box': [round(min(b[0] - b[2] for b in B), 1), round(min(b[1] - b[2] for b in B), 1), round(max(b[0] + b[2] for b in B), 1), round(max(b[1] + b[2] for b in B), 1)]}
-        for k in ('key', 'pier', 'table', 'altar', 'pic', 'rank', 'market', 'stock'):
+        for k in ('key', 'pier', 'table', 'altar', 'pic', 'rank', 'market', 'stock', 'reach'):
             if getattr(s, k) is not None: d[k] = getattr(s, k)
         return d
 
@@ -1176,6 +1189,17 @@ class Place:
         l.lots.append(q)
         s.lots.append(q)
         return y
+
+    def instead(s, old, new, x, z, turn=0., y=None, like=None, aside=(0., 0.), **o):
+        """A house of the villages' own kit (new, without its homes_) where one of another kind (old) has stood, looking the same way: its door is where that one's was, to a hand's breadth. Gives the old one's row, for whoever reckons by it: the loot and the guards
+        of a raid (south_raids.py), the ways worn to a door; the beds in it are the new house's. aside: so many metres to its right and forward of there, for one that is larger."""
+        A = s.w.building(old, like, o.get('what'))
+        B = s.w.building('homes_' + new, like)
+        door = lambda b: (b.get('doors') or [b['door']])[0]
+        u, v = door(A)['x'] - door(B)['x'] + aside[0], door(A)['z'] - door(B)['z'] + aside[1]
+        m = spun(u, v, float(np.radians(turn)))
+        y = s.house('homes_' + new, float(x + m[0]), float(z + m[1]), turn, y=y, like=B['n'], **o)
+        return ({**A, 'beds': [{**b, 'x': b['x'] + u, 'z': b['z'] + v} for b in B['beds']], 'new': (B, u, v)}, x, z, round(y, 3), float(np.radians(turn)), s, o)
 
     def free(s, kind, x, z, turn=0., gap=1.2, like=None, steep=2.4, dry=1.0):
         """Whether there is room for such a house: clear of the others, of roads and water, the ground under it no more than `steep` metres from one end to the other."""
@@ -1276,6 +1300,7 @@ def _building(w, kind, like=None, what=None):
     K = w._kits
     if kind in K:
         k = w.__dict__.setdefault('_made', {})
+        if kind.startswith('homes_') and K[kind].get('id') in buildings.FILLED: return buildings.filled(w, kind, K[kind], like)
         if kind not in k: k[kind] = {**buildings.of_kit(kind, K[kind], w.stock), 'n': 0, 'row': K[kind]}
         return k[kind]
     L = [{**q, 'n': n} for n, q in enumerate(w.stock.houses) if q['id'] == kind]

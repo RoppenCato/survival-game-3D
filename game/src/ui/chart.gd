@@ -303,7 +303,7 @@ static func _town_walls() -> void:
 static func _houses() -> Array:
 	var o := []
 	var tiled: bool = Waters.it.get("region", "") == "south"
-	for q in [["city_church_1", 34, 1.5], ["city_oldChurch_1", 34, 1.25], ["city_keep_1", 35, 1.9], ["city_gateGreat_1", 40, 1.0], ["city_castleGate_1", 40, 0.9], ["city_gateSmall_2", 40, 0.7], ["city_gateWater_1", 40, 0.8], ["city_towerDrum_1", 41, 1.0], ["city_towerDrum_2", 41, 1.0], ["city_towerHalf_1", 41, 0.85], ["city_towerHalf_2", 41, 0.85], ["city_castleTower_1", 41, 1.1], ["city_castleTower_2", 41, 1.1]]:
+	for q in [["city_church_1", 34, 1.5], ["city_oldChurch_1", 34, 1.25], ["city_keep_1", 35, 1.9], ["city_keepGreat_1", 35, 2.3], ["city_gateGreat_1", 40, 1.0], ["city_castleGate_1", 40, 0.9], ["city_gateSmall_2", 40, 0.7], ["city_gateWater_1", 40, 0.8], ["city_towerDrum_1", 41, 1.0], ["city_towerDrum_2", 41, 1.0], ["city_towerHalf_1", 41, 0.85], ["city_towerHalf_2", 41, 0.85], ["city_castleTower_1", 41, 1.1], ["city_castleTower_2", 41, 1.1], ["city_castleTower_3", 41, 1.2], ["city_castleTower_4", 41, 1.1], ["city_castleTower_5", 41, 1.1], ["city_castleTower_6", 41, 1.1]]:
 		for i in Things.kinds[q[0]].n if Things.kinds.has(q[0]) else 0:
 			var at := Things.xf(Things.kinds[q[0]].first + i).origin
 			o.append({"x": at.x, "z": at.z + 3.0, "pic": q[1], "size": q[2]})

@@ -15,7 +15,7 @@ const WATER := "south"            ## where they are
 const MORE := {
 	"skarvey": {"hoard": [2, 1]},
 	# a purse on the table by the fire, for a first timid raid (Wayne, QA: two barrels of fish pay for no blade)
-	"skarvik": {"hoard": [4, 2], "wealth": 40, "also": [{"x": 8.30, "z": -13.05, "label": "Take the purse", "in": {"silver": 5}, "shape": "purse", "on": true}]},
+	"skarvik": {"hoard": [4, 2], "wealth": 40, "also": [{"x": 5.33, "z": -13.37, "label": "Take the purse", "in": {"silver": 5}, "shape": "purse", "on": true}]},
 	# "dogs over its silver" (Lorne, LD)
 	"alderholt": {"rare": [0, 0.2], "folk_at": {1: [-15.0, 14.0, [[-15.0, 14.0], [-9.0, 8.0], [2.0, 9.0]]]}, "dogs": [[10.5, -4.4, 0.4], [6.4, -3.0, 0.0]], "hoard": [5, 2], "sheep": [[-9.0, 27.0], [-3.0, 34.0], [4.0, 30.0], [6.0, 38.0], [-6.0, 39.0], [0.0, 41.0]]},
 	"kirkholm": {"hoard": [5, 1], "chest_in": {0: {"silver": 6}}, "great": [["cross", 9.28, -4.4, 1.57]]},

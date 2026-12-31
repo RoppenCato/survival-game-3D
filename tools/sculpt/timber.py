@@ -3,6 +3,7 @@ with the furrows of its bark running up the bole and out along the limbs.
   grown(stems, bark, seed) -> Skin     stems: [(points, radii)], the bole first; tree(kind, ..) puts the kind's own foot under it, stump(kind, ..) is that foot alone, cut
 The thin ends in the leaves stay plain tubes (out.tube), begun inside the skin where it stops."""
 from out import *
+from lines import slivers
 # One foot for every tree of a kind, so that the one stump the kind has (stump, below) is the foot that stood there. r: the bole's radius above it; n roots that end at `reach`
 # metres (never beyond bark * 1.15 * 4.5 of gather.gd: as a tree is felled its shader leaves with the stump what lies nearer); tall: how high the foot goes up the bole;
 # wide: how much of the web there is between the roots; N: how many ridges the bark has round it
@@ -102,7 +103,7 @@ def stump(kind, k, cut=.45, over=None, rough=None, sink=.05, skin=None, r=None, 
     q = Skin(np.concatenate(P), np.concatenate(F_)); q.c, q.n = np.concatenate(C), np.concatenate(N); u = np.unique(q.f); re = np.zeros(len(q.p), int); re[u] = np.arange(len(u)); o = Skin(q.p[u], re[q.f]); o.c, o.n = q.c[u], q.n[u]; o.w = np.zeros(len(u))
     o.c = np.clip(o.c * V(1.17, 1.15, 1.02), 0, 1)        # a tree's bark takes a little more light in the game than a thing's (thing.gdshaderinc, LEAF)
     E = np.array(E); A = np.arctan2(E[:, 1], E[:, 0]); D = np.hypot(E[:, 0], E[:, 1]); a = np.arange(m) / m * 6.2832; w = np.abs(np.angle(np.exp(1j * (a[:, None] - A[None])))); f = rounds(kind, np.array([D[w[i] < 6.3 / m].max() if (w[i] < 6.3 / m).any() else D[w[i].argmin()] for i in range(m)]), top, sd, .045)
-    f.c = np.clip(f.c * lerp(.80, 1.0, ss(0, .05, np.abs(hinge(f.p[:, 0], f.p[:, 1]))))[:, None], 0, 1); wood, heart = hx(WOOD[kind]), hx(HEART[kind]); L = [o, f]; plain = join(L); fit = lambda s: setattr(s, 'p', (s.p - V(0, 0, sink)) / k) or s
+    f.c = np.clip(f.c * lerp(.80, 1.0, ss(0, .05, np.abs(hinge(f.p[:, 0], f.p[:, 1]))))[:, None], 0, 1); wood, heart = hx(WOOD[kind]), hx(HEART[kind]); L = [o, f]; plain = join(L); L.append(slivers(o, 620 if kind != 'birch' else 340, lambda p, N: np.stack([p[:, 0], p[:, 1], -2.2 * np.hypot(p[:, 0], p[:, 1])], 1), (.05, .20), (.006, .018), (.42, .62), sd, light=.30)); fit = lambda s: setattr(s, 'p', (s.p - V(0, 0, sink)) / k) or s
     for v in range(4):                     # what tore: rows of standing fibre along the strip, ragged as a broken stick, low toward its ends
         n = int(26 + 90 * r); y = np.linspace(-.90, .90, n) * r + R.uniform(-.3, .3, n) * r / n; x = .16 * r + .05 * r * np.sin(y / r * 4) + (v - 1.5) * .020 * (.4 + r) + R.normal(size=n) * .003; u = noise(y / r * 5 + v * 7.3, y * 0 + sd); h = (.006 + .115 * ss(.35, .95, u) ** 1.5 * R.uniform(.25, 1, n) * np.where(np.arange(n) % 2, 1, .45)) * (.55 + r) * ss(1.0, .55, np.abs(y) / r) * (1 if v in (1, 2) else .6); z = top(x, y)
         P = np.concatenate([np.stack([x, y, z - .02], 1), np.stack([x + R.normal(size=n) * .006, y, z + h], 1)]); i = np.arange(n - 1); f = np.concatenate([np.stack([i, i + 1, i + 1 + n], 1), np.stack([i, i + 1 + n, i + n], 1)]); C = np.concatenate([np.tile(lerp(wood, heart, .7) * .8, (n, 1)), wood * R.uniform(.92, 1.18, (n, 1))])

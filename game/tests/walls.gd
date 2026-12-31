@@ -1,10 +1,39 @@
 extends Bot
-## Up every stair of the walls and along their walks, on foot, in any water:   T=170 sh tools/play.sh walls all C:/folder water=trial [stairs=6]
+## Up every stair of the walls and along their walks, on foot, in any water:   T=170 sh tools/play.sh walls all C:/folder water=trial [stairs=6] [ring=4,42,60]
 ## Of the slabs of stone (home.json): a narrow one that rises is a stair, the others are the walk, piece by piece.
 
 var walk := []                   ## [Vector3 the middle of a piece of it, the slab]
 var been := {}
 var towers := 0
+
+## Up here he never leaps when he is stuck: a leap clears the rail on the walk's inner edge, as it may, and nobody shall need one to get round.
+func tap(c: int) -> void:
+	if c != KEY_SPACE: super(c)
+
+## Nor does he turn aside while he still moves: the bot's own measure (0.35 m nearer in 0.4 s) called it stuck when he only slid along a wall to a doorway, turned him away from it by chance
+## and was at fault itself, 8 times of 14 at Vesterborg's gatehouse (2026-12-31). Stuck is who stands.
+func _run(x: float, z: float, r: float, most: float, stop: Callable) -> bool:
+	var was: Vector3 = h().p
+	var stuck := 0.0
+	var side := 1.0
+	var t := 0.0
+	key(KEY_W)
+	while dist(x, z) > r and t < most:
+		look(x, z)
+		if stuck > 0.0:
+			main.view.yaw += side * 1.25
+			stuck -= F
+		await step()
+		t += F
+		if roundi(t / F) % 12 == 0:
+			if h().p.distance_to(was) < 0.12 and stuck <= 0.0:
+				stuck = 0.5 + randf() * 1.1
+				if randf() < 0.45: side = -side
+			was = h().p
+		if stop.is_valid() and stop.call(): break
+	key(KEY_W, false)
+	await step(2)
+	return dist(x, z) <= r
 
 func play() -> void:
 	var stairs := []
@@ -15,6 +44,25 @@ func play() -> void:
 	walk = walk.filter(func(q: Array) -> bool: return not _in_crag(q[0]))
 	say("%d stairs, %d pieces of walk" % [stairs.size(), walk.size()])
 	if not want(stairs.size() > 0, "there are stairs of stone in %s" % Waters.now): return
+	if main.args.has("ring"):          # only the ring round a place, from the walk itself: ring=x,z,metres (a castle's stairs are inside its towers)
+		var r := str(main.args.ring).split_floats(",")
+		walk = walk.filter(func(q: Array) -> bool: return Vector2(q[0].x - r[0], q[0].z - r[1]).length() < r[2] and not _yard(q[0]))
+		if not want(walk.size() > 0, "there is a walk round %.0f, %.0f" % [r[0], r[1]]): return
+		var parts := 0
+		while parts < 12:          # what does not hang together with the rest (an outer gate) is walked by itself
+			var left := walk.filter(func(q: Array) -> bool: return not been.has(q[1]))
+			if left.is_empty(): break
+			parts += 1
+			h().p = left[0][0] + Vector3(0, 0.1, 0)
+			h().drawn = h().p.y
+			h().v = Vector3.ZERO
+			await step(20)          # he stands before he goes: else he counts as stuck at once, and leaps over the rail
+			await _round()
+		say("the walk hangs together in %d parts" % parts)
+		say("%d of %d pieces of the ring walked, %d times through a tower" % [been.size(), walk.size(), towers])
+		for q: Array in walk:
+			if not been.has(q[1]): say("   not walked: %s" % q[0].snappedf(0.1))
+		return
 	stairs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(a.get("to", a.y) - a.y) > absf(b.get("to", b.y) - b.y))      # the great ones by the gates before those in the towers
 	for s: Dictionary in stairs.slice(0, int(main.args.get("stairs", "6"))): await _up(s)
 	await pic("on_the_wall", {"dist": 6.0, "pitch": 0.2})
@@ -24,6 +72,12 @@ func play() -> void:
 func _in_crag(p: Vector3) -> bool:
 	for i in 8:
 		if Land.height(p.x + sin(i * PI / 4.0) * 1.2, p.z + cos(i * PI / 4.0) * 1.2) > p.y + 1.0: return true
+	return false
+
+## The flags along a yard's own holding wall: beside them the ground is as high.
+func _yard(p: Vector3) -> bool:
+	for i in 8:
+		if absf(Land.height(p.x + sin(i * PI / 4.0) * 2.6, p.z + cos(i * PI / 4.0) * 2.6) - p.y) < 0.7: return true
 	return false
 
 ## A place on a slab: k from its one end to the other.
@@ -53,6 +107,10 @@ func _up(s: Dictionary) -> void:
 	if not want(h().p.y > head.y - 0.6, "the stair at %.0f, %.0f: he comes to %.1f of %.1f m" % [foot.x, foot.z, h().p.y, head.y]):
 		await pic("stair_%.0f_%.0f" % [foot.x, foot.z])
 		return
+	await _round()
+
+## From where he stands along the walk as far as it goes.
+func _round() -> void:
 	var n := 0
 	var was: Variant = null
 	while n < 400:      # on to the nearest piece he has not been on, as long as there is one beside him
@@ -74,6 +132,11 @@ func _up(s: Dictionary) -> void:
 		if best == null: break
 		been[best[1]] = true
 		var top: Vector3 = best[0]
+		if far > 7.5:      # back past what he has walked already: along the walk, not straight over the inner edge where it bends (stuck at the rail there he leaps, and goes over it)
+			var by: Variant = null
+			for q: Array in walk:
+				if been.has(q[1]) and absf(q[0].y - h().p.y) < 2.2 and q[0].distance_to(h().p) < 7.5 and q[0].distance_to(top) < far - 2.0 and (by == null or q[0].distance_to(top) < by.distance_to(top)): by = q[0]
+			if by != null: await go(by.x, by.z, 0.8, 6.0)
 		if not await go(top.x, top.z, 0.8, 8.0) or h().p.y < top.y - 0.7:
 			want(false, "from the walk at %s he comes no further than %s, wanted %s" % [was, h().p.snappedf(0.1), top.snappedf(0.1)])
 			await pic("walk_%.0f_%.0f" % [top.x, top.z])

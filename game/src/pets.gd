@@ -624,7 +624,7 @@ static func _cat(q: Pet, dt: float, h: Hero) -> void:
 static func _on(q: Pet, pace: float) -> void:
 	if q.spots.size() < 2:
 		_settle(q)
-		if q.up > 0.0 or q.at().distance_to(Vector2(q.spots[0][0], q.spots[0][1])) < 0.3: return
+		if q.spots.is_empty() or q.up > 0.0 or q.at().distance_to(Vector2(q.spots[0][0], q.spots[0][1])) < 0.3: return      # (none left that it can come to: it stays)
 	var i := _rnd.randi() % q.spots.size()
 	if i == q.spot: i = (i + 1) % q.spots.size()
 	q.spot = i

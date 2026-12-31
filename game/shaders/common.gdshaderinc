@@ -42,8 +42,14 @@ float gustAt(vec2 p){ vec2 q=p+uCs*1.8; float a=.5+.5*sin(dot(q,vec2(.046,.020))
 /* under a roof (src/lights.gd lays the map): x how much of the sky the place sees, y whether a roof is over it */
 global uniform sampler2D uRoom : filter_linear, repeat_disable; global uniform vec3 uRoomAt;
 vec2 roomAt(vec3 p,vec3 n){ vec2 q=(p.xz+n.xz*.34-uRoomAt.xy)/uRoomAt.z; if(q.x<.005||q.y<.005||q.x>.995||q.y>.995) return vec2(1.,0.); vec4 m=textureLod(uRoom,q,0.); return vec2(p.y<m.g+.06?m.r:1.,p.y<m.g-.14?smoothstep(.25,.75,m.b):0.); }
+/* how open to the weather a place lies: 0 in a house, and under a stall's awning or a shed's roof, which stands in the fourth place of the map and takes no light away */
+float openTo(vec3 p){ vec2 q=(p.xz-uRoomAt.xy)/uRoomAt.z; if(q.x<.005||q.y<.005||q.x>.995||q.y>.995) return 1.; vec4 m=textureLod(uRoom,q,0.); float o=p.y<m.g-.14?1.-smoothstep(.25,.75,m.b):1.;
+#ifdef OWN_LAND
+  /* (on the ground it drives in further here than there) */ m.a=textureLod(uRoom,q+((texture(uN,p.xz*.21).rg-.5)*1.5+(texture(uN,p.zx*1.1).rg-.5)*.5)/uRoomAt.z,0.).a;
+#endif
+  return o*smoothstep(-.22,-.08,p.y-m.a); }
 /* what the weather leaves on a thing out of doors: darker and richer when wet, white on what faces up in snow. wet, snow: how much of each this thing takes. Gives back how open to the weather it lies */
-float weatherOn(inout vec3 c,vec3 p,vec3 n,float wet,float snow){ if(uWx.x+uWx.y<.002) return 0.; float o=1.-roomAt(p,vec3(0.)).y; c*=1.-wet*uWx.x*o; if(uWx.y>.002){ float ns=texture(uN,p.xz*.23).r*.6+texture(uN,p.xz*.9+p.y*.3).g*.4, s=smoothstep(.95-uWx.y*.80,1.18-uWx.y*.80,n.y*.78+(ns-.5)*.55+.12)*o; c=mix(c,mix(vec3(.74,.79,.88),vec3(.84,.865,.89),smoothstep(.3,.7,ns)),s*snow); } return o; }
+float weatherOn(inout vec3 c,vec3 p,vec3 n,float wet,float snow){ if(uWx.x+uWx.y<.002) return 0.; float o=openTo(p); c*=1.-wet*uWx.x*o; if(uWx.y>.002){ float ns=texture(uN,p.xz*.23).r*.6+texture(uN,p.xz*.9+p.y*.3).g*.4, s=smoothstep(.95-uWx.y*.80,1.18-uWx.y*.80,n.y*.78+(ns-.5)*.55+.12)*o*smoothstep(-.03,.12,n.y); /* (none on an upright wall: it ran down the boards there in white streaks) */ c=mix(c,mix(vec3(.74,.79,.88),vec3(.84,.865,.89),smoothstep(.3,.7,ns)),s*snow); } return o; }
 /* the sky in the wet skin of what faces up */
 vec3 wetShine(vec3 view,vec3 vn,float up,float k){ float fw=pow(1.-clamp(dot(view,vn),0.,1.),3.); return uHor*(fw*fw*.30+.018)*smoothstep(.15,.9,up)*uWx.x*k; }
 /* the leaves turn, each tree to a colour of its own: yellow, ochre, rust. What is evergreen (pine, juniper, heather) has more blue in its green, and stays */

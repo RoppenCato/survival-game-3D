@@ -2,6 +2,7 @@
 fences with their gates, kitchen plots, wood stacks. Fences run along x, 4 m from -2 to 2, and hang on each other's posts."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from city_house import *
+from lines import *
 RED, YEL, BLU, WHT, GRN = '#a34a35', '#cfa647', '#4a6f92', '#e2d8bd', '#6d7f4a'
 def leaves(R, n, c, r_, size, col, slim=.72, droop=.15, inner=.55):
     """a small plant: leaves turned out from its middle, darker within"""
@@ -10,13 +11,15 @@ def lt(prof, n, c, at_=(0, 0, 0), rough=.0, seed=0, tone=.25):
     s = lathe(prof, n if not far_() else max(6, n // 2), hx(c)); k = noise(s.p[:, 0] * 5 + seed, s.p[:, 1] * 5, s.p[:, 2] * 5); s.p[:, :2] *= (1 + rough * (k - .5))[:, None]; s.normals(); s.c = np.clip(s.c * (1 - tone / 2 + tone * k)[:, None], 0, 1); s.p = s.p + np.array(at_, float); return s
 def lid(x, y, z, r_, c, n=14): t = np.arange(n) / n * 6.2832; s = Skin(np.concatenate([[(x, y, z)], np.stack([x + np.cos(t) * r_, y + np.sin(t) * r_, t * 0 + z], 1)]), [(0, i + 1, (i + 1) % n + 1) for i in range(n)]); s.n = np.tile(Z_, (n + 1, 1)); s.c = np.concatenate([[hx(c) * 1.1], np.tile(hx(c) * .9, (n, 1))]); return s
 def tub(x, y, r_, h, c, seed, full=.86, wood='#8c7352', hoops=2):
-    n = max(10, int(r_ * 26)); t = (np.arange(n) + .5) / n * 6.2832; L = [bars([(x + math.cos(a) * r_ * 1.04, y + math.sin(a) * r_ * 1.04, 0) for a in t], [(x + math.cos(a) * r_ * .96, y + math.sin(a) * r_ * .96, h) for a in t], np.full(n, 6.2832 * r_ / n * .99), .05, np.array([V(math.cos(a), math.sin(a), 0) for a in t]) if False else (0, 0, 1), [wood], seed, 2)] if False else [lt([(r_ * 1.05, 0), (r_ * 1.0, h), (r_ * .90, h), (r_ * .92, .06), (.02, .06)], n, wood, (x, y, 0), .02, seed, .4)]
-    for i in range(hoops): z = h * (.22 + .56 * i / max(1, hoops - 1)); L.append(lt([(r_ * 1.04, z - .03), (r_ * 1.07, z - .02), (r_ * 1.065, z + .02), (r_ * 1.03, z + .03)], n, '#5c4a38', (x, y, 0)))
+    n = max(10, int(r_ * 26)) if not far_() else max(8, int(r_ * 14)); w = [wood, '#7d6547', '#9a7f5a']; L = shift([staved([(r_ * 1.05, 0), (r_ * 1.0, h)], n, w, seed, inside=[(r_ * .90, h), (r_ * .92, .06)], joints=not far_()), lt([(r_ * 1.0, h), (r_ * .90, h)], n, wood), lid(0, 0, .06, r_ * .93, '#5e4c36')], V(x, y, 0))
+    if not far_(): L += [q for q in (slivers(L[0], int(60 * r_ * h) + 20, lambda p, N: Z_, (.06, .22), (.003, .006), seed=seed),) if q is not None]
+    for i in range(hoops): z = h * (.22 + .56 * i / max(1, hoops - 1)); L.append(lt([(r_ * 1.04, z - .03), (r_ * 1.07, z - .02), (r_ * 1.065, z + .02), (r_ * 1.03, z + .03)] if not far_() else [(r_ * 1.075, z - .035), (r_ * 1.07, z + .035)], n if not far_() else 32, '#5c4a38', (x, y, 0)))
     if c: L.append(lid(x, y, h * full, r_ * .93, c))
     return L
 def pot(x, y, z, h, w, seed, c='#a06a48'): return lt([(w * .5, 0), (w * .92, h * .28), (w, h * .5), (w * .72, h * .8), (w * .56, h * .88), (w * .68, h), (w * .55, h * .97), (w * .45, h * .85)], 11, c, (x, y, z), .02, seed)
+def clayed(s, n, seed): return [q for q in (slivers(s, n, lambda p, N: np.cross(Z_, N) + V(0, 0, .25), (.10, .34), (.005, .014), (.74, .88), seed, light=.45), slivers(s, n // 5, lambda p, N: np.cross(Z_, N) * .3 + Z_, (.14, .40), (.004, .008), (.42, .58), seed + 1)) if q is not None] if not far_() else []          # the strokes of the hand that laid the clay, and where it dried apart
 def kiln(seed):
-    m = lambda a, z: .10 * (noise(np.cos(a) * 2 + 3, np.sin(a) * 2, z * 2) - .5); s = lathe([(.98, -.1), (.97, .3), (.90, .7), (.74, 1.1), (.50, 1.42), (.30, 1.55), (.24, 1.62), (.20, 1.55), (.18, 1.3)], 26 if not far_() else 9, hx('#a57e59'), bump=m); k = noise(s.p[:, 0] * 4, s.p[:, 1] * 4, s.p[:, 2] * 4); s.c = np.clip(s.c * (.75 + .5 * k)[:, None] * (1 - .55 * ss(1.35, 1.62, s.p[:, 2]))[:, None], 0, 1); L = [s]
+    m = lambda a, z: .10 * (noise(np.cos(a) * 2 + 3, np.sin(a) * 2, z * 2) - .5); s = lathe([(.98, -.1), (.97, .3), (.90, .7), (.74, 1.1), (.50, 1.42), (.30, 1.55), (.24, 1.62), (.20, 1.55), (.18, 1.3)], 26 if not far_() else 9, hx('#a57e59'), bump=m); k = noise(s.p[:, 0] * 4, s.p[:, 1] * 4, s.p[:, 2] * 4); s.c = np.clip(s.c * (.75 + .5 * k)[:, None] * (1 - .55 * ss(1.35, 1.62, s.p[:, 2]))[:, None], 0, 1); L = [s] + clayed(s, 260, seed)
     F = PL_(-.80); o = Hole(0, .5, .02, .26); L.append(block(lambda u, z, h: np.stack(np.broadcast_arrays(np.asarray(u, float), -.70 - np.asarray(h, float), np.asarray(z, float)), -1), -.46, .46, 0, .42, -.1, .72, seed, 'flrt', holes=(o,), big=.7, warp=0)); L.append(dark(PL_(-1.12), -.25, .25, 0, .50, .012, '#1f1714')); L.append(lid(0, -1.45, .02, .42, '#3b332c'))
     if not far_(): R = rs(seed); L += [cobble((math.cos(a) * 1.08, math.sin(a) * 1.08, .04), .16) for a in np.arange(14) * .449 if abs(a - 4.71) > .5]; L += [pot(1.35, -.4 + i * .42, 0, .34, .15, i, ('#a06a48', '#8f7d66', '#b1805a')[i]) for i in range(3)]
     return L
@@ -44,7 +47,7 @@ def hung(x0, x1, z, drop, c, seed, y=0.0, stripe=None, hem=0.0):
     C = C * (.84 + .30 * (.5 + .5 * np.cos(u * (x1 - x0) * 7 + f[1] + v * .8)))[..., None] * (1.05 - .12 * v)[..., None]; return sheet(P, np.clip(C, 0, 1).reshape(-1, 3), .008)
 def cloths(seed, cs, wide=4.2):
     X = (-wide / 2, wide / 2); L = [bars([(x, 0, -.3) for x in X], [(x, 0, 2.35) for x in X], .11, .11, (0, 1, 0), OAKG, seed, 3), log((-wide / 2 - .25, 0, 2.38), (wide / 2 + .25, 0, 2.36), .045, .04, '#8a7558', seed, 7, 5), bars([(x, y, -.1) for x in X for y in (-.55, .55)], [(x, y * .05, 1.5) for x in X for y in (-.55, .55)], .08, .08, (1, 0, 0), OAKG, seed + 1, 2)]; w = (wide - .3) / len(cs)
-    for i, c in enumerate(cs): a = -wide / 2 + .15 + i * w; d = 1.65 + .22 * math.sin(seed + i * 2.2); L += [hung(a + .05, a + w - .05, 2.40, d, c, seed + i, -.06, None if i % 2 else WHT), hung(a + .05, a + w - .05, 2.40, d * .72, c, seed + 40 + i, .06)]
+    for i, c in enumerate(cs): a = -wide / 2 + .15 + i * w; d = 1.65 + .22 * math.sin(seed + i * 2.2); L += [hung(a + .05, a + w - .05, 2.40, d, c, seed + i, -.06), hung(a + .05, a + w - .05, 2.40, d * .72, c, seed + 40 + i, .06)]
     return L
 both('city_cloths_1', lambda: cloths(1861, (RED, YEL, BLU)), .06, None); both('city_cloths_2', lambda: cloths(1867, (BLU, WHT, '#b9703f', GRN), 4.6), .06, None)
 def staves(seed):
@@ -58,7 +61,7 @@ both('city_shoes_1', lambda: benchof(1881, [shoe(-.62 + i * .24, -.05 + .1 * (i 
 def comb(x, y, z, a): c, s_ = math.cos(a), math.sin(a); return bar((x - .07 * c, y - .07 * s_, z), (x + .07 * c, y + .07 * s_, z), .05, .012, Z_, ['#d9c9a2'], 3, 2, grain=0)
 both('city_combs_1', lambda: benchof(1891, [comb(-.6 + i * .19, -.10 + .13 * (i % 2), .845, i * 1.1) for i in range(7)] + [log((.2, .16, .86), (.65, .1, .90), .022, .008, '#b9a27c', 3, 6, 5), log((.3, .2, .86), (.5, -.12, .95), .018, .006, '#b9a27c', 5, 6, 5), log((.0, .15, .86), (.3, .2, .87), .03, .03, '#8c7355', 9, 7, 2), lt([(.1, .83), (.13, .84), (.14, .92), (.12, .90), (.02, .85)], 12, '#8c7355', (-.35, .16, 0))]), .04, None)
 def oven(seed):
-    L = [block(lambda u, z, h: np.stack(np.broadcast_arrays(np.asarray(u, float), -np.asarray(h, float), np.asarray(z, float)), -1), -.95, .95, -.9, .9, -.1, .78, seed, 'fblrt', big=1.0, warp=0, nick=.2)]; m = lambda a, z: .06 * (noise(np.cos(a) * 2 + 3, np.sin(a) * 2, z * 2) - .5); s = lathe([(.86, .78), (.85, 1.0), (.74, 1.3), (.48, 1.52), (.02, 1.6)], 24 if not far_() else 9, hx('#c1a37a'), bump=m); s.c = np.clip(s.c * (.8 + .35 * noise(s.p[:, 0] * 4, s.p[:, 1] * 4, s.p[:, 2] * 4))[:, None], 0, 1); L.append(s)
+    L = [block(lambda u, z, h: np.stack(np.broadcast_arrays(np.asarray(u, float), -np.asarray(h, float), np.asarray(z, float)), -1), -.95, .95, -.9, .9, -.1, .78, seed, 'fblrt', big=1.0, warp=0, nick=.2)]; m = lambda a, z: .06 * (noise(np.cos(a) * 2 + 3, np.sin(a) * 2, z * 2) - .5); s = lathe([(.86, .78), (.85, 1.0), (.74, 1.3), (.48, 1.52), (.02, 1.6)], 24 if not far_() else 9, hx('#c1a37a'), bump=m); s.c = np.clip(s.c * (.8 + .35 * noise(s.p[:, 0] * 4, s.p[:, 1] * 4, s.p[:, 2] * 4))[:, None], 0, 1); L += [s] + clayed(s, 190, seed)
     o = Hole(0, .52, .80, .98); F = PL_(-.80); L += [arch(F, o, seed + 1, .16, out_=(.04, .07)), dark(F, -.26, .26, .80, 1.22, .015, '#251a14'), bar((.7, -1.2, .0), (.85, -1.0, 1.9), .04, .04, (0, 1, 0), OAKG, seed)]; L.append(bar((.85, -1.0, 1.7), (.88, -.96, 2.1), .22, .02, (0, 1, 0), OAKG, seed + 2)); return L
 both('city_oven_1', lambda: oven(1901), .05, None)
 def loaf(x, y, z, r_, seed, c='#b9803f'): s = lathe([(r_ * .9, 0), (r_, r_ * .22), (r_ * .8, r_ * .5), (r_ * .4, r_ * .64), (.002, r_ * .66)], 12 if not far_() else 6, hx(c)); s.c = np.clip(lerp(s.c * .8, hx('#dcb173'), (ss(.3, .8, noise(s.p[:, 0] * 30 + seed, s.p[:, 1] * 30)) * .6)[:, None]), 0, 1); s.p = s.p + V(x, y, z); return s

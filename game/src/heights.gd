@@ -82,7 +82,7 @@ static func _mark(h: Dictionary) -> void:
 				var a := i * TAU / 9.0 + 0.2 * sin(i * 3.1)
 				var lean := 0.275 + 0.02 * sin(i * 5.3)
 				Things.put("bPost_2", x - sin(a) * -1.25, z - cos(a) * -1.25, {"y": Land.height(x + sin(a) * 1.25, z + cos(a) * 1.25) - 0.1, "ry": a + PI, "rx": lean, "sx": 0.55, "sz": 0.55, "sy": 1.52 + 0.1 * sin(i * 2.3)})
-			for i in 7: Things.put("firewood", x + 0.5 * sin(i * 2.4), z + 0.5 * cos(i * 2.4), {"y": y + 0.12 + 0.13 * (i / 3), "ry": i * 1.1, "s": 1.7})
+			for i in 7: Things.put("firewood", x + 0.5 * sin(i * 2.4), z + 0.5 * cos(i * 2.4), {"y": Land.height(x + 0.5 * sin(i * 2.4), z + 0.5 * cos(i * 2.4)) + 0.11 + 0.04 * (i / 3), "ry": i * 1.1, "s": 1.7})
 			for i in 10: Things.put("rock_%d" % (1 + i % 4), x + sin(i * 0.628) * 1.62, z + cos(i * 0.628) * 1.62, {"ry": i * 2.1, "s": 0.55 + 0.12 * (i % 3)})
 			Things.solid([x, z, 1.35, y + 3.6, -99.0, "beacon", -1])
 		"watch":      # a low wall of stones against the weather, with a log behind it

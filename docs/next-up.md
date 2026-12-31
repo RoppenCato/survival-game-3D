@@ -34,7 +34,7 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 - **To play first**: a house on the building ground with round corners, a stone foot under it; then a boar at the table (a green frame if it had something rare), the bow drawn at a walk, a bed at noon, the river by Torstensdal and the faering from Old Aslak's quest to past the swell. After that a new game from the shore, for the new beginning with Arnor's wall, the food (is it hard enough without, are the small things felt?), three quests at a time and which leads to which, and Old Aslak's yard and store.
 - **Then**, in whatever order: the numbers in a fight (too many, too large?), the bars beside him in a fight, and the same over the toolbar (settings); a new game from the shore to the first house of his own; the storm on Vesterborg from the start screen again (is it a fight now, is it smooth, who is who, the rope); the runes' flap (Tab) and three of them in the arena; the blót from chapter 1; a boar in rags, then three wolves; the pouches and what each takes; building, with 1 to 6 over the pieces, the
   wall's two faces, F's mark, standing on a wall; the book and its achievements.
-- The choices in `docs/decisions.md`, T2 to T105, when there is something to say about them. The new ones are T94 to T105.
+- The choices in `docs/decisions.md`, T2 to T109, when there is something to say about them. The new ones are T94 to T109.
 - **By ear:** the raid's music, three versions (T64); every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio

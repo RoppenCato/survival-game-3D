@@ -94,6 +94,42 @@ static func free_spot(x: float, z: float, r := 1.4, from := 3.0, to := 30.0) -> 
 		d += 0.8
 	return null
 
+## Where somebody wakes whose game was saved in a town that has been built anew since: where he stood, if one can walk from there to the street (doors are open to him); else the nearest place from which one can.
+## p: where he stood. Where no houses are, and up on a wall's walk or a loft that is still there, he stays.
+static func woken(p: Vector3, reach := 28.0) -> Vector3:
+	if Houses.around(p.x, p.z, 16.0).is_empty(): return p
+	var low := maxf(Land.height(p.x, p.z), Things.slab_at(p.x, p.z, Land.height(p.x, p.z) + 0.6))
+	if p.y > low + 1.2 and absf(Things.slab_at(p.x, p.z, p.y) - p.y) < 0.4 and not _held(p, p.y): return p          # upstairs, on a floor that is still there
+	var box := Rect2(p.x - reach, p.z - reach, reach * 2.0, reach * 2.0)
+	var on := Folk.what_stands(box)
+	var l := Land.land_at(p.x, p.z)
+	var best: Net = null
+	var most := 0
+	var tried := 0
+	for i in 60:                                                       # a street is where the ground is laid with stone, or trodden, and open; of four such places the one that most of the ground hangs together with
+		var a := i * 2.4
+		var q := Vector2(p.x + cos(a) * (2.0 + i * 0.35), p.z + sin(a) * (2.0 + i * 0.35))
+		if best and best.is_free(q.x, q.y) or not (Land.kind_at(q.x, q.y) in ["cobble", "flags", "gravel", "earth"]) or Houses.room_at(q.x, q.y) or not is_free(q.x, q.y, 0.7): continue
+		var net := Net.new(l, box, on[0], on[1], on[2], on[3], q)
+		var n := net.free.count(1)
+		if n > most:
+			most = n
+			best = net
+		tried += 1
+		if tried == 4: break
+	if best == null: return p
+	if best.is_free(p.x, p.z) and not _held(p, low): return Vector3(p.x, maxf(low, p.y if p.y < low + 1.2 else low), p.z)
+	var k := best.near(p.x, p.z, reach)
+	if k < 0: return p
+	var to := best.place(k)
+	return Vector3(to.x, maxf(Land.height(to.x, to.y), Things.slab_at(to.x, to.y, Land.height(to.x, to.y) + 0.6)), to.y)
+
+## Whether a wall is within a hand's breadth of where he stands, his feet at y, or he stands in a thing.
+static func _held(p: Vector3, y: float) -> bool:
+	var at := Vector2(p.x, p.z)
+	return Things.walls_near(p.x, p.z).any(func(q: Array) -> bool: return q[6] < y + 1.6 and q[5] > y + 0.5 and Geometry2D.get_closest_point_to_segment(at, Vector2(q[0], q[1]), Vector2(q[2], q[3])).distance_to(at) < q[4] + 0.25) \
+		or Things.near(p.x, p.z).any(func(q: Array) -> bool: return (q.size() < 6 or q[5] != "folk") and (q[4] < -50.0 or absf(q[4] - y) < 1.5) and at.distance_to(Vector2(q[0], q[1])) < q[2])
+
 static func is_free(x: float, z: float, r: float) -> bool:
 	if Land.coast(x, z) < 6.0 or Land.fresh(x, z) != null: return false
 	if absf(Land.height(x + r, z) - Land.height(x - r, z)) > r * 0.5: return false
@@ -368,7 +404,7 @@ func _flames(h: Dictionary) -> void:
 	_evening = Node3D.new()
 	add_child(_evening)
 	for f: Dictionary in lamps: _burn(Vector3(f.x, f.y, f.z), f.get("size", 0.13), f.get("seen", 60.0), _evening if f.get("night") else self)
-	for f: Dictionary in h.smokes: _smokes(Vector3(f.x, f.y, f.z), 320.0)
+	for f: Dictionary in h.smokes: _smokes(Vector3(f.x, f.y, f.z), 320.0, self, f.get("much", 1.0))
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at
 		_burn(l * Vector3(0, -0.33, 0.215), 0.11, 60.0)
@@ -445,9 +481,9 @@ func _burn(at: Vector3, size: float, far := 130.0, to: Node3D = self, tall := 1.
 	m.visibility_range_end = far
 	to.add_child(m)
 
-func _smokes(at: Vector3, far: float, to: Node3D = self) -> void:
+func _smokes(at: Vector3, far: float, to: Node3D = self, much := 1.0) -> void:
 	var fire := far > 400.0
-	var m := Flame.smoke((0.85 if fire else 0.6) * (0.65 if float(Waters.it.snow) > 0.5 else 1.0), fire)      # thinner in the still cold air of the north, where so many stand side by side
+	var m := Flame.smoke(much * (0.85 if fire else 0.6) * (0.65 if float(Waters.it.snow) > 0.5 else 1.0), fire)      # thinner in the still cold air of the north, where so many stand side by side
 	m.position = at + Vector3(0, 0.5, 0)
 	m.visibility_range_end = far
 	to.add_child(m)

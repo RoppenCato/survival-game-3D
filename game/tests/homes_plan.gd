@@ -60,6 +60,9 @@ var door := Vector3.ZERO
 var doors := []
 var sods := []                    ## where sod lies: [its masses, its eaves]. It is thinner than straw, and the heads of posts came out through it
 var proud := []                   ## the one great gable, on the hall and one or two proud houses of a village, that has horns and red carved boards: [x, z, half its width, aisles and all]. All other boards are plain wood and cross nowhere, on small roofs and gates always (Angus, GD, after three who judged blind)
+var fixed := []                   ## beds that have their place: [x, z, turned], and
+var keep := []                    ## floor that stays free, for what a raid finds there: [x, z, how far round] (a house that stands in the place of another: homes_kinds.gd, "the south's")
+var roomy := false               ## so long a room that a second round of goods stands in what the first left empty
 var base := 0.18                  ## how high its floor lies
 
 func chance(p: float) -> bool: return rnd.randf() < p
@@ -144,6 +147,10 @@ func roofs(M: Array, y: float, k: String, low := false, pt := "roof") -> void:
 	L.sort_custom(func(p: Array, r: Array) -> bool: return p[2] < r[2])
 	for q: Array in L: piece(q[0], q[1], q[2], q[3], q[4], -1, pt, q[5])
 
+## The crest over a ridge where another as high comes in from the side: there no two slopes meet that would close it by themselves. at: the middles, every two metres.
+func crown(at: Array, y: float, a: float) -> void:
+	for q: Vector2 in at: piece("ridge", q.x, y, q.y, a, -1, "roof", {"phase": 16})
+
 ## A block of rooms: floor, walls of so many storeys, roof, what fills the gables, timbers. o: walls {Vector2i(x, z) of a side: kind, "" for none}, up the same for the upper storey, wall, high, gable (kinds), v (a kind's look), roof, low, floor, timbers, y
 func block(M: Array, o := {}) -> void:
 	var C := cells(M)
@@ -197,12 +204,13 @@ func _frame(C: Dictionary, E: Array[Flank], y: float, walls: Dictionary, _y0: fl
 		piece("beam", e.x, y + W, e.z, e.turn(), -1, "timber")
 
 ## What stands over the walls up to the slope, at every side the roof does not end at: boards or clay, cut to it.
-func _ends(M: Array, _C: Dictionary, E: Array[Flank], top: float, k: String, low: bool, look: Dictionary, skip: Array) -> void:
+func _ends(M: Array, C: Dictionary, E: Array[Flank], top: float, k: String, low: bool, look: Dictionary, skip: Array) -> void:
 	var by := 0.5 if low else 1.0
 	for e in E:
 		if skip.has(e.at()): continue
 		var q := _over(M, e) * by
 		var mid := height(M, e.x - e.nx, e.z - e.nz, e.x, e.z) * by
+		if _closes(M, e.x - e.nx, e.z - e.nz) == ("x" if e.nx else "z"): mid = height(M, e.x - e.nx, e.z - e.nz, e.x - e.nx, e.z - e.nz) * by      # no piece cuts back the top of a roof six metres wide: it goes on to the end, and the boards up to it
 		if maxf(maxf(q.x, q.y), mid) < 0.3: continue
 		var a := e.turn()
 		if k == "gable" and minf(q.x, q.y) < 0.1 and absf(mid - (q.x + q.y) / 2.0) < 0.1:
@@ -214,6 +222,32 @@ func _ends(M: Array, _C: Dictionary, E: Array[Flank], top: float, k: String, low
 			var cut := [q.x - y, mid - q.x, q.x - y, mid - q.x] if absf(mid - (q.x + q.y) / 2.0) < 0.1 else [mid - y, mid - q.x, mid - y, q.y - mid]      # one slope over it, or the top of the roof
 			piece(kk, e.x, top + y, e.z, a, look.get(kk, -1), "gable", {"phase": 12 + y / 100.0, "top": cut if absf(mid - (q.x + q.y) / 2.0) > 0.1 else [mid - y, (q.y - q.x) / 2.0, mid - y, (q.y - q.x) / 2.0]})
 			y += W
+
+	for c: Vector2i in C:      # over a hip such a top ends in the air: a small gable stands there on the hip's upper edge (until 2026-12-31 it was open, and one looked in from any height)
+		var way := _closes(M, c.x, c.y)
+		if way == "": continue
+		var foot := height(M, c.x, c.y, c.x - 1, c.y - 1) * by
+		for n: Vector2i in ([Vector2i(1, 0), Vector2i(-1, 0)] if way == "x" else [Vector2i(0, 1), Vector2i(0, -1)]):
+			var f := c + n * 2
+			if not C.has(f) or _closes(M, f.x, f.y) == way or height(M, f.x, f.y, c.x + n.x, c.y + n.y) * by > foot + 0.5 * by: continue
+			var rise := height(M, c.x, c.y, c.x, c.y) * by - foot
+			piece("wall", c.x + n.x, top + foot, c.y + n.y, atan2(n.x, n.y), look.get("wall", -1), "gable", {"phase": 12.5, "top": [rise, rise, rise, -rise]})
+
+## No aisle and no lean-to goes on to the end of a side the roof comes down over with a whole hip: its straw stood out over the hip like a board. Such an end is cut back in its upper part alone ("half"), or the aisle ends before it.
+func _past_a_hip() -> void:
+	for q: Array in P:
+		if not q[0].ends_with("O"): continue
+		for r: Array in P:
+			if r == q or not (r[7].has("lean") or r[7].get("phase", 0) == 11) or not r[0].begins_with("roof"): continue
+			var d := Vector2(absf(r[1] - q[1]), absf(r[3] - q[3]))
+			if d.x < 2.1 and d.y < 2.1 and minf(d.x, d.y) < 0.1 and absf(r[2] - q[2]) < 1.2: push_error("%s: the roof beside the hip at %.0f, %.0f goes on past it" % [id if id else kind, q[1], q[3]])
+
+## Where one piece of roof closes over a square from both sides, which way its ridge goes; "" where it does not.
+func _closes(M: Array, x: float, z: float) -> String:
+	var h := height(M, x, z, x, z)
+	for s: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]: if height(M, x, z, x + s.x, z + s.y) > h - 0.5: return ""
+	for m: Mass in M: if m.has(x, z) and is_equal_approx(m.over(x, z), h): return m.along
+	return ""
 
 ## A wall across a mass from one long side to the other, and boards up to its roof: behind an open porch under the same roof, or where a lower roof meets a higher house. at: where along the ridge; way: 1 or -1, which way is out; walls by their middle as in block, "" for none.
 func across(m: Mass, at: int, way: int, top: float, k: String, o := {}) -> void:
@@ -309,7 +343,7 @@ func lean_to(S: Array, way: Vector2i, top: float, o := {}) -> void:
 	if o.get("floor", "") == "": for s: Vector2i in S: covers.append([s.x + way.x - 1, s.y + way.y - 1, s.x + way.x + 1, s.y + way.y + 1])
 	for s: Vector2i in S:
 		var c := s + way
-		piece("roofL", c.x, top - 1.0, c.y, a, -1, "roof")      # sod lies on steep roofs only: a low one beside it is thatched
+		piece("roofL", c.x, top - 1.0, c.y, a, -1, "roof", {"lean": true})      # sod lies on steep roofs only: a low one beside it is thatched
 
 # ---------------------------------------------------------------- within
 

@@ -132,10 +132,11 @@ static func _spot(id: String) -> Dictionary:
 	var t: float = Play.S.day.t
 	var n := Hird.number(id)
 	var o := {}
-	var fires := Build.pieces.filter(func(p: Dictionary) -> bool: return p.k == "hearth" and Vector2(p.x, p.z).distance_to(s) < Ch1.GROUND)
+	var fires := Build.pieces.filter(func(p: Dictionary) -> bool: return p.k in Hearths.HOT and Vector2(p.x, p.z).distance_to(s) < Ch1.GROUND)
 	if fires.size() and (t < 7.5 or t > 18.0 or t > 11.6 and t < 13.0 or randf() < 0.2):
 		var f: Dictionary = fires[n % fires.size()]
 		var a := n * 0.95 + randf_range(-0.15, 0.15)
+		if f.k in Hearths.WALLED: a = PI / 2.0 - float(f.a) + (n % 5 - 2) * 0.5 + randf_range(-0.1, 0.1)      # before a fireplace, not behind it
 		o = {"at": Vector2(f.x, f.z) + Vector2(cos(a), sin(a)) * 2.1, "face": Vector2(f.x, f.z), "do": "sit", "t": randf_range(60, 140)}
 	else:
 		var work := Build.pieces.filter(func(p: Dictionary) -> bool: return p.k in ["bench", "butch", "loom", "anvil", "charClamp", "chest"] and Vector2(p.x, p.z).distance_to(s) < Ch1.GROUND and not Ch1._roofed(p))

@@ -256,6 +256,6 @@ static func between(ax: float, az: float, bx: float, bz: float, y: float) -> boo
 		for w: Array in Things.walls_near(c.x, c.y):
 			if seen.has(w): continue
 			seen[w] = true
-			if w[5] < y + 1.3 or w[6] > y + 1.3: continue
+			if w[5] < y + 1.3 or w[6] > y + 1.3 or w.size() > 7 and w[7] is float and w[7] == 2.0: continue      # (2: a fence of rails; one sees through it, him as well who goes bent)
 			if Geometry2D.segment_intersects_segment(a, b, Vector2(w[0], w[1]), Vector2(w[2], w[3])) != null: return true
 	return false

@@ -155,6 +155,33 @@ def kits():
     return out
 
 
+FILLED = ('store', 'byre', 'smithy', 'boathouse', 'lean')      # the villages' own kit has these as shells: what stands in them comes from home water's, which are as large within (homes.py, KEPT)
+
+
+def filled(w, kind, q, like=None):
+    """A store, byre, smithy or boathouse of the villages' own kit with what stands in one of home water's as large, its door in the same place: that by number (like), else each in turn."""
+    made, turns = w.__dict__.setdefault('_made', {}), w.__dict__.setdefault('_turns', {})
+    door = q['doors'][0]['at']
+    L = [n for n, o in enumerate(w.stock.houses) if o['id'] == q['id'] and (o['w'], o['d']) == tuple(q['size'])]
+    L = [n for n in L if abs(w.stock.houses[n]['door']['x'] - door[0]) < .3] or L
+    if like not in L:
+        turns[kind] = turns.get(kind, -1) + 1
+        like = L[turns[kind] % len(L)] if L else None
+    if (kind, like) in made: return made[kind, like]
+    B = made[kind, like] = {**of_kit(kind, q, w.stock), 'n': like if like is not None else 0, 'row': q}
+    if like is None: return B
+    old = w.stock.houses[like]
+    up, hw, hd = q['floor'] - .1, old['w'] / 2 - .1, old['d'] / 2 - .1      # (what stands in the old one stands on trodden earth ten centimetres high)
+    within = lambda x, z: abs(x) < hw and abs(z) < hd
+    for t in old['things']:
+        if t[16] < .5 and within(t[10], t[12]) and (t[0].startswith('bBeam') or not (t[0][0] in 'bh' and t[0][1].isupper())):
+            B['things'].append([*t[:11], t[11] + up, *t[12:]])
+    B['solids'] += [[*p[:3], p[3] + up, *p[4:5], -1] for p in old['solids'] if within(p[0], p[1])]
+    B['walls'] += [[*p[:5], *[v + up for v in p[5:7]], *p[7:]] for p in old['walls'] if max(abs(p[0]), abs(p[2])) < hw - .2 and max(abs(p[1]), abs(p[3])) < hd - .2]
+    for k in ('fires', 'smokes', 'shafts', 'benches', 'use', 'chests'): B[k] += [{**p, **({'y': p['y'] + up} if 'y' in p else {})} for p in old.get(k, []) if within(p['x'], p['z'])]
+    return B
+
+
 def of_kit(name, q, stock):
     """A building of a kit as the houses of home water are kept."""
     o = {k: [] for k in ('things', 'walls', 'solids', 'rooms', 'slabs', 'seats', 'beds', 'lamps', 'shafts', 'smokes', 'fires', 'benches', 'tables', 'chests', 'use', 'panes', 'doors', 'roofs')}

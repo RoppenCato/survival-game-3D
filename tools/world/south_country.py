@@ -1,8 +1,8 @@
 """Akkerey outside the walls: roads, brooks, the villages Humleby, Epleton, Sildevik and Tarwick, the fields, hedges, orchards and woods (Vern, for Angus, GD, 2026-12-29). Turns in degrees: 0 looks south, 90 east."""
 import numpy as np
 from water import *
-import south_kit as kit
-from south_town import beside, heap, any_, GOODS
+import south_kit as kit, wild
+from south_town import beside, heap, any_, GOODS, rng as town_rng
 
 rng = np.random.default_rng(311)
 FARM = ('barrel', 'crate', 'sackPile', 'barrel2')
@@ -56,6 +56,7 @@ def signs(ak):
 
 def hedge(ak, points, gaps=(), trees=.05):
     """A hedgerow: thorn and hazel shoulder to shoulder, here and there a tree let grow; gaps: (x, z, wide)."""
+    wild.again('south', (rng, town_rng), 'hedge', points[0])
     P = along(np.array(points, float), .95)[:, :2]
     ak.clear(Line(points, 5.))
     for k, (x, z) in enumerate(P):
@@ -68,6 +69,7 @@ def hedge(ak, points, gaps=(), trees=.05):
 
 def orchard(ak, x, z, turn, rows, n, every=6.2):
     """Apple trees in crooked rows, the grass cut short under them, skeps for the bees."""
+    wild.again('south', (rng, town_rng), 'orchard', (x, z))
     a = np.radians(turn)
     for i in range(rows):
         for j in range(n):
@@ -79,14 +81,17 @@ def orchard(ak, x, z, turn, rows, n, every=6.2):
 
 
 def houses(p, line, kinds, side, back=(3., 7.), gap=(5., 13.), start=2., turn=9., what=('farmer', 'weaver', 'fisher')):
-    """Houses along a road, none like its neighbour: some near it, some drawn back, none quite square to it. side: 1 to the right as one goes, -1 to the left. A kind may be (kind, {name, what})."""
+    """Houses along a road, none like its neighbour: some near it, some drawn back, none quite square to it. side: 1 to the right as one goes, -1 to the left. A kind may be (kind, {name, what, new}): new is a house of the villages' own kit in its place (Place.instead)."""
+    wild.again('south', (rng, town_rng), f'houses {side}', line[0])
     P = along(np.array(line, float), .5)[:, :2]
     far = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
     on = lambda t: np.array([np.interp(t, far, P[:, 0]), np.interp(t, far, P[:, 1])])
     t, out = start, []
     for k in kinds:
         k, o = k if isinstance(k, tuple) else (k, {})
-        if k.startswith('city_'): kit.building(p.w, k)
+        o = dict(o)
+        new, aside = o.pop('new', None), o.pop('aside', (0., 0.))
+        if k.startswith('city_'): k = kit.clad(p.w, k, float(on(t)[0]), float(on(t)[1]))
         B = p.w.building(k, o.pop('like', None), o.get('what'))
         while t + B['w'] / 2 < far[-1]:
             m = t + B['w'] / 2
@@ -96,8 +101,11 @@ def houses(p, line, kinds, side, back=(3., 7.), gap=(5., 13.), start=2., turn=9.
             c = on(m) + v * (1.6 + rng.uniform(*back) + B['d'] / 2)
             a = float(np.degrees(np.arctan2(-v[0], -v[1])) + rng.uniform(-turn, turn))
             if p.free(k, *c, a, gap=2., like=B['n'], steep=3.):
-                p.house(k, float(c[0]), float(c[1]), a, like=B['n'], **{'what': any_(*what), **o})
-                out.append(p.lots[-1])
+                o = {'what': any_(*what), **o}
+                if new: out.append(p.instead(k, new, float(c[0]), float(c[1]), a, like=B['n'], aside=aside, **o))      # the road is measured by the old one: so all the rest stands where it stood
+                else:
+                    p.house(k, float(c[0]), float(c[1]), a, like=B['n'], **o)
+                    out.append(p.lots[-1])
                 t += B['w'] + rng.uniform(*gap)
                 break
             t += 1.
@@ -144,10 +152,10 @@ def heart(p, x, z):
 def villages(w, ak, R):
     H = ak.place('humleby', 'village', -322, 236, r=70)
     H.hearth(-322, 233.5)
-    L = houses(H, [(-268, 237), (-290, 240), (-318, 243), (-344, 243)], [('city_broad_1', {'name': 'tyra'}), ('city_narrow_2', {'name': 'leofrun', 'what': 'weaver'}), ('longhouse', {'name': 'gudrod', 'like': 5, 'what': 'farmer'})], -1, start=4)      # north of the road
-    L += houses(H, [(-274, 238), (-318, 243), (-344, 243)], [('city_narrow_1', {'name': 'esbern'}), ('byre', {}), ('city_poor_1', {})], 1, start=2)
-    L += houses(H, [(-362, 239), (-384, 230), (-410, 208)], [('city_broad_2', {}), ('store', {})], -1, start=1)
-    L += houses(H, [(-362, 239), (-384, 230), (-410, 208)], [('city_poor_2', {}), ('city_narrow_4', {})], 1, start=1)
+    L = houses(H, [(-268, 237), (-290, 240), (-318, 243), (-344, 243)], [('city_broad_1', {'name': 'tyra', 'new': 'broad1'}), ('city_narrow_2', {'name': 'leofrun', 'what': 'weaver', 'new': 'gable3'}), ('longhouse', {'name': 'gudrod', 'like': 5, 'what': 'farmer', 'new': 'farm1'})], -1, start=4)      # north of the road
+    L += houses(H, [(-274, 238), (-318, 243), (-344, 243)], [('city_narrow_1', {'name': 'esbern', 'new': 'gable2'}), ('byre', {'new': 'byre1'}), ('city_poor_1', {'new': 'cot1'})], 1, start=2)
+    L += houses(H, [(-362, 239), (-384, 230), (-410, 208)], [('city_broad_2', {'new': 'inn1', 'aside': (-4., -2.5)}), ('store', {'new': 'store4'})], -1, start=1)
+    L += houses(H, [(-362, 239), (-384, 230), (-410, 208)], [('city_poor_2', {'new': 'cot3'}), ('city_narrow_4', {'new': 'gable4'})], 1, start=1)
     farmyard(H, L, gone=True)
     H.put('well', -311, 236.5, 200).put('stall_1', -330, 238.6, 180)
     moved(ak, 'stall_1', (-330, 238.6), (-327.6, 236.9), 121)          # on the trodden earth by the fire, its face to it
@@ -157,43 +165,44 @@ def villages(w, ak, R):
 
     E = ak.place('epleton', 'village', 306, 240, r=70)
     E.hearth(300, 239)
-    L = houses(E, [(262, 244), (305, 248), (352, 232), (372, 220)], [('city_narrow_3', {'name': 'wynfled'}), ('longhouse', {'name': 'oswy', 'like': 2}), ('city_poor_1', {}), ('city_broad_2', {'name': 'gyrid', 'what': 'weaver'})], -1, start=3)
-    L += houses(E, [(262, 244), (290, 248), (330, 241), (372, 220)], [('city_broad_1', {'name': 'dunstan'}), ('byre', {}), ('city_narrow_4', {}), ('store', {}), ('city_poor_2', {})], 1, start=6)
+    L = houses(E, [(262, 244), (305, 248), (352, 232), (372, 220)], [('city_narrow_3', {'name': 'wynfled', 'new': 'gable1'}), ('longhouse', {'name': 'oswy', 'like': 2, 'new': 'farm3'}), ('city_poor_1', {'new': 'cot2'}), ('city_broad_2', {'name': 'gyrid', 'what': 'weaver', 'new': 'broad3'})], -1, start=3)
+    L += houses(E, [(262, 244), (290, 248), (330, 241), (372, 220)], [('city_broad_1', {'name': 'dunstan', 'new': 'broad2'}), ('byre', {'new': 'byre2'}), ('city_narrow_4', {'new': 'house2'}), ('store', {'new': 'store6'}), ('city_poor_2', {'new': 'cot1'})], 1, start=6)
     farmyard(E, L, gone=True)
     E.put('well', 314, 240, 150).put('cart', 292, 252.5, 100).put('stall_2', 309, 234, 0)
-    heart(E, 311.8, 235.4)
-    moved(ak, 'well', (314, 240), (315.6, 239.8)); moved(ak, 'stall_2', (309, 234), (308.2, 231.6), 45)
+    heart(E, 299.2, 252.4)                                            # where the track meets the street: between the two houses it stood in before, a log lay in Dunstan's wall
+    moved(ak, 'well', (314, 240), (315.6, 239.8)); moved(ak, 'stall_2', (309, 234), (295.4, 250.9), 95)
     for x, z, t, r, n in ((282, 208, 6, 5, 4), (338, 200, -14, 5, 5), (352, 264, 20, 5, 4), (262, 276, -10, 4, 4)): orchard(ak, x, z, t, r, n)
     for x, z, a, wd, dp, k in ((262, 218, 0, 18, 16, 'plough'), (396, 238, 40, 30, 20, 'hay'), (440, 170, 50, 26, 18, 'plough')): ak.field(x, z, wd, dp, k, a)
     E.sound('orchard', 306, 244, 44).sound('orchard', 338, 204, 30)
 
     S = ak.place('sildevik', 'hamlet', -254, 184, r=46)
     S.hearth(-261, 186, seats=5)
-    L = houses(S, [(-258, 222), (-253, 200), (-252, 184), (-254, 172)], [('city_poor_2', {'name': 'bo', 'what': 'fisher'}), ('city_narrow_2', {'name': 'asfrid', 'what': 'fisher'})], 1, start=6, back=(5, 8))
-    L += houses(S, [(-258, 222), (-253, 200), (-252, 184), (-254, 172)], [('city_narrow_4', {'name': 'mildrith', 'what': 'weaver'}), ('city_poor_1', {'name': 'vagn', 'what': 'fisher'})], -1, start=5, back=(3, 5))
+    L = houses(S, [(-258, 222), (-253, 200), (-252, 184), (-254, 172)], [('city_poor_2', {'name': 'bo', 'what': 'fisher', 'new': 'cot3'}), ('city_narrow_2', {'name': 'asfrid', 'what': 'fisher', 'new': 'veranda2'})], 1, start=6, back=(5, 8))
+    L += houses(S, [(-258, 222), (-253, 200), (-252, 184), (-254, 172)], [('city_narrow_4', {'name': 'mildrith', 'what': 'weaver', 'new': 'gable1'}), ('city_poor_1', {'name': 'vagn', 'what': 'fisher', 'new': 'hut1'})], -1, start=5, back=(3, 5))
     farmyard(S, L, .6, gone=True)
-    shore(ak, S, -254, 172, 'boathouse', 1)
+    shore(ak, S, -254, 172, 'boathouse', 1, 'boathouse1')
     for x, z, n, t in ((-268, 176, 'fishRack', 80), (-272, 180, 'fishRack', 80), (-243, 175, 'netRack', 5), (-239, 178, 'netRack', 175), (-247, 178, 'brineTub', 0)): S.put(n, x, z, t)
 
     T = ak.place('tarwick', 'hamlet', 226, 194, r=46)
     T.hearth(217, 196, seats=5)
-    L = houses(T, [(219, 226), (222, 212), (226, 192), (226, 178)], [('city_narrow_1', {'name': 'ethelfled', 'what': 'farmer'}), ('city_poor_1', {'name': 'tue', 'what': 'fisher'})], 1, start=4, back=(6, 9))
-    L += houses(T, [(219, 226), (222, 212), (226, 192), (226, 178)], [('city_broad_1', {'name': 'rane', 'what': 'smith'}), ('store', {})], -1, start=4, back=(3, 5))
+    L = houses(T, [(219, 226), (222, 212), (226, 192), (226, 178)], [('city_narrow_1', {'name': 'ethelfled', 'what': 'farmer', 'new': 'gable4'}), ('city_poor_1', {'name': 'tue', 'what': 'fisher', 'new': 'cot2'})], 1, start=4, back=(6, 9))
+    L += houses(T, [(219, 226), (222, 212), (226, 192), (226, 178)], [('city_broad_1', {'name': 'rane', 'what': 'smith', 'new': 'broad1'}), ('store', {'new': 'store5'})], -1, start=4, back=(3, 5))
     farmyard(T, L, .6, gone=True)
-    shore(ak, T, 226, 178, 'boathouse', -1)
+    shore(ak, T, 226, 178, 'boathouse', -1, 'boathouse1t')
     # where they burn tar: ash in trodden earth, the kettle over the embers
     ak.paint('earth', (205.5, 188.6, 4.4), 1.6).paint('ash', (206, 187.6, 1.3), 1.1).paint('ash', (203, 190, 1.0), .9).clear((205.5, 188.6, 5.2), True)
     for x, z, n, t in ((206, 187.6, 'cauldron', 0), (205.6, 187.9, 'charPile', 20), (203, 190, 'charPile', 60), (208.4, 190.4, 'barrel', 0), (241, 184, 'timber', 90), (241.6, 185, 'timber', 86), (242, 188, 'bigLog', 100), (236, 190, 'choppingBlock', 10), (243, 181, 'woodpile', 0)): T.put(n, x, z, t)
     return H, E, S, T
 
 
-def shore(ak, p, x, z, kind, side):
+def shore(ak, p, x, z, kind, side, new=None):
     """A village's way to the water, northward: from the road's end down over the sand, a jetty with boats, a boathouse beside it."""
     n = z
     while ak.y(x, n) > .75 and n > z - 60: n -= .5
     ak.road([(x, z), (x, n + 1)], 2.4, 'earth', steep=.3, keep=False)
     p.jetty(x, n + 1.5, 180, 16, boats=[('small', 1, 7), ('small', -1, 9)])
-    p.house(kind, x + side * 12, n + 7.5, 180)
+    if new: p.instead(kind, new, x + side * 12, n + 7.5, 180)
+    else: p.house(kind, x + side * 12, n + 7.5, 180)
     p.sound('harbour', x, n - 2, 30)
 
 

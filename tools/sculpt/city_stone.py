@@ -106,7 +106,7 @@ def tower(R_, th, floors, doors, seed, crown_='open', slits_=(), z0=DEEP, stairs
     I_ = lambda a, b, h: np.stack(np.broadcast_arrays(np.sin(-np.asarray(a) / r2) * (r2 - h), -np.cos(np.asarray(a) / r2) * (r2 - h), np.asarray(b, float)), -1); T = lambda u, z, h: np.stack(np.broadcast_arrays(np.sin(np.asarray(u) / R_) * (R_ - HALF + h), -np.cos(np.asarray(u) / R_) * (R_ - HALF + h), np.asarray(z, float)), -1)
     A = math.pi if back is None else math.radians(back); H = [Hole(math.radians(d) * R_, w, z, z + s) for d, z, w, s in doors]; G = [Hole(-math.radians(d) * r2, w, z, z + s) for d, z, w, s in doors]; L = []; H1 = H + [o.shifted(-2 * math.pi * R_) for o in H if o.u > 3.0 * R_]; G1 = G + [o.shifted(2 * math.pi * r2) for o in G if o.u < -3.0 * r2]
     pals = [(FIELD, lambda a, b: b < .5 + .8 * noise(np.cos(a / R_) * 3 + seed, np.sin(a / R_) * 3))]; L.append(mason(O_, -A * R_, A * R_, z0, top - .24, seed, H1, pals=pals, weather=worn(0, top - .3, .55, .55, seed), big=1.25)); L.append(mason(I_, -A * r2, A * r2, -.2, top - .1, seed + 7, G1, big=2.1, warp=0, proud=(.01, .035), light=.96, nick=0) if not far_() else None)
-    if far_() and back is not None: q = net(I_, -A * r2, A * r2, -.2, top - .1, 1.3); q.c = np.tile(hx('#8f8674'), (len(q.p), 1)) * (.86 + .28 * noise(q.p[:, 0] * 1.7 + seed, q.p[:, 1] * 1.7, q.p[:, 2] * 1.7))[:, None]; L.append(q)          # its front seen from behind
+    if far_() and back is not None: L.append(mason(I_, -A * r2, A * r2, -.2, top - .1, seed + 7, G1, big=2.6, warp=0, proud=(.01, .035), light=.96, nick=0))          # its front seen from behind: the whole town looks in there
     for o in H: L += [arch(O_, o, seed + 8 + int(o.u), .34), tunnel(O_, o, 0, th, seed + 9, big=1.6, nick=0) if not far_() else dark(O_, o.u - o.r, o.u + o.r, o.z0, o.top - .1, .01, '#3a332d')]
     for o in G: L.append(arch(I_, o, seed + 8 + int(o.u), .30, out_=(.03, .05)) if not far_() else None)
     L += [slit(O_, math.radians(d) * R_, z, seed=seed + i) for i, (d, z) in enumerate(slits_)]
@@ -116,8 +116,10 @@ def tower(R_, th, floors, doors, seed, crown_='open', slits_=(), z0=DEEP, stairs
     yb = None if back is None else -r2 * math.cos(A); FF = flights(r2, floors, back)
     for i, z in enumerate(floors):
         h = None
-        if far_() and i < len(floors) - 1: continue
-        if far_(): k = np.arange(16) / 16 * 6.2832; q = Skin(np.stack([np.sin(k) * r2, np.maximum(-np.cos(k) * r2, -9) if yb is None else np.minimum(-np.cos(k) * r2, yb), k * 0 + z], 1), [(0, j, j + 1) for j in range(1, 15)]); q.n = np.tile(Z_, (16, 1)); q.c = np.tile(hx(OAKG[1]), (16, 1)); L.append(q); continue
+        if far_() and i < len(floors) - 1 and (back is None or not i): continue
+        if far_(): k = np.arange(16) / 16 * 6.2832; q = Skin(np.stack([np.sin(k) * r2, np.maximum(-np.cos(k) * r2, -9) if yb is None else np.minimum(-np.cos(k) * r2, yb), k * 0 + z], 1), [(0, j, j + 1) for j in range(1, 15)]); q.n = np.tile(Z_, (16, 1)); q.c = np.tile(hx(OAKG[1]), (16, 1)); L.append(q)
+        if far_() and back is not None and i: q = Skin(q.p - V(0, 0, .22), [t[::-1] for t in q.f]); q.n = np.tile(-Z_, (16, 1)); q.c = np.tile(hx(TARD[0]) * .7, (16, 1)); L.append(q)
+        if far_(): continue
         if i in FF and stairs: a, b, y, w, h = FF[i]; L += flight(a, b, y, floors[i - 1] + .02, z, w, seed + i * 9)
         if i: L += disc(r2 + .05, z, seed + 20 + i, h, y1=yb)
         elif back is None: L.append(mason(lambda a, b, k: np.stack(np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float), .03 + k), -1), -r2, r2, -r2, r2, seed + 30, keep=lambda x, y: np.hypot(x, y) < r2 - .05, pal=FLAG, big=1.8, warp=0, proud=(.004, .02), tilt=.02, back=False, plain=True, farstep=3) if not far_() else None)
@@ -171,7 +173,7 @@ def back_(R_, th, arc, floors, seed=0):
         def g(a, b, h, s=s): t = np.asarray(a, float); r = lerp(r2, R_, t) if s < 0 else lerp(R_, r2, t); return np.stack(np.broadcast_arrays(s * (math.sin(A) * r) - s * h * math.cos(math.pi - A) * 0, -math.cos(A) * r + h, np.asarray(b, float)), -1)
         k = th; L.append(mason(lambda a, b, h, g=g: g(np.asarray(a, float) / k, b, h), 0, k, DEEP, top + 1.0, seed + 71 + s, long=(1.4, 2.2), cut=.08, warp=0, tone=(.95, 1.06), tilt=.03))
     for z in floors[1:]:
-        if far_(): continue
+        if far_(): L += [bar((-x0 - .1, yi + .02, z - .12), (x0 + .1, yi + .02, z - .12), .24, .30, (0, 0, 1), TARD, seed + 6)] + [bar((-x0, yi - .06, z + h), (x0, yi - .06, z + h), .10, .10, (0, 1, 0), OAKG, seed + 4) for h in (.55, 1.05)] + [bar((x, yi - .06, z), (x, yi - .06, z + 1.05), .10, .10, (0, 1, 0), OAKG, seed + 3) for x in (-x0 / 3, x0 / 3)]; continue
         p = [(-x0 + .05, yi - .06), (x0 - .05, yi - .06)]; n = 5; X = np.linspace(-x0 + .1, x0 - .1, n); L += [bars([(x, yi - .06, z) for x in X], [(x, yi - .06, z + 1.05) for x in X], .10, .10, (0, 1, 0), OAKG, seed + 3, 2, grain=1), bars([(-x0, yi - .06, z + h) for h in (.55, 1.05)], [(x0, yi - .06, z + h) for h in (.55, 1.05)], .08, .10, (0, 1, 0), OAKG, seed + 4, 3), bar((-x0 - .1, yi + .02, z - .16), (x0 + .1, yi + .02, z - .16), .24, .30, (0, 0, 1), TARD, seed + 6)]
     return L
 def saddle(R_, z, seed, high=3.4, pal=SHAKE):
@@ -247,12 +249,17 @@ def grate(w, high, seed, step=.42):
     for q, x in zip(L[2:], X): q.p += V(x, 0, 0)
     if not far_(): L += [stud((x, -.085, z), (0, -1, 0), .024, .02, '#5a5c61') for x in X for z in np.arange(.55, high, .52)]
     return L
+def fields(lie, P, seed, th=.008):
+    """cloth sewn of clean fields: each has corners of its own along the seams, so that no colour runs into the next. lie(u, v): where it hangs; P: (u0, u1, v0, v1, colour), v0 and v1 numbers or made from u"""
+    L = []; g = lambda f, u: f(u) if callable(f) else f; k = 1 if not far_() else 2.4
+    for u0, u1, v0, v1, c in P:
+        us = sorted({*np.linspace(u0, u1, max(2, int(round((u1 - u0) * 12 / k)) + 1)).round(5), *([.5] if u0 < .5 < u1 else [])}); long = max(g(v1, u) - g(v0, u) for u in us); n = max(2, int(round(long * 26 / k)) + 1)
+        Q = np.array([[lie(u, g(v0, u) + (g(v1, u) - g(v0, u)) * t) for t in np.linspace(0, 1, n)] for u in us]); K = np.array([[hx(c) * (.95 + .09 * noise(u * 5 + seed, t * long * 9)) for t in np.linspace(0, 1, n)] for u in us]); L.append(sheet(Q, K.reshape(-1, 3), th))
+    return L
 def banner(seed, c=('#34506e', '#d8c28a')):
     """the town's cloth, hung from a pole: 1.5 by 2.6 m, its top at 0"""
-    P = np.zeros((9, 14, 3)); C = np.zeros((9, 14, 3))
-    for i in range(9):
-        for j in range(14): u, v = i / 8, j / 13; P[i, j] = V(-.75 + 1.5 * u, -.03 - .055 * v * math.sin(u * 9 + v * 3), -.06 - 2.5 * v - (.28 * (1 - abs(u * 2 - 1)) if j == 13 else 0) * 1); e = min(u, 1 - u) < .10 or v < .05 or v > .90; C[i, j] = hx(c[1] if e else c[0]) * (.86 + .24 * noise(u * 9, v * 14, seed))
-    L = [sheet(P, C.reshape(-1, 3), .008), log((-.88, -.02, 0), (.88, -.02, 0), .035, .03, '#6b5440', seed, 8, 2)]
+    lie = lambda u, v: V(-.75 + 1.5 * u, -.03 - .055 * v * math.sin(u * 9 + v * 3), -.06 - 2.5 * v); tip = lambda u: .94 + .10 * (1 - abs(u * 2 - 1)); hem = lambda u: tip(u) - .055
+    L = fields(lie, [(0, .10, 0, tip, c[1]), (.90, 1, 0, tip, c[1]), (.10, .90, 0, .05, c[1]), (.10, .90, .05, hem, c[0]), (.10, .90, hem, tip, c[1])], seed) + [log((-.88, -.02, 0), (.88, -.02, 0), .035, .03, '#6b5440', seed, 8, 2)]
     if True:          # from afar too: a town is known by its sign
         at = lambda u, v: V(-.75 + 1.5 * u, -.050 - .055 * v * math.sin(u * 9 + v * 3), -.06 - 2.5 * v)          # a ship with a striped sail, sewn on
         for pts, w in (([(.22, .62), (.32, .70), (.50, .725), (.68, .70), (.78, .62)], .10), ([(.50, .70), (.50, .28)], .035), ([(.30, .32), (.70, .32)], .03)): L.append(ribbon([at(*np.array(pts[0]) * (1 - t) + np.array(pts[-1]) * t) if len(pts) == 2 else at(*spline(np.array([(a, b, 0) for a, b in pts], float), t)[:2]) for t in np.linspace(0, 1, 12)], w, np.full(12, .010), c[1], (0, -1, 0)))

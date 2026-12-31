@@ -2,7 +2,7 @@
 Here the starter island grew (start.py), the big island got its mountain (mountain.py), what holds for every island is seen to (tidy.py: ponds, paths, loose stones), the rivers get their valleys (rivers.py) and the villages their houses (homes.py). Run after tools/export/pack.js and pack_home.js, whose land it replaces."""
 import sys, time
 from base import *
-import homes, mountain, rivers, start, tidy, yards
+import homes, mountain, rivers, south_kit, start, tidy, yards
 
 
 def coarse(info, lands):
@@ -41,6 +41,7 @@ if __name__ == '__main__':
     tidied = rivers.home(info, w, tidy.all_lands(info, w, made, start))
     homes.set_down(w, {l.i: l for l, _ in tidied})      # after all other rooms: a house's rooms beyond its first come after the others in the row
     yards.home(info, w, tidied)      # and last what lies round the houses
+    south_kit.roofs_on(w.rows)       # a henhouse's roof is a shape of its own
     info['wreck'] = list(start.WRECK)
     sq = json.load(open(os.path.join(FROM, 'squares.json')))
     done = {l.i: l.squares() for l, _ in tidied}

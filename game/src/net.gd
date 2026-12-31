@@ -101,7 +101,7 @@ func _stood(q: Array, y: PackedFloat32Array, foot: float) -> float:
 		for side: float in [-1.0, 1.0]:
 			var p := a.lerp(b, u) + off * side
 			var k := at(p.x, p.y)
-			if k >= 0 and y[k] < q[6] + 0.6: foot = maxf(foot, y[k])
+			if k >= 0 and y[k] < maxf(q[6] + 0.6, q[5] - 0.6): foot = maxf(foot, y[k])      # (its foot may lie far under that floor, where the house stands on a steep plot: in the Overgate they went through a whole side of one)
 	return foot
 
 ## The openings inside the houses: between two pieces of a wattle screen, or between its end and the wall across. They are a pace wide, and between squares of half a metre one was as good as shut: the back room was
@@ -246,10 +246,23 @@ func beside(x: float, z: float, r := 3.0) -> int:
 				if Geometry2D.segment_intersects_segment(from, to, q[0], q[1]) != null:
 					behind = true
 					break
-			if behind: continue
+			if behind or _pocket(k): continue
 			m = d
 			best = k
 	return best if best >= 0 else near(x, z, r)
+
+## Three squares or fewer shut in on all sides, as between a bed and the chest at its foot: nobody stands there, and whoever was sent there found no way.
+func _pocket(k: int) -> bool:
+	var L := PackedInt32Array([k])
+	var i := 0
+	while i < L.size():
+		var q := L[i]
+		i += 1
+		if q % w == 0 or q % w == w - 1 or q < w or q >= w * (h - 1): return false
+		for o: int in [q - 1, q + 1, q - w, q + w]:
+			if free[o] == 1 and not L.has(o): L.append(o)
+		if L.size() > 3: return false
+	return true
 
 ## Whether one may go straight from one place to another; along a way, only if it is trodden all along.
 func clear(a: Vector2, b: Vector2, anyhow := false) -> bool:

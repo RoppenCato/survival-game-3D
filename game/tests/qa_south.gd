@@ -1,14 +1,14 @@
 extends Bot
 ## The south walked as a player walks it: every street and road from its beginning to its end and back, and where he is held up (Vern, for Angus, GD).
 ##   GODOT="--fixed-fps 60" W=480 H=270 T=290 sh tools/play.sh qa_south all C:/folder [ways=street|road|shop|long ...]      only those whose name holds one of these
-## data/south/ways.json is written by tools/world/south.py.
+## data/south/ways.json is written by tools/world/south.py; another water that has one is walked with water=<its name>.
 
 const AHEAD := 5.0
 
 func play() -> void:
-	if not want(Waters.now == "south", "the south stands"): return
+	if not want(FileAccess.file_exists(Waters.path("ways.json")), "%s has ways to walk" % Waters.now): return
 	want(main.came_in < 9000, "it stands in %.1f s: a city has hundreds of houses, and what goes through all of them for each of them shows here" % (main.came_in / 1000.0))
-	var ways: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/south/ways.json"))
+	var ways: Array = JSON.parse_string(FileAccess.get_file_as_string(Waters.path("ways.json")))
 	var only: PackedStringArray = (main.args.get("ways", "") as String).split("|", false)
 	var back: bool = main.args.has("back")
 	await step(90)

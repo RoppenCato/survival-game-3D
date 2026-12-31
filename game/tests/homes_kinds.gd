@@ -11,7 +11,8 @@ var WOOD := {"brown": [1.0, 1.0, 1.0], "pale": over("a08560"), "grey": over("8f8
 ## A door's leaf: red on some of the houses people live in, plain wood on the others and on all that is only used.
 var DOOR := {"red": [1.0, 1.0, 1.0], "oak": over("7d5b3d", "door"), "tar": over("47362b", "door"), "grey": over("877868", "door"), "ochre": over("a0733c", "door")}
 const DOORS := {"long1": "red", "long2": "red", "long3": "tar", "long4": "ochre", "house1": "oak", "house2": "red", "veranda1": "red", "veranda2": "oak", "veranda3": "ochre", "loft1": "red", "cross1": "tar", "turf1": "grey", "hall1": "red", "inn1": "red",
-	"store1": "grey", "store2": "oak", "store3": "oak", "store4": "tar", "store5": "grey", "store6": "oak", "byre1": "oak", "byre2": "grey", "smithy1": "tar", "boathouse1": "grey", "lean1": "oak"}
+	"store1": "grey", "store2": "oak", "store3": "oak", "store4": "tar", "store5": "grey", "store6": "oak", "byre1": "oak", "byre2": "grey", "smithy1": "tar", "boathouse1": "grey", "lean1": "oak",
+	"farm1": "red", "farm2": "tar", "farm3": "ochre", "broad1": "red", "broad2": "grey", "broad3": "oak", "gable1": "ochre", "gable2": "oak", "gable3": "red", "gable4": "tar", "cot1": "grey", "cot2": "oak", "cot3": "oak", "hut1": "grey", "fish1": "oak", "fish2": "tar"}
 
 ## What has to lie over the planks of the player's own (shades.gd) for them to be of this shade: when those change, this one stays.
 static func over(shade: String, of := "plank") -> Array:
@@ -44,12 +45,13 @@ func make(k: String, c: String, r: int, seed_: int, o := {}) -> bool:
 	rnd.seed = hash("%s %s %d" % [k, c, seed_])
 	if not has_method("_" + k): return false
 	call("_" + k, o)
+	_past_a_hip()
 	if not paint.has("leaf"): paint["leaf"] = DOOR[DOORS.get(k, "oak")]
 	if sleep: dwelling(sleep, hearths)
 	return true
 
 ## What kind of house it is for the game, and whose craft (village.gd, folk.gd).
-func id_of() -> String: return {"long": "longhouse", "hall": "longhouse", "inn": "longhouse", "loft": "house", "veranda": "house", "turf": "house", "cross": "house"}.get(kind.rstrip("0123456789"), kind.rstrip("0123456789"))
+func id_of() -> String: return {"long": "longhouse", "hall": "longhouse", "inn": "longhouse", "loft": "house", "veranda": "house", "turf": "house", "cross": "house", "farm": "longhouse", "broad": "house", "gable": "house", "cot": "house", "hut": "house", "fish": "house"}.get(kind.rstrip("0123456789"), kind.rstrip("0123456789"))
 func craft_of() -> String: return craft
 
 var sleep := 0
@@ -68,7 +70,7 @@ func _long1(_o: Dictionary) -> void:
 	for s: Vector2i in south_ + north: walls[s] = ""
 	block([m, g], {"walls": walls, "wall": "daub", "gable": "wall", "v": v})
 	behind(3, 3, "daub", {Vector2i(4, 3): "door"}, v)
-	aisle(south_, Vector2i(0, 1), base + W, {"v": v, "open": [Vector2i(3, 3)]})
+	aisle(south_, Vector2i(0, 1), base + W, {"v": v})      # its end stands in the porch: closed, or one walks and looks in beside the door (Robin, 2026-12-31)
 	aisle(north, Vector2i(0, -1), base + W, {"v": v})
 	for x: int in [-5, -1]: truss(x, m, base, base + W)
 	colours("old", CLAY.ochre, WOOD.grey)
@@ -147,7 +149,7 @@ func _veranda2(_o: Dictionary) -> void:      # a fisherman's by the sound: grey 
 	outside("basket", 0.6, 3.4, 0.3)
 
 func _veranda3(_o: Dictionary) -> void:      # a long one over the whole south side, for one who mends nets and boats under it
-	_veranda({"long": 8, "wall": "daub", "gable": "wall", "west": "gable", "east": "hip", "walls": [["door", 1, 3], ["window", -5, 3], ["window", 5, 3], ["window", -8, 0], ["window", 8, 0]], "sleep": 4, "fire": -1.0, "trusses": [-4, 0, 4]})
+	_veranda({"long": 8, "wall": "daub", "gable": "wall", "west": "gable", "east": "half", "walls": [["door", 1, 3], ["window", -5, 3], ["window", 5, 3], ["window", -8, 0], ["window", 8, 0]], "sleep": 4, "fire": -1.0, "trusses": [-4, 0, 4]})
 	hearths.append([4.2, -0.4, hearths[0][2]])
 	w = 16
 	colours("new", CLAY.cream, WOOD.brown)
@@ -214,7 +216,7 @@ func _long4(_o: Dictionary) -> void:
 	var g := mass(1, 5, 1, 5, "z", "in", "gable")
 	var walls := {Vector2i(4, 5): "door", Vector2i(2, 5): "window", Vector2i(-7, 0): "window", Vector2i(-7, 2): "logs", Vector2i(-7, -2): "logs", Vector2i(7, 0): "window", Vector2i(6, 3): "window"}
 	var south_ := [-6, -4, -2, 0].map(func(x: int) -> Vector2i: return Vector2i(x, 3))
-	var north := [-6, -4, -2, 0, 2, 4, 6].map(func(x: int) -> Vector2i: return Vector2i(x, -3))
+	var north := [-6, -4, -2, 0, 2, 4].map(func(x: int) -> Vector2i: return Vector2i(x, -3))      # not under the hip
 	for q: Vector2i in south_ + north: walls[q] = ""
 	block([m, g], {"walls": walls, "wall": "logs", "gable": "wall", "v": v, "roof": "roofT", "paint_roof": "turf"})
 	aisle(south_, Vector2i(0, 1), base + W, {"wall": "stoneT", "v": v, "roof": "roofT", "paint_roof": "turf", "open": [Vector2i(1, 3)]})
@@ -224,7 +226,8 @@ func _long4(_o: Dictionary) -> void:
 	colours("turf", WOOD.brown, WOOD.brown)
 	door = Vector3(4, 0, 5)
 	room(-7, 1, -4, 4, base + W - 1.0, base + W + 3.0, "x", {Vector2(0, 1): W - 1.0, Vector2(0, -1): W - 1.0})
-	room(1, 7, -4, 3, base + W, base + W + 3.0, "x", {Vector2(0, -1): W - 1.0})
+	room(1, 5, -4, 3, base + W, base + W + 3.0, "x", {Vector2(0, -1): W - 1.0})
+	room(5, 7, -3, 3, base + W, base + W + 1.0, "x")
 	room(1, 5, 3, 5, base + W, base + W + 2.0, "z")
 	sleep = 5
 	hearths = [[-2.2, 0.0, base + W + 3.0]]
@@ -252,7 +255,7 @@ func _loft1(_o: Dictionary) -> void:
 	lamps.append([-3.0, base + W - 0.79, 3.0])
 	things.append(["iLamp", -3.0, base + W - 0.06, 3.0, 0.4, 1.0])
 
-## A jarl's hall: the highest roof there is, eight metres wide and long in proportion, one great gable to the south over a porch two men can stand abreast in. Its long walls are bowed, as those of the great halls were: out most in the middle.
+## A jarl's hall: the highest roof there is, eight metres wide and long in proportion, one great gable to the south over a porch two men can stand abreast in. Its long walls are straight: bowed by steps of a tenth of a metre they looked like a bay with a shelf over it, not like the bow of a great hall.
 func _hall1(_o: Dictionary) -> void:
 	w = 26
 	d = 12
@@ -266,13 +269,17 @@ func _hall1(_o: Dictionary) -> void:
 	for x: int in [-8, 0]: walls[Vector2i(x, 2)] = "window"
 	for q: Vector2i in [Vector2i(-13, -1), Vector2i(-13, -3), Vector2i(13, -3)]: walls[q] = "window"
 	block([m, g], {"walls": walls, "wall": "wall", "gable": "wall", "v": v})
-	across(g, 2, 1, base + W, "wall", {"walls": {Vector2i(6, 2): "door", Vector2i(8, 2): "door"}, "gable": "wall", "v": v})
+	across(g, 2, 1, base + W, "wall", {"walls": {Vector2i(4, 2): "", Vector2i(6, 2): "", Vector2i(8, 2): "", Vector2i(10, 2): ""}, "gable": "wall", "v": v})
+	for q: Array in [["wall", 5, {}], ["door", 7, {}], ["wall", 9, {}], ["wall", 4, {"box": [-1.0, 0.0, -9.0, 9.0]}], ["wall", 10, {"box": [0.0, 1.0, -9.0, 9.0]}]]:      # its door in the middle of the gable, half a square off the others
+		piece(q[0], q[1], base, 2, 0.0, v[q[0]], "door" if q[0] == "door" else "wall", q[2].merged({"storey": 0, "open": q[0] == "door"}))
 	for x: int in [5, 9]: piece("post", x, base, 6, 0.0, -1, "timber")
 	for x: int in [-9, -5, -1, 3, 7, 11]: truss(x, m, base, base + W)
-	for x: int in [-4, -2, 0, 2, 4]: push[Vector3i(x, -6, 0)] = 2 if absi(x) < 3 else 1
-	for x: int in [-8, -6, -4, -2]: push[Vector3i(x, 2, 0)] = 2 if x in [-6, -4] else 1
+	crown([4, 6, 8, 10].map(func(x: int) -> Vector2: return Vector2(x, -2)), base + W + 4.0, 0.0)
+	for x: int in [-12, -8, -6, -4, 0, 2, 4, 8, 12]: hang.append(["prop", x, -6, 0.0, 1])
+	for x: int in [-12, -10, -6, -4, -2]: hang.append(["prop", x, 2, 0.0, 1])
 	colours("old", WOOD.brown, WOOD.red)
-	door = Vector3(6, 0, 2)
+	roomy = true
+	door = Vector3(7, 0, 2)
 	room(-13, 13, -6, 2, base + W, base + W + 4.0, "x")
 	sleep = 6
 	hearths = [[-7.0, -2.0, base + W + 4.0], [-3.0, -2.0, base + W + 4.0], [1.0, -2.0, base + W + 4.0]]
@@ -297,6 +304,7 @@ func _inn1(_o: Dictionary) -> void:
 	door = Vector3(-4, 0, 1)
 	room(-9, 3, -5, 1, base + W + 1.0, base + W + 4.0, "x")
 	room(3, 9, -5, 5, base + W, base + W, "z")
+	roomy = true
 	sleep = 6
 	hearths = [[-4.0, -2.0, base + W + 4.0], [0.0, -2.0, base + W + 4.0]]
 	outside("decoBench1", -8.0, 1.45, 0.0, 0.32, 0.5)
@@ -366,6 +374,284 @@ func _house2(_o: Dictionary) -> void:
 	sleep = 3
 	hearths = [[1.0, 0.0, base + W + 3.0]]
 	for q: Array in [["decoStack0", -2.3, -2.0, -H, 0.4, 1.2], ["netRack", -3.0, 0.6, H, 0.4, 1.4], ["barrel2", -2.6, 2.4, 0.3, 0.4, 1.1]]: outside(q[0], q[1], q[2], q[3], q[4], q[5], -base)
+
+# ---------------------------------------------------------------- the south's. Those a raid goes through have the size, the door and the beds of the houses they stand in place of (fixed; tools/world/south_raids.py): the raid is balanced on them
+
+## Two and twenty metres of farm: a great roof hipped at one end and cut back at the other, low aisles to the south, and a carved gable over the door in the middle of it. Clay between posts.
+func _farm1(_o: Dictionary) -> void:
+	w = 22
+	d = 8
+	proud = [-1.0, 4.0, 2.0]
+	var v := {"wall": 0, "window": 0, "door": 0, "gable": 0, "daub": 1, "logs": 0}
+	var m := mass(-11, 11, -4, 2, "x", "half", "half")      # no whole hip where an aisle goes on to the end: its straw stood out over the hip like a board
+	var g := mass(-3, 1, 0, 4, "z", "in", "gable")
+	var walls := {Vector2i(-2, 4): "door", Vector2i(0, 4): "window", Vector2i(-11, -1): "window", Vector2i(11, -1): "window", Vector2i(-6, -4): "window", Vector2i(4, -4): "window"}
+	var west := [-10, -8, -6, -4].map(func(x: int) -> Vector2i: return Vector2i(x, 2))
+	var east := [2, 4, 6, 8, 10].map(func(x: int) -> Vector2i: return Vector2i(x, 2))
+	for q: Vector2i in west + east: walls[q] = ""
+	block([m, g], {"walls": walls, "wall": "daub", "gable": "wall", "v": v})
+	aisle(west, Vector2i(0, 1), base + W, {"v": v, "open": [Vector2i(-3, 2)]})
+	aisle(east, Vector2i(0, 1), base + W, {"v": v, "open": [Vector2i(1, 2)]})
+	for x: int in [-7, -3, 1, 5]: truss(x, m, base, base + W)
+	colours("old", CLAY.cream, WOOD.brown)
+	door = Vector3(-2, 0, 4)
+	var low := {Vector2(0, 1): W - 1.0}
+	room(-11, 11, -4, 3, base + W, base + W + 3.0, "x", low)
+	room(-3, 1, 3, 4, base + W, base + W + 2.0, "z")
+	fixed = [[9.67, -2.29, -H], [9.67, -0.34, -H], [9.67, 1.6, -H], [-9.67, -2.29, H]]
+	keep = [[9.0, 0.7, 0.5]]
+	roomy = true
+	sleep = 4
+	hearths = [[-5.2, -0.9, base + W + 3.0], [3.7, -0.9, base + W + 3.0]]
+
+## As long and higher: one roof eight metres broad over grey standing boards, leaning posts along it, a gable over the door that stands flush with its wall. A man's who has fields and dogs.
+func _farm2(_o: Dictionary) -> void:
+	w = 22
+	d = 8
+	proud = [-11.0, 0.0, 4.0]
+	var v := {"wall": 0, "window": 0, "door": 1, "gable": 0, "daub": 1, "logs": 0}
+	var m := mass(-11, 11, -4, 4, "x", "gable", "half")
+	var g := mass(-3, 1, 0, 4, "z", "in", "gable")
+	var walls := {Vector2i(-2, 4): "door", Vector2i(0, 4): "window", Vector2i(-11, -1): "window", Vector2i(-11, 1): "window", Vector2i(11, 1): "window", Vector2i(-8, 4): "window", Vector2i(6, 4): "window", Vector2i(-4, -4): "window", Vector2i(4, -4): "window"}
+	block([m, g], {"walls": walls, "wall": "wall", "gable": "wall", "v": v})
+	for x: int in [-7, -3, 1, 5]: truss(x, m, base, base + W)
+	for x: int in [-10, -6, -4, 4, 8, 10]: hang.append(["prop", x, 4, 0.0, 1])
+	for x: int in [-10, -6, -2, 2, 6, 10]: hang.append(["prop", x, -4, 0.0, 1])
+	colours("brown", WOOD.grey, WOOD.brown)
+	door = Vector3(-2, 0, 4)
+	room(-11, 11, -4, 4, base + W, base + W + 4.0, "x")
+	fixed = [[9.67, -2.29, -H], [9.67, -0.34, -H], [9.67, 1.6, -H], [-9.67, -2.29, H]]
+	keep = [[9.0, 0.7, 0.5]]
+	roomy = true
+	sleep = 4
+	hearths = [[-5.2, 0.1, base + W + 4.0], [3.7, 0.1, base + W + 4.0]]
+
+## A house with a wing, and in the corner between them a veranda under the same roof: a well-off farmer's of the orchards.
+func _farm3(_o: Dictionary) -> void:
+	w = 18
+	d = 10
+	var v := {"wall": 0, "window": 1, "door": 1, "gable": 1, "daub": 1, "logs": 0}
+	var m := mass(-9, 9, -5, 1, "x", "half", "half")
+	var g := mass(-9, -3, -1, 5, "z", "in", "half")
+	var top := base + W + 1.0
+	var walls := {Vector2i(-6, 5): "window", Vector2i(-3, 4): "window", Vector2i(-9, -2): "window", Vector2i(-9, 2): "window", Vector2i(0, 1): "door", Vector2i(4, 1): "window", Vector2i(9, -2): "window", Vector2i(-4, -5): "window", Vector2i(4, -5): "window"}
+	block([m, g], {"walls": walls, "wall": "daub", "gable": "wall", "v": v, "rise": 1.0, "rise_wall": "wall"})
+	lean_to([-2, 0, 2, 4, 6, 8].map(func(x: int) -> Vector2i: return Vector2i(x, 1)), Vector2i(0, 1), top, {"floor": "floor", "y": base, "v": v})
+	crown([Vector2(-6, -2), Vector2(-4, -2)], top + 3.0, 0.0)
+	for x: int in [-3, 1, 5]: truss(x, m, base, top)
+	colours("new", CLAY.ochre, WOOD.brown, {"high": WOOD.brown})
+	door = Vector3(0, 0, 1)
+	room(-9, 9, -5, 1, base + W, top + 3.0, "x")
+	room(-9, -3, 1, 5, base + W, top + 3.0, "z")
+	roomy = true
+	sleep = 4
+	hearths = [[2.0, -2.0, top + 3.0], [-5.4, -1.6, top + 3.0]]
+	outside("decoBench0", 2.2, 1.45, 0.0, 0.32, 0.5)
+	outside("decoStack0", 7.6, 1.34, 0.0, 0.4, 1.2)
+	outside("barrel2", -2.45, 1.55, 0.3, 0.40, 1.1)
+
+## Broadside to the road, twelve metres of clay and posts, both its ends cut back, a gable over door and window.
+func _broad1(_o: Dictionary) -> void:
+	w = 12
+	d = 6
+	var v := {"wall": 0, "window": 0, "door": 0, "gable": 1, "daub": 1, "logs": 0}
+	var m := mass(-6, 6, -3, 3, "x", "half", "half")
+	var g := mass(-4, 0, -1, 3, "z", "in", "gable")
+	block([m, g], {"wall": "daub", "gable": "wall", "v": v, "walls": {Vector2i(-1, 3): "door", Vector2i(-3, 3): "window", Vector2i(3, 3): "window", Vector2i(-1, -3): "door", Vector2i(6, 0): "window", Vector2i(-6, 0): "window", Vector2i(3, -3): "window"}})
+	truss(2, m, base, base + W)
+	truss(-2, m, base, base + W)
+	colours("old", CLAY.white, WOOD.grey)
+	door = Vector3(-1, 0, 3)
+	room(-6, 6, -3, 3, base + W, base + W + 3.0, "x")
+	fixed = [[-4.67, -2.05, H], [-4.67, 2.05, H]]
+	keep = [[3.9, -2.0, 0.5], [1.9, -1.9, 0.5]]
+	sleep = 2
+	hearths = [[0.6, 0.0, base + W + 3.0]]
+
+## The same length of dark boards under sod, a small roof over the door, leaning posts along the back.
+func _broad2(_o: Dictionary) -> void:
+	w = 12
+	d = 6
+	var v := {"wall": 0, "window": 1, "door": 1, "gable": 0, "daub": 1, "logs": 0}
+	var m := mass(-6, 6, -3, 3, "x", "gable", "hip")
+	block([m], {"wall": "wall", "gable": "wall", "v": v, "roof": "roofT", "paint_roof": "turf", "walls": {Vector2i(-1, 3): "door", Vector2i(-5, 3): "logs", Vector2i(5, 3): "logs", Vector2i(3, 3): "window", Vector2i(-1, -3): "door", Vector2i(-6, 0): "window", Vector2i(6, 0): "window"}})
+	for x: int in [-4, 0, 4]: truss(x, m, base, base + W)
+	hang.append(["hood", -1, 3, 0.0, 1])
+	for x: int in [-5, -3, 1, 3, 5]: hang.append(["prop", x, -3, 0.0, 1])
+	colours("turf", WOOD.tar, WOOD.tar)
+	door = Vector3(-1, 0, 3)
+	room(-6, 6, -3, 3, base + W, base + W + 3.0, "x")
+	fixed = [[-4.67, -2.05, H], [-4.67, 2.05, H]]
+	keep = [[3.9, -2.0, 0.5], [1.9, -1.9, 0.5]]
+	sleep = 2
+	hearths = [[0.6, 0.0, base + W + 3.0]]
+
+## Broadside too, the roof down over a veranda along its whole front: a weaver's, who sits there in summer.
+func _broad3(_o: Dictionary) -> void:
+	_veranda({"long": 6, "wall": "daub", "gable": "wall", "gable_look": 1, "west": "half", "east": "gable", "walls": [["door", 1, 3], ["window", -3, 3], ["window", 3, 3], ["window", 6, 0], ["window", -6, 0]], "ends": {Vector2i(6, 4): "wall"}, "sleep": 3, "fire": -1.0, "trusses": [-2, 2]})
+	colours("grey", CLAY.ochre, WOOD.grey)
+	door = Vector3(1, 0, 3)
+	outside("decoBench1", 3.4, 3.45, 0.0, 0.32, 0.5)
+	outside("decoTubA", -4.6, 4.6, 0.0, 0.3, 0.8)
+	outside("flaxSheaf", -2.6, 3.35, 0.1)
+	outside("flaxSheaf", -3.4, 3.35, -0.1)
+	outside("basket", 0.0, 3.4, 0.3)
+
+## Its gable to the road, six metres broad with the door a metre from the middle. o: long (half its length), at (the door), back (a door behind too), wall, roof, look ...
+func _gable(o: Dictionary) -> void:
+	var L: int = o.get("long", 5)
+	var at: int = o.get("at", -1)
+	var k: String = o.get("wall", "daub")
+	var v := {"wall": o.get("look", 0), "window": o.get("window", 0), "door": o.get("door_look", 0), "gable": o.get("gable_look", 0), "daub": 1, "logs": 0}
+	var m := mass(-2, 2, -L, L, "z", "gable", "gable")
+	var top := base + W + 1.0
+	w = 6
+	d = L * 2
+	var roof: String = o.get("roof", "roof")
+	var pt := "turf" if roof == "roofT" else "roof"
+	var walls := {Vector2i(at, L): "door", Vector2i(-at, L): "window", Vector2i(-1, -L): "door" if o.get("back", false) else "window"}
+	var L_ := {}
+	for s: int in [-1, 1]:
+		L_[s] = range(-L + 1, L, 2).map(func(z: int) -> Vector2i: return Vector2i(2 * s, z))
+		for q: Vector2i in L_[s]: walls[q] = ""
+	block([m], {"walls": walls, "wall": k, "gable": "wall", "v": v, "rise": 1.0, "rise_wall": o.get("rise_wall", "wall"), "rise_open": L_[1] + L_[-1], "roof": roof, "paint_roof": pt})
+	for s: int in [-1, 1]: aisle(L_[s], Vector2i(s, 0), top, {"wall": k, "v": v, "roof": roof, "paint_roof": pt, "walls": {Vector2i(2 * s, 0 if L % 2 else 1): "window"}})
+	for z: int in o.get("trusses", [-1]): truss(z, m, base, top)
+	door = Vector3(at, 0, L)
+	room(-3, 3, -L, L, base + W, top + 2.0, "z")
+	fixed = [[-2.10, 1.27 - L, 0.0], [2.10, 1.27 - L, 0.0]]      # their heads to the north wall, a way between them to the door behind
+	sleep = 2
+	hearths = [[0.0, 0.3, top + 2.0]]
+
+func _gable1(_o: Dictionary) -> void:      # clay between posts, new thatch, a small roof over the door
+	_gable({"at": -1, "back": true, "gable_look": 1})
+	hang.append(["hood", -1, 5, 0.0, 1])
+	colours("new", CLAY.cream, WOOD.grey, {"high": WOOD.grey})
+
+func _gable2(_o: Dictionary) -> void:      # of logs under sod
+	_gable({"at": 1, "wall": "logs", "look": 1, "window": 1, "door_look": 1, "gable_look": 1, "roof": "roofT", "rise_wall": "wall"})
+	hang.append(["hood", 1, 5, 0.0, 2])
+	colours("turf", WOOD.brown, WOOD.brown, {"high": WOOD.brown})
+
+func _gable4(_o: Dictionary) -> void:      # tarred boards, grey thatch, a red door
+	_gable({"at": -1, "back": true, "wall": "wall", "window": 1, "door_look": 1, "trusses": [-1, 3]})
+	colours("grey", WOOD.tar, WOOD.tar, {"high": WOOD.tar})
+
+## A room of boards pushed out over clay, its high gable to the road; behind it the hearth under a lower roof.
+func _gable3(_o: Dictionary) -> void:
+	w = 6
+	d = 10
+	var v := {"wall": 0, "window": 0, "door": 0, "gable": 0, "daub": 1, "logs": 0}
+	var m := mass(-3, 3, -5, -1, "z", "half", "in")      # not a whole hip: the ridge left was too short for a smoke hole over the fire under it
+	var t := mass(-3, 3, -1, 5, "z", "gable", "gable")
+	var joint := {Vector2i(-2, -1): "", Vector2i(0, -1): "", Vector2i(2, -1): ""}
+	block([m], {"wall": "daub", "gable": "wall", "v": v, "skip": joint.keys(), "walls": joint.merged({Vector2i(-3, -2): "window", Vector2i(3, -4): "window"})})
+	block([t], {"storeys": 2, "wall": "daub", "high": "wall", "gable": "wall", "v": v, "walls": joint.merged({Vector2i(0, 5): "door", Vector2i(2, 5): "window", Vector2i(3, 2): "window", Vector2i(-3, 2): "window"}), "up": {Vector2i(-2, 5): "window", Vector2i(2, 5): "window", Vector2i(3, 2): "window", Vector2i(-3, 2): "window"}})
+	for x: int in [-2, 0, 2]: push[Vector3i(x, 5, 1)] = 1
+	for z: int in [0, 2, 4]: for s: int in [-3, 3]: push[Vector3i(s, z, 1)] = 1
+	hang.append(["hood", 0, 5, 0.0, 0])
+	colours("old", CLAY.white, WOOD.red, {"high": WOOD.brown})
+	door = Vector3(0, 0, 5)
+	room(-3, 3, -5, -1, base + W, base + W + 3.0, "z")
+	room(-3, 3, -1, 5, base + W, base + W, "z")
+	sleep = 2
+	hearths = [[0.0, -2.7, base + W + 3.0]]
+	lamps.append([0.0, base + W - 0.79, 2.4])
+	things.append(["iLamp", 0.0, base + W - 0.06, 2.4, 0.4, 1.0])
+
+## A poor one's of the south: six metres each way, clay, its thatch down on all sides but over the door.
+func _cot(o: Dictionary) -> void:
+	w = 6
+	d = 6
+	var v := {"wall": 1, "window": 1, "door": 1, "gable": 1, "daub": 1, "logs": 0}
+	var m := mass(-3, 3, -3, 3, o.get("along", "z"), o.get("a", "hip"), o.get("b", "half"))
+	var k: String = o.get("wall", "daub")
+	var turf: bool = o.get("turf", false)
+	block([m], {"wall": k, "gable": "wall", "v": v, "roof": "roofT" if turf else "roof", "paint_roof": "turf" if turf else "roof", "walls": {Vector2i(0, 3): "door", Vector2i(3, 0): "window", Vector2i(-3, -2): "window"}})
+	truss(0 if m.along == "z" else 1, m, base, base + W)      # never over the door: its post stood in the way in
+	door = Vector3(0, 0, 3)
+	room(-3, 3, -3, 3, base + W, base + W + 3.0, m.along)
+	fixed = [[-1.67, -1.95, H]]
+	keep = [[1.2, -1.75, 0.55], [1.1, 0.65, 0.45]]
+	sleep = 1
+	hearths = [[0.0, -0.4, base + W + 3.0]]
+
+func _cot1(_o: Dictionary) -> void:
+	_cot({})
+	colours("brown", CLAY.ochre, WOOD.grey)
+
+func _cot2(_o: Dictionary) -> void:      # logs under sod, its ridge along
+	_cot({"wall": "logs", "turf": true, "along": "x", "a": "gable", "b": "hip"})
+	colours("turf", WOOD.brown, WOOD.grey)
+
+func _cot3(_o: Dictionary) -> void:      # the smallest: four metres by six, firewood under a low roof at its side
+	w = 6
+	d = 6
+	var v := {"wall": 1, "window": 1, "door": 1, "gable": 1, "daub": 1, "logs": 0}
+	var m := mass(-1, 3, -3, 3, "z", "gable", "gable")
+	block([m], {"wall": "daub", "gable": "wall", "v": v, "walls": {Vector2i(2, 3): "door", Vector2i(3, 0): "window", Vector2i(0, -3): "window"}})
+	lean_to([Vector2i(-1, -2), Vector2i(-1, 0), Vector2i(-1, 2)], Vector2i(-1, 0), base + W, {"y": 0.0})
+	truss(0, m, base, base + W)
+	colours("grey", CLAY.cream, WOOD.grey)
+	door = Vector3(2, 0, 3)
+	room(-1, 3, -3, 3, base + W, base + W + 2.0, "z")
+	sleep = 1
+	hearths = [[0.8, 0.2, base + W + 2.0]]
+	outside("decoStack0", -1.32, -1.8, -H, 0.4, 1.2, -base)
+	outside("barrel2", -1.55, 1.9, 0.3, 0.4, 1.1, -base)
+
+## A fisherman's alone by the sea: logs, sod, and its back to the wind.
+func _hut1(_o: Dictionary) -> void:
+	w = 6
+	d = 8
+	var v := {"logs": 0, "wall": 1, "window": 1, "door": 1, "gable": 1}
+	var m := mass(-3, 3, -4, 4, "z", "hip", "gable")
+	block([m], {"wall": "logs", "gable": "wall", "v": v, "roof": "roofT", "paint_roof": "turf", "walls": {Vector2i(0, 4): "door", Vector2i(2, 4): "window", Vector2i(-3, 1): "window", Vector2i(3, -1): "window"}})
+	truss(-1, m, base, base + W)
+	hang.append(["hood", 0, 4, 0.0, 1])
+	colours("turf", WOOD.brown, WOOD.grey)
+	door = Vector3(0, 0, 4)
+	room(-3, 3, -4, 4, base + W, base + W + 3.0, "z")
+	fixed = [[-1.67, -3.05, H], [1.67, -3.05, -H]]
+	sleep = 2
+	hearths = [[0.8, 0.0, base + W + 3.0]]
+
+## Broad and high, its gable to the south, grey boards: two generations and their nets under one roof.
+func _fish1(_o: Dictionary) -> void:
+	w = 8
+	d = 10
+	var v := {"logs": 0, "wall": 0, "window": 0, "door": 1, "gable": 0}
+	var m := mass(-4, 4, -5, 5, "z", "half", "gable")
+	block([m], {"wall": "wall", "gable": "wall", "v": v, "walls": {Vector2i(-1, 5): "door", Vector2i(1, 5): "window", Vector2i(-4, 2): "window", Vector2i(4, 0): "window", Vector2i(-1, -5): "window"}})
+	truss(-1, m, base, base + W)
+	truss(3, m, base, base + W)
+	hang.append(["hood", -1, 5, 0.0, 1])
+	for z: int in [-4, 0, 4]: for s: int in [-4, 4]: hang.append(["prop", s, z, 0.0, 1])
+	colours("grey", WOOD.grey, WOOD.brown)
+	door = Vector3(-1, 0, 5)
+	room(-4, 4, -5, 5, base + W, base + W + 4.0, "z")
+	fixed = [[-2.67, -4.05, H], [2.67, -4.05, -H], [2.67, -2.10, -H]]
+	sleep = 3
+	hearths = [[0.7, 0.0, base + W + 4.0]]
+
+## A room across and a wing with the door to the south, in the corner between them his wood and his nets.
+func _fish2(_o: Dictionary) -> void:
+	w = 8
+	d = 10
+	var v := {"logs": 0, "wall": 1, "window": 1, "door": 1, "gable": 1, "daub": 1}
+	var m := mass(-4, 4, -5, 1, "x", "hip", "half")
+	var g := mass(0, 4, -1, 5, "z", "in", "gable")
+	block([m, g], {"wall": "logs", "gable": "wall", "v": v, "walls": {Vector2i(3, 5): "door", Vector2i(1, 5): "window", Vector2i(-4, -2): "window", Vector2i(-3, 1): "window", Vector2i(4, 2): "window"}})
+	truss(0, m, base, base + W)
+	colours("old", WOOD.brown, WOOD.tar)
+	door = Vector3(3, 0, 5)
+	room(-4, 4, -5, 1, base + W, base + W + 3.0, "x")
+	room(0, 4, 1, 5, base + W, base + W + 2.0, "z")
+	fixed = [[-2.67, -4.05, H], [2.67, -4.05, -H], [-2.67, -2.10, H]]
+	sleep = 3
+	hearths = [[0.7, -0.6, base + W + 3.0]]
+	outside("decoStack1", -1.2, 1.32, 0.0, 0.4, 0.8, -base)
+	outside("netRack", -2.4, 4.0, 0.2, 0.4, 1.4, -base)
 
 # ---------------------------------------------------------------- stores, byres and what is worked in. Within they keep the size of the old ones: at home the game furnishes them itself, each by its number (indoors.gd)
 
@@ -452,7 +738,7 @@ func _smithy1(_o: Dictionary) -> void:      # walls of stone where the fire is, 
 	d = 6
 	craft = ""
 	var v := {"logs": 0, "wall": 1, "window": 1, "door": 1, "gable": 1}
-	var m := mass(-3, 3, -3, 3, "x", "gable", "hip")
+	var m := mass(-3, 3, -3, 3, "x", "gable", "half")
 	block([m], {"wall": "stoneT", "gable": "wall", "v": v, "rise": 1.0, "walls": {Vector2i(0, 3): "door", Vector2i(-2, 3): "wall", Vector2i(2, 3): "window", Vector2i(3, 0): "window"}})
 	lean_to([Vector2i(-2, 3), Vector2i(0, 3), Vector2i(2, 3)], Vector2i(0, 1), base + W + 1.0, {"y": 0.0})
 	colours("brown", WOOD.brown, WOOD.tar, {"high": WOOD.tar})

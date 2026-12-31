@@ -1038,10 +1038,13 @@ static func _out_of_walls(K: Build.Kind, g: Ghost, him: Vector3) -> void:
 
 static func _against_wall(K: Build.Kind, g: Ghost, at: Sight, him: Vector3) -> void:
 	var deep := K.box_half[0].z
-	for p in Build.near(at.x, at.z, 2.5):
+	var built := g.k in Hearths.WALLED      # a fireplace goes to a wall from farther off, the nearest: it is meant to stand at one
+	var L := Build.near(at.x, at.z, 2.5)
+	if built: L.sort_custom(func(p: Build.Piece, q: Build.Piece) -> bool: return absf((p.face().affine_inverse() * Vector3(at.x, p.y, at.z)).z) < absf((q.face().affine_inverse() * Vector3(at.x, q.y, at.z)).z))
+	for p in L:
 		if p.K.fam != "W" or absf(p.y - g.y) > 1.0: continue
 		var l := p.face().affine_inverse() * Vector3(at.x, p.y, at.z)
-		if absf(l.x) >= 1.0 or absf(l.z) >= deep + 0.55: continue
+		if absf(l.x) >= 1.0 or absf(l.z) >= deep + (1.3 if built else 0.55): continue
 		var side := -1.0 if (p.inv * him).z < Dress.out(p) else 1.0
 		g.a = p.a if side > 0.0 else p.a + PI
 		var w := p.face() * Vector3(l.x, 0, side * (deep + 0.13))

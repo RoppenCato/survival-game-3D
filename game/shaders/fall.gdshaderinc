@@ -9,7 +9,7 @@ float leafOver(vec2 p){ vec2 u=(p-NB.xy)/NB.zw; return u.x<.001||u.y<.001||u.x>.
 #endif
 uniform float uK; uniform vec3 uFall; uniform vec3 uBox=vec3(30.); uniform vec2 uSw; uniform vec3 uDir; uniform vec4 uL; uniform float uS=.02;
 varying float a; varying vec2 q; varying float sd; varying vec3 vC;
-bool under(vec3 c,float over){ vec2 r=(c.xz-uRoomAt.xy)/uRoomAt.z; if(r.x<.01||r.y<.01||r.x>.99||r.y>.99) return false; vec4 m=textureLod(uRoom,r,0.); return m.b>.30&&c.y<m.g+over; }
+bool under(vec3 c,float over){ vec2 r=(c.xz-uRoomAt.xy)/uRoomAt.z; if(r.x<.01||r.y<.01||r.x>.99||r.y>.99) return false; vec4 m=textureLod(uRoom,r,0.); return m.b>.30&&c.y<m.g+over||c.y<m.a+min(over,.35); }
 vec3 place(vec4 seed,out float d){ vec3 F=uFall*(.85+.3*seed.w); vec3 c=mod(seed.xyz*uBox+F-uEye+uBox*.5,uBox)-uBox*.5+uEye; c.xz+=uSw*vec2(sin(uTime*(.7+seed.w)+seed.x*40.),cos(uTime*(.6+seed.y)+seed.z*40.)); d=under(c,.35)?-1.:length(c-uEye); return c; }
 float h1(float n){ return fract(sin(n)*43758.5453); }
 void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); vec2 pos=VERTEX.xy; q=pos; sd=seed.w; a=0.; vC=vec3(0.); POSITION=vec4(2.,2.,2.,1.); mat4 vp=PROJECTION_MATRIX*VIEW_MATRIX;

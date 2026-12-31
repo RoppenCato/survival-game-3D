@@ -34,7 +34,7 @@ static func fresh() -> Dictionary:
 	var empty := []
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "bags": [null, null, null, null], "bag_for": [[], [], [], []], "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
-		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {"camp": 1, "meals": 1}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
+		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {"camp": 1, "meals": 1, "newcastle": 1}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
 		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}, "steps": {}}, "belt": []}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
@@ -581,7 +581,7 @@ static func his(p: Dictionary) -> bool: return Build.framed(p)
 static func fires() -> Array:
 	var l := []
 	if Things.fire: l.append({"id": "yard", "x": Things.fire.x, "y": Land.height(Things.fire.x, Things.fire.z), "z": Things.fire.z, "k": 1.25})
-	for p in pieces("hearth"): l.append({"id": "h%.1f%.1f" % [p.x, p.z], "x": p.x, "y": p.y, "z": p.z, "k": 1.0})
+	for k: String in Hearths.HOT: for p in pieces(k): l.append({"id": Build.fire_name(p.x, p.y, p.z), "x": p.x, "y": p.y, "z": p.z, "k": 1.0}.merged(Hearths.spit(k, p)))
 	return l + Village.fires
 
 # ---- what E would do here ----
@@ -980,6 +980,10 @@ static func settle() -> void:
 	elif S.p:
 		var h = hero()
 		h.p = Vector3(S.p[0], S.p[1], S.p[2])
+		if Waters.now == "south" and not S.seen.has("newcastle"):      # a game from before the castle was built anew, with other houses and a higher yard: he wakes within its gate
+			S.seen.newcastle = 1
+			if Vector2(h.p.x - 4.0, h.p.z - 40.0).length() < 46.0 and h.p.y > 72.0: h.p = Vector3(34.5, Land.height(34.5, 46.5), 46.5)
+			else: h.p = Village.woken(h.p)                                    # and in the town, whose houses stand otherwise now: nobody wakes in a wall
 		h.drawn = h.p.y
 		h.yaw = S.p[3]
 		Main.it.view.yaw = h.yaw

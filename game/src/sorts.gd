@@ -25,7 +25,7 @@ const TILES := {
 	"roofL": {"n": "Low roof", "of": ["roofL", "roofLO", "roofLI", "ridgeL"]},
 	"fence": {"n": "Fence, railing", "of": ["fence", "wattle", "rail"]},
 	"pier": {"n": "Pier, shipyard", "of": ["pier", "yardP", "slip"]},
-	"hearth": {"n": "Fire", "of": ["hearth"]},
+	"hearth": {"n": "Fire", "of": ["hearth", "hearthB", "fireC", "fireS"]},
 	"bed": {"n": "Bed", "of": ["bed", "bedC"]},
 	"table": {"n": "Table", "of": ["table", "elmTable"]},
 	"seat": {"n": "Seat", "of": ["seat", "elmBench", "highS"]},

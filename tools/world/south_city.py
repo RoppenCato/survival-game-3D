@@ -3,7 +3,7 @@ its own street; the ground is then drawn over streets, squares, floors and the w
 import numpy as np
 from base import along, fill, ss, blur, fbm
 from south_land import ROCK, QUAY, rock_d, hill
-from south_wall import follow, ends, yaw, SPAN, STEP
+from south_wall import follow, levels, ends, yaw, SPAN, STEP
 
 SEED = 4021
 BOX = (-190., -30., 190., 420.)          # x0, z0, x1, z1: the ground this file has a say in
@@ -51,7 +51,124 @@ WEST = [(0, 353), (-14, 353), (-40, 352), (-74, 343), (-103, 317), (-119, 285), 
 WEST_ON = [(-34, 353, 'drum'), (-72, 344, 'half'), (-104, 316, 'cone'), (-118, 287, 'half'), (-124, 262, 'saddle'), (-122, 236, 'drum'), (-112, 200, 'roofed'), (-100, 165, 'drum'), (-84, 132, 'half'), (-68, 105, 'cone')]
 EAST = [(0, 353), (14, 353), (42, 353), (78, 344), (109, 318), (125, 284), (128, 258), (125, 232), (116, 196), (108, 160), (99, 128), (92, 98), (82, 72), (58, 52)]
 EAST_ON = [(35, 353, 'drum'), (74, 345, 'roofed'), (108, 319, 'drum'), (124, 286, 'half'), (128, 258, 'saddle'), (125, 230, 'cone'), (116, 196, 'half'), (108, 160, 'drum'), (99, 128, 'roofed'), (91, 97, 'drum')]
-CASTLE_ON = [(20, 'cone'), (62, 'half'), (104, 'cone'), (150, 'half'), (196, 'cone'), (240, 'half'), (282, 'cone'), (338, 'cone')]          # degrees round the rock from the gate in the east, southward
+CASTLE_ON = [(20, 'broad'), (56, 'slim'), (118, 'open'), (166, 'strong'), (206, 'square'), (254, 'watch'), (262, 'slim'), (312, 'open')]          # degrees round the rock from the gate in the east, southward: no tower is its neighbour's twin (Lloyd, 2026-12-31): walks at 13.6, 15.4, 16.4, 18 and 20.8 m, three pointed roofs
+# The castle's two yards (Lloyd, 2026-12-31): the lower one at the gate, falling a little toward the south, and the higher one behind a wall of its own, 4.5 m over it, with the keep on a knoll. The ring's walls step up and down with them.
+UPPER, KNOLL = 80.5, 1.6
+WARD = [(-31.4, 41.), (-27., 41.), (-27., 52.5), (28.4, 52.5), (28.4, 23.2)]          # the higher yard's edge, from the ring in the west to the top of the ramp; the lower ground on its right
+STAIR = (20., 52.5)
+KEEP = (13., 28.5)
+
+
+def ringlevel(x, z):
+    """How high the ring's foot should stand there."""
+    if z > 62: return 73.
+    if z > 50 and x < 20: return 76.
+    if x < 20 or z < 22: return UPPER
+    return 79. if z < 34 else ROCK['top']
+
+
+def yard(x, z):
+    """How high the ground lies within the ring."""
+    low = ROCK['top'] - 3. * ss(52, 66, z) * ss(16, 0, x)
+    ramp = ROCK['top'] + 3. * np.clip((36 - z) / 15, 0, 1)
+    y = np.where((x > 27.1) & (z < 48), ramp, low)
+    top = UPPER + KNOLL * (1 - ss(.7, 4.4, bank(x, z)))
+    top = top + (np.minimum(ramp, 79.) - top) * ss(22.5, 30, x) * ss(26, 22.5, z)          # it falls evenly to the ramp's top: a step there, and nobody of the castle's came up (net.gd takes no more than 1 m in 1 m)
+    high = ((z < 51.2) & (x < 27.1) & (x > -25.7)) | ((z < 39.7) & (x < 27.1)) | (z < 22.5)
+    y = np.where(high, top, y)
+    under = UPPER - 1. - np.maximum(0, z - STAIR[1]) * .2 / .31          # the great stair is laid on ground, not hung in the air: people walk no floor that is 2.6 m over it
+    return np.where((np.abs(x - STAIR[0]) < 1.6) & (z > 50.8) & (z < STAIR[1] + 7.8), np.maximum(y, under), y)
+
+
+def bank(x, z):
+    """Metres out from the keep's foot: its knoll falls there."""
+    return np.hypot(np.maximum(np.abs(x - KEEP[0]) - 9.2, 0), np.maximum(np.abs(z - KEEP[1] - 1.4) - 13.3, 0))
+
+
+# Before the great gate a cleft is cut through the road, with a bridge of timber over it, and on its far side stands a gate of its own, lower than the castle's, with a wall that leans against the broad tower (Lloyd, 2026-12-31). The road is where it was.
+OUTER = (57.9, 43.35, 75.2, 66.4)                                      # x, z, foot, which way it looks (degrees)
+CLEFT = [(52.5, 45.4), (52.8, 41.5), (53.6, 34.), (55.5, 22.)]
+OVER = [(55.5, 42.5), (49.75, 41.6)]                                   # the bridge
+
+
+def cleft(x, z, H):
+    """The heights with the cleft before the gate cut into them, its floor falling to the open cliff in the north."""
+    d, t = np.full(x.shape, 1e9), np.zeros(x.shape)
+    far = 0.
+    for a, b in zip(np.array(CLEFT[:-1]), np.array(CLEFT[1:])):
+        e = b - a
+        u = np.clip(((x - a[0]) * e[0] + (z - a[1]) * e[1]) / (e @ e), 0, 1)
+        q = np.hypot(x - a[0] - e[0] * u, z - a[1] - e[1] * u)
+        t = np.where(q < d, far + u * np.hypot(*e), t)
+        d = np.minimum(d, q)
+        far += np.hypot(*e)
+    return np.minimum(H, OUTER[2] - 4.6 - t * .45 + np.maximum(0, d - 1.5) * 7)
+
+
+def bevel(x, z, H, wall, town, steep=.5):
+    """The hill west of the town where its wall climbs to the castle's rock: it stood a man's height over the wall's battlements, cut off three metres before them as a cliff of bare ground nobody could see the wall behind. Now it falls gently to the wall's foot."""
+    P = [(q['x'], q['z'], q['y']) for q in wall if q['z'] < 122]
+    if len(P) < 2: return H
+    d, y = np.full(H.shape, 1e9), np.zeros(H.shape)
+    for (ax, az, ay), (bx, bz, by) in zip(P, P[1:]):
+        L = (bx - ax) ** 2 + (bz - az) ** 2
+        if L > 400: continue
+        t = np.clip(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / max(L, 1e-6), 0, 1)
+        e = np.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az))
+        d, y = np.where(e < d, e, d), np.where(e < d, ay + t * (by - ay), y)
+    return np.where(~town & (d < 60), np.minimum(H, y + .2 + steep * np.maximum(0, d - 4.5)), H)
+
+
+def verge(x, z, H, road):
+    """The heights with the road to the castle carried on a pace under its parapets: it ended before them, and the cliff's edge showed as plates of bare rock along the paving."""
+    road = road & (np.hypot(x - 60, z - 60) < 27) & (H > 62) & ((x > 57) | (z > 50))
+    i, j = (slice(v.min() - 3, v.max() + 4) for v in np.nonzero(road))
+    part, on = H[i, j].copy(), road[i, j]
+    for _ in range(3):          # a hole or a hump in the paving itself, where the ground under the rock's edge had been cut away: as high as the paving round it
+        y = np.where(on, part, np.nan)
+        m = np.nanmedian(np.stack([np.roll(y, (a, b), (0, 1))[on] for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2)]), 0)
+        part[on] = np.where(np.abs(part[on] - m) > .9, m, part[on])
+    H = H.copy()
+    H[i, j] = part
+    up, y = np.full(H.shape, -1e9), np.where(road, H, -1e9)
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1): up = np.maximum(up, np.roll(y, (i, j), (0, 1)))
+    H = np.where(~road & (up > 0) & (H > up - 60) & (H < up), np.maximum(H, up - .12), H)
+    y = np.where(road, H, -1e9)          # and the trench between it and the castle's own rock is filled: the rock comes down to the road there
+    for _ in range(5):
+        u = y.copy()
+        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)): u = np.maximum(u, np.roll(y, (i, j), (0, 1)))
+        y = u
+    trench = ~road & (x > 56.5) & (x < 64) & (z > 46) & (z < 57.6 - (x - 60) * .3) & (y > 0) & (H < y - .3)
+    H = np.where(trench, y - .2, H)
+    rock = ~road & (x > 56.5) & (x < 64) & (z > 46) & (z < 59)          # and the rock comes down to its edge in a slope, not as a plate on end
+    for _ in range(2):
+        m = sum(np.roll(H, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)) / 9
+        H = np.where(rock, np.where(H < m, m, np.minimum(H, m + .5)), H)
+    return H
+
+
+def shelf(x, z, H, kept):
+    """The heights with a level place beside the road under the castle's cliff, where a bench stands and one looks out over the sea (the island's high place, heights.py)."""
+    v = ss(1.65, 1., np.hypot((x - 53.8) / 6.5, (z - 75.6) / 5.5))
+    up = np.maximum(H, H + (64. - H) * v)
+    up = np.where(np.hypot(x - 56, z - 76) < 3.6, np.minimum(up, 64.), up)
+    return np.where(kept, H, up)
+
+
+def outwork():
+    """The outer gate's pieces, as south_wall.py builds them, and the end of its wall over the cliff: (x, z, foot, yaw)."""
+    from south_wall import _go
+    x, z, y, a = OUTER
+    h = np.pi - np.radians(a)
+    c = np.array([np.cos(h), np.sin(h)])
+    p = np.array([x, z]) + 3 * c
+    m = p + 3 * c
+    _, _, m2, h2 = _go(p + 6 * c, h, np.radians(30), 1)
+    piece = lambda k, m, h, b, n: dict(k=k, x=float(m[0]), z=float(m[1]), h=float(h), y=y, bend=b, step=0, s=1, n=n)
+    e = np.array([x, z]) - 6 * c
+    return [piece('saddle', (x, z), h, 0, 'city_gateSmall_2'), piece('length', m, h, 0, 'city_wall_3'), piece('length', m2, h2, 30, 'city_wallOut30_1')], (float(e[0]), float(e[1]), y, float(np.radians(a)))
+OLD = {'broad': 'cone', 'square': 'cone', 'strong': 'cone', 'open': 'cone'}          # what stands there of the town's own kind while the castle's pieces are not made
 
 
 def castle_line(inn=4.6):
@@ -71,8 +188,10 @@ def walls(ground, own=False):
     for d, k in CASTLE_ON:
         i = int(round(d / 3)) % 120
         marks.append((*C[i], k))
-    if own: K = follow(C, [(*q[:2], 'strong' if q[2] == 'cone' else 'slim') for q in marks], lambda x, z: ROCK['top'], 1, 'cgate', y=ROCK['top'], closed=True, plain=0, seed=5, bends=(0, 30, -30))      # Murray, AD's own castle
-    else: K = follow(C, marks, lambda x, z: ROCK['top'], 1, 'saddle', y=ROCK['top'], closed=True, plain=0, seed=5)
+    if own:                                                            # Murray, AD's own castle
+        K = follow(C, marks, lambda x, z: ROCK['top'], 1, 'cgate', y=ROCK['top'], closed=True, plain=0, seed=5, bends=(0, 30, -30))
+        levels(K, ringlevel, ROCK['top'])
+    else: K = follow(C, [(*q[:2], OLD.get(q[2], 'half')) for q in marks], lambda x, z: ROCK['top'], 1, 'saddle', y=ROCK['top'], closed=True, plain=0, seed=5)
     for k, P, inner in (('westgate', W, (-100, 264, 12.6)), ('eastgate', E, (104, 266, 12.8))):
         q = next(q for q in P if q['k'] == 'saddle')
         out = np.array([np.sin(yaw(q)), np.cos(yaw(q))])
@@ -152,14 +271,17 @@ def oval(x, z, q, p=3.):
 # what stands along the streets: which house (a row of assets/models/city_buildings.json), how much of it there is in the lower town and in the upper. Sizes come with the house (south_kit.size).
 KINDS = {'city_narrow_1': (8, 5), 'city_narrow_2': (7, 3), 'city_narrow_3': (6, 4), 'city_tall_1': (5, 9), 'city_tall_2': (4, 8), 'city_tall_3': (5, 7), 'city_broad_1': (3, 3), 'city_broad_2': (3, 4), 'city_merchant_1': (2, 5), 'city_merchant_2': (2, 5), 'city_poor_1': (4, 1), 'city_poor_2': (4, 1),
          'city_smithy_1': (1.2, .3), 'city_potter_1': (1.2, .3), 'city_dyer_1': (1.2, .2), 'city_cooper_1': (1.2, .3), 'city_shoemaker_1': (1.2, .8), 'city_comber_1': (.8, .8), 'city_baker_1': (1., .8), 'city_weaver_1': (1.2, .8)}
+# how many of a street's houses have a storey over the ground floor: two of three where the great people live and trade, hardly one in the lanes (Angus, GD, 2026-12-31)
+HIGH = {'square market': .86, 'square cloth': .75, 'square mint': .6, 'long': .68, 'upper': .6, 'church': .5, 'cross': .35, 'west': .22, 'east': .22}
 # so many houses stand wall to wall before there is an alley, or a gap for a yard, a tree, a bed of leeks (every third time)
 ROW_OF, YARD, ALLEY = (4, 8), (4.2, 7.5), (1.5, 2.1)
 
 
 def lots(W, E, K, kinds, keep=(), seed=SEED):
-    """Every house of the town: kind, x, z, a (its front looks along it: 0 is south), y, street. kinds: {name: (wide, deep, share low, share high)}. keep: rectangles (x, z, half breadth, half depth, turn) that are taken.
-    Laid from the middle of the town outward, so that the best streets are full. Gives also the yards between them."""
-    rng = np.random.default_rng(seed)
+    """Every house of the town: kind, x, z, a (its front looks along it: 0 is south), y, street. kinds: {name: (wide, deep, share low, share high, how high its eaves are)}. keep: rectangles (x, z, half breadth, half depth, turn) that are taken.
+    Laid from the middle of the town outward, so that the best streets are full. Every street has a lot of its own: a change in one moves no other. Its fronts step: each house 30 to 80 cm before or behind the last, a degree or two askew, its eaves rarely as high as the neighbour's.
+    Gives also the yards between them."""
+    whole = np.random.default_rng(seed)
     cs = .25
     gx, gz = np.meshgrid(np.arange(BOX[0], BOX[2], cs), np.arange(BOX[1], BOX[3], cs))
     taken = np.zeros(gx.shape, bool)
@@ -198,8 +320,10 @@ def lots(W, E, K, kinds, keep=(), seed=SEED):
         P = along(np.stack([q[0] + u * c + v * s, q[1] - u * s + v * c, np.full(721, q[5])], 1), 1.)
         fronts['square ' + k] = P
     ways = [(k, 'L') for k in fronts] + [(k, s) for k in ('long', 'church', 'upper', 'cross', 'west', 'east', 'steps', 'hoist', 'kiln', 'middle', 'mintgang', 'kettle', 'sill', 'flax', 'monk', 'goat', 'bellgang', 'scar', 'eel', 'crook', 'tanner', 'cooper') for s in STREETS[k][3]]
-    last = None
+    last, was = None, 0.
     for k, s in ways:
+        rng = np.random.default_rng([seed, *map(ord, k + s)])
+        off = float(rng.uniform(.2, .8))                               # how far behind the street's edge the last one stood
         L, half = (fronts[k], 0.) if k in fronts else (street(k), STREETS[k][0] / 2)
         T, N = side(L)
         N = N if s == 'R' else -N
@@ -208,18 +332,22 @@ def lots(W, E, K, kinds, keep=(), seed=SEED):
             m = int(i)
             low = L[m, 1] > 226
             if k == 'long' and L[m, 2] > 54.5: break                   # the last climb, under the castle's wall, is bare
-            share = np.array([kinds[n][2 if low and k not in fronts else 3] * (n != last) * (k not in fronts or 'poor' not in n) for n in names], float)
+            share = np.array([kinds[n][2 if low and k not in fronts else 3] * (n != last) * (k not in fronts and k not in ('long', 'upper') or 'poor' not in n) for n in names], float)
+            two = np.array([kinds[n][4] > 4. for n in names])
+            for m_, p_ in ((two, HIGH.get(k, .12)), (~two, 1 - HIGH.get(k, .12))): share[m_] *= p_ / max(1e-9, share[m_].sum())
+            share[[abs(kinds[n][4] - was) < .4 for n in names]] *= .25
             done = False
+            step = float(rng.uniform(.3, .8)) * (1. if off < .45 else -1. if off > 1. else rng.choice((-1., 1.)))
+            askew = float(np.radians(rng.uniform(-2.4, 2.4)))
             for n in rng.choice(names, size=min(5, (share > 0).sum()), replace=False, p=share / share.sum()):
                 w, d = kinds[n][:2]
                 j = min(int(i + w / 2), len(L) - 1)
-                back = half + .5 + rng.random() ** 2 * .8 + d / 2
-                p = L[j, :2] + N[j] * back
-                a = np.arctan2(-N[j, 0], -N[j, 1])                     # the front looks back at the street
+                p = L[j, :2] + N[j] * (half + .40 + np.clip(off + step, .05, 1.5) + d / 2)
+                a = np.arctan2(-N[j, 0], -N[j, 1]) + askew             # the front looks back at the street
                 if fits(p[0], p[1], w, d, a):
                     out.append({'k': str(n), 'x': float(p[0]), 'z': float(p[1]), 'a': float(a), 'w': w, 'd': d, 'y': float(L[j, 2]), 'street': k, 'low': bool(low)})
                     free[in_box(gx, gz, (p[0], p[1], w / 2, d / 2, a)) < 1] = False
-                    left, last, done = left - 1, n, True
+                    left, last, done, was, off = left - 1, n, True, kinds[n][4], float(np.clip(off + step, .05, 1.5))
                     i += w + rng.random() * .12 + .04
                     if left <= 0 and rng.random() < .62:               # an alley
                         g, left = rng.uniform(*ALLEY), int(rng.integers(*ROW_OF))
@@ -232,10 +360,10 @@ def lots(W, E, K, kinds, keep=(), seed=SEED):
                         yards.append({'x': float(L[j, 0] + N[j, 0] * b), 'z': float(L[j, 1] + N[j, 1] * b), 'w': float(g), 'a': float(np.arctan2(-N[j, 0], -N[j, 1])), 'street': k, 'low': bool(low), 'y': float(L[j, 2])})
                         i, left = i + g, int(rng.integers(*ROW_OF))
                     break
-            if not done: i += .5
+            if not done: i += .25
     # behind each house a yard of its own as deep as there is room for, with a fence round it
     backs = []
-    for n in rng.permutation(len(out)):
+    for n in whole.permutation(len(out)):
         q = out[n]
         for deep in (7.5, 6., 4.8, 3.6):
             m = q['d'] / 2 + .15 + deep / 2
@@ -245,6 +373,17 @@ def lots(W, E, K, kinds, keep=(), seed=SEED):
                 free[in_box(gx, gz, (*p, q['w'] / 2, deep / 2, q['a']), .1) < 1] = False
                 break
     return out, yards, backs, free[::2, ::2], (gx[::2, ::2], gz[::2, ::2])
+
+
+def zone(q, ring):
+    """What roofs suit there (south_kit.COVERS): red tiles nearly all round the market and up under the castle, thatch low down along the wall, shingles on the rest."""
+    m, c = SQUARES['market'], ROCK
+    if q['street'] == 'square market' or q['street'] in ('long', 'gateway', 'cross', 'steps') and np.hypot(q['x'] - m[0], q['z'] - m[1]) < 44: return 'market'
+    if q['z'] < 128 and q['street'] in ('long', 'upper', 'hoist'): return 'castle'
+    P, Q = ring, np.roll(ring, -1, 0)
+    e = Q - P
+    t = np.clip(((np.array([q['x'], q['z']]) - P) * e).sum(1) / np.maximum(1e-9, (e * e).sum(1)), 0, 1)[:, None]
+    return 'wall' if np.min(np.hypot(*(P + e * t - (q['x'], q['z'])).T)) < 34 else 'town'
 
 
 def poly(x, z, P):
@@ -258,8 +397,8 @@ def poly(x, z, P):
 
 # ---------------------------------------------------------------- the ground under it all
 
-def lay(x, z, H, houses, W, E, K):
-    """The land's heights H (on the grid x, z) with the city in it. Gives the heights, where stone, earth and planks lie ({kind: 0 to 1}), and where the ground is given and must not be moved again."""
+def lay(x, z, H, houses, W, E, K, rock=True):
+    """The land's heights H (on the grid x, z) with the city in it. rock: with the castle's flat ground in it. Gives the heights, where stone, earth and planks lie ({kind: 0 to 1}), and where the ground is given and must not be moved again."""
     m, F = np.zeros(H.shape), np.zeros(H.shape)                        # how firmly the height is given there, and which
     near = np.full(H.shape, 1e9)
     pave = {k: np.zeros(H.shape) for k in ('cobble', 'earth', 'gravel', 'flags')}
@@ -268,7 +407,7 @@ def lay(x, z, H, houses, W, E, K):
     def cut(px, pz, r): return slice(max(0, int((pz - r - z0) / cs)), int((pz + r - z0) / cs) + 2), slice(max(0, int((px - r - x0) / cs)), int((px + r - x0) / cs) + 2)
     # the wall's foot first, then plots, then what one walks on: the later has the last word
     r = rock_d(x, z)
-    F[r > .8], m[r > .8] = ROCK['top'], 1
+    if rock: F[r > .8], m[r > .8] = ROCK['top'], 1
     for q in W + E:
         half = SPAN.get(q['k'], 6.) / 2
         a = cut(q['x'], q['z'], half + 5)

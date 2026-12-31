@@ -111,6 +111,8 @@ def sack(c, r, h, seed, cc='#b5a27e', tied=True, lean=(0, 0), fat=1.0, tris=900,
     f.halve(2, c[2] + .004, 1); fold = lambda X, Y, Z: ss(c[2] + h * .35, c[2] + h * .95, Z) * .016 * np.sin(np.arctan2(Y - c[1] - lean[1] * .7, X - c[0] - lean[0] * .7) * 9 + 3 * noise(X * 5 + seed, Y * 5, Z * 3)) + .022 * (noise(X * 5 + seed, Y * 5, Z * 7) - .5); f.push(fold)
     if mouth: f.d = np.maximum(f.d, f.ax[2][None, None, :] - (c[2] + h * .93)).astype(F); f.ell(top + V(0, 0, .0), (r * .30, r * .30, h * .12), 0, cut=True)
     s = f.mesh(tris); s.normals(); w = noise(s.p[:, 0] * 14 + seed, s.p[:, 1] * 14, s.p[:, 2] * 30); q = np.clip(-fold(s.p[:, 0], s.p[:, 1], s.p[:, 2]) * 30, 0, 1); s.c = np.clip(hx(cc) * R.uniform(.9, 1.08) * (.84 + .28 * w)[:, None] * (1 - .34 * q)[:, None] * (1 - .22 * ss(c[2] + .10, c[2], s.p[:, 2]))[:, None], 0, 1); s.shade(f, .05); L = [s]
+    from lines import slivers          # the weave's pulls and the folds: without them a sack is a smooth pear
+    L += [slivers(s, int(150 * r / .29), lambda p, N: V(*top) - p, (.05, .20), (.004, .010), (.70, .86), seed, light=.35), slivers(s, int(30 * r / .29), lambda p, N: np.cross(N, Z_), (.04, .10), (.003, .006), (.76, .88), seed + 1)]
     if tied: L.append(cord([top + V(math.cos(a) * r * .27, math.sin(a) * r * .27, .0 + .004 * math.sin(a * 2)) for a in np.linspace(0, 12.4, 24)], .008, '#7d6542')); L.append(cord([top + V(r * .27, 0, 0), top + V(r * .38, .02, -.04), top + V(r * .46, .03, -.12)], .007, '#7d6542'))
     if mouth: g = ball(top - V(0, 0, h * .06), (r * .36, r * .36, h * .09), seed, hx(mouth), 12, 6, .1, 0); L.append(g)
     return L

@@ -1,8 +1,9 @@
 extends Bot
 ## Whether the people come to where they live: each house of the villages, its beds and its floor as the net of ways has them. What cannot be reached is drawn in letters:
-## . free, w too near a wall, s a thing in the way, b a bench, - free but shut in, D by a door, B a bed, H a hearth.     sh tools/run.sh bot=homes_ways [all=1: draws every house] [water=south]
+## . free, w too near a wall, s a thing in the way, b a bench, - free but shut in, D by a door, B a bed, H a hearth.     sh tools/run.sh bot=homes_ways [all=1: draws every house] [water=south] [only=Humleby,Epleton]
 func play() -> void:
 	for p: Dictionary in Village.places:
+		if main.args.has("only") and not p.name in str(main.args.only).split(","): continue
 		await tp(p.focus[0] + 3.0, p.focus[1] + 4.0)
 		var v: Folk.Place = null
 		for q in Folk._places: if is_same(q.p, p): v = q

@@ -19,6 +19,7 @@ static var _acc := 0.0
 static func start() -> void:
 	for r: Dictionary in roofs: _out(r)
 	roofs = []
+	_clean_map()
 	if _torch.get("node") != null and is_instance_valid(_torch.node): _torch.node.queue_free()
 	_torch = {}
 
@@ -38,6 +39,7 @@ static func learn(at: Vector2, r: float) -> void:
 			if not by[q].box.has_point(Houses.into(q, p.x, p.z)): continue
 			by[q].pieces.append({"g": g, "p": p, "t": -1.0, "next": 0.0, "gone": false, "fl": null, "ridge": n.begins_with("bRidge")})
 			break
+	_of_one_shape(by, at, r)
 	for q: Dictionary in by:
 		var r_: Dictionary = by[q]
 		if r_.pieces.filter(func(k: Dictionary) -> bool: return not k.ridge).size() < 3: continue      # turf, or no roof of its own
@@ -46,8 +48,73 @@ static func learn(at: Vector2, r: float) -> void:
 		r_.at = s / r_.pieces.size()
 		roofs.append(r_)
 
+## A village's own house is one shape (tools/world/homes.py), and its list says where the middle of each piece of its thatch is ("straw"). All of it burns as one roof, whatever rooms are under it.
+static func _of_one_shape(by: Dictionary, at: Vector2, r: float) -> void:
+	for n: String in Things.kinds:
+		var straw: Array = Data.shapes().get(n, {}).get("straw", [])
+		if straw.size() < 3: continue
+		for i: int in Things.kinds[n].n:
+			var g: int = Things.kinds[n].first + i
+			var X := Things.xf(g)
+			if Things.off[g] or Vector2(X.origin.x, X.origin.z).distance_to(at) > r: continue
+			var R := by.keys().filter(func(q: Dictionary) -> bool:
+				return straw.any(func(k: Array) -> bool:
+					var p := X * Vector3(k[0], k[1], k[2])
+					return Rect2(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0).has_point(Houses.into(q, p.x, p.z))))
+			if R.is_empty(): continue
+			R.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.x1 - a.x0) * (a.z1 - a.z0) > (b.x1 - b.x0) * (b.z1 - b.z0))
+			by[R[0]].rooms = R
+			by[R[0]].pieces = straw.map(func(k: Array) -> Dictionary: return {"g": -1, "p": X * Vector3(k[0], k[1], k[2]), "t": -1.0, "next": 0.0, "gone": false, "fl": null, "ridge": false})
+
+# ---------------------------------------------------------------- what is burnt of a house in one shape: a map of the place, which its material reads (shaders/thing.gdshaderinc, MOSSY)
+
+const SIDE := 512                 ## points of it to a side
+const WIDE := 230.0               ## and how many metres that is
+static var _map := PackedByteArray()
+static var _pic: ImageTexture = null
+static var _from := Vector2.ZERO
+static var _whole: Shader = null  ## what throws a house's shadow as long as nothing burns: it looks into no map, and costs a village nothing
+static var _new := false          ## something burned on since it was last sent
+
+static func _clean_map() -> void:
+	_map = PackedByteArray()
+	_new = false
+	if Main.it == null or Main.it.things == null or not Main.it.things.mats.has("home"): return
+	Main.it.things.mats.home.set_shader_parameter("burnAt", Vector4.ZERO)
+	if _whole: Main.it.things.mats.homeshadow.shader = _whole
+	_whole = null
+
+## Black from the middle of a piece outwards, and open where it is 1.
+static func _char(k: Dictionary, much: float) -> void:
+	if _map.is_empty():
+		_map.resize(SIDE * SIDE)
+		_from = Vector2(k.p.x, k.p.z) - Vector2.ONE * WIDE / 2.0
+	var c := WIDE / SIDE
+	var m := (Vector2(k.p.x, k.p.z) - _from) / c
+	var n := ceili(2.3 / c)
+	for j in range(maxi(0, int(m.y) - n), mini(SIDE, int(m.y) + n + 1)):
+		for i in range(maxi(0, int(m.x) - n), mini(SIDE, int(m.x) + n + 1)):
+			var v := int(255.0 * much * (1.0 - smoothstep(1.35, 2.3, Vector2(i + 0.5, j + 0.5).distance_to(m) * c)))
+			if v > _map[j * SIDE + i]: _map[j * SIDE + i] = v
+	_new = true
+
+static func _send() -> void:
+	if not _new: return
+	_new = false
+	var I := Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_R8, _map)
+	if _pic == null: _pic = ImageTexture.create_from_image(I)
+	else: _pic.update(I)
+	var mats: Dictionary = Main.it.things.mats
+	if mats.homeshadow.shader != mats.homeburnt.shader:
+		_whole = mats.homeshadow.shader
+		mats.homeshadow.shader = mats.homeburnt.shader
+	for M: ShaderMaterial in [mats.home, mats.homeshadow]:
+		M.set_shader_parameter("burnt", _pic)
+		M.set_shader_parameter("burnAt", Vector4(_from.x, _from.y, 1.0 / WIDE, 1.0))
+
 static func burning() -> Array: return roofs.filter(func(r: Dictionary) -> bool: return r.on)
-static func in_fire(room: Variant) -> bool: return room != null and roofs.any(func(r: Dictionary) -> bool: return r.on and is_same(r.room, room))
+static func in_fire(room: Variant) -> bool: return room != null and roofs.any(func(r: Dictionary) -> bool: return r.on and _under(r, room))
+static func _under(r: Dictionary, room: Variant) -> bool: return r.get("rooms", [r.room]).any(func(q: Dictionary) -> bool: return is_same(q, room))
 
 ## The nearest fire that still wants putting out, for one who stands there; null: none.
 static func nearest(at: Vector2, far := 45.0) -> Variant:
@@ -156,6 +223,7 @@ static func tick(dt: float) -> void:
 	_acc = 0.0
 	var rain: float = Sky3.now.rain
 	for r: Dictionary in roofs: if r.on: _burn(r, s, rain)
+	_send()
 
 static func _burn(r: Dictionary, s: float, rain: float) -> void:
 	r.t += s
@@ -174,6 +242,9 @@ static func _burn(r: Dictionary, s: float, rain: float) -> void:
 		hot += 1
 		var big := clampf(k.t / CATCH, 0.0, 1.0) * (1.0 - 0.6 * smoothstep(LASTS * 0.8, LASTS, k.t))
 		_flame(k, big)
+		if k.g < 0 and k.t - float(k.get("black", 0.0)) > 1.5:
+			k.black = k.t
+			_char(k, 0.62 * smoothstep(0.0, LASTS * 0.8, k.t))
 		if k.t > k.next and rain < 0.3:
 			k.next = k.t + randf_range(SPREADS[0], SPREADS[1]) * (0.55 if r.t < 9.0 else 1.0)      # dry thatch takes quickly, before anybody has fetched a bucket
 			var near: Array = r.pieces.filter(func(o: Dictionary) -> bool: return o.t < 0.0 and not o.gone and not o.get("soaked", false) and o.p.distance_to(k.p) < 3.1)      # two metres along, or to the row above and below
@@ -190,7 +261,7 @@ static func _burn(r: Dictionary, s: float, rain: float) -> void:
 	if hot > 5 and randf() < s * 0.10 and rain < 0.1: _leap(r)
 	# it burns him who stands under it
 	var h: Hero = Main.it.hero
-	if hot > 3 and is_same(Houses.room_at(h.p.x, h.p.z), r.room) and not h.down:
+	if hot > 3 and _under(r, Houses.room_at(h.p.x, h.p.z)) and not h.down:
 		r.hurt = float(r.get("hurt", 0.0)) + s
 		if r.hurt > 1.0:
 			r.hurt = 0.0
@@ -229,14 +300,16 @@ static func _falls(r: Dictionary, k: Dictionary) -> void:
 	k.gone = true
 	k.t = -1.0
 	_flame_off(k)
-	Things.hide([Things._list[Things.kind_of[k.g]].name, Things.of_index(k.g).i])
+	if k.g < 0: _char(k, 1.0)
+	else: Things.hide([Things._list[Things.kind_of[k.g]].name, Things.of_index(k.g).i])
 	Snd.at("roof_fall", k.p, 0.8)
-	if not r.has("ribs"): _ribs(r)
+	if k.g >= 0 and not r.has("ribs"): _ribs(r)      # a house in one shape has its own rafters, and they stay
 	var n: int = r.pieces.filter(func(q: Dictionary) -> bool: return q.gone).size()
 	if n * 2 > r.pieces.size() and not r.get("lost", false):
 		r.lost = true
-		RaidLoot.burnt(r.room)
-		Raid.burnt.append(r.room)
+		for q: Dictionary in r.get("rooms", [r.room]):
+			RaidLoot.burnt(q)
+			Raid.burnt.append(q)
 
 ## The black rafters, pair by pair along the house, with the ridge on them.
 static func _ribs(r: Dictionary) -> void:

@@ -216,6 +216,15 @@ func by_wall(n: String, wish := Callable(), up := 0.0, size := 1.0, high := 0.0)
 	if n == "bedV": beds.append([p.x, base + 0.42, p.y, a])
 	return true
 
+## Just there, whatever else would be better: the beds of a house that stands in the place of another (fixed). p: its middle.
+func laid(n: String, p: Vector2, a: float) -> void:
+	var g: Array = GOODS[n]
+	var out := Vector2(sin(a), cos(a))
+	thing(n, p.x, p.y, a)
+	taken.append(_box(p - out * (g[2] - g[1] / 2.0), out, g[0], g[1]))
+	_stops(p, out, g, g[0], 1.0, 0.0)
+	if n == "bedV": beds.append([p.x, base + 0.42, p.y, a])
+
 func _stops(p: Vector2, n: Vector2, g: Array, broad: float, size: float, up: float) -> void:
 	if g[3] == null: return
 	var q := _stop(p, n, g, broad, size)
@@ -306,7 +315,9 @@ func dwelling(sleep: int, hearths: Array) -> void:
 	var way := Vector2(gaps[0][0], gaps[0][1])
 	var from_door := func(p: Vector2, _n: Vector2) -> float: return minf(p.distance_to(way), 9.0)
 	var ends := func(p: Vector2, n: Vector2) -> float: return minf(p.distance_to(way), 8.0) * 0.6 + (2.5 if absf(n.x) > 0.5 else 0.0)
-	for i in sleep: if not by_wall("bedV", ends): push_error("%s: no room for bed %d" % [id, i])
+	for q: Array in fixed: laid("bedV", Vector2(q[0], q[1]), q[2])
+	for q: Array in keep: taken.append(Rect2(q[0] - q[2], q[1] - q[2], q[2] * 2.0, q[2] * 2.0))
+	for i in sleep - fixed.size(): if not by_wall("bedV", ends): push_error("%s: no room for bed %d" % [id, i])
 	var by_fire := func(p: Vector2, n: Vector2) -> float: return -p.distance_to(fire) * 0.5 + (0.6 if n.y > 0.5 else 0.0)
 	match craft:
 		"weaver":
@@ -357,6 +368,17 @@ func dwelling(sleep: int, hearths: Array) -> void:
 	by_wall("crate2")
 	if rank > 0: by_wall("barrel")
 	by_wall("basket")
+	if roomy:
+		var bare := func(q: Vector2, _n: Vector2) -> float:      # where it is emptiest
+			var far := 6.0
+			for r in taken: far = minf(far, q.distance_to(r.get_center()))
+			return far
+		for n: String in ["decoBench0", "barrel2", "grainBin", "decoBench0", "shelf", "sackPile", "chest", "decoBench0", "crate2", "dryingRack"]: by_wall(n, bare, 0.0, 1.0, 1.85 if n in ["shelf", "dryingRack"] else 0.0)
+		if hearths.size() > 1:
+			var by_other := Vector2(hearths[1][0], hearths[1][1])
+			amid("elmTable", 2.3, 1.9, func(q: Vector2, _n: Vector2) -> float: return -absf(q.distance_to(by_other) - 2.6) - absf(q.y) * 0.3)
+			amid("iHide_1", 1.3, 1.3, func(q: Vector2, _n: Vector2) -> float: return -absf(q.distance_to(by_other) - 1.7), [0.4, 1.9], false)
+			for i in 2: amid("stool", 0.5, 0.5, func(q: Vector2, _n: Vector2) -> float: return -absf(q.distance_to(by_other) - 1.35))
 	# on the walls
 	var ends_ := func(_p: Vector2, n: Vector2) -> float: return 2.0 if absf(n.x) > 0.5 else 0.0
 	by_wall("iTools", from_door, 1.35, 1.0, 2.0)
