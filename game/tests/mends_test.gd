@@ -9,11 +9,12 @@ extends "res://tests/tries_test.gd"
 ## aims: a loose beam lies on the ground and not in it, a third beam on two that lie side by side, a stair goes up through the opening left in the floor over it, a low roof falls away from the wall that bears it.
 ## boards: carved boards and horns on the great gable of a hall and nowhere else on it, what he chose with the wheel, that a save keeps it, and Z gives it back.
 ## ends: joists end in a beam, braces go up to the floor they bear, nothing of a torch hangs through a ceiling, stone ends under a floor, a free lean-to has a board along its high edge, a railing stops at the slope, the short roof goes round a corner, a ship's post is not set up through a roof.
+## near: every piece of a loft and a tower taken and laid again, and nothing that stands is otherwise than when all that is near is asked, not only what the piece can touch (only=keep,castle: others).
 ## stairs: from floors half a metre to four and a half over the ground a stair stands on it, goes up and down under his feet, and grows and shrinks as a floor is laid under it and taken again.
 
 func play() -> void:
 	main.building(false)
-	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf,meet,aims,boards,ends")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf,meet,aims,boards,ends,near")).split(","): await call("_" + q)
 
 func eye(o: Vector3, to: Vector3, name_: String) -> void:
 	main.hud.visible = false
@@ -783,3 +784,40 @@ func _look() -> void:
 	await step(10)
 	await seen("wide_out", Vector3(4.5, 2.4, 13.0), Vector3(0.0, 3.6, 4))
 	await seen("wide_in", Vector3(1.4, 4.4, -1.8), Vector3(0.3, 4.6, 4))
+
+## How everything stands that depends on what is beside it.
+func _all_as_it_is() -> Dictionary:
+	var o := {}
+	for p in Build.parts:
+		o[p.id] = [p.ends, p.eaves, p.dressed, p.trim.size(), p.lie, p.deep, p.inward, p.K0.cut.row() if p.K0.cut else 0, p.mesh.get_instance_id() if p.mesh and p.k != "stair" and p.K.fam != "N" else 0, p.crest.is_valid(), p.past, p.walls.size(), p.foot, p.skin]
+	return o
+
+func _near() -> void:
+	for name_: String in str(main.args.get("only", "loft,tower")).split(","):
+		var T: Node = load("res://tests/tries_plans.gd").new()
+		T.main = main
+		T.build(name_)
+		T.stand_all()
+		await step(4)
+		var n := 0
+		var bad := 0
+		for p: Build.Piece in Build.parts.duplicate():
+			if p.K.thing != "": continue
+			n += 1
+			if n % 10 == 0: await step()
+			Build.take(p)
+			for i in 2:
+				var q := p if i == 0 else Build.place(p.k, p.x, p.y, p.z, p.a, p.open, p.K0.cut, p.v, p.out)
+				if q == null: continue
+				var was := _all_as_it_is()
+				Build.asks_all = true
+				Build._round(q)
+				Build.asks_all = false
+				var now := _all_as_it_is()
+				for id: int in now:
+					if was[id] == now[id]: continue
+					bad += 1
+					if bad < 9: say("     %s %s at %s: %s at %s, so far off, is otherwise" % ["taken" if i == 0 else "laid", p.k, (p.at - O).snapped(Vector3.ONE * 0.1), Build._by_id[id].k, (Build._by_id[id].at - p.at).snapped(Vector3.ONE * 0.1)])
+		want(bad == 0, "%s: %d pieces taken and laid again, nothing beside them forgotten" % [name_, n])
+		Build.clear()
+		T.free()
