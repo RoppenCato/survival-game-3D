@@ -762,7 +762,9 @@ static func _empty(p: Build.Piece) -> void:
 			if _beast_on(p):
 				Beasts.set_down(Fight._table.b, p.at.x, p.at.z)
 				Fight._table = {}
-		"altarO": Runes.let_go()
+		"altarO":
+			Runes.let_go()
+			Offered.clear(p.at)
 
 static func _note(d: Dictionary) -> void:
 	_deeds.append(d)

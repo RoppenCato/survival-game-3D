@@ -44,6 +44,7 @@ static func start(into: Node3D) -> void:
 	_pack_t = 6.0
 	_pack = []
 	_stock()
+	Offered.start()
 	if not Waters.at_home(): return
 	_lay_old_stone()
 	if c().get("blot", 0) == 2:
@@ -432,20 +433,12 @@ static func _says(k: String) -> void:
 static func _struck(_id: String) -> void:
 	if c().get("blot", 0) != 2: return
 	c().rite = 1
+	Offered.leave(_wolf, altar())
+	_wolf = null
 
 static func _blot_over() -> void:
 	if _stone.is_empty() and c().get("blot", 0) == 2: _stone = Rite.stays(false)
 	Play.save()
-
-## The wolf lies there until he looks away: nobody sees it carried off.
-static func _wolf_goes() -> void:
-	if _wolf == null or c().get("blot", 0) == 2 and not c().get("rite") or Rite.village(): return
-	var p: Vector3 = Main.it.hero.p
-	var a = altar()
-	var d := _dist(a, p)
-	if d > 30.0 or d > 5.0 and absf(angle_difference(Main.it.view.yaw, atan2(a.x - p.x, a.z - p.z))) > 1.7:
-		Beasts.gone(_wolf)
-		_wolf = null
 
 ## A stone set up at a given height, turned as it stands.
 static func _stand(name: String, tall: float, at: Vector3, turn: Vector3) -> MeshInstance3D:
@@ -549,6 +542,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	if a and c().get("blot", 0) == 1 and _dist(a, p) < 3.0: add.call("Lay a wolf on the altar", a.x, a.y + 1.8, a.z, 0.6, UI.note.bind("Kill a wolf, take it on your shoulders and carry it here"))
 	if a and c().get("blot", 0) == 2 and not riting() and not c().get("rite") and _dist(a, p) < 3.2: add.call("Wait for dusk", a.x, a.y + 2.0, a.z, -1.5, dusk)   # somebody with a word for him stands there too: what he looks at decides
 	at_the_stone(add, p)
+	Offered.what(add, p)
 	for s in Build.pieces:
 		if s.k in ["claim", "claim2"] and _dist(s, p) < 2.3: _at_stone(s, add)
 		elif s.k == "loom" and _dist(s, p) < 2.0: add.call("Weave", s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "at:loom"))
@@ -829,7 +823,7 @@ static func refuse(g: Dictionary) -> String:
 
 static func tick(dt: float) -> void:
 	if it == null: return
-	_wolf_goes()
+	Offered.tick(dt)
 	if Cave.inside(): return
 	_packs(dt)
 	_seen_t -= dt
