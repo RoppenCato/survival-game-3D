@@ -105,16 +105,20 @@ def run(points, closed, long):
 
 class Stock:
     """Each kind of thing as it stands in home water, over and over: with its size and lean, what stops a man there, what is gathered of it and what is left of it, who works or sits at it."""
-    def __init__(s):
+    def __init__(s, of=None):
+        """of: home water while it is being made (home.json's own, info.json's, the rows of all things, [(an island's info, H, C)]); else as it lies in game/data."""
         R = lambda n: gzip.open(os.path.join(TO, n + '.gz')).read()
-        h, info = json.loads(R('home/home.json')), json.loads(R('info.json'))
-        s.home, s.info = h, info
         s.shapes = json.load(open(os.path.join(TO, 'home/shapes.json')))
-        A = np.frombuffer(R('home/things.bin'), np.float32).reshape(-1, 16).astype(float)
-        L = []
-        for q in info['lands']:
-            a = np.frombuffer(R(f"land{q['id']}_h.bin"), np.float32).reshape(q['H'], q['W'], 2)
-            L.append((q, a[..., 0], a[..., 1]))
+        if of: h, info, A, L = of
+        else:
+            h, info = json.loads(R('home/home.json')), json.loads(R('info.json'))
+            A = np.frombuffer(R('home/things.bin'), np.float32).reshape(-1, 16).astype(float)
+            L = []
+            for q in info['lands']:
+                a = np.frombuffer(R(f"land{q['id']}_h.bin"), np.float32).reshape(q['H'], q['W'], 2)
+                L.append((q, a[..., 0], a[..., 1]))
+        s.home, s.info = h, info
+        own = h.get('yards')             # what yards.py has set out at home is not learnt from: a change there would shift every made water
         def ground(x, z):
             y, best = np.full(len(x), np.nan), np.full(len(x), -1e9)
             for q, H, C in L:
@@ -130,7 +134,7 @@ class Stock:
         rng = np.random.default_rng(5)
         s.kinds = {}
         for n, (f, k) in h['things'].items():
-            f, k = int(f), int(k)
+            f, k = int(f), int(k if own is None else own.get(n, 0))
             if not k: continue
             G = ground(A[f:f + k, 9], A[f:f + k, 11])
             pick = [i for i in range(k) if (n, i) not in after and A[f + i, 15] < .5 and np.isfinite(G[i])]
@@ -150,7 +154,7 @@ class Stock:
                 out.append(o)
             if out: s.kinds[n] = out
         s.use = {}                       # who works or sits at a thing: read off the nearest of each
-        rows = {n: A[int(f):int(f + k)] for n, (f, k) in h['things'].items() if k and (n in buildings.WORK)}
+        rows = {n: A[int(f):int(f + (k if own is None else own.get(n, 0)))] for n, (f, k) in h['things'].items() if (k if own is None else own.get(n, 0)) and (n in buildings.WORK)}
         for key, what, reach in (('v_things', 'use', .5), ('v_seats', 'seats', .6)):
             for d in h[key]:
                 best, m = None, reach
