@@ -40,7 +40,7 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 | Who | What | Since |
 | --- | --- | --- |
 | Murray, AD | Nothing open. | 2026-12-29 |
-| Lorne, LD | `LORE?` (mine, till Lorne has better): eight women, six men and three watchmen more for the south, last in their rows of `pool.south` in `game/text/waters.json` (the city and the castle have more people now). Names of places in new worlds are put together by `tools/world/grow.py`. | 2026-12-31 |
+| Lorne, LD | `LORE?` (mine, till Lorne has better): five women, four men and two watchmen more for the south, last in their rows of `pool.south` in `game/text/waters.json` (the city and the castle have more people now). Names of places in new worlds are put together by `tools/world/grow.py`. | 2026-12-31 |
 | Doug, SD | Nothing open. | 2026-12-29 |
 
 ## Known and small
