@@ -15,6 +15,9 @@ func play() -> void:
 		if main.args.has("near"):
 			if main.args.has("clock"): Yard.hour = float(main.args.clock)
 			h().place(O + Vector3(0, 0, 40), 0.0)
+			main.free_eye = true
+			await step(2)
+			RenderingServer.global_shader_parameter_set("uHero", O + Vector3(0, 90, 40))
 			for w: String in str(main.args.near).split("/"):      # near=corner:7,1.7,6,2,1.5,2/roof:...
 				var q := Array(w.get_slice(":", 1).split(",")).map(func(t: String) -> float: return float(t))
 				await shot("%d_%s_%s" % [n, name_, w.get_slice(":", 0)], Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]))
@@ -42,4 +45,4 @@ func shot(name_: String, eye: Vector3, to: Vector3) -> void:
 	await step(20)
 	main.cam.look_at_from_position(o, O + to)
 	await pic(name_)
-	main.free_eye = false
+	main.free_eye = main.args.has("near")
