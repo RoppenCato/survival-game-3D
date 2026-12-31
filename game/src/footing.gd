@@ -10,8 +10,9 @@ const BED := -0.112          ## and in this
 const SHADE := Vector3(0.83, 0.77, 0.70)      ## the cobbles, so that they are of one stone with the walls: half their own colour, half grey in this shade
 const STEP := 0.25           ## its sides go down by so much at a time,
 const INTO := 0.30           ## and so far into the ground at the least
-enum {ENDS, GOES_ON, TURNS, SHOWS, TURNS_TO}      ## how a side ends: against another that hides its end, on into the next one, round a corner with the corner's stones, or so that the end is seen, or at a corner whose stones are the other's
+enum {ENDS, GOES_ON, TURNS, SHOWS, TURNS_TO, TURNS_OVER}      ## how a side ends: against another that hides its end, on into the next one, round a corner with the corner's stones, or so that the end is seen, or at a corner whose stones are the other's (or whose are the other's and the other is laid as its reflection: masonry.gd)
 const OUT := [0.0, 0.15, 0.18, 0.26]      ## it goes out to carry what stands on its edge: logs, big logs, a wall of stone, which had hung over it
+const COVERED := -1
 const KEPT := 160
 
 static var _made := {}
@@ -50,10 +51,10 @@ static func _reach(b: Rect2, e: int) -> Vector3:
 		2: return Vector3(-b.position.y, -b.end.x, -b.position.x)
 	return Vector3(-b.position.x, b.position.y, b.end.y)
 
-## Which of OUT a wall over that place on its edge asks for. The wall goes along x or z of the footing, whichever that edge does.
+## Which of OUT a wall over that place on its edge asks for; COVERED: a wall of stone stands before it there, up to its top. The wall goes along x or z of the footing, whichever that edge does.
 static func _bears(W: Array, at: Vector3) -> int:
 	var most := 0
-	for q: Array in W: if q[0] > most and Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), q[1], q[2]).distance_squared_to(Vector2(at.x, at.z)) < 0.0036: most = q[0]
+	for q: Array in W: if (q[0] > most or q[0] == COVERED) and most != COVERED and Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), q[1], q[2]).distance_squared_to(Vector2(at.x, at.z)) < 0.0036: most = q[0]
 	return most
 
 ## What can be seen of it: for each side, seven bits each, nought where another lies against it, else 1 + how its left ends + 4 * its right + 32 * how far it goes out; and for each, five bits, how many steps down it goes.
@@ -62,9 +63,10 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 	var B := _boxes(p, R)
 	var W := []
 	for q in R:
-		if q.K.fam != "W" and q.K.fam != "E" or absf(q.y - p.y) > 0.06 or absf(sin(2.0 * (q.a - p.a))) > 0.02 or q.out: continue
+		var before := q.K.fam == "W" and Masonry.is_(q) and absf(q.y + Masonry.HIGH[3] - p.y) < 0.06
+		if q.K.fam != "W" and q.K.fam != "E" or not before and absf(q.y - p.y) > 0.06 or absf(sin(2.0 * (q.a - p.a))) > 0.02 or q.out: continue
 		var k := Opening.like(q)
-		var much := 3 if Masonry.is_(q) else 2 if k == "logBig" else 1 if k == "logs" else 0
+		var much := COVERED if before else 3 if Masonry.is_(q) else 2 if k == "logBig" else 1 if k == "logs" else 0
 		if much == 0: continue
 		var E := Joinery.ends(q)
 		var u := p.inv * E[0]
@@ -91,6 +93,9 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 				ends[i] = GOES_ON if next == out[e] else SHOWS if next < out[e] else ENDS
 		var deep := 1.0
 		if p.deep.size() == 4: deep = maxf(p.deep[[3, 1, 0, 0][e]], p.deep[[2, 2, 1, 3][e]])      # Build.POSTS
+		if out[e] == COVERED:
+			if deep < Masonry.HIGH[3] + 0.2: continue      # all of it is behind that wall
+			out[e] = 0
 		o.x |= (1 + ends[0] + 4 * ends[1] + 32 * int(out[e])) << (e * 7)
 		o.y |= clampi(ceili((deep + INTO) / STEP), 1, 18) << (e * 5)
 	return o
@@ -166,7 +171,7 @@ static func face(v: int, x0: float, x1: float, l: int, r: int, down: int, both :
 	var code := [0, 0]
 	for i in 2:
 		if ends[i] == GOES_ON: code[i] = 3
-		elif ends[i] == TURNS or ends[i] == TURNS_TO: code[i] = 3 * 4 + 32 + 12 * 128 + (16 if ends[i] == TURNS else 0)
+		elif ends[i] == TURNS or ends[i] >= TURNS_TO: code[i] = 3 * 4 + 32 + 12 * 128 + (16 if ends[i] == TURNS else Masonry.SWAPPED if ends[i] == TURNS_OVER else 0)
 	var a := Masonry.shape("masonry.wall%d" % v, false, c, code[0], code[1]).surface_get_arrays(0)
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]

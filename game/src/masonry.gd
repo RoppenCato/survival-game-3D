@@ -79,6 +79,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 		var bend := 0
 		var straight := false
 		var odd := 0
+		var whose: Build.Piece = null
 		for q in R:
 			var foot := q.k == "skirtS" and tall(p) == 3 and absf(q.y - HIGH[3] - p.y) < 0.06      # the stone foot under a floor's edge is laid as they are (skirts.gd)
 			if q == p or not foot and (not is_(q) or absf(q.y - p.y) > 0.06) or absf(q.x - E[i].x) > 2.3 or absf(q.z - E[i].z) > 2.3: continue
@@ -87,19 +88,21 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 			if Timbers._flat(F[j], E[i]) > 0.0036: continue
 			var way := (p.X.basis.inverse() * (F[1 - j] - F[j])).normalized()
 			if foot and absf(way.x) > 0.1: continue
-			if not foot and turned(q) != turned(p) and p.id > q.id: odd = 65536
 			if absf(way.z) < 0.1:
 				if way.x * (1.0 if i else -1.0) > 0.0:
+					if turned(q) != turned(p) and p.id > q.id: odd = 65536
 					on = maxi(on, tall(q))
 					straight = true
 				continue
 			var off := atan2(way.z, way.x * (1.0 if i else -1.0))
 			if absf(off) < BENDS:      # it goes on, a little to the side: round a field, up a crooked lane
+				if turned(q) != turned(p) and p.id > q.id: odd = 65536
 				on = maxi(on, tall(q))
 				bend = roundi(rad_to_deg(off) / 5.0) + 11
 				continue
 			turn = maxi(turn, tall(q))
 			mine = mine and p.id < q.id
+			if whose == null or q.id < whose.id: whose = q
 			tight = tight or not _roomy(p) or not _roomy(q)
 			ways.append(posmod(roundi(atan2(way.z, way.x) / (TAU / 16.0)), 16))
 		on = mini(on, tall(p))
@@ -107,11 +110,12 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 		if turn <= on: turn = 0
 		if turn:
 			on += turn * 4
-			if not ways.any(func(w: int) -> bool: return ways.has((w + 8) % 16)): on += (16 if mine else 0) + 32 + (64 if tight else 0) + ways[0] * 128      # else it comes up against the middle of a wall
+			if not ways.any(func(w: int) -> bool: return ways.has((w + 8) % 16)): on += (16 if mine else 0) + 32 + (64 if tight else 0) + ways[0] * 128 + (SWAPPED if not mine and mirrored(whose) != mirrored(p) else 0)      # else it comes up against the middle of a wall
 		o[i] = on + (0 if straight else bend * 2048) + (odd if on & 3 else 0)
 	if tall(p) == 3 and R.any(func(q: Build.Piece) -> bool: return q.K.fam in ["F", "f"] and _covers(q, p)): o.x |= CAP
 	return o
 
+const SWAPPED := 1 << 17      ## the corner's stones are drawn by one that is laid as its reflection and this one is not, or the other way about: what is long in them is short
 const CAP := 1 << 20      ## in its left number: a floor lies on it, and its top stones do not come up through the boards
 
 static func _covers(q: Build.Piece, p: Build.Piece) -> bool:
@@ -144,6 +148,8 @@ static func _roomy(p: Build.Piece) -> bool: return (p.k in Joinery.STONES or p.k
 static func turned(p: Build.Piece) -> bool:
 	var x := p.X.basis.x
 	return x.x < -0.01 or absf(x.x) <= 0.01 and x.z < 0.0
+
+static func mirrored(p: Build.Piece) -> bool: return p.k != "skirtS" and turned(p)
 
 static func name_of(k: String, v: int, dry := false) -> String:
 	if k == "stoneT": return "masonry.wall%d" % (v % 3)
@@ -208,6 +214,21 @@ static func shape(name_: String, lime: bool, c: Fit.Cut, l: int, r: int, back :=
 	var move := x0 + side
 	var edge := side if full else w - side      # where its room ends, as the shape was made
 	var narrow := minf(1.0, w / 1.4)
+	var halves := []      # [part, how it is stretched and moved]
+	# the first and the last stone of each course, on either face, that there is room for: they come up to what stands there, or a hole was left where the one before was too short
+	var first := PackedFloat32Array()
+	var final := PackedFloat32Array()
+	first.resize(20)
+	first.fill(9.0)
+	final.resize(20)
+	final.fill(-9.0)
+	for i in n:
+		if int(P[i * 10 + 2]) != STONE or P[i * 10 + 3] >= 32.0 or crown: continue
+		for g in range(mini(int(P[i * 10 + 3]), 9), 10):
+			if BANDS[g] > P[i * 10 + 7] - 0.15 and g > int(P[i * 10 + 3]): break
+			var at := g * 2 + (0 if P[i * 10 + 8] + P[i * 10 + 9] > 0.0 else 1)
+			if P[i * 10 + 5] >= room_l[g] - side + 0.09: first[at] = minf(first[at], P[i * 10 + 4])
+			if P[i * 10 + 4] <= edge - room_r[g] - 0.09: final[at] = maxf(final[at], P[i * 10 + 5])
 	var out := PackedVector3Array()
 	var last := 0
 	for i in n:
@@ -224,15 +245,28 @@ static func shape(name_: String, lime: bool, c: Fit.Cut, l: int, r: int, back :=
 			if run < 2: A = -side + (0.0 if l & 3 else 0.03) - out_l
 			if run == 0 or run == 2: B = right - (0.0 if r & 3 else 0.03) + out_r
 		elif role == STONE and run < 3:
+			var face := 0 if P[i * 10 + 8] + P[i * 10 + 9] > 0.0 else 1
+			if run == 0 and g < 9 and not crown and P[i * 10 + 7] > BANDS[g + 1] + 0.15 and _parts_two(room_l, room_r, g, lo + side, right - hi, BANDS[g + 1] > on_l, BANDS[g + 1] > on_r):
+				# one through two courses, where what closes the wall or bonds its corner is long in the one and short in the other: it is two, one in each, or the long one lay on top of it
+				for h in 2:
+					var from := -side + room_l[g + h] if lo < -side + room_l[g + h] + (FAR if lo <= first[(g + h) * 2 + face] else 0.09) else lo
+					var to := right - room_r[g + h] if hi > right - room_r[g + h] - (FAR if hi >= final[(g + h) * 2 + face] else 0.09) else hi
+					var foot: float = BANDS[g + 1] + 0.014 if h else P[i * 10 + 6]
+					var high: float = (P[i * 10 + 7] if h else BANDS[g + 1] - 0.014) - foot
+					if to - from < 0.07: continue
+					var wide := (to - from) / (hi - lo)
+					var tall_: float = high / (P[i * 10 + 7] - P[i * 10 + 6])
+					halves.append([i, Transform3D(Basis.from_scale(Vector3(wide, tall_, 1)), Vector3(from - lo * wide + move, foot - P[i * 10 + 6] * tall_, 0))])
+				B = A
 			var over := mini(g + 1, 9) if P[i * 10 + 7] > BANDS[mini(g, 9) + 1] + 0.15 and not crown else mini(g, 9)      # a big one goes through two courses: what lies over it at a corner lies a little farther out
-			if run != 1:
+			if run != 1 and B > A:
 				var to := right - minf(room_r[mini(g, 9)], room_r[over])
 				if lo > to - 0.09: B = A      # no room for it
-				elif hi > to - 0.09 or (out_r or r & 65536) and hi > right - 0.17: B = to
+				elif hi > to - (FAR if run == 0 and hi >= final[mini(g, 9) * 2 + face] else 0.09) or (out_r or r & 65536) and hi > right - 0.17: B = to
 			if run != 2 and B > A:
 				var from := -side + minf(room_l[mini(g, 9)], room_l[over])
 				if hi < from + 0.09: B = A
-				elif lo < from + 0.09 or (out_l or l & 65536) and lo < 0.17 - side: A = from
+				elif lo < from + (FAR if run == 0 and lo <= first[mini(g, 9) * 2 + face] else 0.09) or (out_l or l & 65536) and lo < 0.17 - side: A = from
 		var s := (B - A) / (hi - lo) if hi > lo else 1.0
 		var by := A - lo * s + move
 		if not full and run in [1, 2]:      # a merlon keeps its breadth and goes with its end; where there is little room both are narrower
@@ -248,6 +282,7 @@ static func shape(name_: String, lime: bool, c: Fit.Cut, l: int, r: int, back :=
 	var many := int(P[n * 10]) if n * 10 < P.size() else V.size()
 	if last < many: out.append_array(V.slice(last, many))
 	var L := [out, N.slice(0, many), C.slice(0, many * 4), I.slice(0, F[n * 2] if n * 2 < F.size() else I.size())]
+	for q: Array in halves: _add(L, src, lime, q[0], q[1])
 	# what closes it where it ends
 	for i in range(n, P.size() / 10):
 		var g := int(P[i * 10 + 3])
@@ -311,10 +346,15 @@ static func _bent(V: PackedVector3Array, x: float, s: float, by: float) -> Packe
 	return V
 
 const SHEARS := 0.35
+const FAR := 0.34               ## and the first stone of a course is drawn out so far to come up to what closes the wall
 const THROUGH := 0.235
 const COIN_HALF := 0.284      ## a corner's stones: so far they go from it at the least,
 const TIGHT := 0.13           ## and so much farther along the one wall or the other, course by course; no more than this beside a door
 static func _arm(g: int, end: int) -> float: return TIGHT if (end >> 7 & 15) % 4 or end & 64 else 0.34 + (g * 37 % 5) * 0.035      # as tools/sculpt/masonry.py makes them
+
+## Whether a big stone through this course and the next comes up against an end that is a good deal longer in the one than in the other. l, r: how far it is from either end; free: no other wall goes on there.
+static func _parts_two(room_l: PackedFloat32Array, room_r: PackedFloat32Array, g: int, l: float, r: float, free_l: bool, free_r: bool) -> bool:
+	return free_l and absf(room_l[g] - room_l[g + 1]) > 0.05 and l < maxf(room_l[g], room_l[g + 1]) + 0.05 or free_r and absf(room_r[g] - room_r[g + 1]) > 0.05 and r < maxf(room_r[g], room_r[g + 1]) + 0.05
 
 ## How far from an end the stones of each course begin: what goes on there has its own, what closes it or bonds the corner takes the place.
 static func _reach(src: Array, end: int, role: int, w: float, crown: bool, dry: bool) -> PackedFloat32Array:
@@ -332,7 +372,7 @@ static func _reach(src: Array, end: int, role: int, w: float, crown: bool, dry: 
 					o[g] = HALF - 0.03
 					continue
 				var between := wrapf(TAU * (end >> 7 & 15) / 16.0 - (PI if role == RIGHT else 0.0), -PI, PI)
-				o[g] = COIN_HALF + (_arm(g, end) if (g % 2 == 0) == (between > 0.0) or (end >> 7 & 15) % 4 else 0.0) - 0.012
+				o[g] = COIN_HALF + (_arm(g, end) if (g % 2 == 0) == ((between > 0.0) != (end & SWAPPED != 0)) or (end >> 7 & 15) % 4 else 0.0) - 0.012
 		else: o[g] = 0.03
 	for i in range(int(src[3]), P.size() / 10):
 		var g := int(P[i * 10 + 3])

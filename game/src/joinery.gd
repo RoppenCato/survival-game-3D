@@ -364,6 +364,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 			if logs:
 				if line or other in FRAME: o[i] = o[i] & ON_STONES | BARE
 				if other in FRAME: into = LogWalls.ROUND if not line else maxi(into, LogWalls.SQUARED)
+				elif line and Masonry.is_(q): into = into if into else LogWalls.STONE
 				elif line and other == its_own and absf(q.y - p.y) < 0.02: on = LogWalls.GOES_ON + LogWalls.joint(p, at, q, F[j])
 			elif other in FRAME:
 				var both := mine.x <= its.x + 0.06 and mine.y >= its.y - 0.06

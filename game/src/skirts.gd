@@ -20,8 +20,8 @@ const BLOCKS := 0.5               ## over a floor so high he steps (Build.bars);
 const KEPT := 160
 enum {FILL, LONG, HEAD, RAIL, LEFT, RIGHT, STONE, CORE}                 ## what a part is (tools/sculpt/skirts.py)
 ## How it ends on either side. OWN: with a post of its own, or its stones between the next one's; BARE: at the post of the next in line; SIDE: up against the post of the one round the corner;
-## FREE: the stone ends there, even; FIRST, SECOND: two of stone meet at a corner of the house, whose larger stones are drawn with the first; AGAINST: where the house goes round a corner inward they run into each other.
-enum {OWN, BARE, SIDE, FREE, FIRST, SECOND, AGAINST}
+## FREE: the stone ends there, even; FIRST, SECOND: two of stone meet at a corner of the house, whose larger stones are drawn with the first (SECOND_OVER: and that one is laid as its reflection, as a wall may be); AGAINST: where the house goes round a corner inward they run into each other.
+enum {OWN, BARE, SIDE, FREE, FIRST, SECOND, AGAINST, SECOND_OVER}
 
 static var _made := {}
 static var _lists := {}           ## a shape's own corners and lists, asked of the card once
@@ -304,7 +304,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 				var j := 0 if Timbers._flat(E[0], at) < Timbers._flat(E[1], at) else 1
 				if Timbers._flat(E[j], at) > 0.0036: continue
 				var off := (E[1 - j] - at).normalized().dot(p.X.basis.z)
-				if absf(off) > 0.9: o[i] = AGAINST if off > 0.0 else FIRST if p.id < q.id else SECOND
+				if absf(off) > 0.9: o[i] = AGAINST if off > 0.0 else FIRST if p.id < q.id else SECOND_OVER if Masonry.mirrored(q) else SECOND
 	return o
 
 # ---------------------------------------------------------------- laid out
@@ -345,7 +345,7 @@ static func mesh(k: String, v: int, no: int, x0: float, x1: float, deep: float, 
 
 ## How a foot of stone ends, as footing.gd has it.
 static func _laid(how: int, wide: float) -> int:
-	return Footing.SHOWS if how == FREE or wide < 1.0 and how != OWN else Footing.TURNS if how == FIRST else Footing.TURNS_TO if how == SECOND else Footing.GOES_ON if how == OWN else Footing.ENDS
+	return Footing.SHOWS if how == FREE or wide < 1.0 and how != OWN else Footing.TURNS if how == FIRST else Footing.TURNS_TO if how == SECOND else Footing.TURNS_OVER if how == SECOND_OVER else Footing.GOES_ON if how == OWN else Footing.ENDS
 
 ## A shape's lists: [corners, normals, colours, faces, parts, how far down each face begins, how many corners up to it].
 static func _list(name_: String) -> Array:
