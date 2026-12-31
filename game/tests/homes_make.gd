@@ -20,7 +20,6 @@ func play() -> void:
 	main.hud.visible = false
 	if main.args.has("clock"): Yard.hour = float(main.args.clock)
 	var only := str(main.args.get("only", ""))
-	if main.args.has("light"): Bake.LIGHT = float(main.args.light)
 	for q: Array in LIST:
 		if only and not q[0] in only.split(","): continue
 		plan = Kinds.new()
@@ -46,6 +45,9 @@ func put(q: Array) -> Build.Piece:
 	var at := O + Vector3(q[1], q[2], q[3])
 	var K: Build.Kind = Build.KIND[k]
 	var c := Fit.at(K, at, q[4], Build.near(at.x, at.z, 3.2))
+	if q[7].has("peak") and c != Fit.NO and (c == null or c.peak != q[7].peak):      # it closes over the top from both sides, a lower roof beside it or not
+		if c == null: c = Fit.Cut.new()
+		c.peak = q[7].peak
 	if q[7].has("box") or q[7].has("top"):      # the plan knows it better
 		c = Fit.Cut.new()
 		if q[7].has("box"):
@@ -93,11 +95,18 @@ func lay() -> void:
 			var no := Build.push(p.d, signi(plan.push[k]))
 			if no != "": say("   not pushed %s: %s" % [k, no])
 	for q: Array in plan.hang: hung(q, walls)
+	for q: Array in plan.fires: placed("hearth", O + Vector3(q[0], q[1], q[2]), 0.0, null, 0).d.paint = "hearth"
 	for p in Build.parts: p.pop = 1.0
 	await step(14)
+	Hearths.now()      # its bed of stones, and the smoke hole over it in the ridge
+	plan.smokes = []
+	for p in Build.parts: if p.k == "hearth": for c: Node3D in p.flame.get_children():
+		var at := c.global_position - O
+		plan.smokes.append([_r(at.x), _r(at.y), _r(at.z)])
 	painted()
 	if out: furnished()
 	say("%s: %d pieces laid in %d ms" % [plan.id, Build.parts.size(), Time.get_ticks_msec() - t0])
+	if main.args.has("list"): for p in Build.parts: if p.k.begins_with(str(main.args.list)): say("   %s %.2f %.2f %.2f turned %d, z %.2f to %.2f, x %.2f to %.2f" % [p.k, p.x - O.x, p.y - O.y, p.z - O.z, roundi(rad_to_deg(p.a)), p.K.s[0].z, p.K.s[2].z, -p.K.dx, p.K.dx])
 
 ## A prop, a small roof or something hung, on the outer side of a wall.
 func hung(q: Array, walls: Dictionary) -> void:
@@ -142,32 +151,38 @@ func all_of(p: Build.Piece) -> Array:
 	var top: Vector4 = p.K.cut.top if cut else no
 	var posts := Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]) if p.k == "floorP" else Vector4(-1, 0, 0, 0)
 	var roof: bool = p.K.fam in ["R", "r", "H", "V", "I"]
-	o.append([Bake.plain(p.mesh) if p.k == "hood" and p.v != 0 else p.mesh, p.X * Fit.stretch(p.K) if p.out == 0 else p.X.translated_local(Vector3(0, 0, Dress.out(p))), p.lean.own if roof else Vector4.ZERO, box, top, posts, own, p.rid])
+	if p.k != "hearth": o.append([Bake.plain(p.mesh, _named.get(p.mesh.get_instance_id(), "")) if p.k == "hood" else p.mesh, p.X * Fit.stretch(p.K) if p.out == 0 else p.X.translated_local(Vector3(0, 0, Dress.out(p))), p.lean.own if roof else Vector4.ZERO, box, top, posts, own, p.rid])
 	for i in p.more.size():
 		if p.K.corner == 3: o.append([Build.shape_of(p.k, p.v), p.X * Fit.other_half(p.K), p.lean.half, box, top, posts, own, p.more[i]])
 	if p.crest.is_valid(): o.append([Fit.crest_shape(p.K, p.id), p.X * Fit.crest(p.K), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "crest", p.crest])
 	for i in p.trim.size():
 		var q: Array = p.lean.more[i]
 		var n: String = _named.get(q[0].get_instance_id(), "")
+		if n == "smokeHole":
+			o.append([q[0], p.X * (q[1] as Transform3D), q[2], q[3], no, Vector4(-1, 0, 0, 0), "roof", p.trim[i]])
+			continue
 		var at := (p.X * (q[1] as Transform3D)).origin - O
 		var proud: bool = plan.proud.size() > 0 and Vector2(at.x - plan.proud[0], at.z - plan.proud[1]).length() < plan.proud[2] + 0.8
 		if n.begins_with("windTop") and not proud: continue
-		var g := ("proud" if proud else "board") if n.begins_with("wind") else "timber" if n.begins_with("eave") or n == "wallPost" or n.begins_with("bayHead") or n.begins_with("bayKnee") else "foot" if n.begins_with("foot") else "crest" if roof and absf(q[2].w) == 3.0 else own
-		o.append([Bake.plain(q[0]) if g == "board" else q[0], p.X * (q[1] as Transform3D), q[2], q[3], no, Vector4(-1, 0, 0, 0), g, p.trim[i]])
+		var g := ("proud" if proud else "board") if n.begins_with("wind") else "rim" if n.begins_with("bayLid") or n.begins_with("baySill") else "timber" if n.begins_with("eave") or n == "wallPost" or n.begins_with("bay") else "foot" if n.begins_with("foot") else "crest" if roof and absf(q[2].w) == 3.0 else own
+		o.append([Bake.plain(q[0], n) if g == "board" else q[0], p.X * (q[1] as Transform3D), q[2], q[3], no, Vector4(-1, 0, 0, 0), g, p.trim[i]])
 	if p.leaf_rid.is_valid(): o.append([Build.shape_of("leaf"), Build._leaf_at(p), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "leaf", p.leaf_rid])
 	return o
 
 ## The colour laid over a part of the house. by_piece: with the lighter and darker pieces of the player's own, for one that still stands as pieces; what is made into one shape has its light and dark by where it is (weathered), or a roof showed the square its every piece ends at.
 func tint(p: Build.Piece, group: String, by_piece := false) -> Vector3:
 	var c: Array = plan.paint.get(group, plan.paint.get({"high": "wall", "leaf": "door", "inner": "timber", "crest": "roof"}.get(group, ""), [1, 1, 1]))
-	return Vector3(c[0], c[1] * 0.995, c[2] * 0.985) * (p.tone if by_piece else Vector3.ONE)
+	var t := Vector3(c[0], c[1] * 0.995, c[2] * 0.985)
+	if group == "rim": t = Vector3(0.36, 0.30, 0.25)      # the boards over a wall that stands out: of the frame's wood, or they are a white band round the house
+	if p.k == "stoneT" and group == p.d.get("paint", ""): t = Vector3(0.70, 0.68, 0.65)      # a wall of stone is older than its house
+	return t * (p.tone if by_piece else 1.0)
 
 func painted() -> void:
 	_names()
 	for p in Build.parts:
 		for q: Array in all_of(p):
 			var c := tint(p, q[6], true)
-			if q[6] == "board": c *= Vector3(1.20, 1.75, 1.65)      # to look at only: what is written has its own colours for it (Bake.plain)
+			if q[6] == "board": c *= Vector3(1.75, 2.9, 2.0)      # to look at only: what is written has its own colours for it (Bake.plain)
 			RenderingServer.instance_geometry_set_shader_parameter(q[7], "tint", Vector4(c.x, c.y, c.z, 1.0))
 
 ## What stands within, to look at.
@@ -259,7 +274,7 @@ func bake() -> void:
 		var ground: bool = p.K.fam in ["F", "f"] and p.y < O.y + 0.6
 		for q: Array in all_of(p):
 			if not groups.has(q[6]): groups[q[6]] = Bake.Heap.new()
-			if q[6] != "leaf": Bake.add(groups[q[6]], q, back * (q[1] as Transform3D), float(main.args.near) if main.args.has("near") and str(main.args.get("of", p.k)).split("+").has(p.k) else NEAR_OF.get(p.k, NEAR))
+			if q[6] != "leaf": Bake.add(groups[q[6]], q, back * (q[1] as Transform3D), NEAR_OF.get(p.k, NEAR), Vector3.ONE, Bake.LIGHT if p.k in ["wall", "beam", "door", "gable"] else 0.0)
 			var from := whole.v.size()
 			Bake.add(whole, q, Transform3D(Basis.IDENTITY, -O) * (q[1] as Transform3D), 0.6 if q[6] == "foot" else FAR_OF.get(p.k, FAR), tint(p, q[6]))
 			weathered(whole, from, q[6])
@@ -279,23 +294,35 @@ func bake() -> void:
 	var t1 := Time.get_ticks_msec()
 	if main.args.has("count"): say("   %s" % [of])
 	var had := near_.i.size() / 3
+	if main.args.bake != "near" or main.args.has("cull"): near_ = Bake.seen(near_, 0.9, false, 24)      # what one piece hides of another
 	near_ = Bake.welded(near_)
 	var was := whole.i.size() / 3
 	if main.args.bake != "near": whole = Bake.welded(Bake.outside(Bake.bold(whole, 0.12)))
 	say("%s: %d triangles near of %d, %d far of %d; %d ms, %d ms" % [plan.id, near_.i.size() / 3, had, whole.i.size() / 3, was, t1 - t0, Time.get_ticks_msec() - t1])
 
+## Where the shapes say it themselves (Shades.THATCH, DRY): what is straw, and what lies under the little roof of a smoke hole, sooty and dry.
 ## The weather on it, by where in the house a corner lies and never by which piece it is of: a wall is a little paler here and darker there; on a thatched roof is written how much moss may grow (the colour's alpha; shaders/thing.gdshaderinc, MOSSY), most along its ridge.
 func weathered(h: Bake.Heap, from: int, g: String) -> void:
-	var roof := g in ["roof", "crest"]
+	var sod := Color(Shades.IS.sod)
+	if g in ["timber", "wall", "high", "gable"]:
+		for q: Array in plan.sods: for j in range(from, h.v.size()):
+			var top := plan.height(q[0], h.v[j].x, h.v[j].z, h.v[j].x, h.v[j].z)
+			if top > -0.5: h.v[j].y = minf(h.v[j].y, q[1] + top + 0.10)
 	for j in range(from, h.v.size()):
 		var v := h.v[j]
 		var a := 0.0
-		if roof:
+		var mark := h.c[j * 4 + 3] if g in ["roof", "crest"] else 0
+		if mark == Shades.DRY: continue
+		if mark == Shades.THATCH:
 			var top := 0.0
 			for r: Dictionary in plan.rooms: if v.x > r.x0 - 1.2 and v.x < r.x1 + 1.2 and v.z > r.z0 - 2.2 and v.z < r.z1 + 2.2: top = maxf(top, r.ridge)
 			a = plan.moss + 0.42 * (1.0 - smoothstep(0.15, 1.9, top - v.y)) if plan.moss > 0.0 else 0.0
 		else:
 			var f := 1.0 + 0.16 * _noise.get_noise_3d(v.x * 0.45, v.y * 0.30, v.z * 0.45 + plan.no * 31.0)
+			if g == "turf" and h.n[j].y > 0.35 and h.c[j * 4 + 1] < 80 and plan.sods.any(func(q: Array) -> bool: return plan.height(q[0], v.x, v.z, v.x, v.z) > 0.0):      # a bare spot in the sod is black as a hole where no blades stand round it any more
+				h.c[j * 4] = roundi(sod.r8 * 0.66)
+				h.c[j * 4 + 1] = roundi(sod.g8 * 0.62)
+				h.c[j * 4 + 2] = roundi(sod.b8 * 0.62)
 			for z in 3: h.c[j * 4 + z] = clampi(roundi(h.c[j * 4 + z] * f), 0, 255)
 		h.c[j * 4 + 3] = clampi(roundi(a * 255.0), 0, 255)
 

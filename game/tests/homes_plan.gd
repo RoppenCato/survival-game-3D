@@ -58,6 +58,7 @@ var solids_out := []              ## what stops a man out of doors: [x, z, r, y]
 var covers := []                  ## ground under its roofs that has no floor: [x0, z0, x1, z1]
 var door := Vector3.ZERO
 var doors := []
+var sods := []                    ## where sod lies: [its masses, its eaves]. It is thinner than straw, and the heads of posts came out through it
 var proud := []                   ## the one great gable, on the hall and one or two proud houses of a village, that has horns and red carved boards: [x, z, half its width, aisles and all]. All other boards are plain wood and cross nowhere, on small roofs and gates always (Angus, GD, after three who judged blind)
 var base := 0.18                  ## how high its floor lies
 
@@ -130,9 +131,9 @@ func roofs(M: Array, y: float, k: String, low := false, pt := "roof") -> void:
 					push_error("%s: no roof piece for %s at %s" % [id, up, c])
 					continue
 				for m: Mass in M: if m.has(c.x, c.y) and is_equal_approx(m.over(c.x, c.y), peak): a = 0.0 if m.along == "x" else H      # the top of a roof six metres wide: one piece closes over it from both sides (fit.gd)
-		L.append([name_, c.x, y + foot * by, c.y, a])
+		L.append([name_, c.x, y + foot * by, c.y, a, {"phase": 10, "peak": 0.0} if up.max() == 0 else {"phase": 10}])
 	L.sort_custom(func(p: Array, r: Array) -> bool: return p[2] < r[2])
-	for q: Array in L: piece(q[0], q[1], q[2], q[3], q[4], -1, pt, {"phase": 10})
+	for q: Array in L: piece(q[0], q[1], q[2], q[3], q[4], -1, pt, q[5])
 
 ## A block of rooms: floor, walls of so many storeys, roof, what fills the gables, timbers. o: walls {Vector2i(x, z) of a side: kind, "" for none}, up the same for the upper storey, wall, high, gable (kinds), v (a kind's look), roof, low, floor, timbers, y
 func block(M: Array, o := {}) -> void:
@@ -166,6 +167,7 @@ func block(M: Array, o := {}) -> void:
 	var low: bool = o.get("low", false)
 	_ends(M, C, E, top, o.get("gable", "gable"), low, look, o.get("skip", []))
 	roofs(M, top, o.get("roof", "roof"), low, o.get("paint_roof", "roof"))
+	if str(o.get("roof", "")).begins_with("roofT"): sods.append([M, top])
 	if posts: _rakes(M, E, top, low, o.get("skip", []))
 
 ## Round posts at the corners, beams along the foot and the head of the walls.

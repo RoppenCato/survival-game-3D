@@ -8,9 +8,14 @@ const CLAY := {"cream": [1.10, 1.00, 0.86], "ochre": [1.12, 0.86, 0.52], "white"
 const SOD := [1.0, 1.0, 1.0]
 var WOOD := {"brown": [1.0, 1.0, 1.0], "pale": over("a08560"), "grey": over("8f8471"), "tar": over("4f3d31"), "red": [1.02, 0.50, 0.40]}      ## grey: weathered, warm; pale: new boards; tar: tarred
 
+## A door's leaf: red on some of the houses people live in, plain wood on the others and on all that is only used.
+var DOOR := {"red": [1.0, 1.0, 1.0], "oak": over("7d5b3d", "door"), "tar": over("47362b", "door"), "grey": over("877868", "door"), "ochre": over("a0733c", "door")}
+const DOORS := {"long1": "red", "long2": "red", "long3": "tar", "long4": "ochre", "house1": "oak", "house2": "red", "veranda1": "red", "veranda2": "oak", "veranda3": "ochre", "loft1": "red", "cross1": "tar", "turf1": "grey",
+	"store1": "grey", "store2": "oak", "store3": "oak", "store4": "tar", "store5": "grey", "store6": "oak", "byre1": "oak", "byre2": "grey", "smithy1": "tar", "boathouse1": "grey", "lean1": "oak"}
+
 ## What has to lie over the planks of the player's own (shades.gd) for them to be of this shade: when those change, this one stays.
-static func over(shade: String) -> Array:
-	var a := Color(Shades.IS.plank)
+static func over(shade: String, of := "plank") -> Array:
+	var a := Color(Shades.IS[of])
 	var b := Color(shade)
 	return [pow(b.r / a.r, 2.2), pow(b.g / a.g, 2.2), pow(b.b / a.b, 2.2)]
 
@@ -39,6 +44,7 @@ func make(k: String, c: String, r: int, seed_: int, o := {}) -> bool:
 	rnd.seed = hash("%s %s %d" % [k, c, seed_])
 	if not has_method("_" + k): return false
 	call("_" + k, o)
+	if not paint.has("leaf"): paint["leaf"] = DOOR[DOORS.get(k, "oak")]
 	if sleep: dwelling(sleep, hearths)
 	return true
 
@@ -383,8 +389,8 @@ func _byre2(o: Dictionary) -> void:      # its ridge along, a low roof over hay 
 	var at: int = o.get("at", 0)
 	block([m], {"wall": o.get("wall", "wall"), "gable": "wall", "v": v, "walls": {Vector2i(at, 3): "door"}, "roof": roof, "paint_roof": "turf" if turf else "roof"})
 	var s: int = o.get("side", -1)
-	lean_to([Vector2i(3 * s, -2), Vector2i(3 * s, 0), Vector2i(3 * s, 2)], Vector2i(s, 0), base + W, {"y": 0.0, "roof": roof, "paint_roof": "turf" if turf else "roof"})
-	outside("hayHeap", 4.0 * s, -1.2, 0.4, 0.8, 1.0, -base)
+	lean_to([Vector2i(3 * s, -2), Vector2i(3 * s, 0)], Vector2i(s, 0), base + W, {"y": 0.0, "roof": roof, "paint_roof": "turf" if turf else "roof"})
+	outside("hayHeap", 4.0 * s, -1.4, 0.4, 0.8, 1.0, -base)
 	colours("turf" if turf else "grey", WOOD.grey, WOOD.brown)
 	door = Vector3(at, 0, 3)
 	room(-3, 3, -3, 3, base + W, base + W + 3.0, "x")
