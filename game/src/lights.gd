@@ -151,7 +151,7 @@ func _panes() -> void:
 			before_window(t)
 	for f: Dictionary in Data.home().get("lit", []):        # and those of the houses that are one shape: {x, y, z: its middle, a, w, h}
 		var b := Basis(Vector3.UP, f.a).scaled_local(Vector3(f.w / 0.94, f.h / 0.78, 1.0))
-		at.append(Transform3D(b, Vector3(f.x, f.y, f.z) - b * Vector3(0, 1.61, -0.02)))
+		at.append(Transform3D(b, Vector3(f.x, f.y, f.z) - b * Vector3(0, 1.61, -0.05)))      # 3 cm out from the middle of the wall: in the shape for afar a dark plane stands there, and from 40 m every window was unlit
 	add_child(window_panes(at))
 
 ## Windows that shine at night, seen from outside; and the light that falls out of one on the ground before it (hearths.gd has them for what he builds).
