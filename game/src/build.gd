@@ -96,6 +96,7 @@ class Kind:
 	var some := 1                    ## of so many the place chooses, the rest are his to take with the wheel
 	var line_a := Vector3.ZERO       ## the line through it that his look is measured to
 	var line_b := Vector3.ZERO
+	var tall := Vector2.INF          ## from where to where it reaches, foot and head (Build.tall)
 
 	## how high a corner piece is at a point over it
 	func roof_at(u: float, v: float) -> float:
@@ -309,6 +310,34 @@ static func near(x: float, z: float, r: float) -> Array[Piece]:
 			var c = _cells.get(Vector2i(i, j))
 			if c != null: o.append_array(c)
 	return o
+
+const LEGS := ["floorP", "stair", "found"]      ## what goes down to the ground from where it lies
+const CLEAR := 0.7                              ## so far over another or under it one piece can still matter to the other
+static var asks_all := false                    ## (for mends_test part=near: everything near is asked, as it was before)
+
+## From where to where a piece reaches, up and down.
+static func tall(p: Piece) -> Vector2:
+	var K := p.K
+	if K.tall == Vector2.INF:
+		var lo := 0.0
+		var hi := 0.0
+		for i in K.box_inv.size():
+			var B := (K.box_inv[i] as Transform3D).affine_inverse()
+			var h: Vector3 = K.box_half[i]
+			var up := absf(B.basis.x.y) * h.x + absf(B.basis.y.y) * h.y + absf(B.basis.z.y) * h.z
+			lo = minf(lo, B.origin.y - up)
+			hi = maxf(hi, B.origin.y + up)
+		if p.k in LEGS or K.fam == "U": lo -= 9.0
+		K.tall = Vector2(lo, hi)
+	return Vector2(p.y + K.tall.x, p.y + K.tall.y)
+
+## Whether two pieces stand too far apart, aside or a storey over each other, for one to end or be dressed otherwise because of the other. What is near is all that stands in the cells round a place, every storey of a keep: to ask each of those anew cost 10 ms a piece there.
+static func _apart(p: Piece, q: Piece, r: float) -> bool:
+	if asks_all: return false
+	if absf(q.x - p.x) > r or absf(q.z - p.z) > r: return true
+	var a := tall(p)
+	var b := tall(q)
+	return b.x > a.y + CLEAR or a.x > b.y + CLEAR
 
 static func _into(d: Dictionary, p: Piece) -> void:
 	var c := _cell(p.x, p.z)
@@ -1020,7 +1049,7 @@ static func _leaf_side(p: Piece) -> float: return -1.0 if p.inward or Faces.over
 
 ## The doors by a piece just laid or taken: which way there is room for their leaves now.
 static func _doors_by(p: Piece) -> void:
-	for q in near(p.x, p.z, 3.4): if q.K.leaf and of(q) != null and (q == p or Fit.in_the_way(q, p)): _door_anew(q)
+	for q in near(p.x, p.z, 3.4): if q.K.leaf and (q == p or not _apart(p, q, 4.6) and Fit.in_the_way(q, p)) and of(q) != null: _door_anew(q)
 
 static func _door_anew(q: Piece) -> void:
 	if q.k == "gate": return      # its leaves always open inward
@@ -1391,14 +1420,15 @@ static func _round(p: Piece) -> void:
 	_round_there(p)
 	_doors_by(p)
 	var R := near(p.x, p.z, 3.6)
-	for q in R: if q.out and q.K.fam == "W": _dress(q)      # how a pushed wall is closed, before the eaves over it
+	var L := near(p.x, p.z, 4.2).filter(func(q: Piece) -> bool: return q.K.fam == "W" and not _apart(p, q, 4.2))
+	for q: Piece in L: if q.out: _dress(q)      # how a pushed wall is closed, before the eaves over it
 	Eaves.at_once(true)
 	for q in R: if Eaves.knows(q.K) and Eaves.sees(q, p): _eaves(q)
 	if p.K.fam in ["R", "r", "H", "V", "W", "G"]: for q in near(p.x, p.z, Eaves.SEEKS + 1.0): if q.eaves and Eaves.turns(q): _eaves(q)
 	Eaves.at_once(false)
-	for q in R: if q.K.fam == "W": _dress(q)
+	for q: Piece in L: _dress(q)
 	_trims_by(p, R)
-	if p.K.fam == "W": for s: float in [-1.0, 1.0]: for q in Dress.row(p, s): if not q in R: _dress(q)      # the posts of a long side
+	if p.K.fam == "W": for s: float in [-1.0, 1.0]: for q in Dress.row(p, s): if not q in L: _dress(q)      # the posts of a long side
 	Faces.refresh(p)      # last: it asks how far a wall stands out, and where its posts are
 
 # ---- walls: what is round them, and how far they are pushed (dress.gd) ----
@@ -1453,7 +1483,7 @@ static func _joists(p: Piece) -> void:
 static func _trims_by(p: Piece, R: Array[Piece]) -> void:
 	if not p.K.fam in ["F", "f", "W", "B"]: return
 	var top := p.y + (p.K0.s[2].y if p.K.fam == "W" else 0.0)
-	for q in R: if q.k in Dress.JOISTS and not q.rests and absf(q.y - top) < 0.3: _joists(q)
+	for q in R: if q.k in Dress.JOISTS and not q.rests and absf(q.y - top) < 0.3 and not _apart(p, q, 2.6): _joists(q)
 
 ## A gable gets the boards he wants for it: 1 carved, -1 plain, 0 what it has by itself. What it has by itself is not kept, so that it goes on by the house.
 static func board(L: Array[Piece], to: int) -> void:
@@ -1597,7 +1627,7 @@ static func _round_there(p: Piece) -> void:
 			if q.K.fam in ["R", "r"]: _close(q)
 	if p.K.thing == "" and not p.k in Joinery.OPEN:      # its post serves the wall beside it, or that one needs its own again; and how high and how deep a round one goes
 		for q in near(p.x, p.z, 3.4 if p.k == "gate" else 2.4):
-			if q == p or q.K.fam != "W" and q.K.fam != "E" or not q.rid.is_valid(): continue
+			if q == p or q.K.fam != "W" and q.K.fam != "E" or not q.rid.is_valid() or _apart(p, q, 3.4 if p.k == "gate" or q.k == "gate" else 2.4): continue
 			var e := _ends(q)
 			if e == q.ends: continue
 			q.ends = e
@@ -1605,7 +1635,7 @@ static func _round_there(p: Piece) -> void:
 			RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
 	if p.K.thing == "":
 		for q in near(p.x, p.z, 3.4):
-			if q == p: continue
+			if q == p or _apart(p, q, 3.4): continue
 			if Timbers.knows(q.k): _lie_anew(q)
 			elif q.K.fam == "U" and p.K.fam in ["U", "F", "f", "S"]: _hang_anew(q)
 

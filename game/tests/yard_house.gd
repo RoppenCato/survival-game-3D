@@ -241,6 +241,24 @@ func stands(at: Vector3) -> Array:
 	o.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(from) < b.distance_to(from))
 	return o
 
+## And close to it, for a stair within a tower: nobody lays one from outside, over its walls.
+func close_by(at: Vector3) -> Array:
+	var o := []
+	for i in 8:
+		var x := at.x + sin(i * PI / 4.0 + 0.2) * 1.7
+		var z := at.z + cos(i * PI / 4.0 + 0.2) * 1.7
+		var d := Build.deck(x, z, at.y + 0.6)
+		o.append(Vector3(x, d if d > Land.height(x, z) + 0.1 and d < at.y + 0.7 else Land.height(x, z), z))
+	return o
+
+## What lay loose on the ground lies where the ground had it, a hand higher or lower than the plan says; it is set to the plan's number, or all that joins on to it would be off by as much and be counted as never come.
+func to_plan(p: Build.Piece, q: Array) -> void:
+	var v := p.v
+	Build.take(p)
+	var K: Build.Kind = Build.KIND[q[0]]
+	var c := Fit.at(K, Vector3(q[1], q[2], q[3]), q[4], Build.near(q[1], q[3], 3.2))
+	if Build.place(q[0], q[1], q[2], q[3], q[4], 0, null if c == Fit.NO else c, v) == null: say("!! %s does not stand by its number" % q[0])
+
 func raise(plan: Array, begun: Build.Piece = null) -> void:
 	var by := Vector3.ZERO
 	var where_ := {}
@@ -271,7 +289,7 @@ func raise(plan: Array, begun: Build.Piece = null) -> void:
 		for t: float in ([0.35, 0.1, 0.8, -1.0] if at_foot else [0.35, 0.1, 0.8]):
 			var look_ := X * K.line_a.lerp(K.line_b, t) if t >= 0.0 else _foot(K, X.origin)
 			var tries := 0
-			for s: Vector3 in stands(look_):
+			for s: Vector3 in stands(look_) + (close_by(look_) if at_foot and K.k == "stair" else []):
 				if tries >= (2 if t == 0.35 else 1): break
 				h().place(s, atan2(look_.x - s.x, look_.z - s.z))
 				main.view.y = NAN
@@ -311,6 +329,7 @@ func raise(plan: Array, begun: Build.Piece = null) -> void:
 			var n := Build.parts.size()
 			click()
 			await step(6)
+			if at_foot and Build.parts.size() > n and absf(Build.parts[-1].y - q[2]) > 0.03 and K.fam != "P": to_plan(Build.parts[-1], q)
 			if Build.parts.size() == n: say("!! pressed, and %s was not laid: %s; the ghost held by %s" % [q[0], told(), Builder.ghost.h if Builder.ghost else 0])
 		else:
 			none += 1

@@ -175,7 +175,7 @@ static func _beam_over(X: Transform3D, o: float, R: Array[Build.Piece]) -> bool:
 
 ## Something beside it has been laid or taken: it lies anew where that changes it.
 static func refresh(p: Build.Piece) -> void:      # (what hangs under a beam asks only for the floor beneath it)
-	for q in Build.near(p.x, p.z, 3.6): if q.K.fam == "N" and q != p: anew(q)
+	for q in Build.near(p.x, p.z, 3.6): if q.K.fam == "N" and q != p and (absf(q.y - p.y) < 4.6 or Build.asks_all): anew(q)
 
 static func anew(q: Build.Piece) -> void:
 	var was := q.deep.duplicate()
