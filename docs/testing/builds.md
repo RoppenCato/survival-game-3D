@@ -72,6 +72,7 @@ Built again after everything above was mended, as a player who has found decorat
 27. **Windows glow weakly at 19.6**, clearly from 21. The judges look at 19.6.
 28. (Mended, `why.gd`: ten plain reasons, and what is in the way gets a warm rim of light.) **"No room for it there"** was all he was told, whether a hanging went past the wall's end, a post in the room stood before it or a beam's end was in the way.
 29. **Where two turf roofs meet round a corner a green knob stands on the ridge**, and the sod ridge stops a metre short of it on either side. `only=farm`, seen from the yard. The judges' "kink where its ridge turns a corner" is the same place. Cause not looked for.
+30. **A beam in the smithy ends otherwise after F and Z**: one end that was drawn as going on into the next beam is drawn as cut (`Timbers._beam`). `sh tools/run.sh ground=build bot=moved_test part=tries only=smithy`. It was so before number 28 was mended. Cause not looked for.
 
 ### What was asked, and how it went
 
