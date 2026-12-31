@@ -718,7 +718,7 @@ func _toasts(c: Control) -> void:
 func _note(c: Control) -> void:
 	if UI.noted.is_empty(): return
 	var a := clampf(minf(UI.noted.age * 10.0, (UI.noted.long - UI.noted.age) * 3.0), 0.0, 1.0)
-	var y := size.y - (128.0 + UiVitals.lift() if UI.is_open() == "" and UI.said.is_empty() else 60.0 if UI.said.is_empty() else 236.0)
+	var y := size.y - (128.0 + UiVitals.lift() + UiPieces.over() if UI.is_open() == "" and UI.said.is_empty() else 60.0 if UI.said.is_empty() else 236.0)
 	if world.visible and _low > 0.0 and _whose: y = minf(y, stood.position.y - 26.0)      # over a prompt that stands low
 	if UI.noted.get("c"):
 		price(c, UI.noted.c, Vector2(size.x / 2.0, y - 8.0))

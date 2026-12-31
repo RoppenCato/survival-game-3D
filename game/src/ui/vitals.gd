@@ -100,7 +100,7 @@ func _over_belt(hud: Hud, m: ShaderMaterial) -> void:
 	var w := Hud.BELT * Hud.STEP - (Hud.STEP - Hud.CELL) + 2.0 * Hud.STRAP.x
 	var box := Vector2(w, 34.0)
 	size = box
-	position = Vector2((hud.size.x - w) / 2.0, hud.belt_at(0).y - Hud.CELL / 2.0 - Hud.STRAP.y - 33.0 - (54.0 if Builder.on else 0.0))
+	position = Vector2((hud.size.x - w) / 2.0, hud.belt_at(0).y - Hud.CELL / 2.0 - Hud.STRAP.y - 33.0 - UiPieces.over())
 	m.set_shader_parameter("box", box)
 	m.set_shader_parameter("mid", Vector2(w / 2.0, 17.0))
 	m.set_shader_parameter("r", 0.0)

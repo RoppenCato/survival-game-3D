@@ -200,8 +200,9 @@ static func look(o: Vector3, d: Vector3, him: Vector3, reach := REACH, truly := 
 		var half := (t1 - t0) / 2.0
 		var true_ := 1e9
 		for p in Build.near(mid.x, mid.z, maxf(absf(d.x), absf(d.z)) * half + 3.0):
-			if truly and Build.ray(p, o, d, t0, minf(t1, true_), 0.35) < 1e9:
-				var u := Build.touch(p, o, d, minf(t1, true_))
+			if truly and (p.k == "gate" or Build.ray(p, o, d, t0, minf(t1, true_), 0.35) < 1e9):      # (a gate has no body between its cheeks, but leaves he looks at)
+				var u := Build.touch(p, o, d, minf(t1, true_) + 0.1)
+				if p.k in Build.FLAT: u -= 0.08      # a mat lies no higher than the boards' own box
 				if u >= t0 and u < true_:
 					true_ = u
 					hit = u

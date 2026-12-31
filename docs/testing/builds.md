@@ -35,11 +35,11 @@ What was right: nothing fell of itself in any of the six; all were read from a s
 12. **What stood there first is not cut when a roof is laid over it.** Posts, then the roof, is the order one builds in: every kind of wall and the tall post then stand 1.0 m through it. Laid under a roof that is there, walls end right (0.03). Measured (`part=low`). Mend: when a roof or a floor is laid, cut the walls and posts under it anew, as `Build._lean` (`build.gd:1166`) does with slopes.
 13. **A tall post under the end of a slope stays whole**, 1.02 m through it; one under its middle is cut. Measured (`part=low`). `fit.gd:180`: less than 0.86 of it is under the roof, "if post: return true"; at an edge only half of a post is. Mend: 0.4 for a post.
 14. **A stair in a tower hardly ever comes where one looks**: 0 of 5 in the keep, 1 of 3 in the watch tower. Measured (`tries_hand why=1`): the right place, in the middle of the opening left in the floor above, loses by 0.09 to 0.29. Nothing in `snap.gd:613` asks for an opening, while a stair 0.3 to 0.75 m from a wall gets 0.2 (`:622`) and each corner that meets 0.09; which of them won each time is my reading. Mend: a plus for a stair whose head comes up through an opening.
-15. **Black slits down the stone's corners**, at all four corners looked at (keep, both towers), a hand's breadth here and there: the two walls' stones do not bind. Seen. One wall gives way to the other at `joinery.gd` (`meets`, `TURN`); which shape is short was not looked into.
+15. (Mended 2026-12-31, `masonry.gd`.) **Black slits down the stone's corners**, at all four corners looked at (keep, both towers), a hand's breadth here and there: the two walls' stones do not bind. Seen. One wall gives way to the other at `joinery.gd` (`meets`, `TURN`); which shape is short was not looked into.
 16. **Stone shows through the floor laid at its height**, as grey-green patches along the walls (keep, the top chamber; round the stairwell). Seen. The top stones stand higher than the boards. Mend: no top course where a floor lies on it.
 17. **Dark brown patches in turf**, flat and with a hard edge, up to 0.9 m long (cottage, over the west gable; small ones on every turf roof; two judges saw them). Counted in the shape: nothing dark lies on its face, so it is something drawn over it, perhaps the ink line's own skin. Cause not found.
 18. **Orange patches on a turf ridge.** `fit.gd:440` takes straw to be what is less than 1.27 times as red as green; since the shades came (2026-12-30) straw is 1.26 and its cut edge 1.45, so part of it is left as straw. Read. Mend: make the sod ridge out of `Data.mesh`, before the shades.
-19. **Stone in long faces shows how it is made**: a pale ragged ledge every 0.93 m, the same three courses in each storey, and an upright seam where two pieces meet. Seen.
+19. (Mended 2026-12-31.) **Stone in long faces shows how it is made**: a pale ragged ledge every 0.93 m, the same three courses in each storey, and an upright seam where two pieces meet. Seen.
 20. Small: a railing near the eaves goes up through the slope, uncut; the high edge of a free lean-to is a flat yellow cut.
 
 What was right: nothing fell; all four were read from a save as they stood; stairs that go down into the ground stop nobody (0 of 40 at 0.2 to 1.6 m). He came through all of it but one leg on the slope's gallery (an open door shuts it, below). A timber storey pushed out over stone, the hoarding with its row of shields, stone and laths under the house on the slope, the raised roof over the forge and trodden earth at the doors all look good with the pieces there are.
@@ -60,14 +60,14 @@ Ordered by how much it would give. No new pieces unless it says so.
 
 From the last four:
 
-10. **A window and a door bring a wall of boards with them, whatever wall they stand in.** A front of clay, logs or stone with a door and two windows is mostly boards: this is why all is one brown. They should take on the kind of the wall beside them. No new piece, and I think the greatest gain for looks of all in this list.
+10. (Mended 2026-12-31, `opening.gd`.) **A window and a door bring a wall of boards with them, whatever wall they stand in.** A front of clay, logs or stone with a door and two windows is mostly boards: this is why all is one brown. They should take on the kind of the wall beside them. No new piece, and I think the greatest gain for looks of all in this list.
 11. **Wood cannot be stacked, and a bed has nothing growing in it.** A loose beam lies on the ground and none goes on top of it. One piece, a woodpile, and a bed with something green in it would give each yard its owner.
 12. **A foot of stone or laths hangs only from the outermost edge of the floors.** Under a house wall with a deck before it one must take stone walls and Ctrl and the wheel.
 13. **The moss brush leaves the grass standing**, so a bed or a mossy yard can only be earth.
 
 ## What a builder in stone misses (the keep)
 
-This list is to decide what is added; first what gives most. What I did instead stands behind it.
+This list is to decide what is added; first what gives most. What I did instead stands behind it. **1 to 4 stand since 2026-12-31** (Murdoch; `docs/state/building.md`, "Walls of stone", "The gate"), and of 7 so much that eight walls turned by 45 degrees close to a tower of eight sides; keep, smithy and cross hall use them. 5, 6 and 8 are open.
 
 1. **A breastwork with gaps, for the top of a wall.** Low stone walls and railings by turns, low walls doubled for the teeth.
 2. **A gate**: an opening 4 m wide with a stone arch or a heavy beam over it, and leaves. Two house doors side by side, with boards round them: it is the weakest thing in the pictures.

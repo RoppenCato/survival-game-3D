@@ -5,11 +5,12 @@ extends "res://tests/tries_test.gd"
 ## gables: no purlin of a wind-board stands in the room, a gable over a lower roof leans out as any other, that roof's thatch ends in the gable, no grass by a pushed wall, a log wall's foot between the stones of its footing.
 ## under: what stood there before the roof ends under it, and is whole again when the roof is gone; a house beside a porch keeps its wall; a window under a slope keeps its opening; a save keeps all of it.
 ## pushed: walls cut by a slope pushed out and in: where they may, how high, that the roof still leans out over them, a save, and back.
+## meet: where a roof's end comes down on a lower roof nothing of it is missing that the lower one does not cover, and nothing of it hangs in the loft under that.
 ## stairs: from floors half a metre to four and a half over the ground a stair stands on it, goes up and down under his feet, and grows and shrinks as a floor is laid under it and taken again.
 
 func play() -> void:
 	main.building(false)
-	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf,meet")).split(","): await call("_" + q)
 
 func eye(o: Vector3, to: Vector3, name_: String) -> void:
 	main.hud.visible = false
@@ -250,6 +251,37 @@ func _under() -> void:
 	Build.clear()
 	Build.load_saved(JSON.parse_string(text))
 	want(JSON.stringify(Build.save()) == text, "a save keeps it so")
+	# read again, and then the roof gone: whole as they were laid, those of a save that says nothing of it as they stood
+	var heights := func() -> Dictionary:
+		var o_ := {}
+		for p in Build.parts: if p.K.fam in ["W", "P"]: o_["%s %s" % [p.k, (p.at - O).snapped(Vector3.ONE * 0.05)]] = snappedf(high(p), 0.05)
+		return o_
+	var none_of := func() -> void: for p: Build.Piece in Build.parts.filter(func(q: Build.Piece) -> bool: return q.k == "roofL"): Build._drop(p)
+	var cut: Dictionary = heights.call()
+	none_of.call()
+	var short := Build.parts.filter(func(p: Build.Piece) -> bool: return p.K.fam in ["W", "P"] and absf(high(p) - W) > 0.02)
+	want(short.is_empty(), "read from a save and the roof then taken, all are as high as they were: %s" % [short.map(func(p: Build.Piece) -> String: return "%s %.2f" % [told_of(p), high(p)])])
+	var older: Array = JSON.parse_string(text)
+	for r: Array in older: if r.size() > 10: r.resize(8 if int(r[8]) == 0 else 9)
+	Build.clear()
+	Build.load_saved(older)
+	var had: Dictionary = heights.call()
+	none_of.call()
+	want(had == cut and heights.call() == cut, "a save from before says nothing of it: read as it stood, and so it stays")
+	Build.clear()
+	Build.load_saved(JSON.parse_string(text))
+	var up := the("post", 4, 0, 0)
+	Moved.take_up(up)
+	want(Moved.rows[0][1].size() > 10, "one cut short is taken up with what it was")
+	var g := Snap.Ghost.new()
+	g.k = "post"
+	g.x = O.x - 6.0
+	g.y = O.y - 0.2
+	g.z = O.z
+	g.h = 1.0
+	var why: String = Moved.set_down(g)
+	var there := the("post", -6, -0.2, 0)
+	want(why == "" and there != null and there.base == null and high(there) > W - 0.05, "and set down in the open it is whole, and nothing is left of that: %s" % (why if there == null else "%.2f" % high(there)))
 	Build.clear()
 	stand_all()
 	low = []
@@ -407,6 +439,10 @@ func _leaf() -> void:
 	var side := the("door", -4, 0, -1)
 	want(d.inward and not Faces.over(d), "a door to a gallery 2 m wide opens into the house")
 	want(side.inward, "one with nothing but a fall before it, too")
+	var t := Time.get_ticks_usec()
+	for n in 10: Fit.swings_in(d, Build.near(d.x, d.z, 3.4))
+	var each := (Time.get_ticks_usec() - t) / 10000.0
+	want(each < 6.0, "which way it goes is asked in %.1f ms (11 at first, for every piece laid by it)" % each)
 	Build.swing(d.d)
 	await step(60)
 	for a: float in [-3.0, 3.0]:      # both ways past it
@@ -434,6 +470,101 @@ func _leaf() -> void:
 	Build.place("floorE", O.x, O.y, O.z, 0.0)
 	var o := Build.place("door", O.x, O.y, O.z + 1, 0.0)
 	want(o != null and not o.inward, "a door to the open ground opens out")
+
+## A house four by four with a lean-to at both ends, steep and low, thatch and turf; the lean-tos before the house or after it.
+func _lean_tos(high: String, look: int, low: String, first: bool) -> void:
+	Build.clear()
+	rows = []
+	flat(0.0, 10.0, 0.25)
+	floors("floor", -2, 2, -2, 2)
+	room("daub", -2, 2, -2, 2, {Vector2i(1, 2): "door"})
+	var rise := 2.0 if low == "roof" or low == "roofT" else 1.0
+	var out_ := 0.5 if low == "roofS" else 1.0
+	var lay_low := func() -> void: for s: int in [-1, 1]: for z: int in [-1, 1]: P(low, s * (2.0 + out_), W - rise, z, s * H, 0)
+	if first: lay_low.call()
+	if high == "roofS":
+		for x: int in [-1, 1]: for s: int in [-1, 1]: for i in 2: P(high, x, W + i, s * (1.5 - i), 0.0 if s > 0 else PI, look)
+	else:
+		for x: int in [-1, 1]: for s: int in [-1, 1]: P(high, x, W, s, 0.0 if s > 0 else PI, look)
+	for x: int in [-2, 2]: gables("gableL" if high == "roofL" else "gable", x, W, 0, false)
+	if not first: lay_low.call()
+	stand_all()
+
+## As the card bends a strip past the gable, or the board there (shaders/cut.gdshaderinc, leanOut).
+static func _bent(v: Vector3, l: Vector4) -> Vector3:
+	var short := l.y > 5.0
+	var pitch := l.y - (10.0 if short else 0.0)
+	var foot := 0.5 if short else 1.0
+	var m := absf(l.w)
+	if l.z > 0.0:
+		var t := clampf(1.0 + v.x * signf(l.w) / 0.5, 0.0, 1.0) if m > 1.5 else clampf((v.x * signf(l.w) - 0.5) / 0.5, 0.0, 1.0)
+		v.y += l.z * t * t * clampf((foot - v.z) * 0.5 / foot, 0.0, 1.0)
+	if l.x > 0.0:
+		var t := clampf((v.z - l.x + 1.0 - 0.72) / 0.61, 0.0, 1.0)
+		var s := t * t * (2.0 - t)
+		v.y += s * (clampf(v.y - (l.x - v.z) * pitch, 0.0, 0.35) * 0.20 - 0.36 * 0.12 * pitch)
+		v.z += 0.36 * s
+	return v
+
+## Of what leans out past the gables: how much is missing that no other roof covers, how much hangs under a lower roof, and how much there is.
+func _strips() -> Array:
+	var bare := 0
+	var hangs := 0
+	var n := 0
+	var where := Vector3.ZERO
+	var roofs := Build.parts.filter(func(q: Build.Piece) -> bool: return q.K.fam in ["R", "r"])
+	for p: Build.Piece in roofs:
+		for q: Array in p.lean.more:
+			if absf(q[2].w) < 0.5 or absf(q[2].w) > 2.5: continue
+			var box: Vector4 = q[3]
+			var cut: Vector4 = q[4] if q.size() > 4 else Eaves.WHOLE
+			for v: Vector3 in (q[0] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				if v.x < box.x or v.x > box.y: continue
+				n += 1
+				var b := _bent(v, q[2])
+				var gone := v.z < box.z or v.z > box.w
+				if cut.w < -500.0:
+					var t := cut.w + 4096.0
+					var i := floorf(t / 8.0 + 0.5)
+					gone = gone or v.z > t - 8.0 * i and v.z < i / 8.0 - 4.0 and b.y < cut.x + cut.y * b.x + cut.z * b.z
+				var w := p.X * (q[1] as Transform3D) * b
+				var under := false
+				var deep := false
+				for o: Build.Piece in roofs:
+					if o == p: continue
+					var l := o.inv * w
+					var side := absf(l.x - o.K.ox) - o.K.dx
+					var along := l.z - o.K.s[0].z
+					if side > Eaves.OUT + 0.1 or along > Eaves.FOOT + 0.25 or l.z < o.K.s[2].z - 0.1: continue
+					var over := Eaves._sheet(o, w) - w.y
+					if over > -0.12 or side > -0.15 and along > -0.1 and over > -0.8: under = true      # beside its corner that goes over this one: there it is that roof's own that is seen
+					if side < -0.05 and along < -0.05 and over > 0.42: deep = true
+				if gone and not under:
+					bare += 1
+					where = w - O
+				if not gone and deep: hangs += 1
+	return [bare, hangs, n, where.snapped(Vector3.ONE * 0.1)]
+
+func _meet() -> void:
+	for h_: Array in [["roof", 0], ["roofT", 0], ["roofL", 0], ["roofS", 0], ["roofS", 1]]:
+		for low: String in ["roofL", "roof", "roofT", "roofS"]:
+			var said_ := []
+			for first: bool in [false, true]:
+				_lean_tos(h_[0], h_[1], low, first)
+				await step(2)
+				var r := _strips()
+				said_.append(r)
+				if low == "roofL" and h_[0] == "roofT" and not first:
+					var text := JSON.stringify(Build.save())
+					var so := func() -> String: return str(Build.parts.map(func(q: Build.Piece) -> Array: return q.unders.map(func(u: Vector4) -> Vector4: return u.snapped(Vector4.ONE * 0.05))))
+					var was: String = so.call()
+					Build.clear()
+					Build.load_saved(JSON.parse_string(text))
+					want(so.call() == was, "a save gives the same ends")
+			var lean := Build.parts.filter(func(q: Build.Piece) -> bool: return q.k == h_[0] and absf(q.z - O.z) < 2.0 and absf(q.x - O.x) < 1.1)
+			want(lean.all(func(q: Build.Piece) -> bool: return q.eaves & (Eaves.LEFT | Eaves.RIGHT) != 0), "%s %d over %s: every one of its ends leans out" % [h_[0], h_[1], low])
+			want(said_[0] == said_[1] and said_[0][0] == 0 and said_[0][1] == 0 and said_[0][2] > 500, "%s %d over %s: of %d points %d are missing in the open (%s), %d hang in the loft%s" % [h_[0], h_[1], low, said_[0][2], said_[0][0], said_[0][3], said_[0][1], "" if said_[0] == said_[1] else "; the lean-tos laid first: %s" % [said_[1]]])
+	Build.clear()
 
 ## The mended places looked at at full size:  part=look out=C:/folder W=3440 H=1440
 func seen(name_: String, from: Vector3, to: Vector3) -> void:
@@ -475,6 +606,12 @@ func _look() -> void:
 	await seen("push_in", Vector3(0.4, 4.4, -0.8), Vector3(-1.6, 4.2, 4))
 	await seen("push_side", Vector3(9.5, 1.7, 7.0), Vector3(5.6, 1.4, 0.6))
 	await seen("push_back", Vector3(2.0, 4.2, 1.0), Vector3(-1.8, 4.2, -4))
+	for q: Array in [["roofT", 0, "roofL"], ["roof", 0, "roofL"], ["roofS", 1, "roofL"], ["roofL", 0, "roofL"], ["roof", 0, "roofT"], ["roofT", 0, "roofS"]]:
+		_lean_tos(q[0], q[1], q[2], false)
+		h().place(O + Vector3(0, 0, 40), 0.0)
+		await step(6)
+		await seen("meet_%s%d_%s" % q, Vector3(5.2, 4.2, 6.4), Vector3(2.0, 3.0, 1.6))
+		await seen("meet_%s%d_%s_left" % q, Vector3(-5.6, 4.6, 5.4), Vector3(-2.2, 3.0, 1.6))
 	_bare(["roof", 4])
 	_lay_one("gable", 3, W, 4, 0.0)
 	_lay_one("gable", -3, W, 4, PI)
