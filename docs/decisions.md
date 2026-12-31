@@ -81,6 +81,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T102 | **The villages at home:** farms of two to four houses round a yard, fences and gardens, a green with an old tree in the middle. Your own houses stand where they stood and no free ground was taken. | Say if there are too many fences. |
 | T103 | **The city:** the castle on real rock over the roofs, a pale keep, red roofs by quarter, houses and carts before the gate, a quay. | Keep. Look at the main street in the evening and at the market. |
 | T104 | **Castles and towns in new worlds have no names, shops or quests** yet: `tools/world/new.py` makes the places, not the stories. | That comes when a new world is to be played, chapter 3 at the earliest. |
+| T105 | **Why a piece cannot stand there is said in one line** ("A post is in the way", "Nothing holds it up there", "Not enough wood: 2 more"), and what is in the way gets a warm light rim; the red stays for taking down. | As it is. To judge: the words, and whether the rim is strong and calm enough. |
 
 **To decide**
 
