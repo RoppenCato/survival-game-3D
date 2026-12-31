@@ -17,6 +17,10 @@ const OVER := 1 << 24       ## an inner corner: a ridge lies over its one upper 
 const OVER2 := 1 << 25
 const HIP_L := 1 << 26      ## the ridge over it ends there, at its left end or its right, where the roof falls away to that side as well: its thatch goes on down round the hip
 const HIP_R := 1 << 27
+const GAP := 28            ## from this bit on: by how many centimetres its thatch goes on past its left end to close a joint in the row (7 bits), and past its right (fill)
+const STEP := 42           ## and how many centimetres higher or lower it ends there, where the next piece lies a little higher or lower (6 bits, 32 for none), and at its right (rise)
+const HAND := 0.5          ## a gap so wide between two pieces of a row is closed wherever it is,
+const JOINT := 1.2         ## and one so wide where the roof goes on over it or under it; between two houses it stays open
 const HID := 12            ## from this bit on: how much of its left end lies under a lower roof beside it, in steps of an eighth of a metre from the foot up (4 bits), and of its right
 const PLAIN := 2048        ## the boards of its gable are plain ones
 ## LOW2: the foot of a piece's other slope (over the top, or round the corner); LAST: no roof goes on below, though it cannot bend out there
@@ -53,13 +57,19 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 	var x0 := K.ox - K.dx
 	var x1 := K.ox + K.dx
 	if K.fam == "I":
-		for s: int in 2: if _ridge_ends(p, x1 if s else x0, 1.0 if s else -1.0, R): o |= RIGHT if s else LEFT
-		return o | _on_hip(p, R)
+		for s: int in 2:
+			var j := _ridge_joint(p, x1 if s else x0, 1.0 if s else -1.0, R)
+			if j.x > 0.0: o |= _told(j, s)
+			elif j.x == 0.0 and _ridge_ends(p, x1 if s else x0, 1.0 if s else -1.0, R): o |= RIGHT if s else LEFT
+		return o | _on_hip(p, o, R)
 	if K.corner == 1 or K.corner == 2:
 		if K.corner == 2:
 			for i in 2:
 				var top := p.X * _foot_of(p, i) * Vector3(0, K.up, -1)
 				if R.any(func(q: Build.Piece) -> bool: return q.K.corner == 2 and q.id > p.id and across(p.X.basis * _foot_of(p, i).basis.z, top, q)): o |= OVER2 if i else OVER
+		for i in 2:
+			var j := _joint(p, i, -1.0 if (i == 0) == (K.corner == 1) else 1.0, R)
+			if j.x > 0.0: o |= _told(j, i)
 		var both := true
 		for i in 2: if not _low(p, _foot_of(p, i), -1.0, 1.0, 1.0, R): both = false
 		if not both: return o
@@ -72,6 +82,8 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 	var foot := K.s[0].z
 	var top := K.s[2].z
 	var low := K.cut == null or K.cut.z1 > 8.0
+	var peak := p.X * Fit.crest(K).origin
+	var S := R.filter(func(q: Build.Piece) -> bool: return not across(p.X.basis.z, peak, q, K.dx + 1.0) or q.K.corner != 0)      # without the other side of its own ridge, which need not end where this one does
 	for s: int in 2:
 		if K.askew and (K.cut.sides.x < 98.0 if s else K.cut.sides.z > -98.0): continue      # it goes on round the corner there
 		var e := x1 if s else x0
@@ -79,16 +91,20 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 		if K.fam == "r" and K.corner == 0 and _round(p, p.X * Vector3(e, K.s[2].y, top), w, R):
 			o |= ROUND_R if s else ROUND_L
 			continue
+		var j := _joint(p, 0, w, R)
+		if j.x != 0.0:
+			if j.x > 0.0: o |= _told(j, s)
+			continue
 		var free := true
 		var on_ := 0      # another goes on from it only where it does so for more than a third of its height: the top of a lower house's roof against its gable is no more than a place where the two meet
 		var hid := _hidden(p, e + w * 0.3, R)
 		for i in 3:
 			var z := lerpf(foot, top, 0.15 + 0.35 * i)
 			var y := _high(K, z)
-			var meets := _goes_on(p, p.X * Vector3(e + w * 0.3, y, z), R)
-			on_ += int(meets and _goes_on(p, p.X * Vector3(e + w * 0.3, y, z), R, p.X.basis.x * w))
+			var meets := _goes_on(p, p.X * Vector3(e + w * 0.3, y, z), S)
+			on_ += int(meets and _goes_on(p, p.X * Vector3(e + w * 0.3, y, z), S, p.X.basis.x * w))
 			meets = i < 2 and (meets or foot - z < hid * HIDE)
-			if _full(p, p.X * Vector3(e + w * 0.3, y + 0.05, z), R, not meets) or _full(p, p.X * Vector3(e, y + 0.5, z), R, not meets): free = false
+			if _full(p, p.X * Vector3(e + w * 0.3, y + 0.05, z), S, not meets) or _full(p, p.X * Vector3(e, y + 0.5, z), S, not meets): free = false
 		if free and on_ < 2: o |= (RIGHT if s else LEFT) | hid << (HID + s * 4)
 	for i in (2 if K.corner == 3 else 1):
 		var F := Transform3D.IDENTITY if i == 0 else Fit.other_half(K)
@@ -106,7 +122,7 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 		var by := 0
 		for i in 3: by += int(_full(p, p.X * Vector3(lerpf(x0, x1, 0.15 + 0.35 * i), K.s[2].y + 0.2, top), W))
 		if by > 1: o |= WALLED
-	if o & TOP: o |= _on_hip(p, R)
+	if o & TOP: o |= _on_hip(p, o, R)
 	if o & (TOP | WALLED) == 0 and K.corner == 0 and (K.cut == null or K.cut.z0 < top) and _bare(p, x0, x1, top, R): o |= FREE
 	if o & (LEFT | RIGHT) and not carved(p, o): o |= PLAIN
 	return o
@@ -205,6 +221,93 @@ static func gable_of(p: Build.Piece) -> Array[Build.Piece]:
 
 ## The frame in which a corner's foot lies toward +z: 0 its own, 1 the one round the corner.
 static func _foot_of(_p: Build.Piece, i: int) -> Transform3D: return Transform3D.IDENTITY if i == 0 else Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO)
+
+## One slope of a roof piece in its own measure: [its foot's middle, its top's middle, how far it goes to either side of that]. i: 1 the other one, over the top or round the corner.
+static func _slope(K: Build.Kind, i: int) -> Array:
+	if K.corner == 1 or K.corner == 2: return [Vector3(1, 0, 0), Vector3(-1, K.up, 0), 1.0] if i else [Vector3(0, 0, 1), Vector3(0, K.up, -1), 1.0]
+	var f := K.s[4 if i else 0]
+	return [Vector3(K.ox, f.y, f.z), Vector3(K.ox, K.s[2].y, K.s[2].z), K.dx]
+
+## Another piece of the same row goes on from that end of a slope. A roof ends where the roof does, not where one piece does (Angus, GD, 2026-12-31, of three short roofs of Robin's with a metre between them, each with boards of its own down the middle of the thatch):
+## laid freely they lie a hand's breadth or two apart or over each other, one is broader than the next, one a little higher. Gives [so far, so much higher at its end]. So far is -1: one lies against it, or over its end and past it; more than nought: so far its own thatch goes on to close the joint, half of it, or
+## all where a corner is on the other side, which cannot; 0: there is none. i: which slope of a corner; w: 1 its right end, as that slope sees it, -1 its left.
+static func _joint(p: Build.Piece, i: int, w: float, R: Array[Build.Piece]) -> Vector2:
+	var bent: bool = p.K.corner == 1 or p.K.corner == 2
+	var F := _foot_of(p, i) if bent else Transform3D.IDENTITY
+	var inv := F.affine_inverse() * p.inv
+	var own := _slope(p.K, 0)      # in the measure of F both slopes of a corner are as its first
+	var foot: Vector3 = own[0]
+	var top: Vector3 = own[1]
+	var edge: float = foot.x + w * float(own[2])
+	var pitch := Fit._pitch(p.K.k)
+	var met: Array[float] = [1e9, 1e9, 1e9]
+	var by: Build.Piece = null
+	var up := 0.0
+	for q in R:
+		if q == p or not q.K.fam in ["R", "r", "H", "V"] or q.K.askew or absf(Fit._pitch(q.K.k) - pitch) > 0.01: continue
+		var turned: bool = q.K.corner == 1 or q.K.corner == 2
+		for n in (2 if q.K.corner else 1):
+			var S := _slope(q.K, n)
+			var a: Vector3 = inv * (q.X * (S[0] as Vector3))
+			var b: Vector3 = inv * (q.X * (S[1] as Vector3))
+			if absf(a.x - b.x) > 0.1 or b.z > a.z - 0.1 or absf(a.y + (a.z - foot.z) * pitch - foot.y) > 0.3: continue      # it falls another way, or in another sheet
+			if turned:      # it has a whole end on one side only
+				var e: Vector3 = inv * (q.X * (Vector3(1, 0, 1) if q.K.corner == 2 else Vector3(1, 0, -1) if n else Vector3(-1, 0, 1)))
+				if (e.x - a.x) * w > 0.0: continue
+			var past: float = (a.x - edge) * w + float(S[2])
+			if past < -0.02 or past < 0.02 and q.id < p.id: continue
+			var gap := maxf(0.0, past - 2.0 * float(S[2]))
+			if gap > JOINT: continue
+			for k in 3:
+				var z := lerpf(foot.z, top.z, 0.15 + 0.35 * k)
+				if z < b.z - 0.05 or z > a.z + 0.05 or gap >= met[k]: continue
+				met[k] = gap
+				by = q
+				up = a.y + (a.z - foot.z) * pitch - foot.y
+	var wide := 0.0
+	var on := 0
+	for g in met: if g <= JOINT:
+		on += 1
+		wide = maxf(wide, g)
+	if on < 2: return Vector2.ZERO      # it meets no more than a corner of it
+	if wide < 0.015: return Vector2(-1, 0)
+	var at := func(z: float, up: float) -> Vector3: return p.X * F * Vector3(edge + w * wide / 2.0, foot.y + (foot.z - z) * pitch + up, z)
+	if wide > HAND and not _goes_on(p, at.call(top.z - 0.3, 0.2 - 0.3 * pitch), R) and not _goes_on(p, at.call(top.z - 0.3, 0.2), R) and not _goes_on(p, at.call(foot.z + 0.3, 0.2), R): return Vector2.ZERO      # over it, on the other side of the top, under it
+	for k in 3: if _full(p, at.call(lerpf(foot.z, top.z, 0.15 + 0.35 * k), 0.5), R, false): return Vector2.ZERO      # a wall goes up between them
+	var corner: bool = by.K.corner == 1 or by.K.corner == 2
+	if bent and (not corner or p.id > by.id): return Vector2(-1, 0)
+	return Vector2(wide + 0.01, up) if corner else Vector2(maxf(wide / 2.0, wide - OUT) + 0.01, up / 2.0)      # (past half of it where the other sees nobody on this side and leans out)
+
+## The same of a ridge he has laid: another in line with it, or the peak of a hip.
+static func _ridge_joint(p: Build.Piece, edge: float, w: float, R: Array[Build.Piece]) -> Vector2:
+	var wide := 1e9
+	var up := 0.0
+	var peak := false
+	for q in R:
+		if q == p or q.K.fam != "I" and q.K.corner != 1: continue
+		var l := p.inv * (q.X * (Vector3(q.K.ox, 0, 0) if q.K.fam == "I" else Vector3(-1, q.K.up, -1)))
+		if absf(l.y) > 0.2 or absf(l.z) > 0.3 or q.K.fam == "I" and absf(q.X.basis.x.dot(p.X.basis.x)) < 0.996: continue
+		var past := (l.x - edge) * w + (q.K.dx if q.K.fam == "I" else 0.0)
+		if past < -0.02 or q.K.fam == "I" and past < 0.02 and q.id < p.id: continue
+		var gap := maxf(0.0, past - (2.0 * q.K.dx if q.K.fam == "I" else 0.0))
+		if gap >= wide: continue
+		wide = gap
+		up = l.y
+		peak = q.K.fam != "I"
+	if wide > JOINT: return Vector2.ZERO
+	if wide < 0.015: return Vector2.ZERO if peak else Vector2(-1, 0)
+	if wide > HAND and not _roof_at(p, edge + w * wide / 2.0, R): return Vector2.ZERO
+	return Vector2(wide + 0.01, up) if peak else Vector2(maxf(wide / 2.0, wide - OUT) + 0.01, up / 2.0)
+
+static func _roof_at(p: Build.Piece, x: float, R: Array[Build.Piece]) -> bool: return _goes_on(p, p.X * Vector3(x, -0.2, 0.2), R) or _goes_on(p, p.X * Vector3(x, -0.2, -0.2), R)
+
+static func _told(j: Vector2, s: int) -> int: return clampi(roundi(j.x * 100.0), 1, 127) << (GAP + s * 7) | clampi(roundi(j.y * 100.0) + 32, 1, 63) << (STEP + s * 6)
+
+## How far its thatch goes on past an end to close a joint. s: 0 its left end, 1 its right; of a corner its first slope's whole end, and its other's.
+static func fill(e: int, s: int) -> float: return 0.0 if e <= 0 else ((e >> (GAP + s * 7)) & 127) / 100.0
+
+## And how much higher it ends there than it begins.
+static func rise(e: int, s: int) -> float: return 0.0 if fill(e, s) == 0.0 else (((e >> (STEP + s * 6)) & 63) - 32) / 100.0
 
 static func _high(K: Build.Kind, z: float) -> float:
 	return K.roof_at(K.ox, z) if K.corner == 3 else (K.s[0].z - z) * Fit._pitch(K.k)
@@ -334,12 +437,35 @@ static func _meets(p: Build.Piece, R: Array[Build.Piece]) -> bool:
 	for q in R:
 		if q == p or absf(q.y - p.y) > 0.4 and q.K.fam != "I": continue
 		if q.K.fam == "I" and absf(q.y - top.y) < 0.6 and Vector2(q.x - top.x, q.z - top.z).length() < 0.6: return true
-		if across(p.X.basis.z, top, q): return true
+		if across(p.X.basis.z, top, q, p.K.dx): return true
 	return false
 
+const APART := 0.32     ## no farther from each other two slopes that meet at the top: so much the thatch over it covers
+
+## Whether the thatch over the top of a slope is this one's to bear: of two that meet always the same side, so that a row of them has one ridge, however the pieces of the two sides lie to each other.
+static func closes(p: Build.Piece, top: Vector3, R: Array[Build.Piece]) -> bool:
+	var second := _second(p)
+	return R.any(func(q: Build.Piece) -> bool: return q != p and (q.K.corner == 2 or not second) and across(p.X.basis.z, top, q, p.K.dx))
+
+## Whether he has laid a ridge over all of its top: one, or several in a row.
+static func ridged(p: Build.Piece, top: Vector3, R: Array[Build.Piece]) -> bool:
+	var L: Array[Vector2] = []
+	for q in R:
+		if q.K.fam != "I" or absf(q.y - top.y) > 0.6 or absf(q.X.basis.x.dot(p.X.basis.x)) < 0.98: continue
+		var d := q.X * Vector3(q.K.ox, 0, 0) - top
+		if absf(d.dot(p.X.basis.z)) < 0.6: L.append(Vector2(d.dot(p.X.basis.x) - q.K.dx, d.dot(p.X.basis.x) + q.K.dx))
+	L.sort()
+	var to := -p.K.dx
+	for q in L: if q.x < to + 0.3: to = maxf(to, q.y)
+	return to > p.K.dx - 0.3
+
 ## A slope comes up from the other side to the same top, the middle of a slope's upper edge that falls away along z: a straight one, or an inner corner, where a house goes round (Neil, 2026-12-31: the ridge "stops a metre short on either side").
-static func across(z: Vector3, top: Vector3, q: Build.Piece) -> bool:
-	if q.K.corner == 0: return q.K.fam in ["R", "r"] and z.dot(q.X.basis.z) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02
+## Laid freely the two sides need not begin at the same place, nor meet to a hair. half: how far this one's top goes to either side.
+static func across(z: Vector3, top: Vector3, q: Build.Piece, half := 1.0) -> bool:
+	if q.K.corner == 0:
+		if not q.K.fam in ["R", "r"] or z.dot(q.X.basis.z) > -0.98: return false
+		var d := q.X * Fit.crest(q.K).origin - top
+		return absf(d.y) < APART and absf(d.dot(q.X.basis.z)) < APART and absf(d.dot(q.X.basis.x)) < half + q.K.dx - 0.3
 	if q.K.corner != 2: return false
 	var l := q.inv * top
 	if absf(l.y - q.K.up) > 0.14: return false
@@ -367,13 +493,13 @@ static func bends(p: Build.Piece, R: Array[Build.Piece]) -> int:
 	return o
 
 ## At which ends of it the ridge over it stops on a hip: the peak of an outer corner is there, and it does not go on round the house (HIP_L, HIP_R).
-static func _on_hip(p: Build.Piece, R: Array[Build.Piece]) -> int:
+static func _on_hip(p: Build.Piece, e: int, R: Array[Build.Piece]) -> int:
 	var o := 0
 	var c := Fit.crest(p.K).origin if p.K.fam != "I" else Vector3(p.K.ox, 0, 0)
 	for q in R:
 		if q.K.corner != 1: continue
 		var l := p.inv * (q.X * Vector3(-1, q.K.up, -1)) - c
-		if absf(l.y) < 0.14 and absf(l.z) < 0.14 and absf(absf(l.x) - p.K.dx) < 0.1 and not under_ridge(q): o |= HIP_L if l.x < 0.0 else HIP_R
+		if absf(l.y) < 0.2 and absf(l.z) < 0.2 and absf(absf(l.x) - p.K.dx - fill(e, 0 if l.x < 0.0 else 1)) < 0.1 and not under_ridge(q): o |= HIP_L if l.x < 0.0 else HIP_R
 	return o
 
 static func _ridge_ends(p: Build.Piece, e: float, w: float, R: Array[Build.Piece]) -> bool:
@@ -401,14 +527,19 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 	if K.fam == "I":
 		for s: float in [-1.0, 1.0]:
 			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Build.shape_of(p.k, p.v), Fit.stretch(K), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))
-			if e & (HIP_R if s > 0.0 else HIP_L): L.more.append([Fit.ridge_end(K, false), Transform3D(Basis.from_scale(Vector3(1, Fit.stretch(K).basis.y.y, Fit.stretch(K).basis.z.z)), Vector3(K.ox + s * K.dx, 0, 0)) * Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3.ZERO), Vector4.ZERO, NO_CUT])
+			var f := fill(e, 1 if s > 0.0 else 0)
+			if f > 0.0: _over_joint(L, K, false, Fit.stretch(K), K.ox + s * K.dx, s, f, rise(e, 1 if s > 0.0 else 0))
+			if e & (HIP_R if s > 0.0 else HIP_L): L.more.append([Fit.ridge_end(K, false), Transform3D(Basis.from_scale(Vector3(1, Fit.stretch(K).basis.y.y, Fit.stretch(K).basis.z.z)), Vector3(K.ox + s * (K.dx + f), rise(e, 1 if s > 0.0 else 0), 0)) * Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3.ZERO), Vector4.ZERO, NO_CUT])
 		return L
 	if K.corner == 1 or K.corner == 2:
 		L.own = Vector4(1.0, pitch, 0, 4.0 if K.corner == 1 else 5.0) if e & LOW else Vector4.ZERO
 		if K.corner == 1:
 			if e & ARM: _arm(L, Transform3D.IDENTITY, -1.0, pitch)
-			_pole(L, Transform3D.IDENTITY, -1.0, 1.0 + 0.37, pitch)
-			_pole(L, _foot_of(p, 1), -1.0 - 0.37, 1.0, pitch)
+			_pole(L, Transform3D.IDENTITY, -1.0 - fill(e, 0), 1.0 + 0.37, pitch)
+			_pole(L, _foot_of(p, 1), -1.0 - 0.37, 1.0 + fill(e, 1), pitch)
+		for i in 2:
+			var s := -1.0 if (i == 0) == (K.corner == 1) else 1.0
+			if fill(e, i) > 0.0: _strip(L, Build.shape_of(K.k.trim_suffix("O").trim_suffix("I")), _foot_of(p, i), s, s, Vector4(1.0 if e & LOW else 0.0, pitch, 0, 0), Vector2(-99, 99), fill(e, i), rise(e, i))
 		for i in 2: if e & (OVER2 if i else OVER): L.more.append([Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v)), _foot_of(p, i) * Transform3D(Basis.IDENTITY, Vector3(0, K.up, -1)), Vector4.ZERO, NO_CUT])
 		return L
 	var foot := K.s[0].z
@@ -427,8 +558,10 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 		var high := LIFT if e & TOP else 0.0
 		for s: float in [-1.0, 1.0]:      # as this slope sees it: over the top left is right
 			var side := s if i == 0 else -s
-			if not e & (RIGHT if side > 0.0 else LEFT): continue
 			var edge := x1 if s > 0.0 else x0
+			var f := fill(e, 1 if side > 0.0 else 0)
+			if f > 0.0: _strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, say, 0, 0), Vector2(K.s[2].z + 0.01 if e & WALLED else box.z, box.w), f, rise(e, 1 if side > 0.0 else 0))
+			if not e & (RIGHT if side > 0.0 else LEFT): continue
 			var under := U[1 if side > 0.0 else 0] if U.size() else WHOLE      # as far down as it is seen: into the thatch of the lower roof there
 			var from := U[3 if side > 0.0 else 2].x if U.size() else -99.0
 			_strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, say, high, s), Vector2(maxf(box.z, from), box.w))
@@ -441,8 +574,8 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 				var over := 0.052 if i or _second(p) else 0.0
 				L.more.append([_facing(wind + ("TopL" if low else "Top"), s), tip * Transform3D(Basis.IDENTITY, Vector3(s * over, peak.y - (1.0 if low else 2.0), peak.z + 1.0)), Vector4(0, pitch, high, s * 6.0), NO_CUT])
 		if out > 0.0:
-			var a := x0 - (OUT + 0.05 if e & ((RIGHT if i else LEFT)) else 1.0 + FOOT if e & ROUND_L else 0.0)
-			var b := x1 + (OUT + 0.05 if e & ((LEFT if i else RIGHT)) else 1.0 + FOOT if e & ROUND_R else 0.0)
+			var a := x0 - (OUT + 0.05 if e & ((RIGHT if i else LEFT)) else 1.0 + FOOT if e & ROUND_L else fill(e, 1 if i else 0))
+			var b := x1 + (OUT + 0.05 if e & ((LEFT if i else RIGHT)) else 1.0 + FOOT if e & ROUND_R else fill(e, 0 if i else 1))
 			var at := F * Transform3D(Basis.IDENTITY, Vector3(0, 0, foot - 1.0))
 			if K.askew:      # round the corners
 				var f := Fit.stretch(K).basis.z.z
@@ -455,20 +588,31 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 	if e & ROUND_R:
 		L.more.append([Build.shape_of("roofTO" if Looks.turf(p.k, p.v) else "roofO", 0), Transform3D(Basis.IDENTITY, Vector3(x1, 0, foot - 1.0)), Vector4(1.0, 1.0, 0, 4.0) if e & LOW else Vector4.ZERO, Vector4(0, 99, 0, 99)])
 	if e & FREE:
-		var a := x0 - (OUT + 0.09 if e & LEFT else 0.0)
-		var b := x1 + (OUT + 0.09 if e & RIGHT else 0.0)
+		var a := x0 - (OUT + 0.09 if e & LEFT else fill(e, 0))
+		var b := x1 + (OUT + 0.09 if e & RIGHT else fill(e, 1))
 		var h := 0.46 if K.k == "roofT" or Looks.turf(p.k, p.v) else 0.40      # so high that the thatch ends in it
 		L.more.append([Shades.mesh("bayHead"), Transform3D(Basis.from_scale(Vector3((b - a) / 2.0, h / 0.155, 0.55)), Vector3((a + b) / 2.0, K.s[2].y - 0.07 + h / 2.0, K.s[2].z - (0.075 if low else 0.035))), Vector4.ZERO, NO_CUT])
 	if crest:
 		for s: float in [-1.0, 1.0]:
 			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v)), Transform3D(Basis.IDENTITY, Vector3(0, Fit.crest(K).origin.y, Fit.crest(K).origin.z)), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))
-			if e & (HIP_R if s > 0.0 else HIP_L): L.more.append([Fit.ridge_end(K, Looks.turf(p.k, p.v)), Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Fit.crest(K).origin + Vector3(s * K.dx, 0, 0)), Vector4.ZERO, NO_CUT])
+			var f := fill(e, 1 if s > 0.0 else 0)
+			if f > 0.0: _over_joint(L, K, Looks.turf(p.k, p.v), Transform3D(Basis.IDENTITY, Fit.crest(K).origin * Vector3(0, 1, 1)), K.ox + s * K.dx, s, f, rise(e, 1 if s > 0.0 else 0))
+			if e & (HIP_R if s > 0.0 else HIP_L): L.more.append([Fit.ridge_end(K, Looks.turf(p.k, p.v)), Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Fit.crest(K).origin + Vector3(s * (K.dx + f), rise(e, 1 if s > 0.0 else 0), 0)), Vector4.ZERO, NO_CUT])
 	return L
 
-## The outermost end of a shape once more, its own end at the tip.
-static func _strip(L: Look, m: Mesh, F: Transform3D, edge: float, s: float, lean: Vector4, z: Vector2) -> void:
-	L.more.append([m, Transform3D(Basis.IDENTITY, Vector3(edge + s * (OUT - 1.0), 0, 0)) * F if lean.w * lean.w > 8.0 else F * Transform3D(Basis.IDENTITY, Vector3(edge + s * (OUT - 1.0), 0, 0)), lean,
-		Vector4(1.0 - OUT, 99, z.x, z.y) if s > 0.0 else Vector4(-99, OUT - 1.0, z.x, z.y)])
+## The outermost end of a shape once more, its own end at the tip. up: so much higher there.
+static func _strip(L: Look, m: Mesh, F: Transform3D, edge: float, s: float, lean: Vector4, z: Vector2, out := OUT, up := 0.0) -> void:
+	if up != 0.0: F = F * Transform3D(Basis(Vector3(1, s * up / out, 0), Vector3.UP, Vector3.BACK), Vector3(0, -edge * s * up / out, 0))
+	L.more.append([m, Transform3D(Basis.IDENTITY, Vector3(edge + s * (out - 1.0), 0, 0)) * F if lean.w * lean.w > 8.0 else F * Transform3D(Basis.IDENTITY, Vector3(edge + s * (out - 1.0), 0, 0)), lean,
+		Vector4(1.0 - out, 99, z.x, z.y) if s > 0.0 else Vector4(-99, out - 1.0, z.x, z.y)])
+
+## A ridge's thatch over a joint: of the shape whose crossed sticks the cut does not go through, and a little longer where there is no other.
+static func _over_joint(L: Look, K: Build.Kind, turf: bool, F: Transform3D, edge: float, s: float, out: float, up: float) -> void:
+	var through := absf(out - 0.5) < 0.09
+	if through and Fit._pitch(K.k) < 1.0: out = 0.6
+	_strip(L, Fit.crest_shape(K, int(through), turf), F, edge, s, Vector4.ZERO, NO_JOINT, out, up)
+
+const NO_JOINT := Vector2(-99, 99)
 
 static func _pole(L: Look, F: Transform3D, a: float, b: float, pitch: float) -> void:
 	L.more.append([Shades.mesh("eavePole"), F * Transform3D(Basis.from_scale(Vector3((b - a) / 2.0, 1, 1)), Vector3((a + b) / 2.0, -0.305 if pitch > 0.8 else -0.205, 1.33)), Vector4.ZERO, NO_CUT])
@@ -521,5 +665,5 @@ static func through(K: Build.Kind, X: Transform3D) -> bool:
 	return false
 
 ## How far past its own edges he can stand on it: left, right, below, below on the other side.
-static func reach(e: int) -> Vector4:
-	return Vector4(OUT if e & LEFT else 1.0 if e & ROUND_L else 0.0, OUT if e & RIGHT else 1.0 if e & ROUND_R else 0.0, FOOT + 0.1 if e & LOW else 0.0, FOOT + 0.1 if e & LOW2 else 0.0)
+static func reach(e: int, corner := 0) -> Vector4:
+	return Vector4(OUT if e & LEFT else 1.0 if e & ROUND_L else fill(e, 0) if corner != 2 else 0.0, OUT if e & RIGHT else 1.0 if e & ROUND_R else fill(e, 0 if corner == 2 else 1) if corner != 1 else 0.0, FOOT + 0.1 if e & LOW else 0.0, FOOT + 0.1 if e & LOW2 else 0.0)
