@@ -313,7 +313,7 @@ func bake() -> void:
 			of[p.k] = of.get(p.k, 0) + h.i.size() / 3
 			weathered(near_, from, g)
 			if g == "turf": _sod.append([from, near_.v.size(), p.X.origin.y - O.y])
-		if p.K.fam == "W": _backed(p, whole)
+		if p.K.fam == "W" and p.k not in ["gable", "gableL"] and (p.K.cut == null or p.K.cut.top == Vector4(9, 0, 9, 0) or p.y < O.y + 1.0): _backed(p, whole)      # none in a gable: it came through the hollow of the roof
 		if p.k in ["wall", "gable", "gableL"]: _backed(p, near_, true)
 	var t1 := Time.get_ticks_msec()
 	if main.args.has("count"): say("   %s" % [of])
@@ -397,11 +397,11 @@ func _backed(p: Build.Piece, to: Bake.Heap, near := false) -> void:
 	var u := 1.0 if near else 1.02
 	var y0 := 0.0 if near else -0.05
 	var y1 := W - 0.02 if near else W + 0.16
-	for z: float in ([0.003, -0.003] if near else [0.012, -0.012]):
+	for z: float in ([0.003, -0.003] if near else [0.001, -0.001]):
 		var at := h.v.size()
 		for e: Vector2 in [Vector2(-u, y0), Vector2(u, y0), Vector2(u, y1), Vector2(-u, y1)]:
 			var x := clampf(e.x, c.x0, c.x1)
-			h.v.append(Vector3(x, maxf(y0, minf(e.y, minf(top.x + top.y * x, top.z + top.w * x) + (-0.03 if near else -0.08))), z))
+			h.v.append(Vector3(x, maxf(y0, minf(e.y, minf(top.x + top.y * x, top.z + top.w * x) + (-0.03 if near else 0.10))), z))
 			h.n.append(Vector3(0, 0, signf(z)))
 			h.c.append_array([clampi(int(mean.x), 0, 255), clampi(int(mean.y), 0, 255), clampi(int(mean.z), 0, 255), 0])
 		h.i.append_array([at, at + 2, at + 1, at, at + 3, at + 2] if z > 0.0 else [at, at + 1, at + 2, at, at + 2, at + 3])
