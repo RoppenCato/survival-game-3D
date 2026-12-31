@@ -735,6 +735,11 @@ static func crest_shape(K: Build.Kind, id: int, turf := false, turn := 0) -> Arr
 	var m := Shades.in_sod(n) if turf or K.k.begins_with("roofT") else Shades.mesh(n)
 	return _mitred(m, turn, K.dx) if turn else m
 
+## The end of a ridge that stops on a hip: its thatch goes on down round it (Eaves.HIP_L). x out from the ridge's end.
+static func ridge_end(K: Build.Kind, turf: bool) -> ArrayMesh:
+	var n := "piece.ridgeLO.0" if _pitch(K.k) < 1.0 else "piece.ridgeO.0"
+	return Shades.in_sod(n) if turf or K.k.begins_with("roofT") else Shades.mesh(n)
+
 ## A ridge that goes on round a corner at that end (1 left, 2 right): on the outer side it goes on as far as it is out from its middle, so that it meets the one round the corner in a mitre; on the inner side the two lie through each other. The sticks across
 ## it stay where they are.
 static var _bent := {}
@@ -753,7 +758,7 @@ static func _mitred(m: ArrayMesh, turn: int, dx: float) -> ArrayMesh:
 	return o
 const MITRE := 0.72
 
-## An outer corner whose peak a ridge goes round over: the roll of straw along its hip comes out from under that ridge, and does not lie on it with a knob.
+## An outer corner whose peak a ridge goes round over: what swells along its hip comes out from under that ridge, and does not lie on it with a knob.
 static func under_ridge(k: String, v: int) -> ArrayMesh:
 	var key := [k, v]
 	if _bent.has(key): return _bent[key]

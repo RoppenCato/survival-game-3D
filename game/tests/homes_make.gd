@@ -179,7 +179,7 @@ func all_of(p: Build.Piece) -> Array:
 	if p.k != "hearth": o.append([Bake.plain(p.mesh, _named.get(p.mesh.get_instance_id(), "")) if p.k == "hood" else p.mesh, p.X * Fit.stretch(p.K) if p.out == 0 else p.X.translated_local(Vector3(0, 0, Dress.out(p))), p.lean.own if roof else Vector4.ZERO, box, top, posts, own, p.rid])
 	for i in p.more.size():
 		if p.K.corner == 3: o.append([Build.shape_of(p.k, p.v), p.X * Fit.other_half(p.K), p.lean.half, box, top, posts, own, p.more[i]])
-	if p.crest.is_valid(): o.append([Fit.crest_shape(p.K, p.id), p.X * Fit.crest(p.K), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "crest", p.crest])
+	if p.crest.is_valid(): o.append([Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v), p.bends), p.X * Fit.crest(p.K), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "crest", p.crest])
 	for i in p.trim.size():
 		var q: Array = p.lean.more[i]
 		var n: String = _named.get(q[0].get_instance_id(), "")
@@ -189,7 +189,7 @@ func all_of(p: Build.Piece) -> Array:
 		var at := (p.X * (q[1] as Transform3D)).origin - O
 		var proud: bool = plan.proud.size() > 0 and Vector2(at.x - plan.proud[0], at.z - plan.proud[1]).length() < plan.proud[2] + 0.8
 		if n.begins_with("windTop") and not proud: continue
-		var g := ("proud" if proud else "board") if n.begins_with("wind") else "rim" if n.begins_with("bayLid") or n.begins_with("baySill") or n.begins_with("bayRoof") or n.begins_with("bayRim") else "timber" if n.begins_with("eave") or n == "wallPost" or n.begins_with("bay") else "foot" if n.begins_with("foot") else "crest" if roof and absf(q[2].w) == 3.0 else own
+		var g := ("proud" if proud else "board") if n.begins_with("wind") else "rim" if n.begins_with("bayLid") or n.begins_with("baySill") or n.begins_with("bayRoof") or n.begins_with("bayRim") else "timber" if n.begins_with("eave") or n == "wallPost" or n.begins_with("bay") else "foot" if n.begins_with("foot") else "crest" if roof and (absf(q[2].w) == 3.0 or n.begins_with("piece.ridge")) else own
 		o.append([Bake.plain(q[0], n) if g == "board" else q[0], p.X * (q[1] as Transform3D), q[2], q[3], no, Vector4(-1, 0, 0, 0), g, p.trim[i]])
 	if p.leaf_rid.is_valid(): o.append([Build.shape_of("leaf"), Build._leaf_at(p), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "leaf", p.leaf_rid])
 	return o

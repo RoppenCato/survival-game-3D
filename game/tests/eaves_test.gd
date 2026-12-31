@@ -80,6 +80,19 @@ func _rules() -> void:
 	var hips := 0
 	for p in Build.parts: if p.K.corner == 1 and p.eaves & Eaves.LOW: hips += 1
 	want(hips == 4, "a hipped roof bends out all round: %d of 4" % hips)
+	# a ridge that ends on a hip goes on down round it, his own ridge too, and does so no more when the hip is gone
+	for k: String in ["roof", "roofT", "roofL"]:
+		Build.clear()
+		room("wall", -4, 4, -2, 2)
+		var up := 1.0 if k == "roofL" else 2.0
+		for x: int in [-1, 1]: for q: Array in [[1, 0.0], [-1, PI]]: put(k, x, W, q[0], q[1])
+		for q: Array in [[-3, 1, -H], [3, 1, 0.0], [3, -1, H], [-3, -1, PI]]: put(k + "O", q[0], W, q[1], q[2])
+		want(_hips() == Vector2i(1, 1), "%s: the ridge ends round the hip at both ends: %s" % [k, _hips()])
+		if k == "roof":
+			for x: int in [-1, 1]: put("ridge", x, W + up, 0)
+			want(_hips() == Vector2i(1, 1), "his own ridge does as well: %s" % _hips())
+		for z: int in [-1, 1]: Build.take(at(3, W, z))
+		want(_hips() == Vector2i(1, 0), "the hips at one end gone, it ends in a gable there: %s" % _hips())
 	# nothing of it stays
 	Build.clear()
 	await step(2)
@@ -93,6 +106,16 @@ func _rules() -> void:
 	var T := Time.get_ticks_usec()
 	_plank()
 	say("   the plank house laid at once: %.1f ms" % ((Time.get_ticks_usec() - T) / 1000.0))
+
+## How many ridges end round a hip at their left, and how many at their right, by what is drawn.
+func _hips() -> Vector2i:
+	var o := Vector2i.ZERO
+	for p in Build.parts:
+		for q: Array in p.lean.more:
+			if not q[0] in [Fit.ridge_end(p.K, false), Fit.ridge_end(p.K, true)]: continue
+			if (p.X * (q[1] as Transform3D)).basis.x.x < 0.0: o.x += 1
+			else: o.y += 1
+	return o
 
 func _look() -> void:
 	main.building(true, "roof")
