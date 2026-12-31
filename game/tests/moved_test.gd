@@ -25,7 +25,7 @@ func same(a: Array, b: Array) -> String:
 
 ## How each looks: its number, its shape, how it ends, how thick and deep.
 func looks_like() -> Array:
-	return Build.parts.map(func(p: Build.Piece) -> String: return "%d %s %d %s %s %.3f %d %s %s" % [p.id, p.k, p.v, p.ends, Array(p.deep).map(func(f: float) -> float: return snappedf(f + 0.003, 0.01)), p.tone, p.eaves, p.mesh, p.walls.size()])
+	return Build.parts.map(func(p: Build.Piece) -> String: return "%d %s %d %s %s %.3f %d %s %s" % [p.id, p.k, p.v, p.ends, Array(p.deep).map(func(f: float) -> float: return snappedf(f, 0.0001)), p.tone, p.eaves, p.mesh, p.walls.size()])
 
 func piece(k: String) -> Build.Piece: return Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == k)[0]
 
