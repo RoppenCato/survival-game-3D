@@ -8,6 +8,8 @@ raised looked bad, the scene doesnt look very epic. (update chapter 1 ritual as 
   moments), `over`. `PLAN` in `rite.gd` has every moment in seconds; `AFTER` what comes when a stone is taken.
 - **It was played by Robin (2026-12-29): "It was cool and worked but had lots of bugs. There was fire spawned in the air, scenes kept skipping weirdly. The one holding the ritual had a questionmark during."** What was wrong and how it
   stands since is under "One line of time", "Every fire" and "The glass" below; `qa_scene` looks at every frame for the three.
+- **The beast stays on the stones when it is over** (Robin, 2026-12-31: "after the ritual you should be able to bring it to the butcher table to butcher it"), the village's altar and his own (`offered.gd`): "Take it up" with E, and it is his as any he felled. Kept in the save (`c1.lain`);
+  not fetched, it is gone the day after the next night and only while he is 45 m off (mine); another laid there, or the stones taken away, sets it down beside them. `bot=altar_wolf`, `bot=lain_saved`.
 - **No beast comes near while it goes on** (mine, `_keep_off`): what hunts within 30 m of the altar runs from the storm. When the scene is over and he has walked 11 m from the stones, the wild is the wild again.
 - **Nothing is lost by waiting or leaving:** the stones wait for him; the storm, its music and hush fade between 35 and 70 m (`Rite.here`). The broken stones, blood and scorched turf lie until morning.
 

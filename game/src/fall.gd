@@ -163,8 +163,7 @@ func _init(fig: Fig, going: Vector3, blow: Vector3, k: float) -> void:
 	P.resize(S.own)
 	off.resize(S.own)
 	for i in S.own: off[i] = S.rest[i].origin * size
-	_under = Cave.inside() and not Paws.stage.is_valid()
-	_bed = Vector3(home.origin.x, Land.height(home.origin.x, home.origin.z), home.origin.z)
+	_where(home.origin)
 	_bones()
 	for i in S.own: _q0.append(G[i])
 	for e: Array in W.P:
@@ -934,6 +933,13 @@ func _ground(x: float, z: float) -> float:
 var _under := false
 var _bed := Vector3.ZERO
 var _beds := PackedFloat32Array()      ## and under each joint
+## Whether it lies in the cave, and on what: asked anew each time it leaves his shoulders. One felled in there and carried out was still kept from the cave's rock, and since there is no cave
+## in a village it glid off his altar and through the grass, 3.6 m a second for as long as it had not come to rest (Robin, 2026-12-31: "it floats away into the village").
+func _where(at: Vector3) -> void:
+	_under = Cave.inside() and not Paws.stage.is_valid()
+	_bed = Vector3(at.x, Land.height(at.x, at.z), at.z)
+	for i in mini(_beds.size(), p.size()): _beds[i] = p[i].y
+
 func _bedded() -> void:
 	var at := p[_low]
 	var way := Vector2(at.x - _bed.x, at.z - _bed.z).length()

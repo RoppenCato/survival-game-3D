@@ -108,7 +108,7 @@ func _stood(q: Array, y: PackedFloat32Array, foot: float) -> float:
 ## nobody's ground, and who slept in it did not come out (Kirkholm, tests/net_at.gd, 2026-12-29).
 static func _gaps(walls: Array) -> Array:
 	var o := []
-	var thin: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3 and q[5] - q[6] > 1.9 and not (q.size() > 7 and q[7] > 0.0))      # (nor is the end of a fence a doorpost: between two gardens at Skarvik men stood for good)
+	var thin: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3 and q[5] - q[6] > 1.9 and not (q.size() > 7 and q[7] is float and q[7] > 0.0))      # (nor is the end of a fence a doorpost: between two gardens at Skarvik men stood for good)
 	# a chest beside a screen makes no doorway: one opened the back wall of Havrestad's hall
 	for q: Array in thin:
 		if q[4] > 0.25: continue

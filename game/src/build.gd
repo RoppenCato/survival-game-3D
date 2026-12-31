@@ -1458,7 +1458,7 @@ static func _eaves(p: Piece) -> void:
 	p.eaves = e
 	p.unders = under
 	p.lean_crest = crest
-	p.past = Eaves.reach(e)
+	p.past = Eaves.reach(e, p.K.corner)
 	p.lean = Eaves.look(p, e, crest, under)
 	for r in p.trim: RenderingServer.free_rid(r)
 	p.trim = []
@@ -1786,14 +1786,10 @@ static func _close(p: Piece) -> void:
 	if it == null or not p.rid.is_valid(): return
 	var K := p.K
 	var top := p.X * (Fit.crest(K).origin)
-	var on := K.corner == 3
 	if Askew.pointed(K): return
-	for q in near(top.x, top.z, 1.6):
-		if q.K.fam == "I" and absf(q.y - top.y) < 0.6 and Vector2(q.x - top.x, q.z - top.z).length() < 0.6:
-			on = false
-			break
-		if K.corner == 0 and (q.id > p.id or q.K.corner == 2) and Eaves.across(p.X.basis.z, top, q): on = true
-	var bends := Eaves.bends(p, near(top.x, top.z, 2.6)) if on and K.corner == 0 else 0
+	var R := near(top.x, top.z, 3.2)
+	var on := (K.corner == 3 or K.corner == 0 and Eaves.closes(p, top, R)) and not Eaves.ridged(p, top, R)
+	var bends := Eaves.bends(p, R) if on and K.corner == 0 else 0
 	if on == p.crest.is_valid() and bends == p.bends: return
 	p.bends = bends
 	if p.crest.is_valid(): RenderingServer.free_rid(p.crest)

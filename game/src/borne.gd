@@ -667,6 +667,7 @@ func _free() -> void:
 	F._prop = []
 	F._wet = false
 	F._near = []
+	F._where(F.p[F._low])
 	F.loosened()
 	for m: MeshInstance3D in F.f.parts.values(): m.layers = 1
 
