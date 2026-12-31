@@ -20,8 +20,8 @@ const BLOCKS := 0.5               ## over a floor so high he steps (Build.bars);
 const KEPT := 160
 enum {FILL, LONG, HEAD, RAIL, LEFT, RIGHT, STONE, CORE}                 ## what a part is (tools/sculpt/skirts.py)
 ## How it ends on either side. OWN: with a post of its own, or its stones between the next one's; BARE: at the post of the next in line; SIDE: up against the post of the one round the corner;
-## FREE: the stone ends there, even; FIRST, SECOND: two of stone meet at a corner, and every other course goes on round it, now of the one and now of the other.
-enum {OWN, BARE, SIDE, FREE, FIRST, SECOND}
+## FREE: the stone ends there, even; FIRST, SECOND: two of stone meet at a corner of the house, whose larger stones are drawn with the first; AGAINST: where the house goes round a corner inward they run into each other.
+enum {OWN, BARE, SIDE, FREE, FIRST, SECOND, AGAINST}
 
 static var _made := {}
 static var _lists := {}           ## a shape's own corners and lists, asked of the card once
@@ -296,7 +296,15 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 			elif line: o[i] = OWN
 			elif o[i] == FREE:
 				var in_ := (q.X * ((q.K.s[0] + q.K.s[1]) / 2.0) - at).dot(p.X.basis.z) < 0.0      # the house's own corner; where the house goes round one, they run into each other
-				o[i] = (FIRST if p.id < q.id else SECOND) if in_ else OWN
+				o[i] = (FIRST if p.id < q.id else SECOND) if in_ else AGAINST
+		if stone(p.k) and o[i] == FREE:      # a wall of stone as high goes off to the side there: the two are bonded as two walls are
+			for q in R:
+				if q.K.fam != "W" or not Masonry.is_(q) or absf(q.y + Masonry.HIGH[3] - p.y) > 0.06: continue
+				var E := Joinery.ends(q)
+				var j := 0 if Timbers._flat(E[0], at) < Timbers._flat(E[1], at) else 1
+				if Timbers._flat(E[j], at) > 0.0036: continue
+				var off := (E[1 - j] - at).normalized().dot(p.X.basis.z)
+				if absf(off) > 0.9: o[i] = AGAINST if off > 0.0 else FIRST if p.id < q.id else SECOND
 	return o
 
 # ---------------------------------------------------------------- laid out
@@ -313,7 +321,7 @@ static func shape(k: String, v := 0) -> ArrayMesh: return mesh(k, v if not stone
 
 static func names() -> Array:
 	var o := []
-	for l: String in LETTER + ["S"]: for n in 2: o.append("joined.skirt%s%d" % [l, n])
+	for l: String in LETTER: for n in 2: o.append("joined.skirt%s%d" % [l, n])
 	return o
 
 static func mesh(k: String, v: int, no: int, x0: float, x1: float, deep: float, l: int, r: int) -> ArrayMesh:
@@ -325,9 +333,7 @@ static func mesh(k: String, v: int, no: int, x0: float, x1: float, deep: float, 
 	if m != null: return m
 	if _made.size() > KEPT: _made.erase(_made.keys()[0])
 	var o := [PackedVector3Array(), PackedVector3Array(), PackedByteArray(), PackedInt32Array()]
-	if stone(k):
-		_stones(o, name_, x0, x1, deep, l, r, false)
-		_stones(o, "joined.skirtS%d" % (1 - no), -x1, -x0, deep, OWN if r != FREE else FREE, OWN if l != FREE else FREE, true)
+	if stone(k): o = Footing.face(no, x0, x1, _laid(l, x1 - x0), _laid(r, x1 - x0), roundi(deep / STEP), true)      # in the courses of the walls of stone
 	else: _wood(o, name_, v, x0, x1, deep, l, r)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
@@ -336,6 +342,10 @@ static func mesh(k: String, v: int, no: int, x0: float, x1: float, deep: float, 
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
 	_made[key] = m
 	return m
+
+## How a foot of stone ends, as footing.gd has it.
+static func _laid(how: int, wide: float) -> int:
+	return Footing.SHOWS if how == FREE or wide < 1.0 and how != OWN else Footing.TURNS if how == FIRST else Footing.TURNS_TO if how == SECOND else Footing.GOES_ON if how == OWN else Footing.ENDS
 
 ## A shape's lists: [corners, normals, colours, faces, parts, how far down each face begins, how many corners up to it].
 static func _list(name_: String) -> Array:
@@ -411,36 +421,3 @@ static func _wood(o: Array, name_: String, v: int, x0: float, x1: float, deep: f
 				else:      # its outer edge comes up against the other's
 					var t := (POST + 0.028) / (POST * 2.0)
 					_part(o, S, i, deep, t, end + side * (0.028 - POST * t) - side * t)
-
-## One face of dry stone. Every course begins and ends a little before or past the end, the next panel's stones between its own.
-static func _stones(o: Array, name_: String, x0: float, x1: float, deep: float, l: int, r: int, back: bool) -> void:
-	var S := _list(name_)
-	var P: PackedFloat32Array = S[4]
-	var tooth := {}
-	for i in P.size() / 8: if int(P[i * 8 + 3]) == STONE and int(P[i * 8 + 4]) % 4 == 2: tooth[int(P[i * 8 + 4]) / 4] = P[i * 8 + 6] - 1.0
-	for i in P.size() / 8:
-		var lo := P[i * 8 + 5]
-		var hi := P[i * 8 + 6]
-		if int(P[i * 8 + 3]) == CORE:
-			var n: int = o[0].size()
-			_part(o, S, i, deep, (x1 - x0) / 2.0, (x0 + x1) / 2.0, back)
-			for j in range(n, o[0].size()): o[0][j].y = maxf(o[0][j].y, -deep)
-			continue
-		var band := int(P[i * 8 + 4]) / 4
-		var a := lo
-		var b := hi
-		var first := int(P[i * 8 + 4]) % 4 == 1 if x0 < -0.99 else lo < x0 + 0.10 and hi > x0 + 0.10
-		var last := int(P[i * 8 + 4]) % 4 == 2 if x1 > 0.99 else hi > x1 - 0.10 and lo < x1 - 0.10
-		if first: a = _end(x0, tooth[band], l, band, -1.0)
-		elif x0 > -0.99 and lo < x0 + 0.10: continue
-		if last: b = _end(x1, tooth[band], r, band, 1.0)
-		elif x1 < 0.99 and hi > x1 - 0.10: continue
-		var s := (b - a) / (hi - lo)
-		_part(o, S, i, deep, s, a - lo * s, back)
-
-static func _end(x: float, tooth: float, how: int, band: int, side: float) -> float:
-	match how:
-		FREE: return x + side * 0.10
-		FIRST: return x + side * (FACE if band % 2 == 0 else 0.05)
-		SECOND: return x + side * (FACE if band % 2 == 1 else 0.05)
-	return x + tooth

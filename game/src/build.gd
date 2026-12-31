@@ -282,11 +282,11 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * Looks.PAIRS.get(K.k, K.some))
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Masonry.by_itself(k, v) if k in Joinery.STONES else Opening.by_itself(k, v) if Opening.knows(k) else Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Skirts.shape(k, v) if Skirts.knows(k) else Faces.shape(k, v) if Faces.knows(k) else Decor.shape(k, v) if Decor.knows(k) else Fit.on_posts(v) if k == "floorP" else Shades.mesh(shape_name(k, v))
+	return Masonry.by_itself(k, v) if k in Joinery.STONES else Footing.shape(v) if k == "found" else Opening.by_itself(k, v) if Opening.knows(k) else Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Skirts.shape(k, v) if Skirts.knows(k) else Faces.shape(k, v) if Faces.knows(k) else Decor.shape(k, v) if Decor.knows(k) else Fit.on_posts(v) if k == "floorP" else Shades.mesh(shape_name(k, v))
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Masonry.mesh_of(p) if Masonry.is_(p) else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else Askew.shape(p) if p.K.askew and p.K.fam == "R" else shape_of(p.k, p.v)
+	return Masonry.mesh_of(p) if Masonry.is_(p) else Footing.mesh_of(p) if p.k == "found" else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else Askew.shape(p) if p.K.askew and p.K.fam == "R" else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
 static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0 or c.askew())
@@ -1231,11 +1231,11 @@ static func ray(p: Piece, o: Vector3, d: Vector3, t0: float, t1: float, r: float
 ## The same on what is drawn of it, and not on its boxes: between two rails of a fence the look goes on. For what he takes down (Builder.wreck): what glows is what lies under the cross (Robin, 2026-12-29).
 static func touch(p: Piece, o: Vector3, d: Vector3, most: float) -> float:
 	if p.mesh == null: return ray(p, o, d, 0.0, most, 0.0)
-	var t := _touch(p.mesh, p.face() * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k), o, d, most, p.k)
+	var t := _touch(p.mesh, p.face() * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k) or p.k == "found" and not Footing.old(p), o, d, most, p.k)
 	if p.K.corner == 3: t = minf(t, _touch(p.mesh, p.X * Fit.other_half(p.K), p.K.cut, false, o, d, most))
 	if p.leaf_rid.is_valid(): for i in 2 if p.k == "gate" else 1: t = minf(t, _touch(leaf_of(p, i == 1), _leaf_at(p, i == 1), null, false, o, d, most))
 	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v)), p.X * Fit.crest(p.K), null, false, o, d, most))
-	if p.k == "found": for i in p.more.size(): t = minf(t, _touch(shape_of(p.k, (p.v + i + 1) % p.K.vars), p.X.translated(Vector3(0, -1.0 - i, 0)), null, false, o, d, most))
+	if p.k == "found": for i in p.more.size(): t = minf(t, _touch(Footing.rubble(p.v + i + 1), p.X.translated(Vector3(0, -1.0 - i, 0)), null, false, o, d, most))
 	if p.k == "floorP": t = minf(t, ray(p, o, d, 0.0, most, 0.0))
 	if p.bay != null: for q: Array in p.lean.more: t = minf(t, _touch(q[0], p.X * (q[1] as Transform3D), null, false, o, d, most))
 	return t
@@ -1295,7 +1295,7 @@ static func _draw(p: Piece) -> void:
 	if p.k == "gate": p.leaf_two = _instance(leaf_of(p, true))
 	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
 	p.eaves = -1
-	if p.k == "found": for i in _courses(p): p.more.append(_instance(shape_of(p.k, (p.v + i + 1) % p.K.vars), to_cut(p.k, p.K.cut)))
+	if p.k == "found" and Footing.old(p): for i in _courses(p): p.more.append(_instance(Footing.rubble(p.v + i + 1), to_cut(p.k, p.K.cut)))
 	_shown_so(p)
 	_pose(p)
 	if p.K.fire > 0.0:
@@ -1322,7 +1322,7 @@ static func _undraw(p: Piece) -> void:
 static func _shown_so(p: Piece) -> void:
 	if not p.rid.is_valid(): return
 	for r: RID in [p.rid] + (p.more if p.K.corner == 3 or p.k == "found" else []):
-		if to_cut(p.k, p.K.cut): _cut_so(r, p.K.cut, Joinery.knows(p.k), p.k)
+		if to_cut(p.k, p.K.cut): _cut_so(r, p.K.cut, Joinery.knows(p.k) or p.k == "found" and not Footing.old(p), p.k)
 	if p.k == "floorP": RenderingServer.instance_geometry_set_shader_parameter(p.rid, "reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]))
 
 static func _cut_so(r: RID, c: Fit.Cut, only_top := false, k := "") -> void:
@@ -1630,8 +1630,8 @@ static func _round_there(p: Piece) -> void:
 		for q in near(p.x, p.z, 3.2):
 			if q.K.fam in ["R", "r"]: _close(q)
 	if p.K.thing == "" and not p.k in Joinery.OPEN:      # its post serves the wall beside it, or that one needs its own again; and how high and how deep a round one goes
-		for q in near(p.x, p.z, 3.4 if p.k == "gate" else 2.4):
-			if q == p or q.K.fam != "W" and q.K.fam != "E" or not q.rid.is_valid() or _apart(p, q, 3.4 if p.k == "gate" or q.k == "gate" else 2.4): continue
+		for q in near(p.x, p.z, 3.4 if p.k == "gate" or p.k == "found" else 2.4):
+			if q == p or q.K.fam != "W" and q.K.fam != "E" and (q.k != "found" or p.k != "found" and p.K.fam != "W" and p.K.fam != "E") or not q.rid.is_valid() or _apart(p, q, 3.4 if p.k == "gate" or q.k == "gate" or p.k == "found" else 2.4): continue
 			var e := _ends(q)
 			if e == q.ends: continue
 			q.ends = e
@@ -1641,7 +1641,7 @@ static func _round_there(p: Piece) -> void:
 		for q in near(p.x, p.z, 3.4):
 			if q == p or _apart(p, q, 3.4): continue
 			if Timbers.knows(q.k): _lie_anew(q)
-			elif q.K.fam == "U" and p.K.fam in ["U", "F", "f", "S"]: _hang_anew(q)
+			elif q.K.fam == "U" and (p.K.fam in ["U", "F", "f", "S"] or q.k == "skirtS" and Masonry.is_(p)): _hang_anew(q)
 
 ## A round timber, when something beside it has been laid or taken: how it ends and how long it is now.
 static func _lie_anew(q: Piece) -> void:
@@ -1653,7 +1653,7 @@ static func _lie_anew(q: Piece) -> void:
 	RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
 
 ## How a piece ends on its left and its right, by what stands there.
-static func _ends(p: Piece) -> Vector2i: return Skirts.meets(p, near(p.x, p.z, 2.4)) if p.K.fam == "U" else Masonry.meets(p, near(p.x, p.z, 3.4)) if Masonry.is_(p) else Joinery.meets(p, near(p.x, p.z, 2.4))
+static func _ends(p: Piece) -> Vector2i: return Skirts.meets(p, near(p.x, p.z, 2.4)) if p.K.fam == "U" else Masonry.meets(p, near(p.x, p.z, 3.4)) if Masonry.is_(p) else Footing.meets(p, near(p.x, p.z, 3.4)) if p.k == "found" else Joinery.meets(p, near(p.x, p.z, 2.4))
 
 ## A panel under a floor, when another, a stair or a floor beside it or under it has been laid or taken: how deep it goes, how it ends, where he comes up over it.
 static func _hang_anew(q: Piece) -> void:
@@ -1694,7 +1694,7 @@ static func _pose(p: Piece) -> void:
 	if not p.rid.is_valid(): return
 	var u := 1.0 if p.pop < 0.0 else p.pop / POP
 	var s := 1.0 if u >= 1.0 else 1.0 - 0.16 * exp(-4.2 * u) * cos(u * 8.5)
-	var t := p.tone * (1.0 + 0.55 * (1.0 - u) * (1.0 - u))
+	var t := (1.0 if p.k == "found" or Masonry.is_(p) or Opening.like(p) in Joinery.LOGS else p.tone) * (1.0 + 0.55 * (1.0 - u) * (1.0 - u))
 	var tint := Vector4(t, t * 0.995, t * 0.985, 1.0)
 	var X := Transform3D(p.X.basis * Basis.from_scale(Vector3(s, 1.0 + (s - 1.0) * 1.5, s)), p.at)
 	RenderingServer.instance_set_transform(p.rid, X * Fit.stretch(p.K) if p.out == 0 else X.translated_local(Vector3(0, 0, Dress.out(p))))

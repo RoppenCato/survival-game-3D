@@ -80,12 +80,14 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 		var straight := false
 		var odd := 0
 		for q in R:
-			if q == p or not is_(q) or absf(q.y - p.y) > 0.06 or absf(q.x - E[i].x) > 2.3 or absf(q.z - E[i].z) > 2.3: continue
+			var foot := q.k == "skirtS" and tall(p) == 3 and absf(q.y - HIGH[3] - p.y) < 0.06      # the stone foot under a floor's edge is laid as they are (skirts.gd)
+			if q == p or not foot and (not is_(q) or absf(q.y - p.y) > 0.06) or absf(q.x - E[i].x) > 2.3 or absf(q.z - E[i].z) > 2.3: continue
 			var F := Joinery.ends(q)
 			var j := 0 if Timbers._flat(F[0], E[i]) < Timbers._flat(F[1], E[i]) else 1
 			if Timbers._flat(F[j], E[i]) > 0.0036: continue
 			var way := (p.X.basis.inverse() * (F[1 - j] - F[j])).normalized()
-			if turned(q) != turned(p) and p.id > q.id: odd = 65536
+			if foot and absf(way.x) > 0.1: continue
+			if not foot and turned(q) != turned(p) and p.id > q.id: odd = 65536
 			if absf(way.z) < 0.1:
 				if way.x * (1.0 if i else -1.0) > 0.0:
 					on = maxi(on, tall(q))
@@ -134,7 +136,7 @@ static func _under_boards(m: ArrayMesh) -> ArrayMesh:
 
 const BENDS := 0.88      ## up to fifty degrees a wall bends; beyond that it has a corner
 
-static func _roomy(p: Build.Piece) -> bool: return p.k in Joinery.STONES and p.K.s[1].x - p.K.s[0].x > 1.2
+static func _roomy(p: Build.Piece) -> bool: return (p.k in Joinery.STONES or p.k == "skirtS") and p.K.s[1].x - p.K.s[0].x > 1.2
 
 # ---------------------------------------------------------------- how it is put together
 

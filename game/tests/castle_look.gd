@@ -212,7 +212,7 @@ func feet() -> void:
 	for i in 3: add("found", 3 + i * 2, 0.5 + 0.4 * i, -3)
 	for i in 2: add("logBig", 3 + i * 2, 0.5, -2)
 	add("found", 12, 0.35, -2, 0.5)
-	for i in 3: add("stoneT", 1 + i * 2 - 1, -0.9, -7)
+	for i in 3: add("stoneT", i * 2, -0.9, -7, PI if i == 1 else 0.0, i)
 	await set_up()
 	await snap("foot_a", Vector3(-3.0, 1.7, 6.5), Vector3(-4.0, 1.5, -2))
 	await snap("foot_b", Vector3(-12.0, 1.7, 3.0), Vector3(-7.0, 1.4, -2))
