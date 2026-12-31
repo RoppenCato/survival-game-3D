@@ -646,6 +646,11 @@ static func fill(only := Callable()) -> int:
 ## Lays a piece; null when nothing would hold it.
 static func place(k: String, x: float, y: float, z: float, a := 0.0, open := 0, cut: Fit.Cut = null, v := -1, out := 0) -> Piece:
 	if not KIND.has(k): return null
+	if cut != null and KIND[k].fam == "G":
+		var q := Fit.by_its_foot(cut)
+		x += cos(a) * q[0]
+		z -= sin(a) * q[0]
+		cut = q[1]
 	var p := make(k, x, y, z, a, cut)
 	p.out = out
 	p.v = v
@@ -706,6 +711,7 @@ static func _put(p: Piece) -> void:
 	p.ends = _ends(p)
 	_draw(p)
 	_go_under(p)
+	_give_way(p)
 	_round(p)
 	if p.K.thing == "": _spread(p)
 
@@ -726,6 +732,7 @@ static func _drop(p: Piece) -> void:
 	_undraw(p)
 	if not _all_go:
 		_go_under(p)
+		_give_way(p)
 		_round(p)
 	if p.k in ON_GROUND or p.k in Decor.LIES:
 		_ground_new = true
@@ -1369,6 +1376,21 @@ static func _go_under(p: Piece) -> void:
 		if c.same(now): continue
 		q.base = null if c.same(was) else was
 		_fit_anew(q, null if c.whole() else c)
+
+## A wall or a window laid into a gable that fills the half of a hall: the gable ends beside it, and fills the place again when it is taken.
+static func _give_way(p: Piece) -> void:
+	if p.K.fam != "W": return
+	var gone := of(p) == null
+	for q in near(p.x, p.z, 4.4):
+		if q.K.fam != "G" or (q.base == null if gone else q.K0.cut == null) or absf(sin(q.a - p.a)) > 0.05 or absf((q.inv * p.at).z) > 0.12: continue
+		var c := Fit.at(KIND[q.k], q.at, q.a, near(q.x, q.z, 4.4))
+		if c == Fit.NO: continue
+		var now := q.K0.cut if q.K0.cut != null else Fit.Cut.new()
+		var then := c if c != null else Fit.Cut.new()
+		if then.same(now): continue
+		if q.base == null: q.base = now
+		elif q.base.same(then): q.base = null
+		_fit_anew(q, c)
 
 ## One that stands, with another room for it: its corners, its body, what holds on to it and what is drawn are anew.
 static func _fit_anew(q: Piece, c: Fit.Cut) -> void:
