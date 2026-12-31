@@ -328,7 +328,7 @@ static func _wake(v: Place) -> void:
 	if p.get("pier"): box = box.expand(Vector2(p.pier.x, p.pier.z))
 	if p.get("altar"): box = box.expand(Vector2(p.altar.x, p.altar.z))
 	box = box.grow(9.0)
-	var walls := Things.walls_in(box)
+	var walls := Things.walls_in(box.grow(2.2))      # a town's wall is as thick as that, and reaches in from outside their ground
 	var solids := Things.solids.filter(func(q): return box.grow(q[2] + 0.3).has_point(Vector2(q[0], q[1])) and (q.size() < 6 or q[5] != "folk") and (q[4] < -50.0 or _on_the_ground(q)))
 	var slabs: Array = Data.home().slabs.filter(func(s): return box.intersects(Houses.box(s)))
 	var doors := []
