@@ -1,9 +1,9 @@
 extends "res://tests/faces_test.gd"
 ## The decorations (decor.gd), laid by looking and pressing as he would: a house and its yard with every form of every tile (decor_plan.gd), how many come right at the first look; what the wheel goes through at each kind of
 ## place, Alt and Ctrl; that each lies on something, falls with it and comes back with Z; the pegs and what hangs on them; nothing in a doorway; walls that are pushed; a save; what it takes to find a place.
-##   T=170 L=900 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=decor_test most=160 [part=laid,wheel,fall,kept,door,out,bed,rows,cost] [why=1]          part=own,pegs without ground=build: a game of his own
+##   T=170 L=900 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=decor_test most=160 [part=laid,wheel,fall,kept,door,out,bed,rows,props,cost] [why=1]          part=own,pegs without ground=build: a game of his own
 
-const PART := ["laid", "wheel", "fall", "kept", "door", "out", "bed", "rows", "cost"]
+const PART := ["laid", "wheel", "fall", "kept", "door", "out", "bed", "rows", "props", "cost"]
 
 var plan: Variant
 
@@ -307,6 +307,41 @@ func _is_rows() -> void:
 		for c: int in low: worst = maxf(worst, low[c])
 		want(worst < 0.02, "   none of its stones hangs in the air: %.2f" % worst)
 		last = p
+
+## Where no prop is ever offered: before a window or a door, before what hangs there, at a stone wall, at a house on legs, under a storey that leans out; and on a gable of 4 m there is room for antlers.
+func _is_props() -> void:
+	for q: Array in [["wall", {}, 0.0, ""], ["wall", {Vector2i(1, 3): "window"}, 0.0, "before the window"], ["wall", {Vector2i(1, 3): "door"}, 0.0, "before the door"], ["stoneT", {}, 0.0, "stone wall"], ["wall", {}, 1.6, "Too far down"], ["wall", {}, -1.0, "what hangs there"], ["wall", {}, -2.0, "leans out"]]:
+		Build.clear()
+		_stand("flat", 0.25)
+		O.y += maxf(q[2], 0.0)
+		floors("floorP", -2, 2, -3, 3)
+		room(q[0], -2, 2, -3, 3, q[1])
+		if q[2] == -1.0: Build.place("hung", O.x, O.y + 1.5, O.z + 3.0, 0.0, 0, null, 0)
+		if q[2] == -2.0:
+			floors("floor", -2, 2, -3, 3, W)
+			room("wall", -2, 2, -3, 3, {}, W)
+			for p: Build.Piece in Build.parts.duplicate(): if p.K.fam == "W" and p.y > O.y + 2.0 and absf(p.z - O.z - 3.0) < 0.1: Build.push(p.d, int(Faces.side_of(p, O + Vector3(0, W, 9))))
+		await step(3)
+		Faces.look_anew()
+		var at: Vector3 = O + Vector3(0, 1.5, 3)
+		h().place(Vector3(O.x + 0.2, Land.height(O.x, O.z + 6.5), O.z + 6.5), PI)
+		hold("prop")
+		await see(at + Vector3(0.05, 0, 0))
+		await step(3)
+		var g := Builder.ghost
+		var here := g != null and Builder.state == "good" and absf(g.x - O.x) < 0.1 and absf(g.z - O.z - 3.0) < 0.1
+		want(here == (q[3] == "") and (here or Builder.state == "good" or Builder.why.contains(q[3])), "a prop at the joint%s: %s" % [" (%s)" % q[3] if q[3] else "", told()])
+		main.building(false)
+	Build.clear()
+	_stand("flat", 0.25)
+	call("_plank")
+	await step(3)
+	hold("hung")
+	Decor.take("hung", 1)
+	h().place(Vector3(O.x, Land.height(O.x, O.z + 7.0), O.z + 7.0), PI)
+	await see(O + Vector3(0.1, W + 0.7, 3))
+	await step(3)
+	want(Builder.state == "good" and Builder.ghost.v == 1 and Builder.ghost.y > O.y + W, "antlers on a gable of 4 m: " + told())
 
 # ---- what it takes
 

@@ -61,6 +61,23 @@ func _on_each() -> void:
 		h().place(e + way * 3.0 if Decor.how(p.k) != "under" else Vector3(e.x, O.y - 1.5, e.z), 0.0)      # what is between the eye and him is thinned
 		await from("each_%s" % name_, e, c)
 
+## What they ask of the card: the same eye with them and without, in turn (nothing else may use the card meanwhile).
+func _on_cost() -> void:
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	var L := Build.parts.filter(func(p: Build.Piece) -> bool: return Decor.tile_of(p.k) != p.k or Decor.has(p.k))
+	for q: Array in [["south", Vector3(5, 0, 15.5), Vector3(-0.5, 1.0, 4)], ["inside", Vector3(0.6, 0.25, 3.0), Vector3(-0.4, 1.0, -4)]]:
+		await tp(O.x + q[1].x, O.z + q[1].z, O.x + q[2].x, O.z + q[2].z)
+		for round_ in 3:
+			for on: bool in [true, false]:
+				for p: Build.Piece in L: RenderingServer.instance_set_visible(p.rid, on)
+				await secs(0.5)
+				var t := 0.0
+				for i in 60:
+					await get_tree().process_frame
+					t += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+				say("%s, %d decorations %s: the card %.2f ms" % [q[0], L.size(), "there" if on else "hidden", t / 60.0])
+
 func _on_board() -> void:
 	main.building(true, "hood")
 	await secs(0.5)
