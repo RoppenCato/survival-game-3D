@@ -646,8 +646,8 @@ func _smithy() -> void:
 	P("stoneT", 0, 0, -2, H)
 	P("door", 0, 0, 0, H, 0)
 	P("stoneT", 0, 0, 2, H)
-	P("window", 1, 0, 3, 0.0, 1)
-	P("door", 3, 0, 3, 0.0, 1)
+	P("window", 1, 0, 3, 0.0, 21)      # in clay, by the wheel: it stands between stone and clay
+	P("door", 3, 0, 3, 0.0, 21)
 	P("daub", 4, 0, -2, H, 0)
 	P("window", 4, 0, 0, H, 1)
 	P("daub", 4, 0, 2, H, 1)

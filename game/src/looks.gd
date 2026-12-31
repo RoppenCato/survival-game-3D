@@ -94,7 +94,7 @@ static func which(K: Build.Kind, X: Transform3D, R: Array[Build.Piece], but: Bui
 	if chosen.has(K.k): return chosen[K.k][0] + stones
 	var q := beside(K, X, R, but, true)
 	if q == null:      # over or under it, or a window along the same wall
-		for p in R: if p != but and p.k == K.k and (q == null or p.id > q.id): q = p
+		for p in R: if p != but and p.k == K.k and (q == null or p.id > q.id) and (K.k != "stoneW" or absf(p.y - X.origin.y) < 0.4): q = p      # a low wall in the yard is not as the breastwork over it
 	if K.k in Joinery.STONES: return stones + (_first(K.k, q.v) if q else _white(K, X, R, but))
 	if q and Opening.knows(K.k): return Opening.look(q.v)      # what that one was set in is its own affair
 	if q == null and K.fam == "U": return 0      # boards on end, until he has turned the wheel

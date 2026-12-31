@@ -33,28 +33,49 @@ static func _lends(q: Build.Piece) -> String:
 		"stoneT": return "lime" if Masonry.limed(q.k, q.v) else "stone"
 	return ""
 
-## What stands round it, nearest first: in its line on both sides past other openings; if nothing does, round the corners; if nothing does there either, over it and under it.
+## The openings side by side with it on that side, and the wall they come up against, last (null: none, the line ends there).
+static func _run(p: Build.Piece, side: float) -> Array:
+	var o := []
+	var at := p
+	while o.size() < 24:
+		var q := Dress.beside(at, side, Build.near(at.x, at.z, 3.4))
+		if q == null or q in o or q == p: break
+		o.append(q)
+		if not knows(q.k): return o
+		if cos(q.a - at.a) < 0.0: side = -side
+		at = q
+	o.append(null)
+	return o
+
+## Where the line of openings from it on that side comes to an end.
+static func _end(p: Build.Piece, side: float, run: Array) -> Vector3:
+	var last: Build.Piece = p if run.size() < 2 else run[-2]
+	var E := Joinery.ends(last)
+	if last == p: return E[0 if side < 0.0 else 1]
+	return E[0] if Timbers._flat(E[0], p.at) > Timbers._flat(E[1], p.at) else E[1]
+
+## The walls and openings that have an end at that place and do not go on in its own line, and to which side of itself each goes from there.
+static func _corner(p: Build.Piece, at: Vector3) -> Array:
+	var o := []
+	for q in Build.near(at.x, at.z, 3.4):
+		if q == p or q.K.fam != "W" or absf(q.y - p.y) > 0.05 or absf(sin(q.a - p.a)) < 0.05: continue
+		var E := Joinery.ends(q)
+		for i in 2: if Timbers._flat(E[i], at) < Timbers.NEAR: o.append([q, 1.0 if i == 0 else -1.0])
+	return o
+
+## What stands round it, nearest first: in its line on both sides past other openings; if nothing does, round the corners where that line ends, past the openings there too; if nothing does there either, over it and under it.
 static func round_(p: Build.Piece) -> Array[String]:
 	var o: Array[String] = []
-	for s: float in [-1.0, 1.0]:
-		var q := p
-		var way := s
-		for i in 24:
-			var n := Dress.beside(q, way, Build.near(q.x, q.z, 3.4))
-			if n == null or n == p: break
-			if cos(n.a - q.a) < 0.0: way = -way
-			q = n
-			if q.k in KINDS or q.k == "gate": continue
-			if _lends(q) != "": o.append(_lends(q))
-			break
+	var runs := [_run(p, -1.0), _run(p, 1.0)]
+	for L: Array in runs: if L[-1] != null and _lends(L[-1]) != "": o.append(_lends(L[-1]))
 	if o: return o
-	var E := Joinery.ends(p)
-	var R := Build.near(p.x, p.z, 3.4)
-	for i in 2: for q in R:
-		if q == p or q.K.fam != "W" or absf(q.y - p.y) > 0.05 or _lends(q) == "": continue
-		if Joinery.ends(q).any(func(e: Vector3) -> bool: return Timbers._flat(e, E[i]) < Timbers.NEAR): o.append(_lends(q))
+	for i in 2:
+		if runs[i][-1] != null: continue
+		for q: Array in _corner(p, _end(p, [-1.0, 1.0][i], runs[i])):
+			var w: Build.Piece = _run(q[0], q[1])[-1] if knows(q[0].k) else q[0]
+			if w != null and _lends(w) != "": o.append(_lends(w))
 	if o: return o
-	for q in R: if q != p and q.K.fam == "W" and absf(sin(q.a - p.a)) < 0.05 and Timbers._flat(q.at, p.at) < 0.01 and _lends(q) != "" and (absf(q.y + q.K.s[2].y - p.y) < 0.12 or absf(p.y + Build.WALL - q.y) < 0.12): o.append(_lends(q))
+	for q in Build.near(p.x, p.z, 3.4): if q != p and q.K.fam == "W" and absf(sin(q.a - p.a)) < 0.05 and Timbers._flat(q.at, p.at) < 0.01 and _lends(q) != "" and (absf(q.y + q.K.s[2].y - p.y) < 0.12 or absf(p.y + Build.WALL - q.y) < 0.12): o.append(_lends(q))
 	return o
 
 ## What it is set in: the kind and the look of its wall, "" boards of its own.
@@ -131,14 +152,17 @@ static func settle(p: Build.Piece) -> bool:
 	p.K0 = K
 	return true
 
-## A wall is laid or gone: the openings in its line on both sides and near its ends that are set in another wall now than they were.
+## A wall is laid or gone: the openings that see it (round_) and are set in another wall now than they were.
 static func touched(p: Build.Piece) -> Array[Build.Piece]:
 	var o: Array[Build.Piece] = []
 	var L := {}
 	if p.K.fam == "W": for s: float in [-1.0, 1.0]:
-		for q in Dress.row(p, s):
-			if not knows(q.k): break
-			L[q] = true
+		var run := _run(p, s)
+		for q: Build.Piece in run: if q != null and knows(q.k): L[q] = true
+		for at: Vector3 in [Joinery.ends(p)[0 if s < 0.0 else 1], _end(p, s, run)]: for q: Array in _corner(p, at):
+			if not knows(q[0].k): continue
+			L[q[0]] = true
+			for r: Build.Piece in _run(q[0], q[1]): if r != null and knows(r.k): L[r] = true
 	for q in Build.near(p.x, p.z, 4.4): if q != p and (q.k == "gate" or q.k in KINDS and p.K.fam == "W"): L[q] = true      # a gate's head comes down for whatever is laid on it
 	for q: Build.Piece in L: if settle(q): o.append(q)
 	return o

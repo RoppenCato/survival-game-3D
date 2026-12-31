@@ -1,7 +1,7 @@
 extends Bot
 ## What he builds in stone, and windows, doors and the gate that take on the wall they stand in (Robin, 2026-12-31: "Do a big update on castle looks and castle towns"): each in each kind of wall, changed when the walls change, chosen with the wheel, saved and read;
 ## storeys of stone; the breastwork's gaps; the gate opened with E and gone through.
-##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,arrows,gate,odd]
+##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,arrows,gate,odd]
 
 const WALLS := [["wall", 0, ""], ["daub", 0, "daub.0"], ["daub", 1, "daub.1"], ["elmW", 0, "elmW.0"], ["logs", 0, "logs.0"], ["logBig", 0, "logBig.0"], ["stoneT", 0, "stone"], ["stoneT", 3, "lime"]]
 
@@ -12,7 +12,7 @@ func lay(k: String, x: float, y := 0.0, z := 0.0, a := 0.0, v := -1) -> Build.Pi
 func play() -> void:
 	c = Grounds.spot(0.0, 26.0)
 	await tp(c.x + 9.0, c.z + 9.0, c.x, c.z)
-	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,arrows,gate,odd")).split(","):
+	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,arrows,gate,odd")).split(","):
 		Build.clear()
 		Looks.chosen = {}
 		await call("_" + q)
@@ -58,6 +58,16 @@ func _skins() -> void:
 	w = lay("window", 0, 0, 0, 0.0, 0)
 	lay("stoneT", 1, 0, -1, PI / 2, 0)
 	want(w.skin == "stone", "with nothing in its line it goes by the wall round the corner: %s" % w.skin)
+
+	Build.clear()      # two windows over a gate, a door round the corner on either side, stone beyond those: laid in any order, and the last wall taken away again
+	for back in 2:
+		Build.clear()
+		var L := [["window", 0, 0, 0.0], ["window", 2, 0, 0.0], ["door", -1, -1, PI / 2], ["door", 3, -1, PI / 2], ["stoneT", -1, -3, PI / 2], ["stoneT", 3, -3, PI / 2]]
+		if back: L.reverse()
+		for q: Array in L: lay(q[0], q[1], 0, q[2], q[3], 0)
+		for p in Build.parts: want(p.skin == ("" if p.k == "stoneT" else "stone"), "round the corner past a door: %s is of %s" % [p.k, p.skin])
+		for p in Build.parts.filter(func(q: Build.Piece) -> bool: return q.k == "stoneT"): Build.take(p)
+		for p in Build.parts: want(p.skin == "", "the stone gone, it is boards: %s, %s" % [p.k, p.skin])
 
 ## The wheel where two kinds meet, the ghost as what is laid.
 func _wheel() -> void:
@@ -177,6 +187,34 @@ func _meets() -> void:
 				var p := Build.place(k, c.x, c.y, c.z, 0.0, 0, cut, v)
 				var bb := p.mesh.get_aabb()
 				want(bb.position.x > -1.1 and bb.end.x < -1.0 + x + 0.1, "%s %d cut to %.1f m ends there: %s" % [k, v, x, bb])
+
+## Walls that go on a little to the side, and a ring of eight.
+func _bends() -> void:
+	for k: String in ["stoneT", "stoneW"]:
+		for turned: float in [0.0, 1.2, 2.9]:
+			for deg: int in [-50, -45, -30, -15, 15, 30, 45, 50, 60, 90]:
+				Build.clear()
+				var b := deg_to_rad(deg)
+				var A := Vector3(cos(turned), 0, -sin(turned))
+				var B := Vector3(cos(turned + b), 0, -sin(turned + b))
+				var p := lay(k, A.x, 0, A.z, turned, 0)
+				var q := lay(k, A.x * 2.0 + B.x, 0, A.z * 2.0 + B.z, turned + b, 0)
+				var e := p.ends.y
+				var f := q.ends.x
+				want((e & 3 > 0 and f & 3 > 0 and e >> 11 & 31 > 0 and (e | f) & 32 == 0) if absi(deg) <= 50 else (e & 32 > 0 and f & 32 > 0 and (e & 16) != (f & 16)), "%s turned by %d: %d, %d" % [k, deg, e, f])
+				var over := 0.0      # the stones of the two reach as far as the joint and each other on both faces
+				for side: float in [-1.0, 1.0]:
+					var at := p.X * Vector3(1.0, 0, 0.2 * side)
+					var near_ := 9.0
+					for w: Build.Piece in [p, q]: for v in w.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: near_ = minf(near_, Vector2((w.X * v).x - at.x, (w.X * v).z - at.z).length())
+					over = maxf(over, near_)
+				want(over < 0.13, "and there is no gap between them: %.2f" % over)
+				whole("a bend")
+	Build.clear()
+	for i in 8:
+		var t := TAU * i / 8.0
+		lay("stoneT", sin(t) / tan(PI / 8.0), 0, cos(t) / tan(PI / 8.0), t, 0)
+	want(Build.parts.all(func(p: Build.Piece) -> bool: return p.ends.x >> 11 & 31 > 0 and p.ends.y >> 11 & 31 > 0 and (p.ends.x | p.ends.y) & 32 == 0), "eight walls close a ring")
 
 func _arrows() -> void:
 	var from := func(x: float, y: float, z := 6.0) -> float: return Build.sight(c + Vector3(x, y, z), Vector3(0, 0, -1), 12.0, 0.02, true)

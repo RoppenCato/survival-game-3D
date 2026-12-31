@@ -24,11 +24,12 @@ func play() -> void:
 	c = Grounds.spot(0.0, 26.0)
 	await tp(c.x + 30.0, c.z + 40.0, c.x, c.z)
 	Yard.hour = float(main.args.get("hour", 11.0))
-	var only: PackedStringArray = str(main.args.get("only", "stone,wood,gate,yard")).split(",")
+	var only: PackedStringArray = str(main.args.get("only", "stone,wood,gate,yard,bend")).split(",")
 	if "stone" in only: await masonry()
 	if "wood" in only: await timber()
 	if "gate" in only: await gates()
 	if "yard" in only: await yard()
+	if "bend" in only: await bends()
 
 ## A front of stone with every opening, as it is and limewashed, a breastwork over the one half.
 func masonry() -> void:
@@ -111,3 +112,25 @@ func yard() -> void:
 	await snap("yard_a", Vector3(-9, 1.8, 12), Vector3(-1, 2.0, 0))
 	await snap("yard_b", Vector3(13, 6.5, 9), Vector3(1, 1.0, -4))
 	await snap("yard_c", Vector3(-3, 4.5, -1.2), Vector3(4, 4.0, 1.5))
+
+## Walls that bend: a field wall by fifteen, thirty and forty-five degrees, a tower of eight sides, one with four and corners for the same field wall.
+func bends() -> void:
+	var at := Vector2(-15, 1)
+	var a := 0.0
+	for turn: float in [0, 15, 15, -15, 30, 30, -45, 45, 0]:
+		a += deg_to_rad(turn)
+		var to := at + Vector2(cos(a), -sin(a)) * 2.0
+		add("stoneW", (at.x + to.x) / 2.0, 0, (at.y + to.y) / 2.0, a, 0)
+		at = to
+	for i in 8:
+		var t := TAU * i / 8.0
+		var r := 1.0 / tan(PI / 8.0)
+		for h in 2: add("window" if h and i % 2 else "stoneT", 9.0 + sin(t) * r, 2.8 * h, -2.0 + cos(t) * r, t, (2 if h and i % 2 else 0))
+		add("stoneW", 9.0 + sin(t) * r, 5.6, -2.0 + cos(t) * r, t, 3)
+	for q: Array in [[14, 0, 0.0], [16, 0, 0.0], [17, -1, PI / 2], [13, -1, PI / 2], [15, 1, PI / 2]]: add("stoneW", q[0], 0, q[1], q[2], 0)
+	await set_up()
+	await snap("bend_a", Vector3(-9, 1.8, 6.5), Vector3(-7, 0.6, -1))
+	await snap("bend_b", Vector3(-4.4, 1.8, -9.5), Vector3(-6, 0.5, -1.5))
+	await snap("bend_c", Vector3(13, 1.8, 7.5), Vector3(10, 3.0, -2))
+	await snap("bend_d", Vector3(19.6, 1.9, 3.0), Vector3(15.6, 0.5, -0.4))
+	await snap("bend_e", Vector3(12.0, 1.9, -4.6), Vector3(15.0, 0.4, -0.4))
