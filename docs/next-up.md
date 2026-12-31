@@ -4,9 +4,12 @@ The one page to open for "what's next" in the 3D game: what Angus, GD does now, 
 in the chapter checklists, `docs/decisions.md`, `docs/chapters.md` and `docs/idea-bank.md`. Update this page whenever something moves.
 The 2D game's own page, as it stood when this project began, is `docs/state-2d/next-up-2d.md`.
 
-Last updated: 2026-12-30.
+Last updated: 2026-12-31.
 
 ## Now (Angus, GD)
+
+**At work: Robin's list of 2026-12-31** (`docs/list-2026-12-31.md`): decorations with a category of their own, trial builds judged by others, the villages, the city, the castle and the raided places made much nicer, and by rule, so that a new world gets them too
+(`docs/nicer-places.md`; `tools/world/new.py <number>` makes a whole new water). Skuggaby keeps its looks: it has the stepped silhouette, the warm windows and the porches the others lack (mine).
 
 **Robin's fourth list of 2026-12-30 is built** (`docs/list-2026-12-30.md`, 22 to 41): rare things in a beast and the tusk dagger, armour as numbers, taking apart, the steps of butchering, the necklace before the cave, one dish from an island's pots, food and drink apart, the bow on the move, the bed's three choices,
 wolves back in the cave each morning, thick round timbers, the rivers laid anew, the yard on posts, a faering as the first ship, panels over a floor's legs. And houses with depth: roofs that lean out, stones and posts by themselves, walls pushed out or in, three pieces for a wall's face, and a shade of its own for each part (`docs/building-depth.md`).
@@ -29,7 +32,7 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 - **To play first**: a house on the building ground with round corners, a stone foot under it; then a boar at the table (a green frame if it had something rare), the bow drawn at a walk, a bed at noon, the river by Torstensdal and the faering from Old Aslak's quest to past the swell. After that a new game from the shore, for the new beginning with Arnor's wall, the food (is it hard enough without, are the small things felt?), three quests at a time and which leads to which, and Old Aslak's yard and store.
 - **Then**, in whatever order: the numbers in a fight (too many, too large?), the bars beside him in a fight, and the same over the toolbar (settings); a new game from the shore to the first house of his own; the storm on Vesterborg from the start screen again (is it a fight now, is it smooth, who is who, the rope); the runes' flap (Tab) and three of them in the arena; the blót from chapter 1; a boar in rags, then three wolves; the pouches and what each takes; building, with 1 to 6 over the pieces, the
   wall's two faces, F's mark, standing on a wall; the book and its achievements.
-- The choices in `docs/decisions.md`, T2 to T88, when there is something to say about them. The new ones are T77 to T88.
+- The choices in `docs/decisions.md`, T2 to T91, when there is something to say about them. The new ones are T77 to T91.
 - **By ear:** the raid's music, three versions (T64); every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio
