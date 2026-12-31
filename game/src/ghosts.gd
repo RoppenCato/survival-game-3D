@@ -92,7 +92,6 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		ghost.visible = false
 		return
 	var K: Build.Kind = Build.KIND[g.k] if g.cut == null else Fit.kind(g.k, g.cut)
-	var ends := Vector2i.ZERO
 	var timber := Timbers.knows(g.k)
 	var q: Build.Piece
 	var panel := Skirts.knows(g.k)
@@ -101,8 +100,10 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		q = Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
 		q.v = g.v
 		q.id = 1 << 40      # whatever stands is older
-		if g.out and g.h > 0.0:
-			q.out = g.out
+		q.rests = Build.rests_on_ground(q)
+		q.out = g.out if g.h > 0.0 else 0
+		Build.settle(q)
+		if q.out:
 			q.bay = Dress.bay(q, Build.near(g.x, g.z, 3.6))
 			q.K = Dress.kind(q.K0, q.bay)
 		if face:
@@ -112,7 +113,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 			if g.held: Skirts.settle(q)
 			else: q.deep = [1.25]
 			q.ends = Skirts.meets(q, Build.near(g.x, g.z, 2.4))
-		elif not timber: ends = Joinery.meets(q, Build.near(g.x, g.z, 1.6))
+		elif not timber: q.ends = Build._ends(q)
 		else:
 			q.lie = Timbers.lie(q)
 			q.lie[0] += 0.02      # seen even where a corner has a post of itself
@@ -126,7 +127,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		if on != _slip: ghost.mesh = Shipyard.shape(g)
 		_slip = on
 	else:
-		ghost.mesh = Joinery.shape(g.k, g.v, q.K.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Skirts.mesh_of(q) if panel else Faces.mesh_of(q) if face else Build.shape_of(g.k, g.v)
+		ghost.mesh = Build.mesh_of(q) if q != null else Build.shape_of(g.k, g.v)
 		_slip = ""
 	to = g
 	ghost.visible = true

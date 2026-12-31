@@ -10,9 +10,9 @@ const LOGS := ["logs", "logBig"]                                      ## the end
 const STONES := ["stoneT", "stoneW"]
 enum {KEEP, POST, TONGUE, PEG, GONE, SPAN, OUTER, PLANK, BATTEN, STUD, BAY, BRACE, HOLE, PATCH, LINE, WHEEL, POINT, PLAIT, CLIP, STUB, LONG, CLAMP, LEG, BALUSTER, BOARD, NAIL, JOIST}
 const ROLES := ["keep", "post", "tongue", "peg", "gone", "span", "outer", "plank", "batten", "stud", "bay", "brace", "hole", "patch", "line", "wheel", "point", "plait", "clip", "stub", "long", "clamp", "leg", "baluster", "board", "nail", "joist"]
-## How it ends on either side: OWN: with a post of its own, the ends of its logs free; BARE: against the post or the end of another; TURN: a stone wall goes on round the corner.
+## How it ends on either side: OWN: with a post of its own, the ends of its logs free; BARE: against the post or the end of another;
 ## ROUND: a wall between posts that meets another at a corner where he has laid none: the post they share is a thick round one (timbers.gd), and costs nothing.
-enum {OWN, BARE, TURN, ROUND}
+enum {OWN, BARE, _TURN, ROUND}
 const EAVES := 16            ## added to a ROUND end: it ends under a roof,
 const TIED := 32             ## in the beams that cross at its head,
 const STOUT := 64            ## is thicker, beside big logs,
@@ -29,7 +29,8 @@ static var _parts := {}      ## the list of a shape's parts, ten numbers each: f
 static func knows(k: String) -> bool: return k in KINDS
 
 ## The shape of a piece of this kind, as much of it as there is room for.
-static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN) -> ArrayMesh:
+## of: the wall with a hole in it that it is drawn from, instead of the whole one (opening.gd).
+static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN, of := "") -> ArrayMesh:
 	var side := 0.5 if k == "floorS" else 1.0
 	var x0 := -side
 	var x1 := side
@@ -44,17 +45,17 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN) -> A
 	var posts := [l & ~ON_STONES if l & 3 == ROUND else 0, r if r & 3 == ROUND else 0]
 	l = BARE if posts[0] else l & 3
 	r = BARE if posts[1] else r & 3
-	if k in STONES or k in LOGS: pass
+	if k in LOGS: pass
 	elif not k in FRAME:
 		l = OWN
 		r = OWN
 	if k == "daub" and v == 2 and x1 - x0 < TWO_BAYS: v = 1      # no room for the bare patch in the clay: the same without it
-	var name_ := "joined.%s.%d" % [k, v]
+	var name_ := "joined.%s.%d" % [k, v] if of == "" else of
 	var key := "%s %d %d %d %d %d %d %s" % [name_, roundi(x0 * 100), roundi(x1 * 100), roundi(z0 * 100), roundi(z1 * 100), l, r, low]
 	if posts[0] or posts[1]: key += " %s %.2f %.2f" % [posts, c.high(x0) if c else 9.0, c.high(x1) if c else 9.0]
 	var m: ArrayMesh = _made.get(key)
 	if m != null: return m
-	var src := Shades.mesh(name_)
+	var src := Shades.mesh(name_) if of == "" else Opening.source(of)
 	if src == null: return Shades.mesh("piece.%s.%d" % [k, v])
 	if _made.size() > KEPT: _made.erase(_made.keys()[0])
 	var logs := []
@@ -242,8 +243,8 @@ static func _lay_out(k: String, name_: String, src: ArrayMesh, box: Vector4, sid
 			CLAMP:
 				var a := maxf(lo.x, x0)
 				var b := minf(hi.x, x1)
-				if lo.x < -0.95 and x0 < -0.99: a = lo.x - (0.27 if l == TURN else 0.0)
-				if hi.x > 0.95 and x1 > 0.99: b = hi.x + (0.27 if r == TURN else 0.0)
+				if lo.x < -0.95 and x0 < -0.99: a = lo.x
+				if hi.x > 0.95 and x1 > 0.99: b = hi.x
 				if b - a < 0.02: gone = true
 				elif a != lo.x or b != hi.x:
 					s.x = (b - a) / (hi.x - lo.x)
@@ -314,10 +315,10 @@ static func ends(p: Build.Piece) -> Array[Vector3]: return [p.X * p.K.s[0], p.X 
 ## How a piece ends on its left and on its right, by what stands there.
 static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 	var o := Vector2i(OWN, OWN)
-	var frame := p.k in FRAME
-	var logs := p.k in LOGS
-	var stones := p.k in STONES
-	if not frame and not logs and not stones: return o
+	var its_own := Opening.like(p)      # a window is of the wall it is set in
+	var frame := its_own in FRAME
+	var logs := its_own in LOGS
+	if not frame and not logs: return o      # those of stone: masonry.gd
 	if p.out and logs: return Vector2i(BARE, BARE)      # its cheeks have posts
 	var E := ends(p)
 	for i in 2:
@@ -344,16 +345,15 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 				turns = turns or p.out == 0 and across
 				if logs and not across: o[i] = BARE
 				continue
-			if q.k == "logBig": stout = STOUT
+			var other := Opening.like(q)
+			if other == "logBig": stout = STOUT
 			var its := reach(q, -1.0 if j == 0 else 1.0)
 			if its.x > mine.x + 0.06 or its.y < mine.y - 0.06: continue      # it does not cover all of this end
 			var line := absf(sin(q.a - p.a)) < 0.1
 			turns = turns or not line
 			if logs:
-				if line or q.k in FRAME: o[i] = BARE
-			elif stones:
-				if not line and q.k == p.k and o[i] == OWN and (p.id < q.id or its != mine): o[i] = TURN
-			elif q.k in FRAME:
+				if line or other in FRAME: o[i] = BARE
+			elif other in FRAME:
 				var both := mine.x <= its.x + 0.06 and mine.y >= its.y - 0.06
 				if not both or q.id < p.id: o[i] = o[i] & ON_STONES | BARE      # one post for the two: the taller wall's, or that of the one laid first
 		if frame and turns and o[i] & 3 == OWN: o[i] += ROUND + stout + _head_and_foot(at, mine)
