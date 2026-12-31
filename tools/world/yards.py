@@ -199,8 +199,8 @@ class Yards:
 
     # ---- how people walk
 
-    def ways(s, roads=True):
-        """From every door to the middle of the place, by the road where there is one, and from a home's door to its outhouses: round what stands there and by the ways already trodden. Kept clear for good."""
+    def walker(s):
+        """The ground as whoever walks on it knows it, on squares of half a metre: (at, spread, back, what is shut, how dear each square is, where there is a road, how worn it is)."""
         k = 2
         X, Z = s.X[k // 2::k, k // 2::k], s.Z[k // 2::k, k // 2::k]
         n, m = X.shape
@@ -209,8 +209,7 @@ class Yards:
         shut = (tight < .45) | (s.H[k // 2::k, k // 2::k] < .5)
         dear = (1 + 1.5 * (1 - np.clip(worn, 0, 1))) * (1 + 1.2 * ss(1.2, .5, tight)) + 6 * np.maximum(0, s.steep[k // 2::k, k // 2::k] - .3)
         at = lambda x, z: (int(np.clip((z - s.z0) / (C * k), 1, n - 2)), int(np.clip((x - s.x0) / (C * k), 1, m - 2)))
-        D = [(i, d) for i, q in enumerate(s.lots) for d in q.doors]
-        for _, (x, z, a) in D:                        # one gets out of every door
+        for x, z, a in (d for q in s.lots for d in q.doors):      # one gets out of every door
             for t in np.arange(.2, 1.9, .25):
                 c = at(x + np.sin(a) * t, z + np.cos(a) * t)
                 shut[c] = False
@@ -238,13 +237,19 @@ class Yards:
             P = np.array([(s.x0 + (i + .5) * C * k, s.z0 + (j + .5) * C * k) for j, i in P])
             if len(P) > 6: P = np.array([np.convolve(np.pad(P[:, q], 3, mode='edge'), np.ones(7) / 7, 'valid') for q in (0, 1)]).T
             return P
+        r = s.road[k // 2::k, k // 2::k]
+        dear[r] = .55
+        return at, spread, back, shut, dear, r, worn
+
+    def ways(s, roads=True):
+        """From every door to the middle of the place, by the road where there is one, and from a home's door to its outhouses: round what stands there and by the ways already trodden. Kept clear for good."""
+        at, spread, back, shut, dear, r, worn = s.walker()
+        D = [(i, d) for i, q in enumerate(s.lots) for d in q.doors]
         out = lambda d, t=1.5: at(d[0] + np.sin(d[2]) * t, d[1] + np.cos(d[2]) * t)
         start = [at(*s.focus)]
         shut[start[0][0] - 2:start[0][0] + 3, start[0][1] - 2:start[0][1] + 3] = False
-        r = s.road[k // 2::k, k // 2::k]
-        dear[r] = .55
         s.paths = []
-        _, came = spread(start, [out(d) for _, d in D])
+        came = s.home_to(D, out, start, spread, back, dear)
         if roads and r.any() and any(out(d) not in came for _, d in D):      # what the middle is not to be reached from: to the nearest road
             start = [tuple(c) for c in np.argwhere(r & ~shut)]
             _, more = spread(start, [out(d) for _, d in D if out(d) not in came])
@@ -272,6 +277,10 @@ class Yards:
         for i, (x, z, a) in D:                        # and nothing before a door
             m = np.array((x, z)) + 1.0 * np.array((np.sin(a), np.cos(a)))
             s.way |= deep_in(s.X, s.Z, Box(m[0], m[1], 1.7, 2.6, float(np.degrees(a))), 4.) > 0
+
+    def home_to(s, D, out, start, spread, back, dear):
+        """How one comes from the middle to each of the doors: from which square to which."""
+        return spread(start, [out(d) for _, d in D])[1]
 
     def entries(s, at, back, start, spread, road, worn):
         """Where one comes to the place from outside: every trodden way that leaves it, as a line from out there in to the middle."""
@@ -387,7 +396,8 @@ class Yards:
                 ok = []
                 for q in Q:
                     c = s.cell(*q.T)
-                    ok.append(s.may[c] & ~s.shut[c] & ~s.way[c] & (np.hypot(*(q - s.focus).T) > 6.5))
+                    apart = np.min([np.hypot(*(q - o[1:3]).T) for o in s.heart], 0) if s.heart else 9.      # and a step between them and the bench or the well
+                    ok.append(s.may[c] & ~s.shut[c] & ~s.way[c] & (np.hypot(*(q - s.focus).T) > 6.5) & (apart > 2.1))
                 for long in (21, 17, 13):                              # so many half metres
                     for t in range(0, min(len(P) - long, 56)):
                         k = min(float(v[t:t + long].mean()) for v in ok)
@@ -404,7 +414,7 @@ class Yards:
                 F.append(s.fence(kind, L, dry=True))
                 p = L[0] - e[a] * .55
                 F[-1] = F[-1], L, p, a, k
-            if min(len(f[0]) for f in F) < 2: continue
+            if min(len(f[0]) for f in F) < 2 or sum(len(f[0]) for f in F) < (4 if sum(q.role in ('home', 'hall') for q in s.lots) > 1 else 6): continue      # two lengths and two by a lone house are a scrap of a fence, not a way in
             for f, L, p, a, k in F:
                 f = s.fence(kind, L)
                 n += len(f)
@@ -545,8 +555,7 @@ class Yards:
             box = [E[:, 1].max(), E[:, 0].max(), -E[:, 1].min(), -E[:, 0].min()]              # how far the houses reach to the front, the right, the back, the left of the house itself
             front = int(np.round((face - q.a) / (np.pi / 2))) % 4
             broad = (front + int(r.choice((1, 3)))) % 4                                        # the gable with the more ground by it
-            want = [0.] * 4
-            for k in range(4): want[k] = float(r.uniform(6.4, 8.2) + (q.rich > .5) if k == front else r.uniform(4.4, 6.4) if k == broad else r.uniform(2.4, 3.4))
+            want = s.wants(q, box, front, broad)
             W = lambda k, m, t: np.array((q.x, q.z)) + np.array(spun(*{0: (t, box[0] + m), 1: (box[1] + m, t), 2: (t, -box[2] - m), 3: (-box[3] - m, t)}[k], q.a))      # t metres along side k, m out from the houses
             def may(k, m):
                 e = (3, 1) if k in (0, 2) else (2, 0)
@@ -566,6 +575,10 @@ class Yards:
                 P = P[:k] + cut + P[k + 1:]
             s.rim[h] = P, [min(want[k], 9.) for k in range(4)], [W(k, 0., 0.) for k in range(4)]
             s.room[h] = within(s.X, s.Z, np.array(P)) & ~s.road & ((s.own == h) | (s.near < .6))
+
+    def wants(s, q, box, front, broad):
+        """How far a yard reaches beyond the houses on each of its four sides. box: how far the houses reach from the middle of the home."""
+        return [float(s.r.uniform(6.4, 8.2) + (q.rich > .5) if k == front else s.r.uniform(4.4, 6.4) if k == broad else s.r.uniform(2.4, 3.4)) for k in range(4)]
 
     def rails(s, h):
         """The yard's fence: along three of its sides, or two if they are poor; the side one comes in by stands open. What stands there already will do."""
@@ -1018,8 +1031,8 @@ def of_place(p):
     return out
 
 
-def dress(p, seed=None, south=True, stall=False, ground=None):
-    """All that lies between the houses of a place in a made water. ground: what kept() gives for it, if it stood there before."""
+def dress(p, seed=None, south=True, stall=False, ground=None, maker=None):
+    """All that lies between the houses of a place in a made water. ground: what kept() gives for it, if it stood there before. maker: the rules, if they are not these alone (grow.py)."""
     l, lots = p.isle, of_place(p)
     x0, x1, z0, z1 = (f(getattr(q, k) for q in lots) + e for f, k, e in ((min, 'x', -OUT - 12), (max, 'x', OUT + 12), (min, 'z', -OUT - 12), (max, 'z', OUT + 12)))
     here = lambda x, z: x0 < x < x1 and z0 < z < z1
@@ -1049,7 +1062,7 @@ def dress(p, seed=None, south=True, stall=False, ground=None):
         return m & only(X, Z) if only else m
     others = [q for q in l.lots if q[5] is not p and here(q[1], q[2])]
     for B, x, z, y, a, _, _ in others: taken.append((x, z, B['w'], B['d'], a, 1.))
-    lay = lambda: Yards(l, setter(p), lots, p.focus, roads, taken, keep, may, l.w.seed + 31 * p.i if seed is None else seed, south, there=there).all(True, stall)
+    lay = lambda: (maker or Yards)(l, setter(p), lots, p.focus, roads, taken, keep, may, l.w.seed + 31 * p.i if seed is None else seed, south, there=there).all(True, stall)
     Y = l.by_rule(lay, [(*p.focus, 7.), *getattr(l, 'shifted', [])] + [Box(q.x, q.z, q.w + 13, q.d + 13, float(np.degrees(q.a))) for q in lots])      # no boulder of the wild in anybody's yard, and no wood
     Y.told(p.name)
     return Y
@@ -1133,6 +1146,11 @@ def fade(l, may, box):
     l.S[q[0], q[1], 0] = np.clip(np.round(was + (new - was) * m), 0, 255).astype(np.uint8)
 
 
+# What a village of home water has on the open land beside it, where nothing may be set down since it is free for the player to build on: ways worn by feet and hooves (points, how broad, how bare), and the beasts that graze there (as ch1.gd takes them).
+OPEN = {'Brynjasmark': dict(tracks=[([(387, 86.6), (391, 84.9), (397, 81.3), (403, 77), (409.5, 73.2), (415, 71.8), (421, 72.6)], 1.7, .64), ([(394, 105.5), (397.5, 100), (403, 92), (407.6, 84), (410.5, 77), (414, 72.3)], 1.5, .56), ([(402, 93.5), (408, 95.5), (415, 101), (418, 107)], 1.4, .48)],
+                            stock=[['cow', 404, 72, 2, 8.], ['sheep', 402, 94, 5, 13.], ['cow', 412, 91, 1, 7.], ['goat', 390, 117, 2, 7.], ['hen', 383, 113, 5, 6.]])}
+
+
 def home(info, w, lands, only=None):
     """The yards of home water's villages. Houses, altars, tables, people's places and all that stood there stay; nothing is set outside the ground a village uses already, so that what the player has built beside it stays clear."""
     import south_kit as kit
@@ -1176,6 +1194,8 @@ def home(info, w, lands, only=None):
         may = only_there(g)
         field = lambda X, Z, c=g['code'] == 3, g=g: c[np.clip(np.floor(Z - g['z0']).astype(int), 0, c.shape[0] - 1), np.clip(np.floor(X - g['x0']).astype(int), 0, c.shape[1] - 1)]
         fade(l, lambda X, Z: may(X, Z) & ~field(X, Z), (g['x0'], g['z0'], g['x0'] + g['code'].shape[1], g['z0'] + g['code'].shape[0]))
+        for P, wide, bare in OPEN.get(p['name'], {}).get('tracks', ()): isle.paint('earth', Line(P, wide), 1.7, bare)
+        if p['name'] in OPEN: p['stock'] = OPEN[p['name']]['stock']
         def put(n, x, z, turn=0., size=1.):
             a = float(np.radians(turn))
             if n.startswith('city_'): return kit.piece(W, isle, n, x, z, sum(isle._foot(n, x, z, a, 1.)), a)
