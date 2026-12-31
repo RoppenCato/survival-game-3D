@@ -46,11 +46,15 @@ static func _of_part(name_: String, role: int, q: PackedFloat32Array) -> String:
 	if k == "elmW" and role in [Joinery.PLANK, Joinery.BATTEN]: return "elm"
 	return OF_ROLE.get(role, "")
 
+## What keeps the colours it is made in: what is of stone, and what one lives with. Without this they were all as dark as the timbers, and the claim stone all but black.
+const OWN := ["claim", "claim2", "claim3", "altarO", "hearth", "bed", "bedC", "table", "elmTable", "chest", "barrel", "bench", "elmBench", "seat", "highSeat", "loom", "torch", "lampPost", "butch", "pier", "yardSlip", "yardHead", "leanTo", "anvil", "smithHearth", "furnace", "charClamp", "dragonPost"]
+
 ## Which group a whole shape is of, straw and sod apart from the wood in it.
 static func _of_shape(n: String) -> String:
 	if n.begins_with("wind"): return "board"
 	if n.begins_with("plain"): return "frame"
 	if n.begins_with("gable"): return "plank"
+	if n.trim_prefix("piece.").get_slice(".", 0) in OWN: return ""
 	if n.begins_with("piece.post") or n.begins_with("piece.beam") or n.begins_with("piece.rake") or n.begins_with("eave") or n.begins_with("log") or n in ["wallPost", "bayHead", "bayEdge", "bayKnee3", "bayKnee6"]: return "timber"
 	if n.begins_with("foot"): return "stones"
 	if n.begins_with("bayRim"): return "case"
