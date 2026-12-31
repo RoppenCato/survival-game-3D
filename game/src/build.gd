@@ -109,6 +109,7 @@ class Piece:
 	var out := 0                     ## how far it is pushed along its own z, in steps of Dress.STEP,
 	var bay: Dress.Bay               ## and how it is closed then (dress.gd)
 	var base: Fit.Cut                ## a wall or a post cut by a roof laid over it since: what it was before
+	var inward := false              ## a door whose leaf would shut the porch before it: it opens into the room (Fit.swings_in)
 	var dressed := 0                 ## what was last drawn round it, as a number
 	var x := 0.0
 	var y := 0.0
@@ -264,7 +265,7 @@ static func shape_of(k: String, v := 0) -> ArrayMesh:
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else shape_of(p.k, p.v)
+	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
 static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0)
@@ -857,6 +858,7 @@ static func load_saved(a: Array) -> void:
 		if p.K.fam == "U": _hang_anew(p)      # the floors under it stand now, and the stairs before it
 		p.ends = _ends(p)
 	for p in parts: if not p.rid.is_valid(): _draw(p)
+	for p in parts: if p.K.leaf: _doors_by(p)
 	for p in parts: if p.k == "floorP" or p.K.fam in ["R", "r"]: _round_there(p)
 	for p in parts: if p.out: _dress(p)
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
@@ -907,8 +909,19 @@ static func _solid(p: Piece) -> void:
 static func _leaf_end(p: Piece) -> Vector3:
 	return Vector3(-0.5, 0, 0.98 * _leaf_side(p)) if p.open else Vector3(0.52, 0, 0)
 
-## Which way a door opens: out, or in where a small roof hangs before it.
-static func _leaf_side(p: Piece) -> float: return -1.0 if Faces.over(p) else 1.0
+## Which way a door opens: out, or in where a small roof hangs before it or the porch there is narrow.
+static func _leaf_side(p: Piece) -> float: return -1.0 if p.inward or Faces.over(p) else 1.0
+
+## The doors by a piece just laid or taken: which way there is room for their leaves now.
+static func _doors_by(p: Piece) -> void:
+	for q in near(p.x, p.z, 3.4):
+		if not q.K.leaf or of(q) == null: continue
+		var was := q.inward
+		q.inward = Fit.swings_in(q, near(q.x, q.z, 3.4))
+		if q.inward == was: continue
+		_unsolid(q)
+		_solid(q)
+		if q.rid.is_valid(): _pose(q)
 
 static func _unsolid(p: Piece) -> void:
 	Perch.forget(p)
@@ -1411,6 +1424,7 @@ static func _round_there(p: Piece) -> void:
 			if q == p: continue
 			if Timbers.knows(q.k): _lie_anew(q)
 			elif q.K.fam == "U" and p.K.fam in ["U", "F", "f", "S"]: _hang_anew(q)
+	_doors_by(p)
 
 ## A round timber, when something beside it has been laid or taken: how it ends and how long it is now.
 static func _lie_anew(q: Piece) -> void:

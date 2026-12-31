@@ -128,7 +128,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		if on != _slip: ghost.mesh = Shipyard.shape(g)
 		_slip = on
 	else:
-		ghost.mesh = Joinery.shape(g.k, g.v, q.K.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Skirts.mesh_of(q) if panel else Faces.mesh_of(q) if face else Treads.mesh_of(q) if treads else Build.shape_of(g.k, g.v)
+		ghost.mesh = Joinery.shape(g.k, g.v, q.K.cut, ends.x, ends.y) if Joinery.knows(g.k) else Timbers.mesh_of(q) if timber else Skirts.mesh_of(q) if panel else Faces.mesh_of(q) if face else Treads.mesh_of(q) if treads else Fit.gable_shape(g.cut) if g.cut != null and K.fam == "G" else Build.shape_of(g.k, g.v)
 		_slip = ""
 	to = g
 	ghost.visible = true
