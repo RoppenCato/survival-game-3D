@@ -407,6 +407,10 @@ func _leaf() -> void:
 	var side := the("door", -4, 0, -1)
 	want(d.inward and not Faces.over(d), "a door to a gallery 2 m wide opens into the house")
 	want(side.inward, "one with nothing but a fall before it, too")
+	var t := Time.get_ticks_usec()
+	for n in 10: Fit.swings_in(d, Build.near(d.x, d.z, 3.4))
+	var each := (Time.get_ticks_usec() - t) / 10000.0
+	want(each < 6.0, "which way it goes is asked in %.1f ms (11 at first, for every piece laid by it)" % each)
 	Build.swing(d.d)
 	await step(60)
 	for a: float in [-3.0, 3.0]:      # both ways past it

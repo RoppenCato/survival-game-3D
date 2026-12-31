@@ -884,7 +884,7 @@ static func load_saved(a: Array) -> void:
 		if p.K.fam == "U": _hang_anew(p)      # the floors under it stand now, and the stairs before it
 		p.ends = _ends(p)
 	for p in parts: if not p.rid.is_valid(): _draw(p)
-	for p in parts: if p.K.leaf: _doors_by(p)
+	for p in parts: if p.K.leaf: _door_anew(p)
 	for p in parts: if p.k == "floorP" or p.K.fam in ["R", "r"]: _round_there(p)
 	for p in parts: if p.out: _dress(p)
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
@@ -940,14 +940,15 @@ static func _leaf_side(p: Piece) -> float: return -1.0 if p.inward or Faces.over
 
 ## The doors by a piece just laid or taken: which way there is room for their leaves now.
 static func _doors_by(p: Piece) -> void:
-	for q in near(p.x, p.z, 3.4):
-		if not q.K.leaf or of(q) == null: continue
-		var was := q.inward
-		q.inward = Fit.swings_in(q, near(q.x, q.z, 3.4))
-		if q.inward == was: continue
-		_unsolid(q)
-		_solid(q)
-		if q.rid.is_valid(): _pose(q)
+	for q in near(p.x, p.z, 3.4): if q.K.leaf and of(q) != null and (q == p or Fit.in_the_way(q, p)): _door_anew(q)
+
+static func _door_anew(q: Piece) -> void:
+	var was := q.inward
+	q.inward = Fit.swings_in(q, near(q.x, q.z, 3.4))
+	if q.inward == was: return
+	_unsolid(q)
+	_solid(q)
+	if q.rid.is_valid(): _pose(q)
 
 static func _unsolid(p: Piece) -> void:
 	Perch.forget(p)
@@ -1286,6 +1287,7 @@ static func _eaves(p: Piece) -> void:
 ## A piece laid or gone: whose posts stand at the shared corners, and where two slopes meet at the top now.
 static func _round(p: Piece) -> void:
 	_round_there(p)
+	_doors_by(p)
 	var R := near(p.x, p.z, 3.6)
 	for q in R: if q.out and q.K.fam == "W": _dress(q)      # how a pushed wall is closed, before the eaves over it
 	for q in R: if Eaves.knows(q.K) and Eaves.sees(q, p): _eaves(q)
@@ -1468,7 +1470,6 @@ static func _round_there(p: Piece) -> void:
 			if q == p: continue
 			if Timbers.knows(q.k): _lie_anew(q)
 			elif q.K.fam == "U" and p.K.fam in ["U", "F", "f", "S"]: _hang_anew(q)
-	_doors_by(p)
 
 ## A round timber, when something beside it has been laid or taken: how it ends and how long it is now.
 static func _lie_anew(q: Piece) -> void:
