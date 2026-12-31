@@ -828,14 +828,15 @@ static func swing(one: Variant) -> void:
 		var L := Gate.stops(p)
 		for i in 2:
 			var g: Vector3 = p.X * (L[i][1] as Vector3)
-			p.walls[i - 2][2] = g.x
-			p.walls[i - 2][3] = g.z
+			_turn(p.walls[i - 2], g)
 	else:
-		var w: Array = p.walls[-1]
-		var e := p.face() * _leaf_end(p)
-		w[2] = e.x
-		w[3] = e.z
+		_turn(p.walls[-1], p.face() * _leaf_end(p))
 	if not _swings.has(p): _swings.append(p)
+
+static func _turn(w: Array, to: Vector3) -> void:
+	TheirGround.set_by(w, false)
+	Things.turn_wall(w, to.x, to.z)
+	TheirGround.set_by(w, true)
 
 static func clear() -> void:
 	Moved.start()

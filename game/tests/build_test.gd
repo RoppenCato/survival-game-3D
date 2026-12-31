@@ -109,6 +109,18 @@ func walks() -> void:
 	ok("it swings open", d.open == 1 and p.swung == 1.0 and p.walls.size() == had, "%s %s" % [d.open, p.swung])
 	ok("no grass under the floor", Build.covers(14, 20) and not Build.covers(14, 30))
 	Build.clear()
+	# a door taken down while it stands open takes its leaf with it, wherever it stood
+	var stay := 0
+	for i in 40:
+		var x := -30.0 + i * 0.7
+		var q := Build.of(Build.place("gate" if i % 4 == 0 else "door", x, Land.height(x, 44.0) + 0.1, 44.0 + i * 0.3, i * PI / 4.0))
+		var rows := q.walls.duplicate()
+		if i % 3: Build.swing(q)
+		if i % 3 == 2: Build.swing(q)
+		Build.take(q)
+		for L: Array in Things._wall_cells.values():
+			if L.any(func(w: Array) -> bool: return rows.any(func(o: Array) -> bool: return is_same(o, w))): stay += 1
+	ok("an open door taken down leaves nothing in the way", stay == 0, "%d places" % stay)
 	var g := Land.height(-24.0, 36.0) + 0.1
 	Build.place("found", -24, g, 36)
 	Build.place("stair", -24, g, 38)
