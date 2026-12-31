@@ -80,10 +80,12 @@ class Bay:
 	var right := true
 	var on_left := 0.0         ## and where the wall round the corner is pushed out too, how far it goes on to meet that one's
 	var on_right := 0.0
+	var knot_left := false     ## the logs of the wall round the corner run on to its own and cross them there: that closes it, and no boards do
+	var knot_right := false
 	var post_left := false     ## whether the post there is this one's
 	var post_right := false
 	var tops := PackedVector2Array()      ## how high it goes from its one end to its other: (along, up); more than two where it goes up under a slope
-	func key() -> String: return "%.1f %.2f %.1f %d%d%d%d%d%d %.1f %.1f %d%d" % [deep, high, steep, int(roof), int(lid), int(sill), int(knees), int(left), int(right), on_left, on_right, int(post_left), int(post_right)]
+	func key() -> String: return "%.1f %.2f %.1f %d%d%d%d%d%d %.1f %.1f %d%d%d%d" % [deep, high, steep, int(roof), int(lid), int(sill), int(knees), int(left), int(right), on_left, on_right, int(post_left), int(post_right), int(knot_left), int(knot_right)]
 
 ## The pushed wall round the corner at its end, or null. to: they go away from each other there, and the corner between them is to be closed; else toward each other.
 static func _corner(p: Build.Piece, side: float, R: Array[Build.Piece], to := true) -> Build.Piece:
@@ -96,6 +98,29 @@ static func _corner(p: Build.Piece, side: float, R: Array[Build.Piece], to := tr
 			var b := (p.at - e).dot(way(q))
 			if a < 0.0 and b < 0.0 if to else a > 0.0 and b > 0.0: return q
 	return null
+
+## A corner of a house of logs where one of its walls, or both, are pushed out: the wall round it from that end of this one, whose logs cross with its own there as at any other corner, each run on so far as the other has gone out
+## (Neil, 2026-12-31: "two rows of log ends beside a pale post"). Null: there is no such corner, and what is pushed has its boards.
+static func knot(p: Build.Piece, side: float, R: Array[Build.Piece]) -> Build.Piece:
+	var of := Opening.like(p)
+	if not of in Joinery.LOGS or not _square_topped(p) or beside(p, side, R) != null: return null
+	var e := p.X * Vector3(p.K0.s[0].x if side < 0.0 else p.K0.s[1].x, 0, 0)
+	for q in R:
+		if q == p or q.K.fam != "W" or p.out == 0 and q.out == 0 or absf(q.y - p.y) > 0.05 or absf(cos(q.a - p.a)) > 0.05 or Opening.like(q) != of or not _square_topped(q): continue
+		for j in 2:
+			if (q.X * Vector3(q.K0.s[j].x, 0, 0)).distance_squared_to(e) > 0.004: continue
+			if q.out and (p.at - e).dot(way(q)) > 0.0 or p.out and (q.at - e).dot(way(p)) > 0.0 or beside(q, -1.0 if j == 0 else 1.0, R) != null: return null
+			for o in R: if o.K.fam == "P" and Timbers._flat(o.at, e) < Timbers.NEAR and o.y < p.y + 1.0 and o.y + 0.5 > p.y: return null      # a post he has set there
+			return q
+	return null
+
+static func _square_topped(p: Build.Piece) -> bool: return p.K0.s.size() == 4 and p.K0.s[2].y > 2.7 and p.K0.s[3].y > 2.7
+
+## How high up the logs of the wall round the corner run on to a pushed one, in tenths of a metre: to under what lies over it there.
+static func rows_to(q: Build.Piece) -> int:
+	if q.out == 0: return 31
+	var b := bay(q, Build.near(q.x, q.z, 3.6))
+	return 31 if not b.lid else floori(b.high * 10.0)
 
 ## How high a wall goes, from its one end to its other: at its ends and where the line of its top bends.
 static func _tops(K: Build.Kind) -> PackedVector2Array:
@@ -127,6 +152,9 @@ static func bay(p: Build.Piece, R: Array[Build.Piece]) -> Bay:
 			if s < 0.0: b.left = false
 			else: b.right = false
 			continue
+		if knot(p, s, R) != null:
+			if s < 0.0: b.knot_left = true
+			else: b.knot_right = true
 		q = _corner(p, s, R)
 		if q == null: continue
 		if s < 0.0:
@@ -188,7 +216,7 @@ static func kind(K0: Build.Kind, b: Bay) -> Build.Kind:
 	K.w = []
 	for w: Array in K0.w: K.w.append([w[0], w[1], w[2], minf(w[3], b.high), w[4], w[5] + b.deep, w[6] + b.deep])
 	for i in 2:
-		if not (b.right if i else b.left): continue
+		if not (b.right or b.knot_right if i else b.left or b.knot_left): continue
 		var x := x1 - 0.045 if i else x0 + 0.045
 		var high := b.high if b.tops.is_empty() else K0.s[2 + i].y
 		Fit._box(K, Vector3(x, high / 2.0, b.deep / 2.0), Vector3(0.045, high / 2.0, absf(b.deep) / 2.0))
@@ -251,11 +279,11 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 	var T := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if b.deep < 0.0 else Transform3D.IDENTITY      # the shapes look toward +z
 	var n := "3" if absf(b.deep) < 0.45 else "6"
 	var over := tall - (0.06 if b.steep > 0.0 else 0.02)
-	if b.left: _add(L, _cheek(n, over, b), Transform3D(Basis.IDENTITY, Vector3(x0 + 0.045, 0, 0)) * T)
-	if b.right: _add(L, _cheek(n, over if b.tops.is_empty() else K.s[3].y - 0.02, b), Transform3D(Basis.IDENTITY, Vector3(x1 - 0.045, 0, 0)) * T)
+	if b.left and not b.knot_left: _add(L, _cheek(n, over, b), Transform3D(Basis.IDENTITY, Vector3(x0 + 0.045, 0, 0)) * T)
+	if b.right and not b.knot_right: _add(L, _cheek(n, over if b.tops.is_empty() else K.s[3].y - 0.02, b), Transform3D(Basis.IDENTITY, Vector3(x1 - 0.045, 0, 0)) * T)
 	for i in 2:      # round a corner of the house: its front goes on to the other's, and a round post stands where they meet
 		var on := b.on_right if i else b.on_left
-		if on == 0.0: continue
+		if on == 0.0 or (b.knot_right if i else b.knot_left): continue
 		var s := 1.0 if i else -1.0
 		_add(L, _cheek("3" if on < 0.45 else "6", b.high, b, false), Transform3D(Basis(Vector3.UP, s * PI / 2.0), Vector3(x1 if i else x0, 0, b.deep)))
 		if b.post_right if i else b.post_left:

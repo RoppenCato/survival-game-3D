@@ -20,6 +20,8 @@ const DOWN := 128            ## and goes down past the edge of the floor there, 
 const OPEN := ["rail", "wattle", "stair"]      ## what no wall's post minds
 const ON_STONES := 4         ## added to how it ends on the left: it stands on a stone footing, and its sill, or its lowest log, goes down between the stones: a log that only lay on them let a line of daylight in all along the floor
 const BOARDED := 8           ## the same: a floor lies on it, and its thick top log, which stands 3 cm over the wall's height, does not come up through the boards
+const RUNS := 16             ## added to how the logs of a wall end: they run on past the corner to those of the wall round it, which is pushed out so many steps (dress.gd, `knot`),
+const UPTO := 64             ## the rows of them that lie no higher than so many times 0.1 m
 const TWO_BAYS := 1.30       ## a wall narrower than this has no stud in its middle
 const POSTS := 0.085         ## half a post
 const KEPT := 260            ## so many are kept; what stands keeps its own besides
@@ -45,6 +47,8 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN, of :
 	var low := (k in FRAME or k in LOGS) and l & ON_STONES != 0
 	var under := k in LOGS and l & BOARDED != 0
 	var posts := [l & ~ON_STONES if l & 3 == ROUND else 0, r if r & 3 == ROUND else 0]
+	var on := PackedFloat32Array()
+	if k in LOGS and (l >= RUNS or r >= RUNS): on = PackedFloat32Array([x0, (l / RUNS & 3) * Dress.STEP, l / UPTO * 0.1, x1, (r / RUNS & 3) * Dress.STEP, r / UPTO * 0.1])
 	l = BARE if posts[0] else l & 3
 	r = BARE if posts[1] else r & 3
 	if k in LOGS: pass
@@ -55,6 +59,7 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN, of :
 	var name_ := "joined.%s.%d" % [k, v] if of == "" else of
 	var key := "%s %d %d %d %d %d %d %s%s" % [name_, roundi(x0 * 100), roundi(x1 * 100), roundi(z0 * 100), roundi(z1 * 100), l, r, low, " under" if under else ""]
 	if posts[0] or posts[1]: key += " %s %.2f %.2f" % [posts, c.high(x0) if c else 9.0, c.high(x1) if c else 9.0]
+	if on: key += str(on)
 	var m: ArrayMesh = _made.get(key)
 	if m != null: return m
 	var src := Shades.mesh(name_) if of == "" else Opening.source(of)
@@ -62,7 +67,7 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN, of :
 	if _made.size() > KEPT: _made.erase(_made.keys()[0])
 	var logs := []
 	for i in 2: if posts[i]: logs.append(_round_post(k, c, x0 if i == 0 else x1, posts[i]))
-	m = _put_together(src, name_, _lay_out(k, name_, src, Vector4(x0, x1, z0, z1), side, l, r, low), logs)
+	m = _put_together(src, name_, _lay_out(k, name_, src, Vector4(x0, x1, z0, z1), side, l, r, low), logs, on)
 	if under: m = Masonry._under_boards(m)
 	_made[key] = m
 	return m
@@ -74,7 +79,8 @@ static func parts(src: ArrayMesh, name_: String) -> PackedFloat32Array:
 	return _parts[name_]
 
 ## Every part has a stretch and a shift along each axis; those that go are drawn together into one point, so the triangles stay as they are.
-static func _put_together(src: ArrayMesh, name_: String, L: PackedVector3Array, logs := []) -> ArrayMesh:
+## on: from which end how far its rows run on, and how high up: left and right.
+static func _put_together(src: ArrayMesh, name_: String, L: PackedVector3Array, logs := [], on := PackedFloat32Array()) -> ArrayMesh:
 	if not _arrays.has(name_): _arrays[name_] = src.surface_get_arrays(0)
 	var a: Array = _arrays[name_].duplicate()
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -94,6 +100,13 @@ static func _put_together(src: ArrayMesh, name_: String, L: PackedVector3Array, 
 		if clip != Vector3.ZERO: for j in some.size(): some[j].x = clampf(some[j].x, clip.x, clip.y)
 		out.append_array(some)
 	if from < V.size(): out.append_array(V.slice(from))
+	for e in on.size() / 3:
+		var x := on[e * 3]
+		if on[e * 3 + 1] == 0.0: continue
+		var s := -1.0 if e == 0 else 1.0
+		for i in P.size() / 10:
+			if P[i * 10 + 7] > on[e * 3 + 2]: continue
+			for j in range(int(P[i * 10]), int(P[i * 10 + 1])): out[j].x += s * on[e * 3 + 1] * clampf((out[j].x * s - x * s + 0.35) / 0.35, 0.0, 1.0)      # its last foot is drawn out: a window's frame stays where it is
 	a[Mesh.ARRAY_VERTEX] = out
 	if logs:
 		var o := [out, a[Mesh.ARRAY_NORMAL].duplicate(), a[Mesh.ARRAY_CUSTOM0].duplicate(), a[Mesh.ARRAY_INDEX].duplicate()]
@@ -323,7 +336,13 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 	var logs := its_own in LOGS
 	if not frame and not logs: return o      # those of stone: masonry.gd
 	var under := BOARDED if logs and R.any(func(q: Build.Piece) -> bool: return q.K.fam in ["F", "f"] and Masonry._covers(q, p)) else 0
-	if p.out and logs: return Vector2i(BARE + under, BARE)      # its cheeks have posts
+	var knots := Vector2i.ZERO
+	if logs:
+		for i in 2:
+			var q := Dress.knot(p, -1.0 if i == 0 else 1.0, R)
+			if q != null: knots[i] = RUNS * absi(q.out) + UPTO * Dress.rows_to(q)
+			elif p.out: knots[i] = -1
+		if p.out: return Vector2i(BARE if knots.x < 0 else knots.x, BARE if knots.y < 0 else knots.y) + Vector2i(under, 0)      # its cheeks have posts
 	var E := ends(p)
 	for i in 2:
 		var at := E[i]
@@ -362,7 +381,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 				if not both or q.id < p.id: o[i] = o[i] & ON_STONES | BARE      # one post for the two: the taller wall's, or that of the one laid first
 		if frame and turns and o[i] & 3 == OWN: o[i] += ROUND + stout + _head_and_foot(at, mine)
 	o.x += under
-	return o
+	return o + knots
 
 ## What is at the foot and over the head of a corner's post.
 static func _head_and_foot(at: Vector3, tall: Vector2) -> int:

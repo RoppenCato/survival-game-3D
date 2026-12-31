@@ -144,7 +144,8 @@ class Piece:
 	var rock: Array = []             ## [name, number] of the rock it was set on: it stands no longer than that
 	var walls: Array = []            ## what stops a man at it, as Things.walls has them
 	var more: Array[RID] = []        ## its other half (corner 3), the courses under a footing
-	var crest := RID()               ## the thatch over the top where two slopes meet, borne by one of them
+	var crest := RID()               ## the thatch over the top where two slopes meet, borne by one of them,
+	var bends := 0                   ## and at which of its ends it goes on round a corner of the house (Eaves.bends); of an outer corner: whether a ridge goes round over its peak
 	var eaves := 0                   ## where a roof ends and leans out (eaves.gd),
 	var boards := 0                  ## what boards he has chosen for its gable: 1 carved, -1 plain, 0 as Eaves.carved says
 	var past := Vector4.ZERO         ## how far he can stand past its edges there,
@@ -286,7 +287,7 @@ static func shape_of(k: String, v := 0) -> ArrayMesh:
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Masonry.mesh_of(p) if Masonry.is_(p) else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else Askew.shape(p) if p.K.askew and p.K.fam == "R" else shape_of(p.k, p.v)
+	return Fit.under_ridge(p.k, p.v) if p.bends and p.K.corner == 1 else Masonry.mesh_of(p) if Masonry.is_(p) else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else Askew.shape(p) if p.K.askew and p.K.fam == "R" else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
 static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0 or c.askew())
@@ -1234,7 +1235,7 @@ static func touch(p: Piece, o: Vector3, d: Vector3, most: float) -> float:
 	var t := _touch(p.mesh, p.face() * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k), o, d, most, p.k)
 	if p.K.corner == 3: t = minf(t, _touch(p.mesh, p.X * Fit.other_half(p.K), p.K.cut, false, o, d, most))
 	if p.leaf_rid.is_valid(): for i in 2 if p.k == "gate" else 1: t = minf(t, _touch(leaf_of(p, i == 1), _leaf_at(p, i == 1), null, false, o, d, most))
-	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v)), p.X * Fit.crest(p.K), null, false, o, d, most))
+	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v), p.bends), p.X * Fit.crest(p.K), null, false, o, d, most))
 	if p.k == "found": for i in p.more.size(): t = minf(t, _touch(shape_of(p.k, (p.v + i + 1) % p.K.vars), p.X.translated(Vector3(0, -1.0 - i, 0)), null, false, o, d, most))
 	if p.k == "floorP": t = minf(t, ray(p, o, d, 0.0, most, 0.0))
 	if p.bay != null: for q: Array in p.lean.more: t = minf(t, _touch(q[0], p.X * (q[1] as Transform3D), null, false, o, d, most))
@@ -1626,9 +1627,13 @@ static func _round_there(p: Piece) -> void:
 			_unsolid(q)
 			_solid(q)
 			_shown_so(q)
-	elif p.K.fam in ["R", "r", "I"]:
+	elif p.K.fam in ["R", "r", "H", "V", "I"]:
 		for q in near(p.x, p.z, 3.2):
 			if q.K.fam in ["R", "r"]: _close(q)
+			elif q.K.fam == "H" and Eaves.under_ridge(q) != (q.bends > 0) and q.rid.is_valid():
+				q.bends = 1 - q.bends
+				q.mesh = mesh_of(q)
+				RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
 	if p.K.thing == "" and not p.k in Joinery.OPEN:      # its post serves the wall beside it, or that one needs its own again; and how high and how deep a round one goes
 		for q in near(p.x, p.z, 3.4 if p.k == "gate" else 2.4):
 			if q == p or q.K.fam != "W" and q.K.fam != "E" or not q.rid.is_valid() or _apart(p, q, 3.4 if p.k == "gate" or q.k == "gate" else 2.4): continue
@@ -1680,14 +1685,15 @@ static func _close(p: Piece) -> void:
 		if q.K.fam == "I" and absf(q.y - top.y) < 0.6 and Vector2(q.x - top.x, q.z - top.z).length() < 0.6:
 			on = false
 			break
-		if q.id > p.id and q.K.fam in ["R", "r"] and q.K.corner == 0 and K.corner == 0 and cos(q.a - p.a) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02: on = true
-	if on == p.crest.is_valid(): return
+		if K.corner == 0 and (q.id > p.id or q.K.corner == 2) and Eaves.across(p.X.basis.z, top, q): on = true
+	var bends := Eaves.bends(p, near(top.x, top.z, 2.6)) if on and K.corner == 0 else 0
+	if on == p.crest.is_valid() and bends == p.bends: return
+	p.bends = bends
+	if p.crest.is_valid(): RenderingServer.free_rid(p.crest)
+	p.crest = RID()
 	if on:
-		p.crest = _instance(Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v)))
+		p.crest = _instance(Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v), bends))
 		_pose(p)
-	else:
-		RenderingServer.free_rid(p.crest)
-		p.crest = RID()
 
 ## A piece just laid springs into its place and is brighter while it does.
 static func _pose(p: Piece) -> void:
