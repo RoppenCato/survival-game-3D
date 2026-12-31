@@ -16,7 +16,7 @@ static var _made := {}
 static var _of := {}         ## a shape's own lists, asked of the card once: [arrays, parts, faces, how many corners and faces belong to what is always there]
 
 ## So much of what holds it a storey of stone takes: four stand on each other, eleven metres, and what is built in wood stands as it did (it was 45: two on the lowest, and nobody guessed why the third fell). A low wall on their top takes little.
-const LOSS := {"stoneT": 24.0, "stoneW": 12.0}
+const LOSS := {"stoneT": 25.0, "stoneW": 12.0}
 
 static func set_up(KIND: Dictionary) -> void:
 	_kinds = {}
@@ -59,6 +59,7 @@ static func kind(K: Build.Kind, v: int) -> Build.Kind:
 		o.box_inv.append(Transform3D(Basis.IDENTITY, Vector3(x, 1.42, 0)).affine_inverse())
 		o.box_half.append(Vector3(m / 2.0, 0.44, HALF))
 		o.w.append([x - m / 2.0 + 0.1, x + m / 2.0 - 0.1, 0.9, 1.86, HALF, 0.0, 0.0])
+	o.r = maxf(K.r, Vector2(maxf(-x0, x1), 1.86).length())
 	_kinds[K] = o
 	return o
 
@@ -159,8 +160,9 @@ static func shape(name_: String, lime: bool, c: Fit.Cut, l: int, r: int, back :=
 	var turn_l: float = HIGH[l >> 2 & 3] + 0.01
 	var turn_r: float = HIGH[r >> 2 & 3] + 0.01
 	var w := x1 - x0
-	var room_l := _reach(src, l, LEFT, w)
-	var room_r := _reach(src, r, RIGHT, w)
+	var crown := name_.contains("crown")
+	var room_l := _reach(src, l, LEFT, w, crown)
+	var room_r := _reach(src, r, RIGHT, w, crown)
 	var full := w > 2.0 * side - 0.04
 	var move := x0 + side
 	var edge := side if full else w - side      # where its room ends, as the shape was made
@@ -181,7 +183,7 @@ static func shape(name_: String, lime: bool, c: Fit.Cut, l: int, r: int, back :=
 			if run < 2: A = -side + (0.0 if l & 3 else 0.03)
 			if run == 0 or run == 2: B = right - (0.0 if r & 3 else 0.03)
 		elif role == STONE and run < 3:
-			var over := mini(g + 1, 9) if P[i * 10 + 7] > BANDS[mini(g, 9) + 1] + 0.15 else mini(g, 9)      # a big one goes through two courses: what lies over it at a corner lies a little farther out
+			var over := mini(g + 1, 9) if P[i * 10 + 7] > BANDS[mini(g, 9) + 1] + 0.15 and not crown else mini(g, 9)      # a big one goes through two courses: what lies over it at a corner lies a little farther out
 			if run != 1:
 				var to := right - minf(room_r[mini(g, 9)], room_r[over])
 				if lo > to - 0.09: B = A      # no room for it
@@ -225,6 +227,8 @@ static func shape(name_: String, lime: bool, c: Fit.Cut, l: int, r: int, back :=
 		for j in K[1].size() / 10:
 			var g := int(K[1][j * 10 + 3])
 			if int(K[1][j * 10 + 2]) == CORE: _add(L, K, lime, j, X * Transform3D(Basis.from_scale(Vector3(1, (to - from) / 2.84, 1)), Vector3(0, from - 0.03, 0)))
+			elif int(K[1][j * 10 + 2]) == HEAD:
+				if crown and to > 1.8: _add(L, K, lime, j, X)
 			elif BANDS[g + 1] > from and BANDS[g + 1] < to: _add(L, K, lime, j, X, TIGHT if way % 4 or end & 64 else 0.0)
 	for q: Array in more: for j: int in q[2]: _add(L, q[1], false, j, q[3])
 	if back:
@@ -253,7 +257,7 @@ const TIGHT := 0.13           ## and so much farther along the one wall or the o
 static func _arm(g: int, end: int) -> float: return TIGHT if (end >> 7) % 4 or end & 64 else 0.34 + (g * 37 % 5) * 0.035      # as tools/sculpt/masonry.py makes them
 
 ## How far from an end the stones of each course begin: what goes on there has its own, what closes it or bonds the corner takes the place.
-static func _reach(src: Array, end: int, role: int, w: float) -> PackedFloat32Array:
+static func _reach(src: Array, end: int, role: int, w: float, crown: bool) -> PackedFloat32Array:
 	var o := PackedFloat32Array()
 	var on: float = HIGH[end & 3] + 0.01
 	var turn: float = HIGH[end >> 2 & 3] + 0.01
@@ -270,6 +274,7 @@ static func _reach(src: Array, end: int, role: int, w: float) -> PackedFloat32Ar
 	for i in range(int(src[3]), P.size() / 10):
 		var g := int(P[i * 10 + 3])
 		if int(P[i * 10 + 2]) == role and BANDS[g + 1] > maxf(on, turn): o[g] = (P[i * 10 + 5] - P[i * 10 + 4] - 0.02) * minf(1.0, w / 0.9)
+	if crown: o[6] = 0.0 if on > 1.8 else COIN_HALF + 0.024 if turn > 1.8 and end & 32 else -0.03      # the flat stones on the merlons: a corner has one of its own
 	return o
 
 ## Where the corner's stones stand: they are made with the one wall going off toward -x and the other toward -z.

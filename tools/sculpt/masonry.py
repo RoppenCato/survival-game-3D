@@ -108,7 +108,7 @@ for v in range(4):
         for run, s in ((1, -1), (2, 1)):
             e = s * (.50 + R.uniform(-.02, .02))
             for i in range(3, 6): a, b = sorted((s + TEETH[i], e + R.uniform(-.018, .018))); L.append((STONE, i + 32 * run, stone(a, b, BANDS[i], BANDS[i + 1], -HALF + .01, HALF - .01, 23700 + v * 1000 + i + run * 10, n=4, sq=9, cuts=2)))
-            a, b = sorted((s, e - s * .035)); L.append((STONE, 5 + 32 * run, stone(a, b, BANDS[6] - .008, BANDS[6] + .085, -HALF - .032, HALF + .032, 23800 + v * 1000 + run, **{**DRESSED, 'joint': .002, 'edge': .022, 'cuts': 0, 'lump': .012}, ))); L.append((CORE, 32 * run, core(*sorted((s, e + s * .06)), .88, 1.78, HALF - .07, v)))
+            a, b = sorted((s, e - s * .035)); L.append((STONE, 6 + 32 * run, stone(a, b, BANDS[6] - .008, BANDS[6] + .085, -HALF - .032, HALF + .032, 23800 + v * 1000 + run, **{**DRESSED, 'joint': .002, 'edge': .022, 'cuts': 0, 'lump': .012}, ))); L.append((CORE, 32 * run, core(*sorted((s, e + s * .06)), .88, 1.78, HALF - .07, v)))
     ends_(L, 24000 + v * 200, 6 if crown else 3); lay('masonry.%s%d' % ('crown' if crown else 'breast', v % 2), L)
 # ---- openings: dressed stones round them, right through the wall, long and short by turns
 def about(L, R, half, lo, hi, seed, one=False, splay=0.0):
@@ -145,7 +145,7 @@ for v in range(2):
 L = []; b = HALF + .024
 for i in range(N):
     long = .34 + (i * 37 % 5) * .035; x = (-b - long, b) if i % 2 == 0 else (-b, b); y = (-b, b) if i % 2 == 0 else (-b, b + long); q = stone(x[0], x[1], BANDS[i], BANDS[i + 1], y[0], y[1], 41000 + i, **{**DRESSED, 'joint': .009, 'gives': .003, 'c': [CUT] + GREY[:3], 'edge': .036}); q.p[:, 2] += wave(np.ones(len(q.p)), q.p[:, 2]) - wave(q.p[:, 0], q.p[:, 2]); L.append((COIN, i, q))
-L.append((CORE, 0, core(-.232, .232, -.07, 2.74, .232, 5))); lay('masonry.coin', L)
+L.append((CORE, 0, core(-.232, .232, -.07, 2.74, .232, 5))); L.append((HEAD, 0, stone(-b - .022, b + .022, BANDS[6] - .008, BANDS[6] + .090, -b - .022, b + .022, 41200, **{**DRESSED, 'joint': .002, 'cuts': 0, 'lump': .012}))); lay('masonry.coin', L)
 # ---- the gate, four metres wide. In stone an arch of cut stones or two beams of oak without, and behind it room for the leaves, a beam over them; in wood posts and a lintel. What rises over the wall (HEAD) is left out where something stands on it
 S = 2.0; HG = 1.46; UP = 2.46
 def sides(L, seed, hi):
