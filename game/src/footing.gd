@@ -104,6 +104,22 @@ const ALONE := Vector2i(11 | 11 << 7 | 11 << 14 | 11 << 21, 5 | 5 << 5 | 5 << 10
 
 # ---------------------------------------------------------------- how it is put together
 
+## A block of it for the board and for his hand: without what goes on down into the ground behind its corner stones.
+static func by_itself(v: int) -> ArrayMesh:
+	var key := "alone %d" % (v % 3)
+	if _made.has(key): return _made[key]
+	var a := shape(v).surface_get_arrays(0)
+	a[Mesh.ARRAY_VERTEX] = no_lower(a[Mesh.ARRAY_VERTEX], -1.30)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	_made[key] = m
+	return m
+
+static func no_lower(V: PackedVector3Array, low: float) -> PackedVector3Array:
+	var o := V.duplicate()
+	for i in o.size(): if o[i].y < low: o[i].y = low
+	return o
+
 static func mesh_of(p: Build.Piece) -> ArrayMesh: return rubble(p.v) if old(p) else shape(p.v, p.K.cut, p.ends)
 
 static func shape(v: int, c: Fit.Cut = null, ends := ALONE) -> ArrayMesh:

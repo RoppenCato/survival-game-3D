@@ -85,6 +85,7 @@ func come(q: Array, free: bool) -> bool:
 	var L := [X.origin] if free or K.fam in ["U", "N"] else [X * K.line_a.lerp(K.line_b, 0.35), X * K.line_a.lerp(K.line_b, 0.75), _foot(K, X.origin)]
 	if K.fam == "N":
 		L = [X * Vector3(0, Faces.handle(q[0], int(q[7]), false), 0.12), X * Vector3(0, Faces.handle(q[0], int(q[7]), false), -0.12)]
+	if free and K.fam != "N": L.append(Vector3(X.origin.x, Build.ground_at(X.origin.x, X.origin.z), X.origin.z))      # (what is to stand higher than the ground: he looks at its foot and lifts it with Ctrl)
 	for look_: Vector3 in L:
 		var tries := 0
 		for s: Vector3 in stands(look_):
@@ -145,8 +146,9 @@ func play() -> void:
 		if not await take(q[0]):
 			say("!! he does not find %s: he has %s" % [q[0], Builder.k])
 			continue
-		var cost := Builder.price(Builder.k)
-		for it: String in cost: if Play.count(it) < cost[it]: Play.give(it, cost[it] * 3, true)
+		for what: String in [Builder.k, q[0]]:
+			var cost := Builder.price(what)
+			for it: String in cost: if Play.count(it) < cost[it] * 2: Play.give(it, cost[it] * 3, true)
 		if Builder.freely != free: tap(KEY_X)
 		var ok := await come(q, free)
 		if not ok and not free:

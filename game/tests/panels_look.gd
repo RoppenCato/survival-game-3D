@@ -22,7 +22,8 @@ func play() -> void:
 			for with: String in str(main.args.get("with", "none")).split(","):
 				for p in Build.parts.duplicate(): if p.K.fam == "U": Build.take(p)
 				var n := 0
-				if with != "none": n = cover(with.rstrip("0123"), int(with.right(1)) if with.right(1).is_valid_int() else -1)
+				if with.begins_with("foot"): n = foot(int(with.right(1)))
+				elif with != "none": n = cover(with.rstrip("0123"), int(with.right(1)) if with.right(1).is_valid_int() else -1)
 				for p in Build.parts: p.pop = 1.0
 				say("%s at %s, %s: %d panels" % [part, where, with, n])
 				await step(12)
@@ -35,8 +36,25 @@ func cover(k: String, v := -1) -> int:
 		if not q.k in Skirts.HOSTS: continue
 		for e in Skirts.edges(q):
 			for i in Skirts.open(e, Build.near(q.x, q.z, 3.2)):
-				var g := Skirts._ghost(Build.KIND[k], e.at + e.way * (i.x + i.y) / 2.0, e.a, (i.y - i.x) / 2.0)
+				var g := Skirts._ghost(k, 0, [], e.at + e.way * (i.x + i.y) / 2.0, e.a, (i.y - i.x) / 2.0)
 				if Build.place(k, g.x, g.y, g.z, g.a, 0, g.cut, v) != null: n += 1
+	return n
+
+## At the foot of every outer wall on the ground what the wheel would give there for such a look, before the door its stone (up=0.02 for a house on the ground).
+func foot(look: int, only := -1) -> int:
+	var n := 0
+	for q in Build.parts.duplicate():
+		if q.K.fam != "W": continue
+		var R := Build.near(q.x, q.z, 3.6)
+		var e := Skirts.foot_of(q, R, O + (q.at - O) * 2.0)
+		if e == null: continue
+		var L := Skirts._forms(e, Vector2(-e.half, e.half), null, q, e, Vector2.ZERO, R)
+		if L.is_empty() or only >= 0 and n >= only: continue
+		Looks.chosen.skirt = [look, 0]
+		var f: Array = L[Skirts._pick(L, q, R)]
+		var g := Skirts._ghost(f[0], f[1], L, e.at, e.a, e.half)
+		if Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut, g.v) != null: n += 1
+	Looks.chosen.erase("skirt")
 	return n
 
 ## The house's level: so far over the highest ground under it.

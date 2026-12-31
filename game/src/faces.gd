@@ -707,7 +707,7 @@ static func _fits(k: String, v: int, w: Vector3, a: float, P: Array, R: Array[Bu
 	for q in R:      # the round posts a long side has of itself
 		if q.K.fam != "W" or q.lean == null or absf(q.y - w.y) > 4.0: continue
 		for e: Array in q.lean.more:
-			if e[0] != Shades.mesh("wallPost"): continue
+			if not Dress.is_post(e[0]): continue
 			var post := q.X * (e[1] as Transform3D)
 			var l := X.basis.inverse() * (post.origin - w)
 			if post.basis.z.dot(X.basis.z) > 0.9 and absf(l.z) < 0.8 and l.x > r.position.x - POST and l.x < r.end.x + POST and r.position.y < l.y + Build.WALL and r.end.y > l.y:

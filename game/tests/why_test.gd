@@ -196,9 +196,20 @@ func _why_walls() -> void:
 		Builder.freely = true
 		await secs(0.3)
 		want(Builder.state == "good" and Builder.ghost.loose, "%s in a wall, laid freely: %s" % [q[0], _took()])
+	# what refuses it all the same: the bare air, and a thing in a doorway
+	await fresh()
+	lifts = 1.2
+	loose = true
+	if await told("wall", O + BACK, O, "Nothing holds it up there"): want(Builder.ghost.loose, "   and it is laid freely")
+	await fresh("flat", 0.25)
+	lifts = 0.0
+	floors("floor", -1, 1, -1, 1)
+	put("door", 0, 0, 1)
+	loose = true
+	if await told("chest", O + Vector3(0.4, 0, 3.6), O + Vector3(0.0, -0.2, 1.5), "The door is in the way", ["door"]): want(Builder.ghost.loose, "   and it is laid freely")
 	# a panel under nothing, one where one hangs, one that would not reach the ground
 	await fresh()
-	await told("skirt", O + BACK, O, "It needs the edge of a floor")
+	await told("skirt", O + BACK, O, "It needs a wall's foot or a floor edge")
 	await fresh("flat", 1.4)
 	put("floorP", 0, 0, 0)
 	var e: Array = all_open()[0]

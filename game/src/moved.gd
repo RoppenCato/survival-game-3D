@@ -38,7 +38,7 @@ static func _goes_along(q: Build.Piece, p: Build.Piece, L: Array[Build.Piece]) -
 	if q.K.thing != "":
 		for t: Build.Piece in [p] + L: if t != q and t.k in Build.SHELVES and Build._stands_on(q, t): return true
 		return false
-	return p.K.fam in ["W", "G"] and (q.k in Build.HUNG or q.k in ["hung", "hood"] or Decor.how(q.k) in ["wall", "door", "window"])
+	return p.K.fam in ["W", "G"] and (q.K.fam == "U" or q.k in Build.HUNG or q.k in ["hung", "hood"] or Decor.how(q.k) in ["wall", "door", "window"])
 
 static func take_up(p: Build.Piece) -> void:
 	var more := Build.hung_on(p)
@@ -53,7 +53,7 @@ static func take_up(p: Build.Piece) -> void:
 	v = p.v
 	Builder._anew()
 	Builder.k = "rake" if p.k == "rakeL" else Decor.tile_of(p.k)
-	Builder.part = Sorts.part_of(p.base if p.base != null else p.K0.cut)
+	Builder.part = Sorts.part_of(p.base if p.base != null else p.K0.cut) if not Skirts.knows(p.k) else Sorts.WHOLE      # a panel is as long as what it is at
 	Builder.slot = -1
 	Builder.freely = Builder.freely or p.loose      # what he had laid freely is laid freely again
 	if p.loose: Builder.turned = p.a
@@ -150,6 +150,7 @@ static func _no_room(r: Array) -> String:
 		var on := Build.in_thing(q)
 		return Why.way(on) if on != null else ""
 	if q.k in Build.HUNG: return ""
+	if q.K.fam == "U": return Skirts.no_room(q)
 	var R := Build.near(q.x, q.z, 4.4)
 	if q.k == "hung" or Decor.how(q.k) == "wall": return "" if Faces._fits(q.k, q.v, q.at, q.a, Faces._plane(q.X, R), R) == 0 else Faces.refused
 	var g := Snap._ghost(q.k, q.at, q.a, 0.0)
