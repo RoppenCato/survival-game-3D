@@ -9,6 +9,7 @@ func play() -> void:
 	if main.args.get("only", "rules") != "look":
 		await _rules()
 		await _joints()
+		_covered()
 	if main.args.get("only", "look") != "rules": await _look()
 
 func out_of(p: Build.Piece) -> String:
@@ -313,3 +314,122 @@ func _hold(k: String, x: Vector3, t: float, name_: String, eye := Vector3(6.5, 5
 	Build.it.ghost.show_at(g, "good", null)
 	await pic(name_)
 	main.free_eye = false
+
+# ---------------------------------------------------------------- one roof over another
+
+const Drawn := preload("res://tests/homes_bake.gd")
+const FINE := 0.04
+
+## How high what these draw of thatch and sod stands over each place of a net, as the card bends it: {place: height}.
+func surface(P: Array) -> Dictionary:
+	var o := {}
+	for p: Build.Piece in P:
+		var L := [[p.mesh, Fit.stretch(p.K), p.lean.own, Eaves.NO_CUT]]
+		for q: Array in p.lean.more: if q[0] == p.mesh: L.append(q)      # its gable's strip, what closes a joint
+		for q: Array in L:
+			var X: Transform3D = p.X * (q[1] as Transform3D)
+			for n: int in q[0].get_surface_count():
+				var a: Array = q[0].surface_get_arrays(n)
+				var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var B := PackedVector3Array()
+				for v in V: B.append((X * Drawn.leant(v, q[2]) - O) / FINE + Vector3(0.5, 0, 0.5))      # (the net lies beside the seams, not on them)
+				var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+				for t in range(0, I.size(), 3):
+					var m := (V[I[t]].x + V[I[t + 1]].x + V[I[t + 2]].x) / 3.0
+					if m >= q[3].x and m <= q[3].y: _spread(o, B[I[t]], B[I[t + 1]], B[I[t + 2]])
+	return o
+
+func _spread(o: Dictionary, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var d := (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)
+	if absf(d) < 1e-6: return
+	for x in range(ceili(minf(a.x, minf(b.x, c.x))), floori(maxf(a.x, maxf(b.x, c.x))) + 1):
+		for z in range(ceili(minf(a.z, minf(b.z, c.z))), floori(maxf(a.z, maxf(b.z, c.z))) + 1):
+			var u := ((x - a.x) * (c.z - a.z) - (c.x - a.x) * (z - a.z)) / d
+			var w := ((b.x - a.x) * (z - a.z) - (x - a.x) * (b.z - a.z)) / d
+			if u < -0.001 or w < -0.001 or u + w > 1.001: continue
+			var y := (a.y + u * (b.y - a.y) + w * (c.y - a.y)) * FINE
+			if y > o.get(Vector2i(x, z), -1e9): o[Vector2i(x, z)] = y
+
+## How much of what one roof covers comes up through it: [places of a hundred, by so many centimetres at the most]. least: only where the one above is so high (sod runs into sod farther down).
+var worst: Vector3      ## where
+func through(over: Array, under: Array, least := -99.0) -> Vector2:
+	var A := surface(over)
+	var B := surface(under)
+	var n := 0
+	var bad := 0
+	var most := 0.0
+	for k: Vector2i in A:
+		if not B.has(k) or A[k] < least: continue
+		if not (A.has(k + Vector2i(3, 0)) and A.has(k - Vector2i(3, 0)) and A.has(k + Vector2i(0, 3)) and A.has(k - Vector2i(0, 3))): continue      # its ragged edge
+		n += 1
+		if B[k] < A[k] + 0.004: continue
+		bad += 1
+		if B[k] - A[k] > most: worst = Vector3(k.x * FINE, A[k], k.y * FINE)
+		most = maxf(most, B[k] - A[k])
+	return Vector2(100.0 * bad / maxi(n, 1), most * 100.0) if n > 20 else Vector2(-1, 0)
+
+## So high over the foot of the upper one the two are to have come apart; farther down sod grows into sod, and steep straw into low.
+func _grown(u: Array, l: Array) -> float:
+	var sod := func(q: Array) -> bool: return q[0] == "roofT" or q.size() > 1 and Looks.turf(q[0], q[1])
+	return 0.12 if sod.call(u) and sod.call(l) else -0.04 if l[0] == "roofL" and u[0] != "roofL" and not sod.call(u) else -99.0
+
+func _covered() -> void:
+	var said := []
+	var ways := 0
+	var under := 0
+	for u: Array in [["roof", 0], ["roof", 1], ["roof", 2], ["roofT", 0], ["roofL", 0], ["roofL", 1], ["roofS", 0], ["roofS", 1], ["roofS", 2], ["roofS", 3]]:
+		for l: Array in [["roof", 0], ["roof", 2], ["roofT", 0], ["roofL", 0], ["roofS", 0], ["roofS", 1], ["roofS", 2], ["roofS", 3]]:
+			Build.clear()
+			var up: float = Build.KIND[l[0]].s[2].y
+			var A := [laid(u[0], 0, W + up, -float(Build.KIND[u[0]].s[0].z), 0.0, u[1])]
+			var B := [laid(l[0], 0, W, Build.KIND[l[0]].s[0].z, 0.0, l[1])]
+			var t := through(A, B, W + up + _grown(u, l))
+			ways += 1
+			if t.x < 0.0 or t.x > 1.0: said.append("%s %d over %s %d: %.1f of 100, %.1f cm at %s" % [u[0], u[1], l[0], l[1], t.x, t.y, worst])
+			under += int(Drawn.leant(Vector3(0.3, 0.0, 0.0), Vector4(0, B[0].lean.own.y, B[0].lean.own.z, 0)) != Vector3(0.3, 0.0, 0.0))
+	want(said.is_empty(), "nothing of what lies under another roof comes up through it, %d ways: %s" % [ways, said])
+	want(under == 0, "and its underside stays where it was: %d" % under)
+	# laid freely: beside, a hand too high, too low, too far in or out
+	said = []
+	for k: String in ["roof", "roofS", "roofL"]: for q: Vector3 in [Vector3(0.7, 0, 0), Vector3(0, 0.08, 0), Vector3(0, -0.08, 0), Vector3(0, -0.15, 0.15), Vector3(0, 0.12, -0.12), Vector3(1.0, -0.3, 0.3)]:
+		Build.clear()
+		var up: float = Build.KIND[k].s[2].y
+		if k == "roofL" and q.z != 0.0: q.y = -q.z * 0.5
+		var t := through([laid("roof", q.x, W + up + q.y, -1.0 + q.z)], [laid(k, 0, W, Build.KIND[k].s[0].z)], W + up + q.y + _grown(["roof"], [k]))
+		if t.x < 0.0 or t.x > 1.0: said.append("%s %s: %.1f of 100, %.1f cm at %s" % [k, q, t.x, t.y, worst])
+	want(said.is_empty(), "laid freely it does not either: %s" % [said])
+	# two rows round a hip and into a corner
+	for k: String in ["roof", "roofT", "roofL"]:
+		Build.clear()
+		var up: float = Build.KIND[k + "O"].up
+		var low := []
+		var high := []
+		for i in 4:
+			var turn := Basis(Vector3.UP, i * H)
+			var c: Vector3 = turn * Vector3(3, 0, 3)
+			low.append(laid(k + "O", c.x, W, c.z, i * H))
+			for x: float in [-1.0, 1.0]:
+				var m: Vector3 = turn * Vector3(x, 0, 3)
+				low.append(laid(k, m.x, W, m.z, i * H))
+			c = turn * Vector3(1, 0, 1)
+			high.append(laid(k + "O", c.x, W + up, c.z, i * H))
+		var least := W + up + 0.12 if k == "roofT" else -99.0
+		var t := through(high, low, least)
+		want(t.x >= 0.0 and t.x < 1.0 and high.all(func(p: Build.Piece) -> bool: return p.unders.is_empty()), "%s: a hipped roof of two rows: %.1f of 100, %.1f cm" % [k, t.x, t.y])
+		Build.clear()
+		high = [laid(k + "I", 0, W + up, 0), laid(k, 2, W + up, 0), laid(k, 4, W + up, 0), laid(k, 0, W + up, 2, H), laid(k, 0, W + up, 4, H)]
+		low = [laid(k + "I", 2, W, 2), laid(k, 4, W, 2), laid(k, 2, W, 4, H)]
+		t = through(high, low, least)
+		want(t.x >= 0.0 and t.x < 1.0, "%s: an inner corner of two rows: %.1f of 100, %.1f cm at %s" % [k, t.x, t.y, worst])
+	Build.clear()
+	var P := [laid("roof", 0, W, 1), laid("roof", 1.9, W + 0.2, 1), laid("roof", 0, W, -1, PI)]
+	want(P.all(func(p: Build.Piece) -> bool: return p.unders.is_empty()), "what lies beside another, or meets it at the ridge, lies under nothing")
+	Build.clear()
+	room("wall", -2, 2, -4, 4)
+	put("roof", 1, W, 3)
+	var p := at(1, W, 3)
+	want(p.unders.is_empty() and p.lean.own.z == 0.0, "a roof on its wall, nothing over it")
+	put("roof", 1, W + 2, 1)
+	want(at(1, W + 2, 1) != null and p.unders.size() == 5 and p.lean.own.z < 0.0, "one laid over it, and it goes down")
+	Build.take(at(1, W + 2, 1))
+	want(p.unders.is_empty() and p.lean.own.z == 0.0, "and up again when that is taken")

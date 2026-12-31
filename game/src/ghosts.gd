@@ -166,7 +166,7 @@ func _as_laid(m: MeshInstance3D, q: Build.Piece, how: Material) -> void:
 	m.mesh = q.mesh if q.mesh else Build.shape_of(q.k, q.v)
 	m.transform = q.face() * Fit.stretch(q.K)
 	_cut(m, q.K.cut, q.k)
-	_eaves(m, q.lean if q.eaves > 0 or q.lean_crest or q.K.fam == "W" else null, how, _own(q))
+	_eaves(m, q.lean if q.eaves > 0 or q.lean_crest or q.unders.size() > 0 or q.K.fam == "W" else null, how, _own(q))
 	m.set_instance_shader_parameter("reach", Vector4(q.deep[0], q.deep[1], q.deep[2], q.deep[3]) if q.k == "floorP" else Vector4(-1, -1, -1, -1))
 
 # ---------------------------------------------------------------- what is in the way

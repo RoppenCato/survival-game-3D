@@ -88,6 +88,29 @@ func _hits() -> void:
 				row(line)
 	_live("")
 
+## The same fights with one weapon after another, so that they can be held against each other:  only=arms who=start,boar,wolf,pack,bear,farmer,sword,two,south,north with=woodSword,tuskDagger,flintAxe,flintSpear [hands=0,0.5,0.9]
+const RIVALS := {"start": [{"boar": 1}, "rags", false, "start"], "boar": [{"boar": 1}, "leather", true, ""], "wolf": [{"wolf": 1}, "leather", true, ""], "pack": [{"wolf": 3}, "wolf", true, ""], "bear": [{"bear": 1}, "wolf", true, ""],
+	"farmer": [{"farmer": 1}, "leather", true, ""], "sword": [{"sword": 1}, "leather", true, ""], "two": [{"axeman": 1, "spearman": 1}, "wolf", true, ""], "captain": [{"captain": 1}, "mail", true, ""],
+	"south": [{"boar": 1}, "mail", true, "south"], "north": [{"wolf": 3}, "north", true, "north"]}
+func _arms() -> void:
+	var hands := []
+	for q: String in String(main.args.get("hands", "0,0.5,0.9")).split(","): hands.append(float(q))
+	for w: String in _who():
+		var m: Array = RIVALS[w]
+		_live(m[3])
+		for it: String in String(main.args.get("with", "woodSword,tuskDagger,flintAxe,flintSpear")).split(","):
+			for k: float in hands:
+				var won := 0
+				var sum := {"t": 0.0, "lost": 0.0, "hits": 0.0}
+				rng.seed = 5
+				for i in N:
+					var r := await duel(m[0], [it], m[1], m[2] and not Fight.item(it).get("hand") in Arms.TWO, k, 150.0)
+					won += int(r.won)
+					for q: String in sum: sum[q] += float(r[q]) / N
+				print("ARMS %s %s %.2f won %d of %d secs %.0f lost %.0f blows %.1f" % [w, it, k, won, N, sum.t, sum.lost, sum.hits])
+				await get_tree().process_frame
+	_live("")
+
 func _duels() -> void:
 	for w: String in _who():
 		var m: Array = MET[w]

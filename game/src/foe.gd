@@ -351,11 +351,11 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 		return "dead"
 	if K.has("helm") and hard > 1.2: Snd.at("hithelm", p + Vector3(0, K.tall, 0), 0.9)      # nobody wears one yet
 	_voice(0.9)
-	if K.has("atk"): _answer(hard, unaware)
+	if K.has("atk"): _answer(hard, unaware, o.get("beat", 1))
 	elif k == "deer":
 		flee(from)
 		one = {"n": "hit", "t": 0.0, "d": 0.22}
-	else: _answer_boar(dmg * _mail(o) / most)
+	else: _answer_boar(dmg * _mail(o) / most, o.get("beat", 1))
 	return "hit"
 
 ## His blow met nothing: it draws him a step after it, head first.
@@ -389,9 +389,9 @@ func _voice(loud: float, rate := 1.0) -> void:
 var hooked_t := 0.0        ## seconds since a blow last stopped on its shield, counted down
 var _caught := 0
 
-## What his mail leaves of a blow (K.mail, or what Garb.look gave him: how much it takes); a bodkin and a mace feel little of it.
+## What his mail leaves of a blow (K.mail, or what Garb.look gave him: how much it takes); a bodkin and a mace feel little of it, a knife the more (slight), unless it finds the gap: he stands open, or knows nothing of it.
 func _mail(o: Dictionary) -> float:
-	return 1.0 - float(K.get("mail", look.get("mail", 0.0) if look else 0.0)) * (1.0 - maxf(o.get("pierce", 0.0), 0.6 if o.has("crush") else 0.0))
+	return 1.0 - float(K.get("mail", look.get("mail", 0.0) if look else 0.0)) * (1.0 - maxf(o.get("pierce", 0.0), 0.6 if o.has("crush") else 0.0)) * (1.0 if o.has("deep") else float(o.get("slight", 1.0)))
 
 ## Stopped by its shield: it gives a step, and nothing more.
 func _on_shield(u: Vector3, hard: float) -> void:
@@ -403,7 +403,7 @@ func _on_shield(u: Vector3, hard: float) -> void:
 	Foes.riposte(self)
 
 ## Stirred, and the rest with it. A blow heavy enough, or one that does not find it already drawing back, breaks what it was about to do.
-func _answer(hard: float, unaware: bool) -> void:
+func _answer(hard: float, unaware: bool, beat := 1) -> void:
 	if unaware:
 		st = "close"
 		cd = 0.3
@@ -435,6 +435,13 @@ func _answer(hard: float, unaware: bool) -> void:
 			if st != "rest":
 				st = "rest"
 				t = 0.75 if hard >= 1.5 else 0.34
+	if beat > 1 and not mid and hard < 1.5:      # a slow blade gives him the time in which a quick one would have come again: he answers it as he did that second cut
+		if K.has("flanks"):
+			_springs(8.5)
+			return
+		cd = 0.0
+		stung = 1
+		Foes.turns.last = -9.0
 
 ## It leaps back out of reach, and is soon in again.
 func _springs(go: float) -> void:
@@ -478,11 +485,12 @@ func _jerk(secs: float, far := false) -> void:
 	one = {"n": "hit", "t": 0.0, "d": secs}
 	if far: one.far = true
 
-const HEFT := 0.22         ## a blow that takes so much of a boar's life at once checks it; the common cuts do not, however many
+const HEFT := 0.22         ## a blow that takes so much of a boar's life at once checks it; the common cuts do not, however many (one of a slow weapon is two of them: Fight.ARM.beat)
 
 ## A boar is not held by quick cuts (Robin, 2026-12-29: "very easy to kill"): after the second it swings its tusks at him. Only a heavy blow checks it, and not twice running.
-func _answer_boar(share: float) -> void:
-	stung += 1
+func _answer_boar(share: float, beat := 1) -> void:
+	stung += beat
+	share /= beat
 	if open > 0.0:      # it reels, or stands dazed: let it
 		_jerk(0.28)
 		return

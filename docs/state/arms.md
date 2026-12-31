@@ -26,13 +26,13 @@ Each is to be used differently. `hook`: the second blow in a row a raised shield
 
 | Thing | Model | What sets it apart | How one gets it |
 | --- | --- | --- | --- |
-| Tusk dagger | tuskDagger | chapter 0's quick blade: a boar's tusk ground to an edge, 30 cm, four blows to the wooden sword's three and light on the breath, but it reaches no further than a hand and a forearm (1.1 m); twice as hard from behind and on one who stands open | a workbench: one tusk, leather, sinew, wood; known once he has held a tusk |
+| Tusk dagger | tuskDagger | chapter 0's quick blade: a boar's tusk ground to an edge, 30 cm, **two blows to the wooden sword's one, the pace a sword had until 2026-12-31** (Robin), and a little lighter on the breath, but it reaches no further than a hand and a forearm (1.1 m), and mail turns more of it; twice as hard from behind and on one who stands open | a workbench: one tusk, leather, sinew, wood; known once he has held a tusk |
 | Copper axe, copper pickaxe | copperAxe, copperPick | tools, between flint and iron | the anvil |
 | Iron pickaxe | ironPick | breaks stone soonest | the anvil; Eadric |
-| Forged sword | plainSword | as the raiders' iron sword, a little better | the anvil |
+| Forged sword | plainSword | as the raiders' iron sword, a little better: slow and heavy, as every sword is since 2026-12-31 (Robin), the first blow as quick as ever (`combat.md`) | the anvil |
 | Wave-forged sword | waveSword | quicker, lighter on the breath | the anvil, once he has forged a sword; rarely Skjalm |
 | The jarl's sword | jarlSword | longest and hardest of the one-handed | the jarl's hall |
-| Seax, short seax | seax, shortSeax | very quick, very short; from behind and on one who stands open two to three times as hard | the anvil; Skjalm |
+| Seax, short seax | seax, shortSeax | quick as the tusk dagger, very short; from behind and on one who stands open two to three times as hard, weak against mail otherwise | the anvil; Skjalm |
 | Bearded axe | beardedAxe | drags a shield down; fells trees | the anvil; Eadric |
 | Dane axe | daneAxe | both hands, wide, drags a shield down | the anvil; Skjalm |
 | Broad spear | broadSpear | sweeps wide for a spear, heavier | the anvil |
@@ -135,29 +135,33 @@ He may build the four once Arnor has told him (`talk:arnor:copper`) or he has he
 
 So chapter 1's best holds its own at the beginning of chapter 2, and the first new pieces are laid beside it, not under it: a helm on the wolf-skin, the bear cape over the mail.
 
-**How many blows of his it takes,** each weapon at its own pace, a minute of pressing as fast as it goes (`tusk_test only=pace`, measured 2026-12-30; the mean of all its blows, the hard third one among them):
+**How many blows of his it takes,** each weapon at its own pace, a minute of pressing as fast as it goes (`tusk_test only=pace`, measured 2026-12-31 after the paces were changed; the mean of all its blows, the hard third one among them; in brackets what it was before, where it changed):
 
 | Weapon | A blow | Blows a second | Harm a second | Breath a second | An axeman, 70 | the same in a guard's coat | A housecarl in mail, 80 | A captain in mail, 170 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Stone axe | 7 | 2.9 | 21 | 15 | 10 | 13 | 16 | 35 |
+| Stone axe | 9 (7) | 2.2 (2.9) | 20 | 14 | 8 | 10 | 12 | 27 |
 | Stone spear | 9 | 2.8 | 26 | 14 | 8 | 10 | 12 | 26 |
-| Wooden sword | 10.5 | 2.9 | 30 | 15 | 7 | 9 | 11 | 23 |
-| **Tusk dagger** (from behind twice that) | 8 | **4.1** | 32 | 12 | 10 | 12 | 15 | 32 |
-| Flint axe | 10.5 | 2.9 | 31 | 15 | 7 | 9 | 11 | 23 |
-| Flint spear | 12 | 2.8 | 32 | 14 | 6 | 8 | 10 | 21 |
-| Copper axe | 12 | 2.9 | 36 | 15 | 6 | 8 | 9 | 20 |
-| Short seax, seax (from behind two to three times that) | 10, 12 | 3.2 | 33, 39 | 8, 11 | 7, 6 | 9, 8 | 11, 10 | 24, 20 |
-| Iron mace (mail helps two fifths of what it should: not counted here) | 14 | 2.9 | 41 | 17 | 5 | 7 | 8 | 17 |
-| Bearded axe (drags shields down) | 15 | 2.9 | 43 | 15 | 5 | 6 | 8 | 17 |
-| Long spear (reach) | 16 | 2.8 | 44 | 17 | 5 | 6 | 8 | 16 |
-| The raiders' iron sword (chapter 1) | 18 | 2.9 | 51 | 15 | 4 | 5 | 7 | 14 |
-| Broad spear | 20 | 2.6 | 53 | 16 | 4 | 5 | 6 | 13 |
-| Forged sword | 20 | 2.9 | 57 | 15 | 4 | 5 | 6 | 13 |
-| Dane axe (both hands) | 30 | 2.0 | 58 | 20 | 3 | 3 | 4 | 9 |
-| Wave-forged sword | 22 | 3.0 | 65 | 13 | 4 | 4 | 5 | 11 |
-| The jarl's sword | 25 | 2.9 | 72 | 14 | 3 | 4 | 5 | 10 |
+| **Wooden sword** | 20 (10.5) | **1.4 (2.9)** | 28 (30) | 14 | 4 | 5 | 6 | 12 |
+| Flint axe | 14 (10.5) | 2.2 (2.9) | 30 | 14 | 6 | 7 | 8 | 18 |
+| **Tusk dagger** (from behind twice that) | 10.5 (8) | **2.9 (4.1)** | 31 (32) | 12 | 7 | 10 | 14 | 31 |
+| Flint spear | 12 | 2.8 | 32 | 14 | 7 | 8 | 10 | 21 |
+| Copper axe | 16 (12) | 2.2 (2.9) | 35 | 14 | 5 | 6 | 7 | 15 |
+| Short seax, seax (from behind two to three times that) | 12, 13 (10, 12) | 2.9 (3.2) | 34, 39 | 9, 12 | 6, 6 | 9, 8 | 11, 10 | 25, 22 |
+| Iron mace (mail helps two fifths of what it should: not counted here) | 18 (14) | 2.1 (2.9) | 39 | 17 | 4 | 5 | 6 | 14 |
+| Bearded axe (drags shields down) | 19 (15) | 2.2 (2.9) | 42 | 14 | 4 | 5 | 6 | 13 |
+| Long spear (reach) | 16 | 2.8 | 43 | 17 | 5 | 6 | 8 | 16 |
+| The raiders' iron sword (chapter 1) | 34 (18) | 1.4 (2.9) | 48 (51) | 14 | 3 | 3 | 4 | 8 |
+| Great mace (both hands) | 45 (27) | 1.1 (2.0) | 52 (53) | 19 | 2 | 2 | 3 | 6 |
+| Broad spear | 20 | 2.6 | 53 | 16 | 4 | 5 | 6 | 12 |
+| Forged sword | 38 (20) | 1.4 (2.9) | 53 (56) | 14 | 2 | 3 | 3 | 7 |
+| Two-handed sword | 43 (24) | 1.3 (2.5) | 55 (60) | 17 | 2 | 2 | 3 | 6 |
+| Dane axe (both hands) | 50 (30) | 1.2 (2.0) | 58 (59) | 19 | 2 | 2 | 3 | 5 |
+| Wave-forged sword | 43 (22) | 1.5 (3.0) | 64 (65) | 13 | 2 | 3 | 3 | 6 |
+| The jarl's sword | 48 (25) | 1.4 (2.9) | 67 (73) | 14 | 2 | 2 | 3 | 5 |
 
-**The tusk dagger** lies between the wooden sword and flint, over time, and is by far the quickest thing there is (`quick` 1.5, and `free` 0.04: how soon after a blow the next may begin, 0.10 for all others). There is no flint knife in this version; the flint axe and the flint spear are what it is held against. It pays by its reach and by asking twice as many blows of whoever wears mail.
+**Robin, 2026-12-31:** "Dagger is waaaay to fast. Maybe dagger should be the speeed of the sword, and the sword be slowed down by half?" So it is; every number is mine. The order, quickest first: knives (2.9), spears (2.8), axes, picks and clubs (2.2), swords (1.4), what takes both hands (1.1 to 1.3). Robin spoke of dagger and sword only: spears stand as they were;
+the two-handed ones had to follow, or a Dane axe would have been quicker than a sword, and axes and clubs were set between spear and sword.
+**The tusk dagger against the wooden sword:** over time a tenth more harm, for less breath, to a man in his shirt; from behind or on one who stands open far more; in mail less, and it has to stand 40 cm nearer. There is no flint knife in this version; the flint axe and the flint spear are what it is held against. How a slow blow is built and what breaks out of it: `combat.md`, "What a blow is".
 
 **What it costs:** a sword 4 bars of iron, a cap 2, a mail shirt 7, long mail 11: a man from head to foot some 25 bars, 250 of silver at Eadric's, or what two or three raids bring besides the silver. What is made costs a good deal more to buy than what it is made of,
 and nothing made of bought things sells for more than they cost. **The trolls' and the great raids' numbers are not in the table:** they were being built the same days; a troll's blow should lie between the captain's and the Old Man's (28 to 40) for the table to hold.

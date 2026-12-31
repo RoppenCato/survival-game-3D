@@ -430,7 +430,7 @@ func talk(words := "Talk") -> Array:
 # ---- pictures ----
 
 func pic(name_: String, o := {}) -> void:
-	if out == "": return
+	if out == "" or DisplayServer.get_name() == "headless": return      # without a window no picture is ever drawn, and the wait for one never ends
 	var v = main.view
 	var was := [v.yaw, v.pitch, v.want, v.dist]
 	if o.has("yaw"): v.yaw = h().yaw + o.yaw

@@ -338,11 +338,12 @@ const THICK := 3           ## so many steps farther up its underside still lies 
 ## left, right: it comes down on a lower one, and that one's own surface (his feet's; the thatch lies a hand's breadth over it) is y = x + y*x + z*z in this piece's measure, w between where along its slope that holds (_along). What lies under it is not drawn, and nothing else is missing:
 ## sod is half a metre thick, and cut off straight at the last hidden step it left a dark hole over the lean-to (Neil's cottage, 2026-12-31).
 ## left from, right from: it is the lower one, its top against the other's end: the corner of the higher roof goes over it, and what leans out here begins where that ends (x, along its own slope).
+## And last, how its top goes down under the roof that goes on above it (_below).
 static func unders(p: Build.Piece, e: int, all: Array[Build.Piece]) -> Array[Vector4]:
-	var o: Array[Vector4] = [WHOLE, WHOLE, FROM_TOP, FROM_TOP]
+	var o: Array[Vector4] = [WHOLE, WHOLE, FROM_TOP, FROM_TOP, _below(p, all)]
 	var none: Array[Vector4] = []
-	if p.K.corner != 0 and p.K.corner != 3 or p.K.fam == "I" or not e & (LEFT | RIGHT): return none
-	var any := false
+	var any := o[4] != Vector4.ZERO
+	if p.K.corner != 0 and p.K.corner != 3 or p.K.fam == "I" or not e & (LEFT | RIGHT): return o if any else none
 	for s: int in 2:
 		if not e & (RIGHT if s else LEFT): continue
 		var w := 1.0 if s else -1.0
@@ -356,6 +357,54 @@ static func unders(p: Build.Piece, e: int, all: Array[Build.Piece]) -> Array[Vec
 	return o if any else none
 
 const FROM_TOP := Vector4(-99, 0, 0, 0)
+
+## How much lower the thatch lies that another roof covers, by what lies over it and what it is itself: straw (s), sod (t), the low straw (l). [so much, whole as far down as this from the foot of the one above, none left from here on]. Measured on the shapes, every one over every other (eaves_test, "covered").
+## Each shape's own top ends in a straight cut, and stood up to 4 cm out of the straw that lies over it, sod up to 14, a low roof 21: flat patches in another shade, straight along the upper edge, that looked as if their texture were missing (Angus, GD, 2026-12-31).
+## Sod over sod, and low straw under steep, only as far as they are seen to: just below the steep one's rods the two grow into each other. (All of it down, 24 cm, the low roof had a step, and at the gable its wind-board stood up free: Earl, on every veranda.) Its underside, and so the room within, stays as it is.
+const LAID := {"ss": Vector3(0.065, 0.10, 0.42), "st": Vector3(0.11, 0.50, 0.95), "ts": Vector3(0.06, 0.40, 0.62), "tt": Vector3(0.075, 0.18, 0.44),
+	"sl": Vector3(0.12, 0.34, 1.0), "tl": Vector3(0.14, 0.42, 1.0), "ls": Vector3(0.11, 0.04, 0.42), "lt": Vector3(0.18, 0.02, 0.46), "ll": Vector3(0.065, 0.10, 0.42)}
+const DEEPEST := 0.25
+
+static func _straw(p: Build.Piece) -> String: return "t" if p.k.begins_with("roofT") or Looks.turf(p.k, p.v) else "l" if Fit._pitch(p.K.k) < 0.8 else "s"
+
+## How far the top of a roof goes down under the one above it: [how much, from its top whole so far down its slope, none left there]; nought where nothing lies over it.
+static func _below(p: Build.Piece, all: Array[Build.Piece]) -> Vector4:
+	if not p.K.fam in ["R", "r", "H", "V"] or p.K.corner == 3: return Vector4.ZERO
+	var o := Vector4.ZERO
+	var own := _slope(p.K, 0)
+	var foot: Vector3 = own[0]
+	var top: Vector3 = own[1]
+	var pitch := Fit._pitch(p.K.k)
+	for i in (1 if p.K.corner == 0 else 2):
+		var inv := (_foot_of(p, i).affine_inverse() if i else Transform3D.IDENTITY) * p.inv
+		for q in all:
+			if q == p or not q.K.fam in ["R", "r", "H", "V"]: continue
+			for n in (2 if q.K.corner else 1):
+				var S := _slope(q.K, n)
+				var a: Vector3 = inv * (q.X * (S[0] as Vector3))
+				var b: Vector3 = inv * (q.X * (S[1] as Vector3))
+				if absf(a.x - b.x) > 0.1 or b.z > a.z - 0.1: continue      # it falls another way
+				var past := a.z - top.z                     # so far down this one's slope its foot is,
+				var up := a.y - (top.y - past * pitch)      # and so much higher than this one there
+				if past < -0.45 or past > 1.2 or up < -0.12 or up > 0.3 or b.z > top.z - 0.4: continue      # (nor is one beside it, laid a little higher, over it)
+				if p.K.corner == 1:      # it comes to a point at the top, at its whole end
+					if absf(a.x + (1.0 if i == 0 else -1.0)) > float(S[2]) + 0.3: continue
+				elif absf(a.x - foot.x) > float(S[2]) + float(own[2]) - 0.15: continue
+				var l: Vector3 = LAID[_straw(q) + _straw(p)]
+				if absf(past) > 0.03 or up < -0.02: l = Vector3(maxf(l.x + 0.03, 0.11), maxf(l.y, 0.56), maxf(l.z, 1.0))      # laid freely the courses do not fall in step: all that is covered goes down
+				var much := clampf(l.x - up, 0.0, DEEPEST)
+				if much > o.x + 0.001 or much > o.x - 0.001 and past + l.y > o.y: o = Vector4(much, maxf(0.0, past + l.y), past + l.z, 0.0)
+	return o
+
+## The same in one number for the card (lean.z, below nought), as cut.gdshaderinc and homes_bake.gd take it apart: whole centimetres, and two steps of two. The shape itself may be drawn out (round corners) or cut off at the top.
+static func _told_below(K: Build.Kind, u: Vector4) -> float:
+	if u.x < 0.005: return 0.0
+	var F := Fit.stretch(K)
+	var made: float = Build.KIND[K.k].s[2].z if K.corner == 0 else -1.0      # where the top of its shape is
+	var top: float = K.s[2].z if K.corner == 0 else -1.0
+	var a := ((top + u.y) - F.origin.z) / F.basis.z.z - made
+	var b := ((top + u.z) - F.origin.z) / F.basis.z.z - made
+	return -(roundf(u.x * 100.0) * 10000.0 + clampf(roundf(a * 50.0), 0.0, 98.0) * 100.0 + clampf(roundf(b * 50.0), clampf(roundf(a * 50.0), 0.0, 98.0) + 1.0, 99.0))
 
 static func _over(p: Build.Piece, e: int, x: float, hid: int, all: Array[Build.Piece]) -> Vector4:
 	var foot := p.K.s[0].z
@@ -521,7 +570,8 @@ const NO_CUT := Vector4(-99, 99, -99, 99)
 static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) -> Look:
 	var L := Look.new()
 	var K := p.K
-	if e == 0 and not crest: return L
+	var under_ := _told_below(K, U[4]) if U.size() > 4 else 0.0
+	if e == 0 and not crest and under_ == 0.0: return L
 	var pitch := Fit._pitch(K.k)
 	var say := pitch + (10.0 if K.fam == "r" else 0.0)      # as the card is told it
 	if K.fam == "I":
@@ -532,14 +582,14 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 			if e & (HIP_R if s > 0.0 else HIP_L): L.more.append([Fit.ridge_end(K, false), Transform3D(Basis.from_scale(Vector3(1, Fit.stretch(K).basis.y.y, Fit.stretch(K).basis.z.z)), Vector3(K.ox + s * (K.dx + f), rise(e, 1 if s > 0.0 else 0), 0)) * Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3.ZERO), Vector4.ZERO, NO_CUT])
 		return L
 	if K.corner == 1 or K.corner == 2:
-		L.own = Vector4(1.0, pitch, 0, 4.0 if K.corner == 1 else 5.0) if e & LOW else Vector4.ZERO
+		L.own = Vector4(1.0 if e & LOW else 0.0, pitch, under_, 4.0 if K.corner == 1 else 5.0) if e & LOW or under_ != 0.0 else Vector4.ZERO
 		if K.corner == 1:
 			if e & ARM: _arm(L, Transform3D.IDENTITY, -1.0, pitch)
 			_pole(L, Transform3D.IDENTITY, -1.0 - fill(e, 0), 1.0 + 0.37, pitch)
 			_pole(L, _foot_of(p, 1), -1.0 - 0.37, 1.0 + fill(e, 1), pitch)
 		for i in 2:
 			var s := -1.0 if (i == 0) == (K.corner == 1) else 1.0
-			if fill(e, i) > 0.0: _strip(L, Build.shape_of(K.k.trim_suffix("O").trim_suffix("I")), _foot_of(p, i), s, s, Vector4(1.0 if e & LOW else 0.0, pitch, 0, 0), Vector2(-99, 99), fill(e, i), rise(e, i))
+			if fill(e, i) > 0.0: _strip(L, Build.shape_of(K.k.trim_suffix("O").trim_suffix("I")), _foot_of(p, i), s, s, Vector4(1.0 if e & LOW else 0.0, pitch, under_, 0), Vector2(-99, 99), fill(e, i), rise(e, i))
 		for i in 2: if e & (OVER2 if i else OVER): L.more.append([Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v)), _foot_of(p, i) * Transform3D(Basis.IDENTITY, Vector3(0, K.up, -1)), Vector4.ZERO, NO_CUT])
 		return L
 	var foot := K.s[0].z
@@ -552,19 +602,19 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 	for i in (2 if K.corner == 3 else 1):
 		var F := Transform3D.IDENTITY if i == 0 else Fit.other_half(K)
 		var out := foot if e & (LOW2 if i else LOW) else 0.0
-		var lean := Vector4(out, say, 0, 0)
+		var lean := Vector4(out, say, under_, 0)
 		if i: L.half = lean if out > 0.0 else Vector4.ZERO
-		else: L.own = lean if out > 0.0 else Vector4.ZERO
+		else: L.own = lean if out > 0.0 or under_ != 0.0 else Vector4.ZERO
 		var high := LIFT if e & TOP else 0.0
 		for s: float in [-1.0, 1.0]:      # as this slope sees it: over the top left is right
 			var side := s if i == 0 else -s
 			var edge := x1 if s > 0.0 else x0
 			var f := fill(e, 1 if side > 0.0 else 0)
-			if f > 0.0: _strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, say, 0, 0), Vector2(K.s[2].z + 0.01 if e & WALLED else box.z, box.w), f, rise(e, 1 if side > 0.0 else 0))
+			if f > 0.0: _strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, say, under_, 0), Vector2(K.s[2].z + 0.01 if e & WALLED else box.z, box.w), f, rise(e, 1 if side > 0.0 else 0))
 			if not e & (RIGHT if side > 0.0 else LEFT): continue
 			var under := U[1 if side > 0.0 else 0] if U.size() else WHOLE      # as far down as it is seen: into the thatch of the lower roof there
 			var from := U[3 if side > 0.0 else 2].x if U.size() else -99.0
-			_strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, say, high, s), Vector2(maxf(box.z, from), box.w))
+			_strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, say, high if high > 0.0 else under_, s), Vector2(maxf(box.z, from), box.w))
 			L.more[-1].append(_in(under, L.more[-1][1]))
 			var tip := F * Transform3D(Basis.IDENTITY, Vector3(edge + s * OUT, 0, 0))
 			var board := wind + ("Foot" if e & (LAST2 if i else LAST) else "Up") + tag

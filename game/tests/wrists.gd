@@ -129,7 +129,7 @@ func gaits() -> void:
 					l.add(wrist("L"), i)
 				tell("%s %s %s" % [t, a, g], r, l)
 
-const BLOWS := {"woodSword": ["cut1", "cut2", "last", "heavy"], "stoneAxe": ["club"], "stonePick": ["club"], "cudgel": ["club"], "flintSpear": ["stab", "stab2", "stabh", "heavy"], "torch": ["brand"], "none": ["fist", "fist2"]}
+const BLOWS := {"woodSword": ["cut1", "cut2", "last", "heavy"], "tuskDagger": ["cut1", "cut2", "last", "heavy"], "stoneAxe": ["club"], "stonePick": ["club"], "cudgel": ["club"], "flintSpear": ["stab", "stab2", "stabh", "heavy"], "torch": ["brand"], "none": ["fist", "fist2"]}
 
 func begin(n: String) -> void:
 	Fight.press(true)
@@ -152,7 +152,7 @@ func blows() -> void:
 					var o: Dictionary = main.hero.one
 					var T: float = o.get("dur", 0.4)
 					var n := ceili(T * 60.0) + (10 if c == BLOWS[t][-1] else 0)
-					if c in ["cut1", "cut2", "stab", "stab2", "fist"]: n = 17
+					if c in ["cut1", "cut2", "stab", "stab2", "fist"]: n = 17 if not o.has("lead") else ceili((T * o.hit + o.next - o.t) * 60.0) + 1      # until the next of the row may begin
 					if main.args.has("pic"):
 						await shots("blow_%s_%s_%s_%s" % [t, a, g, c], n / int(main.args.get("gap", "2")), int(main.args.get("gap", "2")))
 						continue
