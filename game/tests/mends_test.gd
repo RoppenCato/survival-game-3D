@@ -2,11 +2,12 @@ extends "res://tests/tries_test.gd"
 ## What was mended of the faults the ten builds showed (Dale, 2026-12-31), each with a check that failed before:
 ##   GODOT="--fixed-fps 60" W=960 H=400 T=175 sh tools/run.sh ground=build bot=mends_test part=stairs out=C:/folder most=160
 ## posts: under a lean-to, a beam and a floor a post of either length stands on what is there and goes up to what is over it, one on another is not sunk into it, and a wall on a footing is offered on its top.
+## gables: no purlin of a wind-board stands in the room, a gable over a lower roof leans out as any other, that roof's thatch ends in the gable, no grass by a pushed wall, a log wall's foot between the stones of its footing.
 ## stairs: from floors half a metre to four and a half over the ground a stair stands on it, goes up and down under his feet, and grows and shrinks as a floor is laid under it and taken again.
 
 func play() -> void:
 	main.building(false)
-	for q: String in str(main.args.get("part", "stairs,offered,posts")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "stairs,offered,posts,gables")).split(","): await call("_" + q)
 
 func eye(o: Vector3, to: Vector3, name_: String) -> void:
 	main.hud.visible = false
@@ -169,4 +170,37 @@ func _posts() -> void:
 			else: other.append(said(g))
 		want(good == 5, "a wall on a footing %.2f high: on its top at %d of 5 looks %s" % [up, good, other])
 		main.building(false)
+	Build.clear()
+
+func _gables() -> void:
+	for n: String in ["windFoot", "windUp", "windFootL", "windUpL", "windFootS", "windUpS"]:
+		var b := Shades.mesh(n).get_aabb()
+		want(b.position.x > -Eaves.OUT - 0.012, "%s begins %.3f from its board: %.3f into the room behind boards" % [n, -b.position.x, -b.position.x - Eaves.OUT])
+	# a house whose gable stands over the roof of a porch as wide as it is
+	Build.clear()
+	rows = []
+	flat(0.0, 10.0, 0.25)
+	floors("found", -2, 2, -2, 2)
+	room("logs", -2, 2, -2, 2, {Vector2i(1, 2): ["door", 0]})
+	roof_z("roof", -2, 2, -2, 2, W)
+	for z: int in [-2, 2]: gables("gable", 0, W, z)
+	for x: int in [-1, 1]: P("roofL", x, W - 1, 3, 0.0)
+	posts([[-2, 4], [2, 4]], 0.0)
+	push(-2, 0, -1, 2)
+	push(-2, 0, 1, 2)
+	stand_all()
+	await step(4)
+	var ends_ := {}
+	for p in Build.parts:
+		if p.k != "roof": continue
+		var out_: Vector3 = p.X.basis.x * (1.0 if p.eaves & Eaves.RIGHT else -1.0 if p.eaves & Eaves.LEFT else 0.0)
+		ends_[(p.at - O).snapped(Vector3.ONE * 0.1)] = roundi(out_.z)
+	want(ends_.size() == 4 and ends_.keys().all(func(v: Vector3) -> bool: return ends_[v] == int(signf(v.z))), "a gable over a lower roof leans out as the free one does: %s" % ends_)
+	var low := Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "roofL")
+	want(low.size() == 2 and low.all(func(p: Build.Piece) -> bool: return p.eaves & Eaves.WALLED != 0), "the porch's thatch ends in the gable")
+	var logs := Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "logs" and p.out == 0)
+	want(logs.size() > 3 and logs.all(func(p: Build.Piece) -> bool: return p.mesh.get_aabb().position.y < -0.08), "the lowest logs go down between the stones: %s" % [logs.map(func(p: Build.Piece) -> float: return snappedf(p.mesh.get_aabb().position.y, 0.01))])
+	var by := 0
+	for i in 9: for k in 2: by += int(Build.covers(O.x - 2.6 - 0.3 * k, O.z - 1.6 + 0.4 * i))
+	want(by == 18, "no grass within 0.3 of a pushed wall: %d of 18 places" % by)
 	Build.clear()

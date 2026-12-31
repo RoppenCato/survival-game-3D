@@ -245,7 +245,7 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 
 static var _cheeks := {}
 
-## The boards of a cheek end under what lies over them.
+## The boards of a cheek end in what lies over them, and the outermost in the wall itself: where they ended before both there was a crack at the upper corner, between the beam along the head and the boards over it.
 static func _cheek(n: String, over: float, b: Bay, slanted := true) -> ArrayMesh:
 	var steep := b.steep if slanted else 0.0
 	var low := 0.32 if b.sill and not b.knees else 0.0      # into the ground, between the stones
@@ -253,7 +253,10 @@ static func _cheek(n: String, over: float, b: Bay, slanted := true) -> ArrayMesh
 	if _cheeks.has(key): return _cheeks[key]
 	var a := Shades.mesh("bayCheek" + n).surface_get_arrays(0)
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	for i in V.size(): V[i].y = minf(V[i].y, over - 0.02 - maxf(0.0, V[i].z) * steep) - (low if V[i].y < 0.13 else 0.0)
+	var edge := float(n) / 10.0 - 0.07
+	for i in V.size():
+		if V[i].z > edge: V[i].z += 0.055
+		V[i].y = minf(V[i].y, over - (0.0 if slanted else 0.02) - maxf(0.0, V[i].z) * steep) - (low if V[i].y < 0.13 else 0.0)
 	a[Mesh.ARRAY_VERTEX] = V
 	a[Mesh.ARRAY_TANGENT] = null
 	var m := ArrayMesh.new()

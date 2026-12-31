@@ -1001,9 +1001,9 @@ static func bars(x: float, z: float, y: float) -> Piece:
 ## Whether no grass stands there: a floor, a hearth or a rug lies on the ground.
 static func covers(x: float, z: float) -> bool:
 	for p in near(x, z, 1.6):
-		if p.bay != null and p.bay.sill and p.y - Land.height(x, z) < 0.7:      # what a wall pushed out has made of floor
+		if p.bay != null and p.bay.sill and p.y - Land.height(x, z) < 0.7:      # what a wall pushed out has made of floor, and so far round it as a blade leans in
 			var q := p.inv * Vector3(x, p.y, z)
-			if absf(q.x - p.K.ox) < p.K.dx + 0.1 and q.z > p.K.dz0 - 0.1 and q.z < p.K.dz1 + 0.1: return true
+			if absf(q.x - p.K.ox) < p.K.dx + 0.3 and q.z > p.K.dz0 - 0.35 and q.z < p.K.dz1 + 0.35: return true
 		if not p.k in NO_GRASS or absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6 or p.y - Land.height(x, z) > 0.7: continue
 		var l := p.bi[0] * Vector3(x, p.y, z)
 		var b := p.K.box_half[0]
@@ -1224,8 +1224,12 @@ static func _eaves(p: Piece) -> void:
 	for i in 1 + int(p.K.corner == 3):
 		var r := p.rid if i == 0 else p.more[0]
 		var v := p.lean.half if i else p.lean.own
-		RenderingServer.instance_geometry_set_material_override(r, (_mat_cut if v != Vector4.ZERO or to_cut(p.k, p.K.cut) else _mat).get_rid())
+		RenderingServer.instance_geometry_set_material_override(r, (_mat_cut if v != Vector4.ZERO or e & Eaves.WALLED or to_cut(p.k, p.K.cut) else _mat).get_rid())
 		RenderingServer.instance_geometry_set_shader_parameter(r, "lean", v)
+		if p.K.fam == "R" and p.K.corner == 0:
+			var box := p.K.cut.box() if p.K.cut != null else Eaves.NO_CUT
+			if e & Eaves.WALLED: box.z = p.K.s[2].z + 0.01
+			RenderingServer.instance_geometry_set_shader_parameter(r, "cutBox", box)
 	for q: Array in p.lean.more:
 		var r := _instance(q[0], q[2] != Vector4.ZERO or q[3] != Eaves.NO_CUT)
 		if q[2] != Vector4.ZERO: RenderingServer.instance_geometry_set_shader_parameter(r, "lean", q[2])
