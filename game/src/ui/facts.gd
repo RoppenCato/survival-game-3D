@@ -45,10 +45,7 @@ static func _n(x: float) -> String:
 	return "%d" % roundi(x) if absf(x - roundf(x)) < 0.05 else "%.1f" % x
 
 ## How many blows of it fall in a second when they follow each other.
-static func pace(it: String) -> float:
-	var k := _kind(it)
-	var s: String = {"spear": "stab", "axe": "club", "pick": "club", "great": "great1", "long": "long1", "throw": "throwAxe"}.get(k, k)
-	return float(Fight.arm(it).get("quick", 1.0)) / float(Fight.STROKE.get(s, Fight.STROKE.cut1).dur)
+static func pace(it: String) -> float: return Fight.pace(it)
 
 ## {words: number}, in the order they are shown.
 static func numbers(it: String) -> Dictionary:

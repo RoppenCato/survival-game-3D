@@ -74,8 +74,10 @@ static func _armed(o: Dictionary) -> Dictionary:
 
 static func _made(o: Dictionary) -> Body.Track:
 	var when: Array[float] = []
-	for i in 21: when.append(i * 0.035)
-	when.append_array([0.78, 0.88, 1.0])
+	if o.has("when"): when = o.when
+	else:
+		for i in 21: when.append(i * 0.035)
+		when.append_array([0.78, 0.88, 1.0])
 	var rows := []
 	var tips: Array[Vector3] = []
 	var ways: Array[Vector3] = []
@@ -404,7 +406,7 @@ static var TRACK := {
 		[0.00, {"h": [0, -0.10, -0.10], "hr": [-10, -3, 0], "c": [-14, -14, -8], "fL": [0.15, 0.20, 6, 0], "fR": [-0.17, -0.24, -34, 0], "hd": [10, 14]}],
 		[0.40, {"h": [0, -0.13, -0.09], "hr": [-10, 6, 0], "c": [-10, 18, -5], "hd": [2, 8]}],
 		[1.00, {"h": [0, -0.05, 0], "hr": [-12, 4, 0], "c": [-12, 8, 0], "hd": [0, 0]}]]),
-}.merged(Blows.tracks()).merged(Greats.tracks())
+}.merged(Blows.tracks()).merged(Greats.tracks()).merged(Swords.tracks())
 
 ## He aims a throw: as the throw begins, held there
 static var AIM := {"spear": _aim(TRACK.throwSpear), "throw": _aim(TRACK.throwAxe)}

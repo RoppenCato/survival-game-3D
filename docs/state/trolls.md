@@ -62,6 +62,8 @@ Thirty rounds of each in the arena, fought by script (`troll_fight only=gear`, 2
 | Rime-thurs | 24 of 30 | 136 s (53 to 155) | heel 4, stamp 2 | 30 of 30 | 81 s (70 to 93) | nothing |
 | The very old one | 17 of 30 | 67 s (52 to 76) | slam 13 | 30 of 30 | 49 s (43 to 59) | nothing |
 
+With the swords' slower, heavier blows (2026-12-31, `combat.md`) the brute stands an iron sword 27 s and a flint axe 42 (twelve each); the others were not measured again.
+
 One who sees three of ten coming, with flint and leather, fell to the brute ten times of ten, to the lean one five of ten, to the crawler one of ten. Changed after the first thirty: the crawler from 230 to 290 life (iron had it down in nine
 seconds), the very old one from 660 to 560 and his blows from 50 to 46 (flint and wolf-skin had won one of twenty). With iron and mail and that much care nobody falls: that is chapter 2's reward, and a mean one can be made with `dm` and `wk`.
 
