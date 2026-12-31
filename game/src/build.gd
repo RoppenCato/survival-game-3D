@@ -39,7 +39,7 @@ const OURS := {"gate": Gate.OF, "floorP": {"like": "floor", "n": "Floor on posts
 		"w": [[-1.24, -1.24, 0, 2.1, 0.09, 1.04, 1.04], [1.24, 1.24, 0, 2.1, 0.09, 1.04, 1.04], [-1.24, 1.24, 0, 0.95, 0.10, -0.62, -0.62]], "d": [1.30, -1.26, 1.10, 0.28, 2.18], "r": 1.75},
 	"charClamp": {"like": "bench", "n": "Charcoal clamp", "thing": "charClamp", "c": {"wood": 8, "stone": 4}, "vars": 1, "after": "butch", "b": [[0, 0.42, 0, 0.85, 0.42, 0.85]], "w": [[0, 0, 0, 0.86, 0.90]], "r": 1.5},
 	"furnace": {"like": "bench", "n": "Furnace", "thing": "furnace", "c": {"stone": 18, "wood": 4}, "vars": 1, "after": "charClamp", "b": [[0, 0.58, 0, 0.42, 0.58, 0.42]], "w": [[0, 0, 0, 1.16, 0.46]], "r": 1.3},
-	"smithHearth": {"like": "bench", "n": "Smith's hearth", "thing": "smithHearth", "c": {"stone": 16, "wood": 6, "leather": 3}, "vars": 1, "after": "loom", "b": [[0, 0.40, 0, 0.56, 0.40, 0.45], [1.15, 0.45, 0, 0.45, 0.45, 0.26]], "w": [[-0.16, 0.16, 0, 0.80, 0.44], [0.95, 1.45, 0, 0.95, 0.26]], "r": 1.9},
+	"smithHearth": {"like": "bench", "n": "Smith's hearth", "thing": "smithHearth", "c": {"stone": 16, "wood": 6, "leather": 3}, "vars": 1, "after": "loom", "b": [[0, 0.40, 0, 0.56, 0.40, 0.45], [1.15, 0.45, 0, 0.45, 0.45, 0.26]], "w": [[-0.16, 0.16, 0, 0.80, 0.44], [0.95, 1.45, 0, 0.95, 0.26]], "r": 1.9, "out": 1.2},      # out: its smoke gathers under the roof before it (forge.gd)
 	"anvil": {"like": "bench", "n": "Anvil", "thing": "anvil", "c": {"wood": 4, "stone": 4, "copperBar": 2}, "vars": 1, "after": "smithHearth", "b": [[0, 0.38, 0, 0.27, 0.38, 0.25]], "w": [[0, 0, 0, 0.78, 0.27]], "r": 0.9},
 	# Skuggaby's lamp, the thanks for the bell (quest.bell): one is his in every home, more for copper
 	"copperLamp": {"like": "torch", "n": "Copper lamp", "thing": "", "c": {"copperBar": 1, "leather": 1}, "loss": 5.0, "vars": 1, "after": "torch", "b": [[0, -0.13, 0.17, 0.13, 0.22, 0.19]], "w": null, "r": 0.4, "fire": 0.15, "at": -0.236, "out": 0.25},
@@ -1743,6 +1743,7 @@ static func start(main: Node3D = null) -> void:
 	TheirGround.start()
 	Perch.start()
 	Hearths.start()
+	Forge.start()
 	Trodden.start()
 	version += 1
 	parts = []
@@ -1843,6 +1844,7 @@ static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
 	if it: it.ghost.tick(dt)
 	Perch.tick(dt)
 	Hearths.tick(dt)      # what a fire brings with it,
+	Forge.tick(dt)
 	Trodden.tick(dt)      # and the ground round the house
 	if not _warm.is_empty(): warm()
 
