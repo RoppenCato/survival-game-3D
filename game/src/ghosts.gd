@@ -86,6 +86,7 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		hint.set_instance_shader_parameter("reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]) if p.k == "floorP" else Vector4(-1, -1, -1, -1))
 		hint_mat.set_shader_parameter("tone", hue(0.0 if g.block != null else 100.0 if p.K.thing != "" else p.h).srgb_to_linear())
 	Shipyard.show_where(g if g != null and g.k == "slip" else null, how, mat)
+	_borne(Moved.along if g != null else [])
 	if g == null:
 		to = null
 		key = ""
@@ -215,6 +216,21 @@ func _eaves(m: MeshInstance3D, L: Eaves.Look, how: Material, S: Transform3D) -> 
 		T[i].set_instance_shader_parameter("cutBox", L.more[i][3])
 	for i in T.size(): T[i].visible = i < n
 
+var borne: Array[MeshInstance3D] = []         ## what goes along with a thing he has taken up (moved.gd), where it will be
+
+func _borne(L: Array) -> void:
+	for i in L.size():
+		if i == borne.size():
+			var m := MeshInstance3D.new()
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.material_override = mat
+			_cut(m, null)
+			m.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
+			borne.append(m)
+			add_child(m)
+		borne[i].mesh = L[i][0]
+	for i in borne.size(): borne[i].visible = i < L.size()
+
 ## Nothing would hold it: a thin line from each of its lowest corners to where it would fall.
 func _hang(g: Snap.Ghost) -> void:
 	var L := PackedVector3Array()
@@ -278,4 +294,6 @@ func tick(dt: float) -> void:
 	no = maxf(0.0, no - dt)
 	var aside := Vector3(sin(no * 70.0) * no * 0.22, 0, 0) if no > 0.0 else Vector3.ZERO
 	var s := 1.0 + 0.004 * sin(time * 5.0)
-	ghost.transform = Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(Vector3(s, s, s)), at + Basis(Vector3.UP, a) * aside) * stretch
+	var X := Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(Vector3(s, s, s)), at + Basis(Vector3.UP, a) * aside)
+	ghost.transform = X * stretch
+	for i in borne.size(): if borne[i].visible: borne[i].transform = X * (Moved.along[i][1] as Transform3D)
