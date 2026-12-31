@@ -64,6 +64,7 @@ func _at(q: Array, settle := 0.0) -> void:
 	key(KEY_W)
 	var L := PackedFloat32Array()
 	var C := PackedFloat32Array()
+	var G := PackedFloat32Array()      # a tenth of them took the card less than its tenth: that number hardly moves when others use the card too
 	var sum := [0.0, 0.0, 0.0]      # the card, its most, the drawing calls
 	var id := get_viewport().get_viewport_rid()
 	await _live(5.0, func(dt: float, code: float) -> void:
@@ -72,11 +73,13 @@ func _at(q: Array, settle := 0.0) -> void:
 		if main.args.has("slow") and dt > 24.0: say("   slow: %.0f ms, of it our code %.1f, drawing calls %.1f" % [dt, code, RenderingServer.viewport_get_measured_render_time_cpu(id)])
 		var g := RenderingServer.viewport_get_measured_render_time_gpu(id)
 		sum[0] += g
+		G.append(g)
 		sum[1] = maxf(sum[1], g)
 		sum[2] += RenderingServer.viewport_get_measured_render_time_cpu(id))
 	key(KEY_W, false)
 	if main.args.has("pics"): await pic("fr%d" % int(q[1]))
 	var n := L.size()
 	L.sort()
+	G.sort()
 	C.sort()
-	say("%-46s %4.0f a second; middle %.1f ms, one in a hundred %.1f, worst %.1f, over 16 ms %d; card %.1f (most %.1f), drawing calls %.1f, code %.1f (one in a hundred %.1f)" % [q[0], n / 5.0, L[n / 2], L[int(n * 0.99)], L[-1], (L as Array).filter(func(x: float) -> bool: return x > 16.0).size(), sum[0] / n, sum[1], sum[2] / n, C[n / 2], C[int(n * 0.99)]])
+	say("%-46s %4.0f a second; middle %.1f ms, one in a hundred %.1f, worst %.1f, over 16 ms %d; card %.1f (a tenth of them under %.2f, most %.1f), drawing calls %.1f, code %.1f (one in a hundred %.1f)" % [q[0], n / 5.0, L[n / 2], L[int(n * 0.99)], L[-1], (L as Array).filter(func(x: float) -> bool: return x > 16.0).size(), sum[0] / n, G[n / 10], sum[1], sum[2] / n, C[n / 2], C[int(n * 0.99)]])

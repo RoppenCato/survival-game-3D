@@ -9,7 +9,14 @@ MODELS = os.path.join(HERE, '../../assets/models')
 FROM = os.path.join(HERE, '../../assets/world')
 
 # which old house (its number in assets/world/houses.json.gz, which is its room's number too: indoors.gd) gives way to which new one
-LOTS = {2: 'homes_long1', 0: 'homes_house1'}
+LOTS = {
+    0: 'house1', 1: 'store1', 2: 'long1', 3: 'store2', 4: 'byre1',                                                              # Brynjasmark
+    5: 'long2', 6: 'veranda2', 7: 'store4', 8: 'byre2', 9: 'smithy1', 10: 'loft1', 11: 'store5', 12: 'turf1', 13: 'store3',     # Dagnysnes
+    14: 'cross1', 15: 'store2', 16: 'house2', 17: 'store6', 18: 'boathouse1',
+    19: 'long3', 20: 'store3',                                                                                                  # Torstensdal
+    21: 'long4', 22: 'store5', 23: 'byre2t', 24: 'veranda3', 25: 'store2', 26: 'boathouse1t',                                   # Saltvik
+    27: 'veranda1', 28: 'lean1'}                                                                                                # Tangholm
+KEPT = ('store', 'byre', 'smithy', 'boathouse', 'lean')      # what stands in these stays: the new ones are as large within, and the game fills them by their number (indoors.gd)
 
 
 class Hand:
@@ -43,6 +50,9 @@ def set_down(w, lands):
     kit = buildings.kits()
     stock = water.Stock()
     for k, name in LOTS.items():
+        name = 'homes_' + name
+        if name not in kit: continue
+        keep = old[k]['id'] in KEPT
         room = h['rooms'][k]
         lot, was = room['lot'], old[k]
         q = kit[name]
@@ -51,7 +61,10 @@ def set_down(w, lands):
         hw, hd = was['w'] / 2, was['d'] / 2
         r = q['reach']
         within = lambda x, z, m=.3: abs(x - X) < hw + m and abs(z - Z) < hd + m
-        under = lambda x, z: any(X + a['x0'] - .5 < x < X + a['x1'] + .5 and Z + a['z0'] - .5 < z < Z + a['z1'] + .5 for a in q['slabs'])       # on the new house's floors
+        roofed = q['slabs'] + [dict(zip(('x0', 'z0', 'x1', 'z1'), p)) for p in q.get('covers', [])]
+        under = lambda x, z: any(X + a['x0'] - .5 < x < X + a['x1'] + .5 and Z + a['z0'] - .5 < z < Z + a['z1'] + .5 for a in roofed)       # on the new house's floors, or under a low roof of its
+        inside = lambda x, z: keep and abs(x - X) < hw - .1 and abs(z - Z) < hd - .1
+        up = q['floor'] - .1 if keep else 0.                    # how much higher its floor lies than the old one's
         gone = set()
         for t in was['things']:
             at = np.array([X + t[10], y + t[11], Z + t[12]])
@@ -62,14 +75,17 @@ def set_down(w, lands):
             i = int(np.argmin(d.sum(1) + A[:, 15] * 9))
             built = t[0][0] in 'bh' and t[0][1].isupper()          # of the house itself; what stood about it stays, if the new one leaves it room
             if d[i].max() > .4 or not (built or within(at[0], at[2], .2) or under(at[0], at[2])): continue
+            if not built and inside(at[0], at[2]):
+                if up > .05: L[i][10] += up
+                continue
             L[i][15] = 1.
             gone.add((t[0], i))
-        def left(p, x, z, m=.25): return (len(p) > 6 and (p[5], int(p[6])) not in gone) if isinstance(p, list) and len(p) > 6 else not within(x, z, m)
+        def left(p, x, z, m=.25): return inside(x, z) or (len(p) > 6 and (p[5], int(p[6])) not in gone) if isinstance(p, list) and len(p) > 6 else not within(x, z, m)
         h['solids'] = [p for p in h['solids'] if left(p, p[0], p[1])]
-        h['walls'] = [p for p in h['walls'] if not (within(p[0], p[1]) and within(p[2], p[3]))]
+        h['walls'] = [p for p in h['walls'] if not (within(p[0], p[1]) and within(p[2], p[3])) or inside(p[0], p[1]) and inside(p[2], p[3])]
         h['slabs'] = [p for p in h['slabs'] if not within((p['x0'] + p['x1']) / 2, (p['z0'] + p['z1']) / 2)]
         h['roofs'] = [p for p in h['roofs'] if abs(p[0] - X) + abs(p[1] - Z) > .1]
-        for key in ('v_fires', 'shafts', 'smokes', 'v_beds', 'lamps', 'v_seats', 'v_things', 'benches', 'tables', 'chests'): h[key] = [p for p in h[key] if not (within(p['x'], p['z'], .6) or under(p['x'], p['z']))]
+        for key in ('v_fires', 'shafts', 'smokes', 'v_beds', 'lamps', 'v_seats', 'v_things', 'benches', 'tables', 'chests'): h[key] = [p for p in h[key] if inside(p['x'], p['z']) or not (within(p['x'], p['z'], .6) or under(p['x'], p['z']))]
         h['v_doors'] = [p for p in h['v_doors'] if p['lot']['x'] != X or p['lot']['z'] != Z]
         s = Hand(w)
         s.i = int(room['l'])

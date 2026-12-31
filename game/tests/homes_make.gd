@@ -3,7 +3,13 @@ extends Bot
 ##   GODOT="--fixed-fps 60" W=3440 H=1440 T=280 sh tools/run.sh ground=build bot=homes_make out=C:/folder most=260 [only=long1,house1] [view=round,in,near]
 const Kinds := preload("res://tests/homes_kinds.gd")
 const Bake := preload("res://tests/homes_bake.gd")
-const LIST := [["long1", "weaver", 2, 1], ["house1", "fisher", 1, 1]]
+const LIST := [      ## [the kind, the craft, the rank, the seed, what else]: which lot each stands on is tools/world/homes.py's
+	["long1", "weaver", 2, 1], ["house1", "fisher", 1, 1], ["store1", "", 1, 1], ["store2", "", 1, 1], ["byre1", "", 1, 1],
+	["veranda1", "fisher", 1, 1], ["lean1", "", 0, 1],
+	["long2", "farmer", 2, 1], ["veranda2", "fisher", 1, 1], ["loft1", "merchant", 2, 1], ["turf1", "thrall", 0, 1], ["cross1", "merchant", 2, 1], ["house2", "fisher", 1, 1],
+	["store3", "", 0, 1], ["store4", "", 2, 1], ["store5", "", 1, 1], ["store6", "", 1, 1], ["byre2", "", 1, 1], ["smithy1", "", 1, 1], ["boathouse1", "", 1, 1],
+	["long3", "fisher", 1, 1], ["long4", "smith", 1, 1], ["veranda3", "fisher", 1, 1],
+	["byre2t", "", 1, 1, {"turf": true, "wall": "logs", "at": 2, "side": 1}], ["boathouse1t", "", 1, 1, {"roof": "roofT", "west": "gable", "tar": true}]]
 const H := PI / 2.0
 const W := 2.8
 var O := Vector3.ZERO
@@ -14,10 +20,11 @@ func play() -> void:
 	main.hud.visible = false
 	if main.args.has("clock"): Yard.hour = float(main.args.clock)
 	var only := str(main.args.get("only", ""))
+	if main.args.has("light"): Bake.LIGHT = float(main.args.light)
 	for q: Array in LIST:
 		if only and not q[0] in only.split(","): continue
 		plan = Kinds.new()
-		if not plan.make(q[0], q[1], q[2], q[3]):
+		if not plan.make(q[0].rstrip("t") if q.size() > 4 else q[0], q[1], q[2], q[3], q[4] if q.size() > 4 else {}):
 			say("!! no such house: " + q[0])
 			continue
 		plan.id = q[0]
@@ -51,9 +58,17 @@ func put(q: Array) -> Build.Piece:
 	if c == Fit.NO:
 		say("   no room for %s at %.1f %.1f %.1f" % [k, q[1], q[2], q[3]])
 		return null
-	var p := Build.place(k, at.x, at.y, at.z, q[4], 0, c, q[5])
-	if p == null: say("!! nothing holds %s at %.1f %.1f %.1f" % [k, q[1], q[2], q[3]])
-	else: p.d.paint = q[6]
+	var p := placed(k, at, q[4], c, q[5])
+	p.d.paint = q[6]
+	return p
+
+## As Build.place, but it asks nobody whether it holds: the plan knows that it does.
+func placed(k: String, at: Vector3, a: float, c: Fit.Cut, v: int) -> Build.Piece:
+	var p := Build.make(k, at.x, at.y, at.z, a, c)
+	p.v = v
+	p.h = maxf(Build.hold(p), 50.0)
+	Build._put(p)
+	Build._pose(p)
 	return p
 
 func lay() -> void:
@@ -105,7 +120,7 @@ func hung(q: Array, walls: Dictionary) -> void:
 		if no != "":
 			say("   %s: %s" % [q, no])
 			return
-	if Build.place(q[0], g.x, g.y, g.z, g.a, 0, null, q[4]) == null: say("!! it does not hang: %s" % [q])
+	placed(q[0], g.at(), g.a, null, q[4])
 
 # ---------------------------------------------------------------- all that is drawn of it, and in which colour
 
@@ -130,32 +145,28 @@ func all_of(p: Build.Piece) -> Array:
 	o.append([Bake.plain(p.mesh) if p.k == "hood" and p.v != 0 else p.mesh, p.X * Fit.stretch(p.K) if p.out == 0 else p.X.translated_local(Vector3(0, 0, Dress.out(p))), p.lean.own if roof else Vector4.ZERO, box, top, posts, own, p.rid])
 	for i in p.more.size():
 		if p.K.corner == 3: o.append([Build.shape_of(p.k, p.v), p.X * Fit.other_half(p.K), p.lean.half, box, top, posts, own, p.more[i]])
-	if p.crest.is_valid(): o.append([Fit.crest_shape(p.K, p.id), p.X * Fit.crest(p.K), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "crest" if plan.paint.has("crest") else own, p.crest])
+	if p.crest.is_valid(): o.append([Fit.crest_shape(p.K, p.id), p.X * Fit.crest(p.K), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "crest", p.crest])
 	for i in p.trim.size():
 		var q: Array = p.lean.more[i]
 		var n: String = _named.get(q[0].get_instance_id(), "")
 		var at := (p.X * (q[1] as Transform3D)).origin - O
 		var proud: bool = plan.proud.size() > 0 and Vector2(at.x - plan.proud[0], at.z - plan.proud[1]).length() < plan.proud[2] + 0.8
 		if n.begins_with("windTop") and not proud: continue
-		var g := ("proud" if proud else "board") if n.begins_with("wind") else "timber" if n.begins_with("eave") or n == "wallPost" or n.begins_with("bayHead") or n.begins_with("bayKnee") else "foot" if n.begins_with("foot") else "crest" if roof and absf(q[2].w) == 3.0 and plan.paint.has("crest") else own
+		var g := ("proud" if proud else "board") if n.begins_with("wind") else "timber" if n.begins_with("eave") or n == "wallPost" or n.begins_with("bayHead") or n.begins_with("bayKnee") else "foot" if n.begins_with("foot") else "crest" if roof and absf(q[2].w) == 3.0 else own
 		o.append([Bake.plain(q[0]) if g == "board" else q[0], p.X * (q[1] as Transform3D), q[2], q[3], no, Vector4(-1, 0, 0, 0), g, p.trim[i]])
 	if p.leaf_rid.is_valid(): o.append([Build.shape_of("leaf"), Build._leaf_at(p), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "leaf", p.leaf_rid])
 	return o
 
-func tint(p: Build.Piece, group: String) -> Vector3:
-	var c: Array = plan.paint.get(group, plan.paint.get({"high": "wall", "leaf": "door", "inner": "timber"}.get(group, ""), [1, 1, 1]))
-	var f := Vector3(c[0], c[1] * 0.995, c[2] * 0.985) * p.tone
-	if group == "roof" and plan.paint.has("patch"):      # an old roof: no two sheaves of an age, some laid anew, some with moss on them
-		var u := fposmod(sin((p.at.x - O.x) * 12.99 + (p.at.z - O.z) * 78.23 + p.y * 3.1 + plan.no) * 43758.5, 1.0)
-		var q: Array = plan.paint.patch if u < 0.10 else plan.paint.moss if u > 0.84 else [1, 1, 1]
-		f *= Vector3(q[0], q[1], q[2]) * (0.90 + 0.20 * fposmod(u * 17.0, 1.0))
-	return f
+## The colour laid over a part of the house. by_piece: with the lighter and darker pieces of the player's own, for one that still stands as pieces; what is made into one shape has its light and dark by where it is (weathered), or a roof showed the square its every piece ends at.
+func tint(p: Build.Piece, group: String, by_piece := false) -> Vector3:
+	var c: Array = plan.paint.get(group, plan.paint.get({"high": "wall", "leaf": "door", "inner": "timber", "crest": "roof"}.get(group, ""), [1, 1, 1]))
+	return Vector3(c[0], c[1] * 0.995, c[2] * 0.985) * (p.tone if by_piece else Vector3.ONE)
 
 func painted() -> void:
 	_names()
 	for p in Build.parts:
 		for q: Array in all_of(p):
-			var c := tint(p, q[6])
+			var c := tint(p, q[6], true)
 			if q[6] == "board": c *= Vector3(1.20, 1.75, 1.65)      # to look at only: what is written has its own colours for it (Bake.plain)
 			RenderingServer.instance_geometry_set_shader_parameter(q[7], "tint", Vector4(c.x, c.y, c.z, 1.0))
 
@@ -189,7 +200,11 @@ func pictures(n: String) -> void:
 		if v == "round":
 			for i in 4:
 				var a: float = [0.5, -0.65, PI - 0.5, PI + 0.6][i]
-				await from("%s_%d" % [n, i], O + Vector3(sin(a) * far, 1.9 if i != 1 else 5.5, cos(a) * far), O + Vector3(0, 2.6, 0))
+				var top := 2.6
+				for r: Dictionary in plan.rooms: top = maxf(top, r.ridge * 0.46)
+				if plan.kind == "store4": top = 3.9
+				var off := maxf(far, top * 2.9)
+				await from("%s_%d" % [n, i], O + Vector3(sin(a) * off, 1.9 if i != 1 else 5.5, cos(a) * off), O + Vector3(0, top, 0))
 		elif v == "near":
 			await from("%s_near0" % n, O + plan.door + Vector3(3.0, 1.7, 4.4), O + plan.door + Vector3(-0.6, 1.8, 0))
 			await from("%s_near1" % n, O + plan.door + Vector3(-4.0, 1.7, 3.4), O + plan.door + Vector3(-1.0, 1.9, 0))
@@ -204,6 +219,10 @@ func pictures(n: String) -> void:
 
 func from(name_: String, eye: Vector3, to: Vector3) -> void:
 	h().visible = false
+	if main.cam.global_position.distance_to(eye) > 40.0 or name_.ends_with("_0") or name_.ends_with("near0") or name_.ends_with("in0"):      # what hid him where he was melts slowly
+		h().place(eye - Vector3(0, 1.4, 0), 0.0)
+		main.cam.look_at_from_position(eye, to)
+		await step(25)
 	h().place(eye - Vector3(0, 1.4, 0), 0.0)      # what hides him melts away: he is where the eye is
 	main.free_eye = true
 	main.cam.look_at_from_position(eye, to)
@@ -216,85 +235,114 @@ func from(name_: String, eye: Vector3, to: Vector3) -> void:
 # ---------------------------------------------------------------- made into shapes
 
 const NEAR := 0.045              ## how far a shape seen near may lie from the player's own (the simplifier's measure, bends of the light counted in)
-const NEAR_OF := {"logs": 0.08}
+const NEAR_OF := {"logs": 0.08, "stoneT": 0.08, "roofT": 0.012, "roofTO": 0.012, "roofTI": 0.012}
 const FAR := 1.3
 const FAR_OF := {"roof": 2.3, "logs": 0.6, "window": 0.4, "door": 0.9, "post": 0.35, "postS": 0.35, "beam": 0.35, "rake": 0.45, "rakeL": 0.45}
-const FULL := 38.0               ## metres from the house's own middle where its pieces melt into the one shape for afar, and over how many
+const FULL := 38.0               ## metres from the house's own middle where the near shape melts into the one for afar, and over how many
 const MELT := 5.0
-const LATER := 0.5               ## the pieces go a little after the whole has come: their middle is known to a quarter of a metre only, and the sky shone through in dots
-var forms := {}                   ## name -> ArrayMesh, of all houses
-var rows := []                    ## of this house: [name, where, tint]
 var footed := false               ## whether stones lie along the foot of its walls
+var near_: Bake.Heap              ## this house in one, as it is seen near
 var whole: Bake.Heap              ## this house in one, as it is seen from afar
 
 static var _cut_of := {}
 
-## The house that stands there as rows of shapes: one for every part of a piece that has a colour of its own.
+## The house that stands there in two shapes: near_, as it is seen from near by, every piece as fine as the player's own but for what nobody sees; whole, as it is seen from afar and throws its shadow.
 func bake() -> void:
 	var t0 := Time.get_ticks_msec()
-	rows = []
 	footed = false
+	var of := {}
 	whole = Bake.Heap.new()
-	var tris := 0
+	near_ = Bake.Heap.new()
 	for p in Build.parts:
 		var back := p.X.affine_inverse()
 		var groups := {}
 		var ground: bool = p.K.fam in ["F", "f"] and p.y < O.y + 0.6
 		for q: Array in all_of(p):
 			if not groups.has(q[6]): groups[q[6]] = Bake.Heap.new()
-			if q[6] != "leaf": Bake.add(groups[q[6]], q, back * (q[1] as Transform3D), NEAR_OF.get(p.k, NEAR))
+			if q[6] != "leaf": Bake.add(groups[q[6]], q, back * (q[1] as Transform3D), float(main.args.near) if main.args.has("near") and str(main.args.get("of", p.k)).split("+").has(p.k) else NEAR_OF.get(p.k, NEAR))
+			var from := whole.v.size()
 			Bake.add(whole, q, Transform3D(Basis.IDENTITY, -O) * (q[1] as Transform3D), 0.6 if q[6] == "foot" else FAR_OF.get(p.k, FAR), tint(p, q[6]))
+			weathered(whole, from, q[6])
 		for g: String in groups:
 			var h: Bake.Heap = groups[g]
 			if h.i.is_empty(): continue
 			var n := Bake.name_of(h) + ("u" if ground or g == "foot" else "")
 			if not _cut_of.has(n): _cut_of[n] = Bake.welded(Bake.seen(Bake.bold(h, 0.03), 1.2, ground or g == "foot"))
 			h = _cut_of[n]
-			if h.i.is_empty(): continue
 			footed = footed or g == "foot"
-			n = "home_" + Bake.name_of(h)
-			if not forms.has(n): forms[n] = Bake.mesh(h)
-			tris += h.i.size() / 3
-			rows.append([n, Transform3D(Basis.IDENTITY, -O) * p.X, tint(p, g)])
-		if p.K.fam == "W": _backed(p)
+			var from := near_.v.size()
+			Bake.laid(near_, h, Transform3D(Basis.IDENTITY, -O) * p.X, tint(p, g))
+			of[p.k] = of.get(p.k, 0) + h.i.size() / 3
+			weathered(near_, from, g)
+		if p.K.fam == "W": _backed(p, whole)
+		if p.k in ["wall", "gable", "gableL"]: _backed(p, near_, true)
 	var t1 := Time.get_ticks_msec()
+	if main.args.has("count"): say("   %s" % [of])
+	var had := near_.i.size() / 3
+	near_ = Bake.welded(near_)
 	var was := whole.i.size() / 3
-	whole = Bake.welded(Bake.outside(Bake.bold(whole, 0.12)))
-	say("%s: %d rows, %d triangles near; far %d of %d; all shapes till now %d; %d ms, %d ms" % [plan.id, rows.size(), tris, whole.i.size() / 3, was, forms.size(), t1 - t0, Time.get_ticks_msec() - t1])
+	if main.args.bake != "near": whole = Bake.welded(Bake.outside(Bake.bold(whole, 0.12)))
+	say("%s: %d triangles near of %d, %d far of %d; %d ms, %d ms" % [plan.id, near_.i.size() / 3, had, whole.i.size() / 3, was, t1 - t0, Time.get_ticks_msec() - t1])
 
-## Behind every wall as it is seen from afar stands a plain dark one: logs and boards of so few corners no longer meet, and the sky shone through.
-func _backed(p: Build.Piece) -> void:
+## The weather on it, by where in the house a corner lies and never by which piece it is of: a wall is a little paler here and darker there; on a thatched roof is written how much moss may grow (the colour's alpha; shaders/thing.gdshaderinc, MOSSY), most along its ridge.
+func weathered(h: Bake.Heap, from: int, g: String) -> void:
+	var roof := g in ["roof", "crest"]
+	for j in range(from, h.v.size()):
+		var v := h.v[j]
+		var a := 0.0
+		if roof:
+			var top := 0.0
+			for r: Dictionary in plan.rooms: if v.x > r.x0 - 1.2 and v.x < r.x1 + 1.2 and v.z > r.z0 - 2.2 and v.z < r.z1 + 2.2: top = maxf(top, r.ridge)
+			a = plan.moss + 0.42 * (1.0 - smoothstep(0.15, 1.9, top - v.y)) if plan.moss > 0.0 else 0.0
+		else:
+			var f := 1.0 + 0.16 * _noise.get_noise_3d(v.x * 0.45, v.y * 0.30, v.z * 0.45 + plan.no * 31.0)
+			for z in 3: h.c[j * 4 + z] = clampi(roundi(h.c[j * 4 + z] * f), 0, 255)
+		h.c[j * 4 + 3] = clampi(roundi(a * 255.0), 0, 255)
+
+static var _noise := _made_noise()
+static func _made_noise() -> FastNoiseLite:
+	var n := FastNoiseLite.new()
+	n.seed = 7
+	n.frequency = 1.0
+	return n
+
+## Behind every wall as it is seen from afar stands a plain dark one: logs and boards of so few corners no longer meet, and the sky shone through. Within a wall of boards near by as well (near): the day showed between them in slits.
+func _backed(p: Build.Piece, to: Bake.Heap, near := false) -> void:
 	var c := p.K.cut if p.K.cut != null else Fit.Cut.new()
+	var top := Vector4(1, -1, 1, -1) if p.k == "gable" else Vector4(0.5, -0.5, 0.5, -0.5) if p.k == "gableL" else c.top
 	var q := p.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0] as PackedByteArray
 	var mean := Vector3.ZERO
 	for j in range(0, q.size(), 400): mean += Vector3(q[j], q[j + 1], q[j + 2]) / (q.size() / 400.0)
-	mean = mean * tint(p, p.d.get("paint", "")) * 0.42
+	var by := tint(p, p.d.get("paint", ""))
+	mean = Vector3(mean.x * pow(by.x, 0.45), mean.y * pow(by.y, 0.45), mean.z * pow(by.z, 0.45)) * (0.55 if near else 0.65)
 	var h := Bake.Heap.new()
-	for z: float in [0.012, -0.012]:
+	var u := 1.0 if near else 1.02
+	var y0 := 0.0 if near else -0.05
+	var y1 := W - 0.02 if near else W + 0.16
+	for z: float in ([0.003, -0.003] if near else [0.012, -0.012]):
 		var at := h.v.size()
-		for e: Vector2 in [Vector2(-1.02, -0.05), Vector2(1.02, -0.05), Vector2(1.02, W + 0.16), Vector2(-1.02, W + 0.16)]:
+		for e: Vector2 in [Vector2(-u, y0), Vector2(u, y0), Vector2(u, y1), Vector2(-u, y1)]:
 			var x := clampf(e.x, c.x0, c.x1)
-			h.v.append(Vector3(x, minf(e.y, minf(c.top.x + c.top.y * x, c.top.z + c.top.w * x) + 0.10), z))
+			h.v.append(Vector3(x, maxf(y0, minf(e.y, minf(top.x + top.y * x, top.z + top.w * x) + (-0.03 if near else 0.10))), z))
 			h.n.append(Vector3(0, 0, signf(z)))
 			h.c.append_array([clampi(int(mean.x), 0, 255), clampi(int(mean.y), 0, 255), clampi(int(mean.z), 0, 255), 0])
 		h.i.append_array([at, at + 2, at + 1, at, at + 3, at + 2] if z > 0.0 else [at, at + 1, at + 2, at, at + 2, at + 3])
 	var X := Transform3D(Basis.IDENTITY, -O) * p.X
 	if p.out != 0: X = X.translated_local(Vector3(0, 0, Dress.out(p)))
-	var from := whole.v.size()
+	var from := to.v.size()
 	for j in h.v.size():
-		whole.v.append(X * h.v[j])
-		whole.n.append(X.basis * h.n[j])
-	whole.c.append_array(h.c)
-	for t in h.i: whole.i.append(from + t)
+		to.v.append(X * h.v[j])
+		to.n.append(X.basis * h.n[j])
+	to.c.append_array(h.c)
+	for t in h.i: to.i.append(from + t)
 
-## The same house in its own shapes instead of the pieces, to look at. far: in the one for afar.
+## The same house in its own shape instead of the pieces, to look at. far: in the one for afar.
 func shown(far := false) -> void:
 	Build.clear()
 	if far:
 		for m: Node in _shown: m.queue_free()
 		_shown = []
-		_show_in(Bake.mesh(whole), Transform3D.IDENTITY, Vector3.ONE)
-	else: for q: Array in rows: _show_in(forms[q[0]], q[1], q[2])
+	_show_in(Bake.mesh(whole if far else near_), Transform3D.IDENTITY, Vector3.ONE, "home")
 
 var _shown := []
 
@@ -322,7 +370,7 @@ func leaf() -> void:
 	Bake.add(h, [Build.shape_of("leaf"), null, Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0)], Transform3D.IDENTITY, NEAR)
 	var m := Bake.mesh(Bake.welded(h))
 	_save(m, n + ".0")
-	list[n] = {"box": box_of(m), "mat": "thing", "n": 1, "kind": {"full": FULL, "end": FULL + LATER, "melt": MELT, "melt_end": MELT, "cls": 0, "shade": false, "cast": true, "far_name": ""}}
+	list[n] = {"box": box_of(m), "mat": "thing", "n": 1, "kind": {"full": FULL, "end": FULL, "melt": MELT, "melt_end": MELT, "cls": 0, "shade": false, "cast": true, "far_name": ""}}
 
 ## Where a window is open: its middle over the wall's foot and its size, felt for with lines through the shape.
 static var _holes := {}
@@ -342,38 +390,15 @@ func hole(p: Build.Piece) -> Rect2:
 		_holes[key] = r.grow_individual(0.05, 0.1, 0.05, 0.1)
 	return _holes[key]
 
-## How far its heart lies from a row, in the row's own axes, in one number under nought (Things.heart_of reads it): quarters of a metre, seven bits aside and along, six up.
-static func heart(X: Transform3D, at: Vector3) -> float:
-	var q := X.affine_inverse() * at
-	return -1.0 - float(clampi(roundi((q.x + 16.0) * 4.0), 0, 127) + 128 * clampi(roundi((q.z + 16.0) * 4.0), 0, 127) + 16384 * clampi(roundi((q.y + 10.0) * 4.0), 0, 63))
-
 func write() -> void:
 	var name_ := "homes_" + plan.id
 	var far := Bake.mesh(whole)
 	var b := far.get_aabb()
 	_save(far, name_ + ".1")
-	var none := Bake.Heap.new()      # near, nothing of its own is drawn: the pieces are. But all measure from its middle, so its box is the same
-	for v: Vector3 in [b.position, b.end, b.position]:
-		none.v.append(v)
-		none.n.append(Vector3.UP)
-		none.c.append_array([128, 128, 128, 0])
-		none.i.append(none.i.size())
-	_save(Bake.mesh(none), name_ + ".0")
-	list[name_] = {"box": box_of(far), "mat": "thing", "n": 2, "kind": {"full": FULL, "melt": MELT, "end": 620.0, "melt_end": 0.0, "cls": 3, "shade": true, "cast": true, "far_name": name_}}
-	for n: String in forms:
-		if list.has(n): continue
-		_save(forms[n], n + ".0")
-		list[n] = {"box": box_of(forms[n]), "mat": "thing", "n": 1, "kind": {"full": FULL, "end": FULL + LATER, "melt": MELT, "melt_end": MELT, "cls": 0, "shade": false, "cast": false, "far_name": ""}}
+	_save(Bake.mesh(near_), name_ + ".0")
+	list[name_] = {"box": box_of(far), "mat": "home", "n": 2, "kind": {"full": FULL, "melt": MELT, "end": 620.0, "melt_end": 0.0, "cls": 3, "shade": true, "cast": true, "far_name": name_}}
 	leaf()
-	var mid := b.get_center()
 	var o := {"id": plan.id_of(), "what": plan.craft_of(), "kind": plan.kind, "rank": plan.rank, "south": plan.south, "size": [plan.w, plan.d], "floor": plan.base, "shapes": [name_], "reach": [_r(b.position.x, 0.01), _r(b.position.z, 0.01), _r(b.end.x, 0.01), _r(b.end.z, 0.01), _r(b.end.y, 0.01)]}
-	var names := []
-	var L := []
-	for q: Array in rows:
-		if not names.has(q[0]): names.append(q[0])
-		var X: Transform3D = q[1]
-		L.append([names.find(q[0]), _r(X.origin.x), _r(X.origin.y), _r(X.origin.z), _r(atan2(X.basis.z.x, X.basis.z.z), 0.0001), _r(q[2].x), _r(q[2].y), _r(q[2].z), int(heart(X, mid))])
-	o.parts = {"names": names, "rows": L}
 	for k in ["doors", "walls", "solids", "slabs", "lit", "panes", "seats"]: o[k] = []
 	for p in Build.parts:
 		var X := Transform3D(Basis.IDENTITY, -O) * p.X
@@ -400,7 +425,8 @@ func write() -> void:
 	o.doors.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.main and not y.main)
 	for d: Dictionary in o.doors: d.erase("main")
 	for q: Array in plan.bars: o.walls.append([_r(q[0]), _r(q[1]), _r(q[2]), _r(q[3]), q[4], _r(q[5]), _r(plan.base - 0.3)])
-	for q: Array in plan.solids: o.solids.append([_r(q[0]), _r(q[1]), q[2], _r(q[3])])
+	for q: Array in plan.solids + plan.solids_out: o.solids.append([_r(q[0]), _r(q[1]), q[2], _r(q[3])])
+	o.covers = plan.covers
 	_floors(o)
 	for q: Dictionary in plan.slabs: o.slabs.append(q)
 	o.free = _free(o)
@@ -487,7 +513,10 @@ func written(whole_list: bool) -> void:
 	var f := ProjectSettings.globalize_path(TO)
 	var had := {}
 	if FileAccess.file_exists(f + "home_buildings.json"): had = JSON.parse_string(FileAccess.get_file_as_string(f + "home_buildings.json"))
+	var before := {}
+	if FileAccess.file_exists(f + "home_shapes.json"): before = JSON.parse_string(FileAccess.get_file_as_string(f + "home_shapes.json"))
 	if whole_list: had = {}
+	else: list.merge(before)
 	had.merge(kit, true)
 	var o := FileAccess.open(f + "home_buildings.json", FileAccess.WRITE)
 	var lines := []
@@ -495,9 +524,7 @@ func written(whole_list: bool) -> void:
 	o.store_string("{\n" + ",\n".join(lines) + "\n}\n")
 	o.close()
 	var used := {"home_leaf": true}
-	for n: String in had:
-		used[n] = true
-		for q: String in had[n].parts.names: used[q] = true
+	for n: String in had: used[n] = true
 	o = FileAccess.open(f + "home_shapes.json", FileAccess.WRITE)      # tools/world/homes.py puts them among the others (new.json)
 	var keep := {}
 	for n: String in list: if used.has(n): keep[n] = list[n]

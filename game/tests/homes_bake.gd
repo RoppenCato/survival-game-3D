@@ -8,6 +8,7 @@ class Heap:
 	var c := PackedByteArray()
 	var i := PackedInt32Array()
 
+static var LIGHT := 0.12         ## metres from black to white
 static var _coarse := {}
 
 ## A shape with as few triangles as leave it within so many metres of itself. In the editor's own simplifier (ImporterMesh): colours follow their corners.
@@ -19,11 +20,17 @@ static func coarse(m: Mesh, err: float) -> Heap:
 		var a := m.surface_get_arrays(s)
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 		if err > 0.0:
+			# it looks at the form alone: the rings in the end of a log went, and the knots in the planks. So every corner is held out by its lightness while it reckons
+			var form := a.duplicate()
+			var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX].duplicate()
+			var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var C: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
+			for j in V.size(): V[j] += N[j] * (C[j * 4] * 0.35 + C[j * 4 + 1] * 0.5 + C[j * 4 + 2] * 0.15) / 255.0 * LIGHT
+			form[Mesh.ARRAY_VERTEX] = V
 			var q := ImporterMesh.new()
-			q.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", Data.COLOUR)
+			q.add_surface(Mesh.PRIMITIVE_TRIANGLES, form, [], {}, null, "", Data.COLOUR)
 			q.generate_lods(25.0, 60.0, [])
-			a = q.get_surface_arrays(0)
-			idx = a[Mesh.ARRAY_INDEX]
+			idx = q.get_surface_arrays(0)[Mesh.ARRAY_INDEX]
 			var scale := 1.0
 			for l in q.get_surface_lod_count(0):
 				if q.get_surface_lod_size(0, l) * scale > err: break
@@ -160,6 +167,25 @@ static func add(o: Heap, q: Array, X: Transform3D, err: float, tint := Vector3.O
 					for z in 3: o.c.append(clampi(roundi(255.0 * pow(clampf(pow(C[j * 4 + z] / 255.0, 2.2) * tint[z], 0.0, 1.0), 1.0 / 2.2)), 0, 255))
 					o.c.append(C[j * 4 + 3])
 			o.i.append(to[j])
+
+## A heap laid into another: where, and what over its colours.
+static func laid(o: Heap, h: Heap, X: Transform3D, tint := Vector3.ONE) -> void:
+	var from := o.v.size()
+	var B := X.basis.inverse().transposed()
+	for j in h.v.size():
+		o.v.append(X * h.v[j])
+		o.n.append((B * h.n[j]).normalized())
+	var c := h.c.duplicate()
+	if tint != Vector3.ONE:
+		var to: Array[PackedByteArray] = []
+		for z in 3:
+			var t := PackedByteArray()
+			t.resize(256)
+			for q in 256: t[q] = clampi(roundi(255.0 * pow(clampf(pow(q / 255.0, 2.2) * tint[z], 0.0, 1.0), 1.0 / 2.2)), 0, 255)
+			to.append(t)
+		for j in range(0, c.size(), 4): for z in 3: c[j + z] = to[z][c[j + z]]
+	o.c.append_array(c)
+	for t in h.i: o.i.append(from + t)
 
 static func mesh(h: Heap) -> ArrayMesh:
 	rounded(h)

@@ -140,6 +140,7 @@ func _materials() -> void:
 		["cloth", ["SWAY .17", "GRAIN .25", "INK 1."], "cull_disabled"],
 		["lit", ["FADE", "LIT", "GRAIN .25", "INK 1."], ""], ["farlit", ["MULTI", "LIT", "GRAIN .25", "INK 1."], ""],     # built things with panes that shine: the colour's alpha is how much (tools/sculpt/cold_kit.py)
 		["slim", ["FADE", "SLIM", "LIT", "GRAIN .25", "INK 1."], ""], ["slender", ["FADE", "SLIM", "GRAIN .25", "INK 1."], ""],     # posts, lanterns, roofed lanes, with panes and without: whole and early they go from before the eye
+		["home", ["FADE", "MOSSY", "GRAIN .25", "INK 1."], "cull_disabled"], ["homeshadow", ["SHADOWS"], "cull_disabled"],     # a village's house in one shape: the colour's alpha is how much moss grows there; both sides are drawn, for under the eaves one sees the straw from within (homes_make.gd)
 		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
 		["far", ["MULTI", "CROWN", "INK 0."], "cull_disabled"], ["treefar", ["LEAF", "SWAY .055", "GRAIN .20", "INK .5", "TWIG", "CROWN"], "cull_disabled"], ["firfar", ["LEAF", "SWAY .055", "GRAIN .20", "INK .5", "CROWN"], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
 		mats[q[0]] = Data.shader("thing", q[2], q[1])
@@ -495,7 +496,7 @@ func _make(g: int) -> void:
 	else:
 		_add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_OFF, at, tint)
 		_add(L, Data.mesh(k.name, 1), m, near, far, on, at, tint)
-		if k.shade: _add(L, Data.mesh(k.name, 1), mats.bushshadow if k.leafy else mats.treeshadow if k.mat == "tree" else mats.shadow, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_SHADOWS_ONLY, at, tint)
+		if k.shade: _add(L, Data.mesh(k.name, 1), mats.bushshadow if k.leafy else mats.treeshadow if k.mat == "tree" else mats.homeshadow if k.mat == "home" else mats.shadow, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_SHADOWS_ONLY, at, tint)
 	if k.tree: _add(L, Data.mesh(k.far_name, "far"), mats.get(k.mat + "far", m), far, Vector2(1500.0, 0.0), S.SHADOW_CASTING_SETTING_OFF, at.scaled_local(Vector3.ONE * k.far_k), tint)
 	rids[g] = L
 	if k.leafy and not _brushed.has(g):   # known to Brush once and for all: it holds this same list, which empties and fills again

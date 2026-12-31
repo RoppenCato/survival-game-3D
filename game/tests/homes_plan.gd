@@ -44,6 +44,7 @@ var extra := []                   ## shapes that are no piece: [shape, Transform
 var hang := []                    ## what is laid on walls once they stand: [prop | hood | hung, x, z of the wall, y, which, along the wall]
 var push := {}                    ## Vector3i(x, z, storey) of a wall -> steps out
 var paint := {}                   ## a name -> the colour laid over it
+var moss := 0.0                   ## how much moss may grow on its thatch (0: none, nor any thatch)
 var things := []                  ## [shape, x, y, z, turned, size]
 var rooms := []
 var beds := []
@@ -53,6 +54,8 @@ var smokes := []
 var shafts := []
 var slabs := []
 var seats := []
+var solids_out := []              ## what stops a man out of doors: [x, z, r, y]
+var covers := []                  ## ground under its roofs that has no floor: [x0, z0, x1, z1]
 var door := Vector3.ZERO
 var doors := []
 var proud := []                   ## the one great gable, on the hall and one or two proud houses of a village, that has horns and red carved boards: [x, z, half its width, aisles and all]. All other boards are plain wood and cross nowhere, on small roofs and gates always (Angus, GD, after three who judged blind)
@@ -153,6 +156,13 @@ func block(M: Array, o := {}) -> void:
 			piece(is_, e.x, y, e.z, e.turn(), look.get(is_, -1), "door" if is_ == "door" else "wall" if s == 0 else "high", {"edge": e.at(), "storey": s, "open": is_ == "door"})
 		if posts: _frame(C, E, y, (upper if s else walls), y0)
 	var top := y0 + n * W
+	var rise: float = o.get("rise", 0.0)
+	if rise > 0.0:      # its walls go on by less than a storey, so that a roof can come down far over a porch and leave room for a man under it. Where an aisle opens (sides left out of it) there is a beam alone
+		for e in E:
+			if not o.get("rise_open", []).has(e.at()): piece(o.get("rise_wall", "wall"), e.x, top, e.z, e.turn(), look.get(o.get("rise_wall", "wall"), -1), "high", {"phase": 9.0, "top": [rise, 0.0, rise, 0.0]})
+			piece("beam", e.x, top + rise, e.z, e.turn(), -1, "timber", {"phase": 9.2})
+		for m: Mass in M: for c: Vector2 in [Vector2(m.x0, m.z0), Vector2(m.x1, m.z0), Vector2(m.x1, m.z1), Vector2(m.x0, m.z1)]: piece("post", c.x, top + rise - W, c.y, 0.0, -1, "timber", {"phase": 9.1})
+		top += rise
 	var low: bool = o.get("low", false)
 	_ends(M, C, E, top, o.get("gable", "gable"), low, look, o.get("skip", []))
 	roofs(M, top, o.get("roof", "roof"), low, o.get("paint_roof", "roof"))
@@ -194,6 +204,31 @@ func _ends(M: Array, _C: Dictionary, E: Array[Flank], top: float, k: String, low
 			piece(kk, e.x, top + y, e.z, a, look.get(kk, -1), "gable", {"phase": 12 + y / 100.0, "top": cut if absf(mid - (q.x + q.y) / 2.0) > 0.1 else [mid - y, (q.y - q.x) / 2.0, mid - y, (q.y - q.x) / 2.0]})
 			y += W
 
+## A wall across a mass from one long side to the other, and boards up to its roof: behind an open porch under the same roof, or where a lower roof meets a higher house. at: where along the ridge; way: 1 or -1, which way is out; walls by their middle as in block, "" for none.
+func across(m: Mass, at: int, way: int, top: float, k: String, o := {}) -> void:
+	var E: Array[Flank] = []
+	var from := m.x0 if m.along == "z" else m.z0
+	var to := m.x1 if m.along == "z" else m.z1
+	for u in range(from + 1, to, 2):
+		var e := Flank.new()
+		e.x = u if m.along == "z" else at
+		e.z = at if m.along == "z" else u
+		e.nx = 0 if m.along == "z" else way
+		e.nz = way if m.along == "z" else 0
+		E.append(e)
+	var v: Dictionary = o.get("v", {})
+	for e in E:
+		var is_: String = o.get("walls", {}).get(e.at(), k)
+		if is_ != "": piece(is_, e.x, base, e.z, e.turn(), v.get(is_, -1), "door" if is_ == "door" else "wall", {"edge": e.at(), "storey": 0, "open": is_ == "door"})
+		if top > base + W + 0.1 and is_ != "": piece("wall", e.x, base + W, e.z, e.turn(), v.get("wall", -1), "high", {"phase": 9.0, "top": [top - base - W, 0.0, top - base - W, 0.0]})
+		piece("beam", e.x, top, e.z, e.turn(), -1, "timber", {"phase": 9.3})
+	if o.get("gable", "gable") != "": _ends([m], {}, E, top, o.get("gable", "gable"), false, v, [])
+
+## Something that stands out of doors under a roof of the house: benches, barrels, firewood.
+func outside(n: String, x: float, z: float, a := 0.0, r := 0.0, high := 0.9, up := 0.0, s := 1.0) -> void:
+	thing(n, x, z, a, up, s)
+	if r > 0.0: solids_out.append([x, z, r, base + up + high])
+
 ## How high the roof is over the two ends of a side: at its own left and right, seen from within its own axes.
 func _over(M: Array, e: Flank) -> Vector2:
 	var a := e.turn()
@@ -234,7 +269,8 @@ func aisle(S: Array, way: Vector2i, top: float, o := {}) -> void:
 			var turn := a + H * t
 			var down := cos(turn) * way.x - sin(turn) * way.y      # its own x goes out, or in
 			piece(ks, c.x - way.x * 0.5, base, c.y - way.y * 0.5, turn, v.get(ks, -1), "wall", {"phase": 13, "box": [-0.5, 0.5, -9.0, 9.0], "top": [top - 0.5 - base, -down, top - 0.5 - base, -down]})
-	for c: Vector2i in ends: if ends[c] == 1 or o.get("posts", false): piece("post", c.x, base, c.y, 0.0, -1, "timber", {"phase": 13.5})
+			if top - base > W + 0.1: piece("wall", c.x - way.x * 0.5, base + W, c.y - way.y * 0.5, turn, v.get("wall", -1), "high", {"phase": 13, "box": [-0.5, 0.5, -9.0, 9.0], "top": [top - 0.5 - base - W, -down, top - 0.5 - base - W, -down]})
+	for c: Vector2i in ends: if ends[c] == 1 or o.get("posts", false): piece("post", c.x, minf(base, top - 1.0 - W), c.y, 0.0, -1, "timber", {"phase": 13.5})      # as high as the eaves: what is too long of it stands in the ground
 
 ## A lean-to of one square's depth along sides of the house: a low slope from under its eaves (top) outward. from: the sides it stands against (all with the same way out). walls as in block, by its own outer sides; open: posts alone.
 func lean_to(S: Array, way: Vector2i, top: float, o := {}) -> void:
@@ -258,10 +294,11 @@ func lean_to(S: Array, way: Vector2i, top: float, o := {}) -> void:
 				var ks: String = walls.get(side, o.get("sides", k))
 				if ks != "": piece(ks, side.x, y0, side.y, a + H * t, o.get("v", {}).get(ks, -1), "aisle")
 		piece("beam", f.x, top - 1.0, f.y, a, -1, "timber")
-	for c: Vector2i in ends: piece("post", c.x, y0, c.y, 0.0, -1, "timber")
+	for c: Vector2i in ends: piece("post", c.x, minf(y0, top - 1.0 - W), c.y, 0.0, -1, "timber")
+	if o.get("floor", "") == "": for s: Vector2i in S: covers.append([s.x + way.x - 1, s.y + way.y - 1, s.x + way.x + 1, s.y + way.y + 1])
 	for s: Vector2i in S:
 		var c := s + way
-		piece(o.get("roof", "roof") + "L", c.x, top - 1.0, c.y, a, -1, o.get("paint_roof", "roof"))
+		piece("roofL", c.x, top - 1.0, c.y, a, -1, "roof")      # sod lies on steep roofs only: a low one beside it is thatched
 
 # ---------------------------------------------------------------- within
 

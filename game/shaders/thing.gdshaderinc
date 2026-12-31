@@ -45,6 +45,9 @@ varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
 #ifdef LIT
 varying float vLit; /* a pane of horn or gut with a light behind it: how much it shines by itself; about .03: indoors, where no snow or wet ever lies, though the same log's outer side is out in the weather */
 #endif
+#ifdef MOSSY
+varying float vMo; /* a thatched roof of a house in one shape: how much moss may grow there, 0 none and nothing thatched. Straw of many years and moss lie over the whole roof as they please, by where in the world it is: they end at no piece's edge */
+#endif
 #ifdef MULTI
 varying float vBare; /* a crown far off without its leaves: ragged, a haze of twigs */
 #endif
@@ -123,6 +126,9 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #ifdef LIT
   vLit=CUSTOM0.a;
 #endif
+#ifdef MOSSY
+  vMo=CUSTOM0.a;
+#endif
 #if defined(LEAF) && defined(FADE) && !defined(SHADOWS)
   if(sway>.12){ vLf=1.; vec3 fp=q-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
 #ifdef THIN
@@ -198,6 +204,10 @@ void fragment(){
   vec3 c=vC, wn=normalize(vWN); /* no moss in the north's cave: the great stones there are bare (home water's has an oak in it) */ if(uFellT>-.5&&vW.x<4000.) c=mix(c,dot(c,vec3(.33,.45,.22))*vec3(1.20,.98,.84),smoothstep(-.01,.03,c.g-c.r*.94)*smoothstep(.02,.07,min(c.r,c.g)-c.b));
 #ifdef CROWN
   c*=mix(1.,.40+1.15*lf,step(.5,vCrown));
+#endif
+#ifdef MOSSY
+  if(vMo>.01){ float n1=texture(uN,vW.xz*.052+vW.y*.021).r, n2=texture(uN,vec2(vW.x+vW.y*.7,vW.z-vW.y*.7)*.23).g, n3=texture(uN,vec2(vW.x-vW.y*.6,vW.z+vW.y*.6)*.92).r; c*=1.+(n1*.65+n2*.35-.5)*.62; c*=mix(vec3(1.06,.99,.90),vec3(.94,1.,1.10),smoothstep(.36,.64,n2));
+    /* most at the ridge and towards the north, in clumps with ragged edges */ float mo=smoothstep(.50,.72,vMo*.72+.16*smoothstep(.10,.55,-normalize(vWN).z)+(n1-.5)*.55+(n2-.5)*.62+(n3-.5)*.42); c=mix(c,dot(c,vec3(.35,.5,.15))*vec3(1.02,1.05,.30),mo*.56); }
 #endif
 #ifndef LEAF
   if(!FRONT_FACING) wn=-wn;
