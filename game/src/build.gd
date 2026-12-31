@@ -1249,6 +1249,7 @@ static func _lean(p: Piece) -> void:
 		_unsolid(q)
 		_undraw(q)
 		q.K = Fit.kind(q.k, c)
+		q.K0 = q.K
 		_fit_boxes(q)
 		Snap.add(q)
 		_solid(q)
