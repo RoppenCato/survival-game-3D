@@ -444,44 +444,76 @@ const WELL := 4.6          ## and no wider than this is an opening
 static func wells(p: Build.Piece) -> Array:
 	var o := []
 	var S: Array[Build.Piece] = []
-	var R := Build.near(p.x, p.z, 6.5)
-	for q in R: if Treads.knows(q.k) and absf(q.y + Build.WALL - p.y) < 0.15: S.append(q)
+	var near := Build.near(p.x, p.z, 6.5)
+	for q in near: if absf(q.y + Build.WALL - p.y) < 0.15 and Treads.knows(q.k): S.append(q)
 	if S.is_empty(): return o
-	R = R.filter(func(q: Build.Piece) -> bool: return q.K.fam in ["F", "f"] and absf(q.y - p.y) < 0.12 or q.K.fam == "W" and (absf(q.y - p.y) < 0.12 or absf(q.y + q.K0.s[2].y - p.y) < 0.25))
+	var R: Array[Build.Piece] = []
+	for q in near:
+		var up := q.y - p.y
+		if up > 0.25 or up < -3.4: continue
+		match q.K.fam:
+			"F", "f": if absf(up) < 0.12: R.append(q)
+			"W": if absf(up) < 0.12 or absf(up + q.K0.s[2].y) < 0.25: R.append(q)
 	for i in 4:
-		var T := _side(p.K, i)
+		var X := p.X * _side(p.K, i)
 		var half := p.K.dx if i < 2 else absf(p.K.dz1 - p.K.dz0) / 2.0
+		var Y := X.affine_inverse()
+		var stairs := false
+		for q in S:
+			var c := Y * q.at
+			stairs = stairs or c.z > 0.4 and c.z < WELL + 1.5 and absf(c.x) < half + 2.9
+		if not stairs: continue
+		var by: Array[Build.Piece] = []      # who can be there at all
+		for q in R:
+			var c := Y * q.at
+			if absf(c.z) < 3.2 and absf(c.x) < half + 3.2: by.append(q)
+		# from where to where nothing is on its other side: looked for at every quarter of a metre, and then where it begins and ends
+		var n := maxi(3, roundi(half * 8.0))
 		var from := 99.0
 		var to := 99.0
-		var stairs := false
-		var n := roundi(half * 20.0)
-		for j in n + 1:      # past its last one what is found is closed
-			var x := -half + 0.05 + j * 0.1
-			var open := false
-			if j < n and Build._top(p, p.X * (T * Vector3(x, 0, -0.06)), 0.0, 0.0) > -1e8 and not _closed(p.X * (T * Vector3(x, 0, 0.12)), p, R):
-				var far := 0.0
-				for k in range(1, int(WELL / 0.2)):
-					if _closed(p.X * (T * Vector3(x, 0, 0.12 + k * 0.2)), p, R):
-						far = 0.12 + k * 0.2
-						break
-				open = far > 0.0
-				if open and not stairs: for k in range(0, int(far / 0.4) + 1):
-					var w := p.X * (T * Vector3(x, 0, 0.12 + k * 0.4))
-					if S.any(func(q: Build.Piece) -> bool:
-						var l := q.inv * w
-						return absf(l.x) < 1.0 and absf(l.z) < 2.6): stairs = true
-			if open and from > 90.0: from = x - 0.05
+		var last := -half + 0.03
+		for j in n + 1:
+			var x := lerpf(-half + 0.03, half - 0.03, float(j) / n)
+			var open := _open(X, x, p, by)
+			if open and from > 90.0: from = -half if j == 0 else _where(X, last, x, p, by)
 			elif not open and from < 90.0:
-				to = x - 0.05
+				to = _where(X, x, last, p, by)
 				break
-		if from > 90.0 or to - from < 0.25 or not stairs: continue
+			last = x
+		if from > 90.0: continue
+		if to > 90.0: to = half
+		if to - from < 0.25: continue
+		var mid := (from + to) / 2.0
+		var far := 0.0
+		for k in range(1, int(WELL / 0.2)):
+			if _closed(X * Vector3(mid, 0, 0.12 + k * 0.2), p, R):
+				far = 0.12 + k * 0.2
+				break
+		if far == 0.0: continue
+		stairs = false
+		for q in S:      # over it, or beside it: an opening need not be square
+			for k in int(far / 0.4) + 1:
+				var l := q.inv * (X * Vector3(mid, 0, 0.12 + k * 0.4))
+				if absf(l.x) < 2.9 and absf(l.z) < 2.6: stairs = true
+		if not stairs: continue
 		for s: float in [-1.0, 1.0]:      # round the opening's corner, over the end of the one there
 			var e := from if s < 0.0 else to
-			if _closed(p.X * (T * Vector3(e + s * 0.08, 0, 0.12)), p, R, true) and _closed(p.X * (T * Vector3(e + s * 0.08, 0, -0.08)), p, R, true):
+			if _closed(X * Vector3(e + s * 0.08, 0, 0.12), p, by, true) and _closed(X * Vector3(e + s * 0.08, 0, -0.08), p, by, true):
 				if s < 0.0: from -= RIM
 				else: to += RIM
 		o.append([i, snappedf(from, 0.01), snappedf(to, 0.01)])
 	return o
+
+static func _open(X: Transform3D, x: float, p: Build.Piece, R: Array[Build.Piece]) -> bool:
+	return Build._top(p, X * Vector3(x, 0, -0.06), 0.0, 0.0) > -1e8 and not _closed(X * Vector3(x, 0, 0.12), p, R)
+
+## Between a place along the edge that is closed and one that is open: where it opens.
+static func _where(X: Transform3D, shut: float, open: float, p: Build.Piece, R: Array[Build.Piece]) -> float:
+	for i in 4:
+		var m := (shut + open) / 2.0
+		if _open(X, m, p, R): open = m
+		else: shut = m
+	return (shut + open) / 2.0
 
 ## A side of a floor as it is seen from its middle: x along its edge, z out over it. 0 its near edge (+z), 1 the far one, 2 its left, 3 its right.
 static func _side(K: Build.Kind, i: int) -> Transform3D:

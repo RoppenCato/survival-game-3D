@@ -1490,10 +1490,18 @@ static func _joists(p: Piece) -> void:
 static func _trims_by(p: Piece, R: Array[Piece]) -> void:
 	if not p.K.fam in ["F", "f", "W", "B", "S"]: return
 	var top := p.y + (p.K0.s[2].y if p.K.fam == "W" else WALL if p.K.fam == "S" else 0.0)
-	var L := near(p.x, p.z, 6.5)
-	var wide := p.K.fam != "B" and (Treads.knows(p.k) or L.any(func(q: Piece) -> bool: return Treads.knows(q.k)))      # a stair's opening is seen from all round it (Dress.wells)
-	for q in L if wide else R:
-		if q.k in Dress.JOISTS and (not q.rests or q.k == "floorP") and (absf(q.y - top) < 0.3 or p.K.fam == "W" and absf(q.y - p.y) < 0.3) and (wide or not _apart(p, q, 2.6)): _joists(q)
+	var S: Array[Piece] = []      # a stair's opening is seen from all round it (Dress.wells)
+	var L: Array[Piece] = []
+	if p.K.fam != "B":
+		L = near(p.x, p.z, 6.5)
+		for q in L: if Treads.knows(q.k): S.append(q)
+		if Treads.knows(p.k): S.append(p)
+	for q in R if S.is_empty() else L:
+		if not q.k in Dress.JOISTS or q.rests and q.k != "floorP": continue
+		if absf(q.y - top) < 0.3 and not _apart(p, q, 2.6): _joists(q)
+		elif absf(q.y - top) < 0.3 or p.K.fam == "W" and absf(q.y - p.y) < 0.3: for s in S: if absf(s.y + WALL - q.y) < 0.15 and absf(s.x - q.x) + absf(s.z - q.z) < 9.0:
+			_joists(q)
+			break
 
 ## A gable gets the boards he wants for it: 1 carved, -1 plain, 0 what it has by itself. What it has by itself is not kept, so that it goes on by the house.
 static func board(L: Array[Piece], to: int) -> void:
