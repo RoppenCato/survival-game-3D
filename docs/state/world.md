@@ -177,6 +177,42 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
     sky's for all others while he is inside. Six wolves, one or two at a time (those he killed are there again every morning, none within 30 m of him if he is inside; Robin, 2026-12-30: "Wolves need to respawn inside the cave every morning"; `Cave.BACK`). At 3440 by 1440 120 to 175 frames a second, by the pool 103 to 116, measured on a free card before it was dressed; the dressing and the new rock add about 0.5 to 1 ms (measured on a shared card only; the pool's mirror: 2.2 ms;
     rock far from it is left out by its layer, `Cave.ELSEWHERE`). Both maps show it as he walks it (`Cave.chart`), the abyss as nothing.
 
+## The villages' houses
+
+Robin, 2026-12-31: "Go update all the villages/cities/castles to have much nicer houses and places. So that they can be generated well with new worlds also." How it is done is mine (Earl), nothing Checked. **So far two of them stand, both in Brynjasmark**: a weaver's
+longhouse at 352, 79 and a fisher's log house with a wing at 382, 73. All other houses are still the old lists of parts (`assets/world/houses.json.gz`).
+
+- **They are built of the player's own pieces by the player's own rules**, so that what is bettered in the building is bettered in the villages when the houses are made anew. A plan comes out of a kind, a craft, a rank (0 poor, 1 plain, 2 rich) and a seed;
+  it is laid with `Build` on the building ground, furnished by craft and written out.
+  - `game/tests/homes_plan.gd`: how masses, aisles, lean-tos, roofs, gables, frames and trusses are laid. `homes_kinds.gd`: the kinds themselves and their colours, which are laid over those of `shades.gd` and never in place of them. `homes_inside.gd`: hearth,
+    beds, table, chests, what hangs and what each craft has. `homes_make.gd`: lays, looks, bakes, writes. `homes_bake.gd`: thins the shapes and takes away what nobody can see.
+  - Horns and red carved boards are only on one gable a house, and only if its kind names it (`proud`): the hall and one or two proud houses a village. All other boards, on small roofs and porches always, are plain wood (`Bake.plain`; Angus, after three who judged blind: `docs/testing/builds-judged.md`).
+- **What is written:** `assets/models/home_buildings.json`, a row a house in the kits' format (`tools/world/buildings.py`, `of_kit`), and `home_shapes.json` with the shapes. For whoever sets things round a house:
+  `size` (its box), `reach` (with the eaves and its top: x0, z0, x1, z1, top), `doors` (`at`, `yaw`; the main one first), `what` (the craft), `kind`, `rank`, `south`, `foot` (stones along its walls), and `free`: the lengths of wall that something may stand against from outside,
+  [x0, z0, x1, z1, the way it looks, how high it is free over the floor]. All in the house's own axes, its door to the south (+z).
+- **Setting them down:** at home `tools/world/homes.py`, last in `make.py`: `LOTS` says which old house gives way to which new one. The old one's parts, walls and furniture go, the lot's number stays, for people, beds, quests and `indoors.gd` know it by that;
+  under its floors the ground is bare and grows no grass, before them half a metre is trodden. In a made water: `p.house('homes_long1', x, z)`.
+- **How they are drawn: near as the pieces, far as one shape.** Within 38 m of its middle a house is rows of baked pieces (`home_<hash>`: thinned, already cut and leant, one for each colour a piece has, shared by all houses); over the last 5 m it melts into one shape for afar (`homes_<id>`), which
+  throws its shadow at every distance. All pieces of a house melt by the distance to the house's middle, not their own: a row's last number under nought holds where that lies (`Things.heart_of`).
+
+| | near, triangles | far | rows |
+| --- | --- | --- | --- |
+| The old longhouse, its parts alone | 645,000 to 657,000 | 106,000 | |
+| The old house | 422,000 to 517,000 | | |
+| The player's own pieces for the new longhouse | about 1,000,000 | | |
+| The new longhouse | 280,000 | 34,000 | 262 |
+| The new house | 246,000 | 33,000 | 238 |
+
+  The other way, each house one merged shape near too, was reckoned and not made: about 3 MB more a house, against 4.0 MB for these two together with all their pieces (105 shapes for the first, 56 more for the second, so each further one adds less). `game/shapes` is about 310 MB in all.
+
+  **What they cost** (3440 by 1440, the card shared with other builders' games, old and new data in turn): running and looking round by the two houses (`bot=frames`, the tenth of the frames that took the card least, four turns) 7.9 to 8.1 ms with the old, 8.4 to 8.7 with the
+  new by the longhouse; 8.5 to 8.9 and 9.1 by the log house: **6 and 8% more, though there are less than half the triangles**. Standing still it is 0.2 to 0.4 ms. What it goes to is not found: the pieces, the far shapes, the smoke, the light through the smoke holes and the windows, each taken
+  away by itself, gave nothing one can measure. It wants to be found before every house is one of these. Ready to play in 3.9 to 4.0 s; with the old 3.4 to 4.5.
+- **Making them:** `GODOT="--fixed-fps 60" T=280 L=400 sh tools/run.sh ground=build bot=homes_make out=C:/folder most=260 view=none bake=write [only=long1,house1]` (about 45 seconds a house, most of it the far shape), then `python tools/world/homes.py shapes`, then
+  `sh tools/world/world.sh`. Looking at one before that: the same with `W=3440 H=1440 view=round,near,in,top`, `bake=far` for how it is seen from afar.
+- **Tests:** `bot=world`, `bot=footing`, `bot=door_look all=1 only=none`, the parts `village back blot old` of `play1`. `bot=world` counts the fires at home and looks for the floor a metre inside each door: where the houses change, so may the count.
+- **Known:** clay walls still have slanting timbers inside and on the gables, as the player's own piece has them, and are to have upright ones and rails only. The houses in the world do not follow a change in `shades.gd` or in a piece until they are made anew.
+
 ## Old Aslak's yard
 
 Robin, 2026-12-30: "its better that guy lives around a house that is obvious 'Ship builder person'". How it looks and where it lies is mine (Stuart), nothing Checked.

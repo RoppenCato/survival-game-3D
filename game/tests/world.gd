@@ -88,7 +88,9 @@ func houses() -> void:
 	if Waters.at_home(): _arnors()
 	want(Houses.rooms.size() >= (30 if Waters.at_home() else 1), "%d rooms with a roof" % Houses.rooms.size())
 	var low := []
-	for d in Data.home().v_doors: if d.lot.get("floor", true) and Things.slab_at(d.lot.x, d.lot.z, d.y + 0.5) < Land.height(d.lot.x, d.lot.z): low.append([d.lot.id, d.x, d.z])
+	for d: Village.Door in Village.doors:      # a metre in from every door: the middle of a lot need not lie on a floor, where a house has a wing
+		var at := Vector2(d.x - sin(d.a), d.z - cos(d.a))
+		if d.lot.get("floor", true) and Things.slab_at(at.x, at.y, d.y + 0.5) < Land.height(at.x, at.y): low.append([d.lot.id, d.x, d.z])
 	want(low.is_empty(), "every house's floor lies over the ground %s" % [low])
 
 func _arnors() -> void:
@@ -108,7 +110,7 @@ func village() -> void:
 	var V: Node3D = Village.it
 	if Village.places.is_empty(): return
 	if Waters.at_home(): want(Village.places.size() == 6 and Village.place_at(380, 110).name == "Brynjasmark" and Village.place_at(0, 0) == null, "six places, and which one he is in")
-	if Waters.at_home(): want(Village.places[0].has("altar") and Village.fires.size() == 33 and Village.beds.size() == 39, "an altar at Brynjasmark, %d fires with the camp of those out fishing and the one under Old Aslak's tar, %d beds" % [Village.fires.size(), Village.beds.size()])
+	if Waters.at_home(): want(Village.places[0].has("altar") and Village.fires.size() == 32 and Village.beds.size() == 39, "an altar at Brynjasmark, %d fires with the camp of those out fishing and the one under Old Aslak's tar, %d beds" % [Village.fires.size(), Village.beds.size()])
 	var p: Dictionary = Village.places[0]
 	var s = Village.free_spot(p.focus[0], p.focus[1], 1.4, 3, 30)
 	want(s != null and Things.near(s.x, s.z).all(func(q): return Vector2(q[0] - s.x, q[1] - s.z).length() > q[2] + 1.39), "a free spot by the fire: %s" % s)

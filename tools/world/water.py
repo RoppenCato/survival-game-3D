@@ -1276,7 +1276,7 @@ def _building(w, kind, like=None, what=None):
     K = w._kits
     if kind in K:
         k = w.__dict__.setdefault('_made', {})
-        if kind not in k: k[kind] = {**buildings.of_kit(kind, K[kind], w.stock), 'n': 0}
+        if kind not in k: k[kind] = {**buildings.of_kit(kind, K[kind], w.stock), 'n': 0, 'row': K[kind]}
         return k[kind]
     L = [{**q, 'n': n} for n, q in enumerate(w.stock.houses) if q['id'] == kind]
     if not L: raise SystemExit(f'there is no house called {kind}: home water has {sorted({q["id"] for q in w.stock.houses})}, the table {sorted(buildings.BUILDINGS)}, the kits {sorted(K)}')

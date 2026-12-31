@@ -100,6 +100,7 @@ for q in farms: farmyards.dress(q, ground=GROUND.get(q.name))                   
 ak.by_rule(lambda: None, [(-35.8, 372.9, 1.2)])                       # a boulder stood in the way along the Long Quay: people brushed it as they went by
 isles = {k: island(k, r) for k, r in (('skarvey', 'hamlet'), ('lammey', 'farm'), ('kirkey', 'farm'), ('havrey', 'village'), ('vestrey', 'town'))}
 later = [f for f in (getattr(raids, k)(w, i) for k, i in isles.items()) if f]      # what is built of the walls' pieces when the ground lies as it will
+raids.yards()                                                          # and what lies round the houses of the guarded places
 
 grid = np.meshgrid(np.arange(city.BOX[0], city.BOX[2], .5), np.arange(city.BOX[1], city.BOX[3], .5))
 room = {r: blur(free * 1., max(1, r * 2)) for r in (.7, .8, 1., 1.2, 1.4, 1.6)}

@@ -13,7 +13,7 @@ Turns in degrees, 0 south, 90 east. Lengths in metres. A thing's own directions:
 import gzip, heapq, json, os
 import numpy as np
 from base import *
-from water import Box, Isle, Line, Stock, Water, along, deep_in, near_line, spun, within
+from water import Box, Isle, Line, Stock, Water, along, deep_in, near_line, run, spun, within
 
 C = .25                                               # the squares the ground is kept in
 OUT = 24.                                             # so far outside the outermost house it is looked at
@@ -44,12 +44,21 @@ def soft_(a, n): return np.convolve(np.pad(a, n, mode='edge'), np.ones(2 * n + 1
 
 
 class Lot:
-    """One house: its middle, how broad and deep, which way it is turned (radians), its doors (x, z, which way they look out)."""
-    def __init__(s, id, x, z, w, d, a, doors, what='', y=0.):
+    """One house: its middle, how broad and deep, which way it is turned (radians), its doors (x, z, which way they look out). kit: its row in the villages' kit (assets/models/home_buildings.json), which says where its floors
+    and low roofs lie and which lengths of its walls something may stand against."""
+    def __init__(s, id, x, z, w, d, a, doors, what='', y=0., kit=None):
         s.id, s.x, s.z, s.w, s.d, s.a, s.doors, s.what, s.y = id, float(x), float(z), float(w), float(d), float(a), doors, what, y
         word = next((k for k in str(id).replace('-', '_').split('_') if k in ROLE or k in RICH), str(id))
         s.role = ROLE.get(word) or ('home' if w * d >= 18 else 'store')
         s.rich = float(np.clip(RICH.get(word, .4) + CRAFTS.get(what, 0), 0, 1))
+        s.walls_, s.parts = None, [(0., 0., s.w, s.d)]
+        if kit and kit.get('free'):
+            if 'rank' in kit: s.rich = float(np.clip((.12, .45, .66)[int(kit['rank'])] + CRAFTS.get(what, 0), 0, 1))
+            s.walls_ = kit['free']
+            q = [(p['x0'], p['z0'], p['x1'], p['z1']) for p in kit.get('slabs', [])] + [tuple(p[:4]) for p in kit.get('covers', [])]
+            out = [(d['at'][0] + np.sin(d['yaw']) * .6, d['at'][2] + np.cos(d['yaw']) * .6) for d in kit['doors']]
+            q = [p for p in q if not any(p[0] < x < p[2] and p[1] < z_ < p[3] for x, z_ in out)]      # the porch before a door is open ground
+            s.parts = [((p[0] + p[2]) / 2, (p[1] + p[3]) / 2, p[2] - p[0], p[3] - p[1]) for p in q] or s.parts
 
     def at(s, u, v):
         q = spun(u, v, s.a)
@@ -58,13 +67,30 @@ class Lot:
     def off(s, x, z):
         """Metres from its walls, nought within."""
         u, v = spun(np.asarray(x) - s.x, np.asarray(z) - s.z, -s.a)
-        return np.hypot(np.maximum(np.abs(u) - s.w / 2, 0), np.maximum(np.abs(v) - s.d / 2, 0))
+        return np.min([np.hypot(np.maximum(np.abs(u - p[0]) - p[2] / 2, 0), np.maximum(np.abs(v - p[1]) - p[3] / 2, 0)) for p in s.parts], 0)
 
-    def sides(s):
-        """Its four walls: (which, the wall's middle, the way it looks out, how long)."""
+    def sides(s, tall=0.):
+        """Its walls: (which, the wall's middle, the way it looks out, how long). tall: only where so high a thing goes under the eaves and before no window."""
         out = []
-        for k, (u, v, t, long) in enumerate(((0, s.d / 2, 0, s.w), (s.w / 2, 0, np.pi / 2, s.d), (0, -s.d / 2, np.pi, s.w), (-s.w / 2, 0, -np.pi / 2, s.d))):
-            out.append((k, np.array(s.at(u, v)), s.a + t, long))
+        if s.walls_ is None:
+            for k, (u, v, t, long) in enumerate(((0, s.d / 2, 0, s.w), (s.w / 2, 0, np.pi / 2, s.d), (0, -s.d / 2, np.pi, s.w), (-s.w / 2, 0, -np.pi / 2, s.d))):
+                out.append((k, np.array(s.at(u, v)), s.a + t, long))
+            return out
+        rows = {}
+        for x0, z0, x1, z1, a, high in s.walls_:                       # lengths that lie on in one line are one
+            if high < tall - .05: continue
+            n, e = (np.sin(a), np.cos(a)), (np.cos(a), -np.sin(a))
+            t = sorted((x0 * e[0] + z0 * e[1], x1 * e[0] + z1 * e[1]))
+            rows.setdefault((round(a, 1), round(x0 * n[0] + z0 * n[1], 1)), []).append((*t, a, x0 * n[0] + z0 * n[1]))
+        for L in rows.values():
+            L.sort()
+            was = None
+            for t0, t1, a, off in L + [(1e9, 1e9, 0, 0)]:
+                if was and t0 < was[1] + .1: was[1] = max(was[1], t1); continue
+                if was:
+                    m, b, o = (was[0] + was[1]) / 2, was[2], was[3]
+                    out.append((len(out), np.array(s.at(np.cos(b) * m + np.sin(b) * o, -np.sin(b) * m + np.cos(b) * o)), s.a + b, was[1] - was[0]))
+                was = [t0, t1, a, off]
         return out
 
 
@@ -142,6 +168,8 @@ CRAFT = {
 
 class Yards:
     """The ground of a place and all the rules lay out on it. isle: water.py's Isle, or HomeIsle below. put: (name, x, z, turn, size) as Place.put. may: where anything may be set at all."""
+    climbs = 1.1                                      # how much of a slope one length of a fence goes up
+
     def __init__(s, isle, put, lots, focus, roads=(), taken=(), keep=(), may=None, seed=1, south=False, fenced=(), there=()):
         """there: (name, x, z) of what stands there already, for the middle of the place."""
         s.isle, s.put_, s.lots, s.focus, s.south, s.there = isle, put, lots, np.array(focus, float), south, list(there)
@@ -381,6 +409,7 @@ class Yards:
         """The ways in: where a road or a trodden way comes to the first houses, a short fence stands on either side of it, a carved post at the outer end, and the earth is worn between them. One comes in between things, not over a lawn."""
         r = s.r
         kinds = ('wattle', 'rail', 'stone') if s.south else ('rail', 'wattle')
+        few = s.south and sum(q.role in ('home', 'hall') for q in s.lots) < 3      # where two families live one carved post is enough
         for i, P in enumerate(s.comes[:3]):
             P = along(P, .5)[:, :2]
             far = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
@@ -419,7 +448,7 @@ class Yards:
                 f = s.fence(kind, L)
                 n += len(f)
                 s.laned += f
-                if f and (k < 0 or i == 0) and s.fits([p[0]], [p[1]], [0.], .4, .4, .05)[0]:
+                if f and (k < 0 or i == 0) and not (few and any(o[0].startswith('wayPost') for o in s.heart)) and s.fits([p[0]], [p[1]], [0.], .4, .4, .05)[0]:
                     m = str(r.choice(('wayPost_1', 'wayPost_2')))
                     if s.isle.there(m): s.put_(m, float(p[0]), float(p[1]), float(np.degrees(np.arctan2(-e[a][0], -e[a][1]))), 1.); s.stands(*p, .5, .5, 0.); s.heart.append((m, *p))
             if not n: continue
@@ -483,17 +512,19 @@ class Yards:
     def by_wall(s, k, h, where, lots=None, door=None):
         """Against a wall of the home, or of one of lots: where, as in CRAFT. door: how far from the door it is liked. Whether it found a place."""
         W, D, items = feature(k, s.r, s.lots[h].rich < .25)
+        tall = max([s.isle.box(e[0])[5] * e[4] for e in items if s.isle.there(e[0])], default=0.)
+        gap = 1.35 if k == 'shed' and s.isle.there(items[0][0]) else .16      # a little house of its own has its eaves clear of the great one's, and one gets round it
         best, at = -1e9, None
         for i in lots or [h]:
             q = s.lots[i]
             main = q.doors[0] if q.doors else (q.x, q.z + q.d / 2, q.a)
-            for side, m, a, long in q.sides():
+            for side, m, a, long in q.sides(tall):
                 turn = abs((a - main[2] + np.pi) % (2 * np.pi) - np.pi)
                 face = 'front' if turn < .8 else 'back' if turn > 2.3 else 'gable'
                 if long < W * .55 or face == 'front' and k in ('hay', 'dung', 'sty', 'privy', 'hens', 'shed', 'coal') and where == 'back': continue
                 t = np.arange(-long / 2 + W / 2 + .1, long / 2 - W / 2 - .1 + 1e-6, .3) if long > W + .3 else np.array([0.])
                 e = np.array(spun(1, 0, a)), np.array(spun(0, 1, a))
-                P = m + t[:, None] * e[0] + (.16 + D / 2) * e[1]
+                P = m + t[:, None] * e[0] + (gap + D / 2) * e[1]
                 ok = s.fits(P[:, 0], P[:, 1], np.full(len(t), a), W, D, .12, 0.)
                 if not ok.any(): continue
                 like = np.zeros(len(t)) + s.r.uniform(0, .5, len(t))
@@ -667,7 +698,7 @@ class Yards:
         for a, b in zip(J, J[1:]):
             m, t = (a + b) / 2, np.linspace(0, 1, 9)[:, None]
             c = s.cell(*(a + (b - a) * t).T)
-            ok.append(not any(np.hypot(m[0] - g[0], m[1] - g[1]) < g[2] / 2 + long / 2 - .35 for g in gaps) and not s.way[c].any() and not s.shut[c][2:7].any() and s.may[c].all() and np.ptp(s.H[c]) < 1.1
+            ok.append(not any(np.hypot(m[0] - g[0], m[1] - g[1]) < g[2] / 2 + long / 2 - .35 for g in gaps) and not s.way[c].any() and not s.shut[c][2:7].any() and s.may[c].all() and np.ptp(s.H[c]) < s.climbs
                       and (own is None or not ((s.own[c] != own) & (s.own[c] >= 0)).any()))
         n, i = [], 0
         while i < len(ok):
@@ -692,7 +723,7 @@ class Yards:
         sizes = [(9.4, 5.6), (7.8, 5.4), (6.6, 5.2), (5.6, 5.0), (7.2, 4.0), (4.6, 4.0), (3.9, 4.0)]
         for W, D in sizes[0 if rich > .5 else 1 if rich > .3 else 3:]:
             best, at = -1e9, None
-            for side, m, a, long in q.sides():                         # one of its sides is the house
+            for side, m, a, long in q.sides(1.):                       # one of its sides is the house
                 if long < 3.5: continue
                 e = np.array(spun(1, 0, a)), np.array(spun(0, 1, a))
                 lim = max(0., long / 2 - min(W, long) / 2 + .8)
@@ -723,20 +754,24 @@ class Yards:
         j = lambda k: float(r.uniform(-k, k))
         L = [w(-W / 2 + j(.15), -D / 2 - (.12 if wall else 0)), w(-W / 2 - .05 + j(.25), D / 2 + j(.3)), w(W / 2 + .05 + j(.25), D / 2 + j(.3)), w(W / 2 + j(.15), -D / 2 - (.12 if wall else 0))]
         door = np.array(main[:2])
-        g = min([w(-W / 2, -D * .18), w(W / 2, -D * .18), w(-W * .2, D / 2 + .1), w(W * .2, D / 2 + .1)], key=lambda p: np.hypot(*(p - door)) + 3 * s.way[s.cell(*p)])      # its gate, where one comes from the door
-        # the beds, side by side with a step between
-        beds, u = [], -W / 2 + .55
-        while u < W / 2 - 1.2:
-            left = W / 2 - .45 - u
-            n = str(r.choice(('kitchenPlot', 'city_plot_1', 'city_plot_2', 'city_plot_3'))) if D > 4.8 and left > 2.4 and s.isle.there('city_plot_1') else 'kitchenPlot'
-            b = s.isle.box(n)
-            wide, deep = b[1] - b[0], b[3] - b[2]
-            if wide > left: break
-            if deep > D - .9: break
-            v = -D / 2 + .55 + deep / 2 + float(r.uniform(0, max(0, D - 1.1 - deep)))
-            p = w(u + wide / 2, v)
-            if np.hypot(*(p - g)) > .9 + min(wide, deep) / 2: beds.append((n, p, a + np.radians(180 * int(r.integers(2)) + j(3))))
-            u += wide + float(r.uniform(.45, .75))
+        gates = sorted([w(-W / 2, -D * .18), w(W / 2, -D * .18), w(-W * .2, D / 2 + .1), w(W * .2, D / 2 + .1)], key=lambda p: np.hypot(*(p - door)) + 3 * s.way[s.cell(*p)])      # its gate, where one comes from the door
+        # the beds, side by side with a step between; a gate that leaves room for none is no gate
+        for g in gates:
+            beds, u = [], -W / 2 + .55
+            while u < W / 2 - 1.2:
+                left = W / 2 - .45 - u
+                n = str(r.choice(('kitchenPlot', 'city_plot_1', 'city_plot_2', 'city_plot_3'))) if D > 4.8 and left > 2.4 and s.isle.there('city_plot_1') else 'kitchenPlot'
+                b = s.isle.box(n)
+                wide, deep = b[1] - b[0], b[3] - b[2]
+                if wide > left: break
+                if deep > D - .9: break
+                v = -D / 2 + .55 + deep / 2 + float(r.uniform(0, max(0, D - 1.1 - deep)))
+                p = w(u + wide / 2, v)
+                if np.hypot(*(p - g)) > .9 + min(wide, deep) / 2: beds.append((n, p, a + np.radians(180 * int(r.integers(2)) + j(3))))
+                u += wide + float(r.uniform(.45, .75))
+            if beds: break
+        else:
+            s.said.append('a garden without a bed'); return None
         s.isle.paint('earth', Box(*m, W - .9, D - .7, float(np.degrees(a))), 1.2, .55)
         for n, p, t in beds: s.thing(n, *p, t)
         s.fence(kind, L, [(*g, 1.5)], not wall, least=1)
@@ -1014,10 +1049,15 @@ Isle.mow = _mow
 def setter(p):
     """How a thing is set down: what home water has goes the way of all things (Isle.put); the city's own pieces bring what stops one with them (south_kit.piece)."""
     import south_kit as kit
-    if not hasattr(Isle, '_piece'): Isle._piece = lambda s, n, x, z, a, place: kit.piece(s.w, s, n, x, z, sum(s._foot(n, x, z, a, 1.)), a, place)      # no corner of it over the ground
+    def piece(s, n, x, z, a, place):
+        bed = n.startswith('city_plot')
+        kit.piece(s.w, s, n, x, z, s.y(x, z) if bed else sum(s._foot(n, x, z, a, 1.)), a, place)      # no corner of it over the ground
+        if bed: s._lie(n, len(s.w.rows[n]) - 1, x, z, a)
+    if not hasattr(Isle, '_piece'): Isle._piece = piece
     def put(n, x, z, turn=0., size=1.):
         l = p.isle
         if n.startswith('city_'): l.todo.append(('piece', n, x, z, float(np.radians(turn)), p))
+        elif n == 'kitchenPlot': p.put(n, round(x, 3), round(z, 3), round(turn, 1), round(size, 3), lean=True)      # a bed lies as the ground does: laid level on a slope its upper side was under the grass
         else: p.put(n, round(x, 3), round(z, 3), round(turn, 1), round(size, 3))
     return put
 
@@ -1027,12 +1067,13 @@ def of_place(p):
     out = []
     for B, x, z, y, a, _, o in p.lots:
         D = [(*np.add((x, z), spun(d['x'], d['z'], a)), a + (d.get('a') or 0.)) for d in B.get('doors') or [B['door']]]
-        out.append(Lot(o.get('kit') or B['id'], x, z, B['w'], B['d'], a, D, o.get('what') or B.get('what') or '', y))
+        out.append(Lot(o.get('kit') or B['id'], x, z, B['w'], B['d'], a, D, o.get('what') or B.get('what') or '', y, B.get('row')))
     return out
 
 
-def dress(p, seed=None, south=True, stall=False, ground=None, maker=None):
-    """All that lies between the houses of a place in a made water. ground: what kept() gives for it, if it stood there before. maker: the rules, if they are not these alone (grow.py)."""
+def dress(p, seed=None, south=True, stall=False, ground=None, maker=None, clear=(), blocks=(), inside=None):
+    """All that lies between the houses of a place in a made water. ground: what kept() gives for it, if it stood there before. maker: the rules, if they are not these alone (grow.py).
+    clear: (x, z, r) where nothing may come to stand, as those who guard a place walk there; blocks: (x, z, broad, deep, turn, more) of what stands there and is not among the things set down, as a palisade; inside: an outline nothing goes beyond."""
     l, lots = p.isle, of_place(p)
     x0, x1, z0, z1 = (f(getattr(q, k) for q in lots) + e for f, k, e in ((min, 'x', -OUT - 12), (max, 'x', OUT + 12), (min, 'z', -OUT - 12), (max, 'z', OUT + 12)))
     here = lambda x, z: x0 < x < x1 and z0 < z < z1
@@ -1059,10 +1100,20 @@ def dress(p, seed=None, south=True, stall=False, ground=None, maker=None):
         for f in fields: m &= deep_in(X, Z, f, 6.) < 0
         for q in l.lakes: m &= np.hypot(X - q['x'], Z - q['z']) > q['r'] + 1.5
         for q in l.rivers: m &= near_line(X, Z, along(np.array([v[:2] for v in q['pts']], float), .5), 8.)[0] > 2.6
+        if inside is not None: m &= deep_in(X, Z, inside, 6.) > 1.4
         return m & only(X, Z) if only else m
+    fenced = []                                       # what fences and walls run there already, but for their gates
+    for points, gaps, closed, thick in [(f[0], f[1], f[2], .3) for f in l.fences] + [(q[1], q[4], q[3], q[2]['thick']) for q in l.todo if q[0] == 'wall']:
+        for a, b in (lambda P: zip(P, P[1:]))(run(points, closed, 1.95)):
+            m, e = (a + b) / 2, b - a
+            if not here(*m) or any(np.hypot(m[0] - g[0], m[1] - g[1]) < g[2] / 2 + .3 for g in gaps): continue
+            taken.append((float(m[0]), float(m[1]), float(np.hypot(*e)) + .1, thick + .3, float(np.arctan2(-e[1], e[0]))))
+            if thick < .4: fenced.append((a, b))
+    taken += list(blocks)
+    keep += list(clear)
     others = [q for q in l.lots if q[5] is not p and here(q[1], q[2])]
     for B, x, z, y, a, _, _ in others: taken.append((x, z, B['w'], B['d'], a, 1.))
-    lay = lambda: (maker or Yards)(l, setter(p), lots, p.focus, roads, taken, keep, may, l.w.seed + 31 * p.i if seed is None else seed, south, there=there).all(True, stall)
+    lay = lambda: (maker or Yards)(l, setter(p), lots, p.focus, roads, taken, keep, may, l.w.seed + 31 * p.i if seed is None else seed, south, fenced, there=there).all(True, stall)
     Y = l.by_rule(lay, [(*p.focus, 7.), *getattr(l, 'shifted', [])] + [Box(q.x, q.z, q.w + 13, q.d + 13, float(np.degrees(q.a))) for q in lots])      # no boulder of the wild in anybody's yard, and no wood
     Y.told(p.name)
     return Y
@@ -1146,6 +1197,18 @@ def fade(l, may, box):
     l.S[q[0], q[1], 0] = np.clip(np.round(was + (new - was) * m), 0, 255).astype(np.uint8)
 
 
+def unfloor(l, q):
+    """The floor of the old house that stood there, where the new one leaves it bare: worn earth close to its walls, grass beyond."""
+    for (x, z), G, c, most in ((l.grid_s(), l.S, 0, 1.3), (l.grid_a(), l.A, 1, .5)):
+        k = x[0, 1] - x[0, 0]
+        r = max(q.w, q.d) / 2 + 1.5
+        b = slice(max(0, int((q.z - r - z[0, 0]) / k)), int((q.z + r - z[0, 0]) / k) + 1), slice(max(0, int((q.x - r - x[0, 0]) / k)), int((q.x + r - x[0, 0]) / k) + 1)
+        X, Z = x[b], z[b]
+        u, v = spun(X - q.x, Z - q.z, -q.a)
+        m = (np.abs(u) < q.w / 2 + .3) & (np.abs(v) < q.d / 2 + .3)
+        G[b][..., c][m] = np.minimum(G[b][..., c], 255 * ss(most, .2, q.off(X, Z) + noise(X, Z, 1.7, 519) * .4))[m]
+
+
 # What a village of home water has on the open land beside it, where nothing may be set down since it is free for the player to build on: ways worn by feet and hooves (points, how broad, how bare), and the beasts that graze there (as ch1.gd takes them).
 OPEN = {'Brynjasmark': dict(tracks=[([(387, 86.6), (391, 84.9), (397, 81.3), (403, 77), (409.5, 73.2), (415, 71.8), (421, 72.6)], 1.7, .64), ([(394, 105.5), (397.5, 100), (403, 92), (407.6, 84), (410.5, 77), (414, 72.3)], 1.5, .56), ([(402, 93.5), (408, 95.5), (415, 101), (418, 107)], 1.4, .48)],
                             stock=[['cow', 404, 72, 2, 8.], ['sheep', 402, 94, 5, 13.], ['cow', 412, 91, 1, 7.], ['goat', 390, 117, 2, 7.], ['hen', 383, 113, 5, 6.]])}
@@ -1154,7 +1217,10 @@ OPEN = {'Brynjasmark': dict(tracks=[([(387, 86.6), (391, 84.9), (397, 81.3), (40
 def home(info, w, lands, only=None):
     """The yards of home water's villages. Houses, altars, tables, people's places and all that stood there stay; nothing is set outside the ground a village uses already, so that what the player has built beside it stays clear."""
     import south_kit as kit
+    import buildings, homes
     W = HomeWater(info, w, lands)
+    K = buildings.kits()
+    new = {(w.home['rooms'][k]['lot']['x'], w.home['rooms'][k]['lot']['z']): K['homes_' + n] for k, n in homes.LOTS.items() if 'homes_' + n in K}      # which lots have a house of the new kit
     G = kept('home')
     gx = {}
     for p in w.home['v_places']:
@@ -1169,10 +1235,12 @@ def home(info, w, lands, only=None):
             q = d['lot']
             if int(d['l']) != l.i or not here(q['x'], q['z'], 6) or q['ruin']: continue
             L.setdefault((q['id'], q['x'], q['z']), [q, []])[1].append((d['x'], d['z'], d.get('a') or 0.))
-        lots = [Lot(q['id'], q['x'], q['z'], q['w'], q['d'], q.get('a') or 0., sorted(D, key=lambda e: np.hypot(e[0] - q['door']['x'], e[1] - q['door']['z'])), q['what'], q['y']) for q, D in L.values()]
+        lots = [Lot(q['id'], q['x'], q['z'], q['w'], q['d'], q.get('a') or 0., sorted(D, key=lambda e: np.hypot(e[0] - q['door']['x'], e[1] - q['door']['z'])), q['what'], q['y'], new.get((q['x'], q['z']))) for q, D in L.values()]
+        for q in lots:
+            if q.walls_ is not None: unfloor(l, q)
         taken, keep, fenced, there = [], [], [], []
         for n, i in w.inside(np.vectorize(here, otypes=[bool])):
-            if n.startswith(SOFT) or n.startswith(('bWall', 'bDaub', 'bPost', 'bWindow', 'bDoor', 'bLeaf', 'bLog', 'bGable', 'bFloor', 'bRake', 'bStair', 'bElm')) or w.rows[n][i][15] > .5: continue
+            if n.startswith(SOFT) or n.startswith(('bWall', 'bDaub', 'bPost', 'bWindow', 'bDoor', 'bLeaf', 'bLog', 'bGable', 'bFloor', 'bRake', 'bStair', 'bElm', 'home_', 'homes_')) or w.rows[n][i][15] > .5: continue
             r = w.rows[n][i]
             size, a = float(np.linalg.norm(r[3:6])), float(np.arctan2(r[6], r[8]))
             there.append((n, float(r[9]), float(r[11])))
@@ -1199,7 +1267,7 @@ def home(info, w, lands, only=None):
         def put(n, x, z, turn=0., size=1.):
             a = float(np.radians(turn))
             if n.startswith('city_'): return kit.piece(W, isle, n, x, z, sum(isle._foot(n, x, z, a, 1.)), a)
-            isle._set(n, x, z, a, size, None, None, None, False, {})
+            isle._set(n, x, z, a, size, None, None, None, n == 'kitchenPlot', {})
         roads = [(np.array(q['pts'])[:, :2], .3) for q in ()]
         Y = Yards(isle, put, lots, p['focus'], roads, taken, keep, may, 1231 + int(p['i']), False, fenced, there).all(False)
         x, z = l.grid_a()

@@ -123,11 +123,29 @@ func _floors() -> void:
 	for n: String in Data.shapes():
 		if not n.begins_with("floor.") or not Waters.at_home(): continue
 		var m := MeshInstance3D.new()
-		m.mesh = Data.mesh(n)
+		m.mesh = _without(Data.mesh(n))
 		m.material_override = mat
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visibility_range_end = 520.0
 		add_child(m)
+
+## The same floors without those of the houses that have one of their own now (lot.floor): a new house need not cover all of the old one's ground.
+static func _without(m: ArrayMesh) -> ArrayMesh:
+	var lots := Houses.rooms.filter(func(r: Dictionary) -> bool: return r.get("lot") and r.lot.get("floor")).map(func(r: Dictionary) -> Rect2: return Rect2(r.lot.x - r.lot.w / 2.0, r.lot.z - r.lot.d / 2.0, r.lot.w, r.lot.d).grow(0.6))
+	if m == null or lots.is_empty(): return m
+	var o := ArrayMesh.new()
+	for f in m.get_surface_count():
+		var q := m.surface_get_arrays(f)
+		var at: PackedVector3Array = q[Mesh.ARRAY_VERTEX]
+		var is_: PackedInt32Array = q[Mesh.ARRAY_INDEX]
+		var left := PackedInt32Array()
+		for k in range(0, is_.size(), 3):
+			var c := (at[is_[k]] + at[is_[k + 1]] + at[is_[k + 2]]) / 3.0
+			if not lots.any(func(b: Rect2) -> bool: return b.has_point(Vector2(c.x, c.z))): left.append_array(is_.slice(k, k + 3))
+		if left.is_empty(): continue
+		q[Mesh.ARRAY_INDEX] = left
+		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, q, [], {}, m.surface_get_format(f) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	return o
 
 ## Trodden earth with a paler way through the middle of it, and straw here and there.
 static func _earth(r: Dictionary) -> ArrayMesh:

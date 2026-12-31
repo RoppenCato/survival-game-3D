@@ -138,7 +138,8 @@ def farm(w, r, craft, rank, big):
     if big and r.random() < .6 and len(kinds(w)['house']) > 1:         # the old folk's house beside the great one
         kind = pick(w, r, 'house', craft)
         b = w.building(kind)
-        out.append((kind, side * (W / 2 + 1.8 + b['w'] / 2), float(r.uniform(-1.5, -.5)), float(r.uniform(-6, 6)), craft, b['n']))
+        back = r.uniform(3.4, 4.6) if len(wings) > 1 else r.uniform(.5, 1.5)      # with a wing before it, it stands so far back that one gets out of its door
+        out.append((kind, side * (W / 2 + 1.8 + b['w'] / 2), float(-back), float(r.uniform(-6, 6)), craft, b['n']))
     return out
 
 
@@ -150,8 +151,24 @@ def stands(p, F, x, z, a, steep, least):
         if not p.free(kind, x + q[0], z + q[1], a + t, gap=.4, like=n, steep=steep, dry=1.6):
             if not out: return None
             continue
-        out.append((kind, x + q[0], z + q[1], a + t, what, n))
+        new = (kind, x + q[0], z + q[1], a + t, what, n)
+        if out and any(before(p.isle.w, g, h) for o in out for g, h in ((o, new), (new, o))): continue
+        out.append(new)
     return out if len(out) >= min(least, len(F)) else None             # a farm with one house less is still a farm
+
+
+def before(w, g, h, wide=1.6, deep=3.):
+    """Whether the house h stands before a door of the house g, so near that one hardly gets out."""
+    b, c = w.building(g[0], g[5]), w.building(h[0], h[5])
+    A, B = np.radians(g[3]), np.radians(h[3])
+    for d in b.get('doors') or [b['door']]:
+        t = A + (d.get('a') or 0.)
+        for u in (-wide / 2, 0, wide / 2):
+            for v in (.3, deep / 2, deep):
+                q = np.add(g[1:3], spun(d['x'], d['z'], A)) + spun(u, v, t)
+                k = spun(q[0] - h[1], q[1] - h[2], -B)
+                if abs(k[0]) < c['w'] / 2 + .2 and abs(k[1]) < c['d'] / 2 + .2: return True
+    return False
 
 
 def round_(w, H):
@@ -334,7 +351,7 @@ class Grown(farmyards.Yards):
                     for u, v in ((k * f['w'], e * (f['d'] / 2 + 3.)), (e * (f['w'] / 2 + 3.), k * f['d'])):
                         g = np.add((f['x'], f['z']), spun(u, v, f['a']))
                         if not shut[at(*g)]: c[at(*g)] = g, np.add((f['x'], f['z']), spun(u * .85, v * .85, f['a']))
-            best, came = spread([at(d[0] + np.sin(d[2]) * 1.5, d[1] + np.cos(d[2]) * 1.5)], list(c), 140.)
+            best, came = spread([at(d[0] + np.sin(d[2]) * 1.5, d[1] + np.cos(d[2]) * 1.5)], list(c), 420.)
             c = {k: v for k, v in c.items() if k in came}
             if not c: s.said.append('no way to a field'); continue
             k = min(c, key=lambda k: best[k])
