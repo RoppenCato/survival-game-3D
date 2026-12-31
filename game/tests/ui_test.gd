@@ -918,6 +918,8 @@ func see_reel() -> void:
 
 ## What the glass costs: real time a picture takes, with each thing up and without, and the longest while it opens.
 func see_time() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)      # or every one of them says 16.6
+	Engine.max_fps = 0
 	await secs(1.0)
 	main.hud.mini.set_process(false)
 	await _time("small map up", 200)
