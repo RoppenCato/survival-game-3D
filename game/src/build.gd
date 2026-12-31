@@ -830,14 +830,15 @@ static func swing(one: Variant) -> void:
 		var L := Gate.stops(p)
 		for i in 2:
 			var g: Vector3 = p.X * (L[i][1] as Vector3)
-			p.walls[i - 2][2] = g.x
-			p.walls[i - 2][3] = g.z
+			_turn(p.walls[i - 2], g)
 	else:
-		var w: Array = p.walls[-1]
-		var e := p.face() * _leaf_end(p)
-		w[2] = e.x
-		w[3] = e.z
+		_turn(p.walls[-1], p.face() * _leaf_end(p))
 	if not _swings.has(p): _swings.append(p)
+
+static func _turn(w: Array, to: Vector3) -> void:
+	TheirGround.set_by(w, false)
+	Things.turn_wall(w, to.x, to.z)
+	TheirGround.set_by(w, true)
 
 static func clear() -> void:
 	Moved.start()
@@ -1517,10 +1518,10 @@ static func board(L: Array[Piece], to: int) -> void:
 ## One that stands is pushed a step along its own z (by: 1 or -1). Gives why not, or nothing.
 static func push(one: Variant, by: int) -> String:
 	var p := of(one)
-	if p == null or not Dress.can(p.k): return "That cannot be pushed"
+	if p == null or not Dress.can(p.k): return Why.say("stays")
 	var was := p.out
 	p.out = clampi(p.out + by, -Dress.MOST, Dress.MOST)
-	if p.out == was: return "No farther"
+	if p.out == was: return Why.say("no_farther")
 	if Opening.knows(p.k): Opening.settle(p)
 	var no := Dress.why(p, near(p.x, p.z, 3.6))
 	if no != "":
@@ -1753,6 +1754,10 @@ static func show_gone(p: Piece, with: Array[Piece] = []) -> void:
 ## The ghost shakes its head: it will not go there.
 static func refuse() -> void:
 	if it: it.ghost.shake()
+
+## What is in the way of what he would do is lit for a moment (why.gd).
+static func show_way(who: Array) -> void:
+	if it: it.ghost.told(who)
 
 # ---------------------------------------------------------------- begun, and each frame
 

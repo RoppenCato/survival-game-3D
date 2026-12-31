@@ -25,13 +25,13 @@ static func start() -> void:
 
 ## Why it stays where it is; "": he can take it up.
 static func why_not(p: Build.Piece) -> String:
-	if Play.his(p.d): return "That is Arnor's roof"
-	if p.k in Shipyard.YARDS and Fleet.at_yard(p): return "She stands on it"
-	if p.k == "altarO" and (Play.S.c1.has("own") or Runes.riting()) or p.k == "butch" and Builder._beast_on(p): return "The beast lies on it"
-	if p.k.begins_with("claim"): return "That stone stays where it is"
+	if Play.his(p.d): return Why.theirs("their_roof", "Arnor")
+	if p.k in Shipyard.YARDS and Fleet.at_yard(p): return Why.say("way", "ship")
+	if p.k == "altarO" and (Play.S.c1.has("own") or Runes.riting()) or p.k == "butch" and Builder._beast_on(p): return Why.say("way", "beast")
+	if p.k.begins_with("claim"): return Why.say("stays")
 	var L := Build.hung_on(p)
-	for q in L: if not _goes_along(q, p, L): return "Other things rest on it"
-	return ""
+	var on := L.filter(func(q: Build.Piece) -> bool: return not _goes_along(q, p, L))
+	return Why.say("rests", "", on) if on else ""
 
 ## What stands on a table goes with the table, what hangs on a wall with the wall; a prop and what climbs from the earth do not.
 static func _goes_along(q: Build.Piece, p: Build.Piece, L: Array[Build.Piece]) -> bool:
@@ -117,12 +117,15 @@ static func set_down(g: Snap.Ghost) -> String:
 			if r.size() > 8: r[8] = g.out
 			elif g.out: r.append(g.out)
 			if r.size() > 10: r.resize(10)      # what it was under another roof is nothing here
-		var p: Build.Piece = Build.stand(was[i][0], r) if i == 0 or _has_room(r) else null
+		var no := _no_room(r) if i else ""
+		var p: Build.Piece = Build.stand(was[i][0], r) if no == "" else null
 		if p == null:
 			laid.reverse()
 			for q in laid: Build.take(q)
 			rows = was
-			return "Nothing would hold it there" if i == 0 else "No room there for what is on it"
+			if no == "": return Why.say("holds")
+			Why.who = Why.who.filter(func(q: Variant) -> bool: return not q is Build.Piece or Build.of(q) != null)      # not what he has in hand itself
+			return no
 		laid.append(p)
 	var by := stood
 	_let_go()
@@ -130,17 +133,19 @@ static func set_down(g: Snap.Ghost) -> String:
 	Builder._note({"moved": was, "keys": laid.map(_key), "was": keys, "stood": by})
 	return ""
 
-## Whether what goes along has its place there as well.
-static func _has_room(r: Array) -> bool:
+## Why what goes along has no place there; "": it has.
+static func _no_room(r: Array) -> String:
 	var q := Build.make(r[0], r[1], r[2], r[3], r[4])
 	q.v = int(r[7])
-	if q.K.thing != "": return Build.in_thing(q) == null
-	if q.k in Build.HUNG: return true
+	if q.K.thing != "":
+		var on := Build.in_thing(q)
+		return Why.way(on) if on != null else ""
+	if q.k in Build.HUNG: return ""
 	var R := Build.near(q.x, q.z, 4.4)
-	if q.k == "hung" or Decor.how(q.k) == "wall": return Faces._fits(q.k, q.v, q.at, q.a, Faces._plane(q.X, R), R) == 0
+	if q.k == "hung" or Decor.how(q.k) == "wall": return "" if Faces._fits(q.k, q.v, q.at, q.a, Faces._plane(q.X, R), R) == 0 else Faces.refused
 	var g := Snap._ghost(q.k, q.at, q.a, 0.0)
 	g.v = q.v
-	return Faces._look_for_room(g, R) == ""
+	return Faces._look_for_room(g, R)
 
 ## Z: it goes back to where he took it up. False: it is gone since, and there is nothing to undo.
 static func undo(d: Dictionary) -> bool:

@@ -62,7 +62,7 @@ func hang(k: String, q: Build.Piece, x: float, y: float, v: int) -> bool:
 	if k != "hung":
 		var no := Faces._look_for_room(g, R)
 		if no != "":
-			if no != "Something hangs there already": say(("   " if main.args.has("his") else "!! ") + "%s at %s: %s" % [k, (g.at() - O).snapped(Vector3.ONE * 0.1), no])
+			if not Why.hangs(): say(("   " if main.args.has("his") else "!! ") + "%s at %s: %s" % [k, (g.at() - O).snapped(Vector3.ONE * 0.1), no])
 			return false
 	else:
 		var X := Transform3D(Basis(Vector3.UP, g.a), g.at())

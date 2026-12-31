@@ -236,7 +236,7 @@ func _is_door() -> void:
 	for p in Build.parts: if p.k == "door": d = p
 	for q: Array in [["tubA", 0, Vector3(-1, 0, 7), Vector3(-1, -0.25, 4.6)], ["postH", 0, Vector3(-1, 0, 7), Vector3(-1, -0.25, 4.6)], ["benchW", 0, Vector3(-1, 0, 1), Vector3(-1, 0, 3.2)], ["casks", 0, Vector3(-1, 0, 1), Vector3(-1, 0, 3.2)]]:
 		var g: Snap.Ghost = plan.ghost(q)
-		want(g.h <= 0.0 and Decor.why(g, Decor.tile_of(q[0])) == "It would stand in the doorway", "%s before the door: %s" % [q[0], Decor.why(g, Decor.tile_of(q[0]))])
+		want(g.h <= 0.0 and Decor.why(g, Decor.tile_of(q[0])) == "The door is in the way", "%s before the door: %s" % [q[0], Decor.why(g, Decor.tile_of(q[0]))])
 	Build.swing(d)
 	await secs(0.8)
 	await walk(d.at + Vector3(0, 0, 5), d.at + Vector3(0, 0, -2.2), 2.4)
@@ -310,7 +310,7 @@ func _is_rows() -> void:
 
 ## Where no prop is ever offered: before a window or a door, before what hangs there, at a stone wall, at a house on legs, under a storey that leans out; and on a gable of 4 m there is room for antlers.
 func _is_props() -> void:
-	for q: Array in [["wall", {}, 0.0, ""], ["wall", {Vector2i(1, 3): "window"}, 0.0, "before the window"], ["wall", {Vector2i(1, 3): "door"}, 0.0, "before the door"], ["stoneT", {}, 0.0, "stone wall"], ["wall", {}, 1.6, "Too far down"], ["wall", {}, -1.0, "what hangs there"], ["wall", {}, -2.0, "leans out"]]:
+	for q: Array in [["wall", {}, 0.0, ""], ["wall", {Vector2i(1, 3): "window"}, 0.0, "The window is"], ["wall", {Vector2i(1, 3): "door"}, 0.0, "The door is"], ["stoneT", {}, 0.0, "wall of wood"], ["wall", {}, 1.6, "Too far down"], ["wall", {}, -1.0, "What hangs there"], ["wall", {}, -2.0, "A wall is"]]:
 		Build.clear()
 		_stand("flat", 0.25)
 		O.y += maxf(q[2], 0.0)

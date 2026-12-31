@@ -8,20 +8,20 @@ enum {SIDE, WALL, OVER, TABLE, FLOOR, SOIL}      ## at a joint, a door, a window
 
 ## The tiles in their order: each the kind it is known by (its picture), what it is called on the board, and its forms: [the kind, which of its looks, where].
 const TILES := {
-	"prop": {"n": "Leaning prop", "of": [["prop", 0, SIDE], ["prop", 1, SIDE], ["prop", 2, SIDE]], "why": "It stands outside, against a wall"},
-	"hood": {"n": "Over a door", "of": [["hood", 0, SIDE], ["hood", 1, SIDE], ["hood", 2, SIDE], ["hood", 3, SIDE], ["frame", 0, SIDE]], "why": "It sits over a door or a window"},
-	"hung": {"n": "Hung on a wall", "of": [["hung", 0, WALL], ["hung", 1, WALL], ["hung", 2, WALL], ["hung", 3, WALL], ["rackW", 0, WALL], ["wreath", 0, WALL]], "why": "It hangs on a wall"},
-	"weave": {"n": "Hanging, banner", "of": [["weave", 0, WALL], ["clothB", 0, WALL], ["clothC", 0, WALL], ["bannerA", 0, WALL], ["bannerB", 0, WALL], ["poleA", 0, SOIL], ["poleB", 0, SOIL]], "why": "It hangs on a wall"},
-	"shelfP": {"n": "Shelf, pegs", "of": [["shelfP", 0, WALL], ["shelfB", 0, WALL], ["toolsW", 0, WALL], ["pegs", 0, WALL], ["dishA", 0, TABLE], ["dishB", 0, TABLE]], "why": "It hangs on a wall"},
-	"lampW": {"n": "Lamp", "of": [["lampW", 0, WALL], ["bowlW", 0, WALL], ["copperLamp", 0, WALL], ["lampO", 0, OVER], ["bowlO", 0, OVER], ["lampT", 0, TABLE], ["lampT", 0, FLOOR], ["lampP", 0, SOIL]], "why": "It hangs on a wall or under a beam"},
-	"onions": {"n": "Under a beam", "of": [["onions", 0, OVER], ["herbsO", 0, OVER], ["hams", 0, OVER], ["potO", 0, OVER]], "why": "It hangs under a beam or a roof"},
-	"mat": {"n": "Rug", "of": [["mat", 0, FLOOR], ["rug", 0, FLOOR], ["bearRug", 0, FLOOR]], "why": "It needs a floor or the ground"},
-	"benchW": {"n": "Wall bench", "of": [["benchW", 0, FLOOR], ["benchB", 0, FLOOR]], "why": "It needs a floor or the ground"},
-	"tubA": {"n": "Flowers, climbers", "of": [["boxA", 0, SIDE], ["boxB", 0, SIDE], ["hops", 0, SIDE], ["woodbine", 0, SIDE], ["tubA", 0, FLOOR], ["tubB", 0, FLOOR], ["rose", 0, SOIL], ["patch", 0, SOIL], ["bedA", 0, SOIL], ["juniper", 0, SOIL]], "why": "It needs a floor or the ground"},
-	"stackA": {"n": "Heap by a wall", "of": [["stackA", 0, FLOOR], ["stackB", 0, FLOOR], ["casks", 0, FLOOR], ["sacks", 0, FLOOR], ["tools", 0, FLOOR]], "why": "It needs a floor or the ground"},
-	"herbs": {"n": "Planted bed", "of": [["herbs", 0, SOIL], ["kale", 0, SOIL], ["plot", 0, SOIL]], "why": "It needs the ground"},
-	"dryF": {"n": "Drying rack", "of": [["dryF", 0, SOIL], ["dryH", 0, SOIL], ["wash", 0, SOIL]], "why": "It needs the ground"},
-	"postH": {"n": "For the yard", "of": [["postH", 0, SOIL], ["prowP", 0, SOIL], ["runeS", 0, SOIL], ["whites", 0, SOIL], ["skeps", 0, SOIL]], "why": "It needs the ground"}}
+	"prop": {"n": "Leaning prop", "of": [["prop", 0, SIDE], ["prop", 1, SIDE], ["prop", 2, SIDE]], "needs": "outside"},
+	"hood": {"n": "Over a door", "of": [["hood", 0, SIDE], ["hood", 1, SIDE], ["hood", 2, SIDE], ["hood", 3, SIDE], ["frame", 0, SIDE]], "needs": "opening"},
+	"hung": {"n": "Hung on a wall", "of": [["hung", 0, WALL], ["hung", 1, WALL], ["hung", 2, WALL], ["hung", 3, WALL], ["rackW", 0, WALL], ["wreath", 0, WALL]], "needs": "a_wall"},
+	"weave": {"n": "Hanging, banner", "of": [["weave", 0, WALL], ["clothB", 0, WALL], ["clothC", 0, WALL], ["bannerA", 0, WALL], ["bannerB", 0, WALL], ["poleA", 0, SOIL], ["poleB", 0, SOIL]], "needs": "a_wall"},
+	"shelfP": {"n": "Shelf, pegs", "of": [["shelfP", 0, WALL], ["shelfB", 0, WALL], ["toolsW", 0, WALL], ["pegs", 0, WALL], ["dishA", 0, TABLE], ["dishB", 0, TABLE]], "needs": "a_wall"},
+	"lampW": {"n": "Lamp", "of": [["lampW", 0, WALL], ["bowlW", 0, WALL], ["copperLamp", 0, WALL], ["lampO", 0, OVER], ["bowlO", 0, OVER], ["lampT", 0, TABLE], ["lampT", 0, FLOOR], ["lampP", 0, SOIL]], "needs": "wall_or_beam"},
+	"onions": {"n": "Under a beam", "of": [["onions", 0, OVER], ["herbsO", 0, OVER], ["hams", 0, OVER], ["potO", 0, OVER]], "needs": "over"},
+	"mat": {"n": "Rug", "of": [["mat", 0, FLOOR], ["rug", 0, FLOOR], ["bearRug", 0, FLOOR]], "needs": "a_floor"},
+	"benchW": {"n": "Wall bench", "of": [["benchW", 0, FLOOR], ["benchB", 0, FLOOR]], "needs": "a_floor"},
+	"tubA": {"n": "Flowers, climbers", "of": [["boxA", 0, SIDE], ["boxB", 0, SIDE], ["hops", 0, SIDE], ["woodbine", 0, SIDE], ["tubA", 0, FLOOR], ["tubB", 0, FLOOR], ["rose", 0, SOIL], ["patch", 0, SOIL], ["bedA", 0, SOIL], ["juniper", 0, SOIL]], "needs": "a_floor"},
+	"stackA": {"n": "Heap by a wall", "of": [["stackA", 0, FLOOR], ["stackB", 0, FLOOR], ["casks", 0, FLOOR], ["sacks", 0, FLOOR], ["tools", 0, FLOOR]], "needs": "a_floor"},
+	"herbs": {"n": "Planted bed", "of": [["herbs", 0, SOIL], ["kale", 0, SOIL], ["plot", 0, SOIL]], "needs": "bare"},
+	"dryF": {"n": "Drying rack", "of": [["dryF", 0, SOIL], ["dryH", 0, SOIL], ["wash", 0, SOIL]], "needs": "bare"},
+	"postH": {"n": "For the yard", "of": [["postH", 0, SOIL], ["prowP", 0, SOIL], ["runeS", 0, SOIL], ["whites", 0, SOIL], ["skeps", 0, SOIL]], "needs": "bare"}}
 
 ## The forms that are kinds of their own. on: which part of a wall they go to (none: a thing); of: their shapes, [name, x, y, z, turn, size]; rect: what of a wall it takes, [x, y, wide, high] from its place; deep: how far it stands out;
 ## size: half its width, its height, half its depth; w: what stops him (as Build.OURS); need: what he must have held once to know it; fire, at, out: its flame. Each costs a handful, only the carved frame is dear (Angus, GD, 2026-12-31).
@@ -96,7 +96,8 @@ static var only: Array = []               ## a thing he has taken up (moved.gd):
 static var turns := 0                     ## goes up with each choice
 static var _tile := {}                    ## a form -> its tile
 static var _raw := {}
-static var _why := ""
+static var _why := ""                     ## why it will not stand where he looks (why.gd),
+static var _who: Array = []               ## and what is in the way there
 static var _made := {}
 
 static func knows(k: String) -> bool: return FORMS.has(k)
@@ -227,15 +228,25 @@ static func _pick(tile: String, mode: int, L: Array, q: Build.Piece) -> Array:
 # ---------------------------------------------------------------- where he means
 
 static func why(g: Snap.Ghost, tile: String) -> String:
-	return _why if _why != "" else Faces._why if Faces.knows(g.k) and Faces._why != "" else TILES[tile].why
+	if _why == "" and Faces.knows(g.k) and Faces._why != "":
+		Why.who = Faces._who
+		return Faces._why
+	if _why == "": return Why.of(g) if g.taken else Why.say("needs", TILES[tile].needs)
+	Why.who = _who
+	return _why
+
+static func _no(why_: String) -> void:
+	_why = why_
+	_who = Why.who
 
 ## Where the tile in his hand goes, and which of its forms: the ghost has them as k, v, mode and kinds.
 static func aim(tile: String, at: Snap.Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Snap.Ghost, row: Build.Piece) -> Snap.Ghost:
 	_why = ""
+	_who = []
 	Faces.look_anew()
 	var q := wall_of(at.p)
 	var wall := q != null and q.K.fam in ["W", "G"]
-	if q != null and q.K.fam in OVERS and d.y > 0.05 and at.y > him.y + 1.4:
+	if q != null and q.K.fam in OVERS and d.y > (-0.12 if q.K.fam == "B" else 0.05) and at.y > him.y + 1.4:      # (a low beam he looks at straight on)
 		var L := of(tile, OVER)
 		if L: return _as(_overhead(tile, L, q, at, him, a), OVER, L)
 	if q != null and q.k in Build.SHELVES:
@@ -259,7 +270,7 @@ static func aim(tile: String, at: Snap.Sight, o: Vector3, d: Vector3, him: Vecto
 		elif q != null and q.k in Build.SHELVES: on = _down(at.x, at.z, him.y)
 		var L := of(tile, SOIL) + of(tile, FLOOR) if _bare(on.x, on.z) else of(tile, FLOOR)
 		if L.is_empty():
-			_why = "It needs the ground"
+			_no(Why.say("needs", "bare"))
 			L = of(tile, SOIL)
 		var e := _pick(tile, FLOOR, L, q)
 		return _as(_laid(e[0], on, d, him, a, free), FLOOR, L)
@@ -316,8 +327,10 @@ static func _laid(k: String, at: Snap.Sight, d: Vector3, him: Vector3, a: Varian
 	if K.vars > 1: g.v = Build.which(K, g.x, g.y, g.z)
 	if absf(Snap.lift) > 0.005: Snap._to_height(g, g.y + Snap.lift)
 	var soil: bool = TILES[tile_of(k)].of.any(func(e: Array) -> bool: return e[0] == k and e[2] == SOIL)
-	if _why == "" and soil and not _open_ground(K, g): _why = "It needs the ground"
-	if _why == "" and in_doorway(K, g): _why = "It would stand in the doorway"
+	if _why == "" and soil and not _open_ground(K, g): _no(Why.say("needs", "bare"))
+	if _why == "":
+		var door := in_doorway(K, g)
+		if door != null: _no(Why.way(door))
 	if _why != "": g.h = 0.0
 	elif not g.taken: Snap._in_way(g)
 	return g
@@ -369,16 +382,16 @@ static func _open_ground(K: Build.Kind, g: Snap.Ghost) -> bool:
 	return true
 
 ## A thing that would stop him before a door or behind it.
-static func in_doorway(K: Build.Kind, g: Snap.Ghost) -> bool:
-	if K.w.is_empty(): return false
+static func in_doorway(K: Build.Kind, g: Snap.Ghost) -> Build.Piece:
+	if K.w.is_empty(): return null
 	var h := K.box_half[0]
 	var b := Basis(Vector3.UP, g.a)
 	for q in Build.near(g.x, g.z, K.r + 1.4):
 		if not q.K.leaf or absf(q.y - g.y) > 1.2: continue
 		for i in 25:
 			var l := q.face().affine_inverse() * (g.at() + b * Vector3(h.x * ((i % 5) - 2) * 0.5, 0, h.z * ((i / 5) - 2) * 0.5))
-			if absf(l.x) < 0.5 and absf(l.z) < 0.95: return true
-	return false
+			if absf(l.x) < 0.5 and absf(l.z) < 0.95: return q
+	return null
 
 ## On a table, a chest, a bench of his: where he looks, no nearer its edge than it is wide.
 static func _on_table(k: String, q: Build.Piece, at: Snap.Sight, him: Vector3, a: Variant) -> Snap.Ghost:
@@ -392,7 +405,7 @@ static func _on_table(k: String, q: Build.Piece, at: Snap.Sight, him: Vector3, a
 	var room := Vector2(b.x - h.x * c - h.z * s, b.z - h.x * s - h.z * c) 
 	var l := q.inv * Vector3(at.x, at.y, at.z)
 	var g := Snap._ghost(k, q.X * Vector3(clampf(l.x, -maxf(room.x, 0.0), maxf(room.x, 0.0)), Build.top_of(q), clampf(l.z, -maxf(room.y, 0.0), maxf(room.y, 0.0))), wrapf(turn_, -PI, PI), 0.0)
-	if minf(room.x, room.y) < -0.08: _why = "No room for it there"
+	if minf(room.x, room.y) < -0.08: _no(Why.say("needs", "room", [q]))
 	else:
 		g.h = 60.0
 		g.held = true
@@ -413,7 +426,7 @@ static func _overhead(tile: String, L: Array, q: Build.Piece, at: Snap.Sight, hi
 	var g := Snap._ghost(e[0], Vector3(at.x, at.y, at.z), a if a != null else q.a, 0.0)
 	g.v = e[1]
 	g.held = true
-	var first := ""
+	var first := []
 	for off: float in [0.0, -0.25, 0.25, -0.5, 0.5]:      # what is in its way there leaves room a little farther along
 		for step: float in [Faces.GRID, 0.01]:
 			var w := q.X * Vector3(roundf(l.x / step) * step, 0.0, 0.0 if q.K.fam == "B" else roundf(l.z / step) * step) + Vector3(cos(g.a), 0, -sin(g.a)) * off
@@ -423,30 +436,30 @@ static func _overhead(tile: String, L: Array, q: Build.Piece, at: Snap.Sight, hi
 			g.y = snappedf(y, 0.001)
 			g.z = w.z
 			break
-		_why = _room_there(g, q, him)
+		_no(_room_there(g, q, him))
 		if _why == "":
 			g.h = maxf(1.0, q.h - 0.5)
 			return g
-		if off == 0.0: first = _why
-	g.taken = first == TAKEN
-	_why = "" if g.taken else first
+		if off == 0.0: first = [_why, _who]
+	_why = first[0]
+	_who = first[1]
+	g.taken = _who.size() > 0 and how(_who[0].k) == "under"
 	return g
-
-const TAKEN := "Something hangs there already"
 
 ## Why it cannot hang there; "": it can.
 static func _room_there(g: Snap.Ghost, q: Build.Piece, him: Vector3) -> String:
 	var F: Dictionary = FORMS[g.k]
 	var X := Transform3D(Basis(Vector3.UP, g.a), g.at())
+	Why.who = []
 	if room_under(g.at(), him.y) - F.tall < (HEADROOM if F.wide > 0.2 else LAMP_ROOM):
-		return "Too low there"
+		return Why.say("needs", "height")
 	for p in Build.near(g.x, g.z, 3.4):
 		if how(p.k) == "under":
-			if absf(p.y - g.y) < 1.2 and _too_near(X, F.wide, p): return TAKEN
+			if absf(p.y - g.y) < 1.2 and _too_near(X, F.wide, p): return Why.way(p)
 			continue
 		if p == q or p.K.fam in ["N", "K"]: continue
 		for x: float in ([0.0] if F.wide < 0.2 else [-F.wide, 0.0, F.wide]):
-			for y: float in [0.25, F.tall]: if Build._by(p, X * Vector3(x, -y, 0), 0.03): return "Something stands in the way"
+			for y: float in [0.25, F.tall]: if Build._by(p, X * Vector3(x, -y, 0), 0.03): return Why.way(p)
 	return ""
 
 ## Two things that hang would hang in each other: each is a bar so long, and a hand or two thick.

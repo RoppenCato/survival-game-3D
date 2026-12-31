@@ -817,9 +817,9 @@ static func theirs(x: float, z: float) -> String: return TheirGround.why(x, z)
 ## Why it may not be laid there, or "". A claim stone's ground never has a house of others in it.
 static func refuse(g: Dictionary) -> String:
 	match g.k:
-		"butch": return "" if mine(g) else "Only on your own ground"
-		"claim": return "Too near their houses" if TheirGround.by_a_house(g.x, g.z, GROUND) else ""
-		"altarO": return "Under the open sky" if _roofed(g) else ""
+		"butch": return "" if mine(g) else Why.say("needs", "own")
+		"claim": return Why.say("needs", "away") if TheirGround.by_a_house(g.x, g.z, GROUND) else ""
+		"altarO": return Why.say("needs", "sky") if _roofed(g) else ""
 		"slip", "yardP":
 			var why = Ship.refuse(g)
 			return why if why else ""

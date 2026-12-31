@@ -33,7 +33,8 @@ enum {OWN, ARM, BEAM}                            ## what bears down on a prop: a
 
 static var _made := {}
 static var _kinds := {}
-static var _why := ""
+static var _why := ""                            ## why there is no place for it where he looks (why.gd),
+static var _who: Array = []                      ## and what is in the way there
 static var _by := {}                             ## what was found about walls and places while nothing has been laid or taken
 static var _by_for := -1
 static var _face := {}                           ## a wall's shape -> how far out its face is, by eighths of a metre
@@ -319,7 +320,7 @@ static func face(q: Build.Piece, x: float, y: float, side: float) -> float:
 	d[i] = maxf(0.0, h.position.z * side) if not h.is_empty() and h.position.z * side > -0.03 else -1.0
 	return d[i]
 
-## What lies under a thing that hangs there: how far out the least of it is, and the most; -9: not all of it has a wall behind it.
+## What lies under a thing that hangs there: how far out the least of it is, and the most; -9: not all of it has a wall behind it (and _bare is where).
 static func _under(X: Transform3D, k: String, v: int, P: Array) -> Vector2:
 	var r := back(k, v)
 	var o := Vector2(9, -9)
@@ -334,9 +335,30 @@ static func _under(X: Transform3D, k: String, v: int, P: Array) -> Vector2:
 				var l: Vector3 = (q[2] as Transform3D) * at
 				var e := face(q[0], l.x, l.y, q[1])
 				if e >= 0.0: d = maxf(d, e + out(q[0]) * float(q[1]))
-			if d < -5.0: return Vector2(-9, -9)
+			if d < -5.0:
+				_bare = at
+				return Vector2(-9, -9)
 			o = Vector2(minf(o.x, d), maxf(o.y, d))
 	return o
+
+static var _bare := Vector3.ZERO
+
+## What it is told where not all of it has a wall behind it (_under): the window is in the way, or it would go past the wall's end or its top.
+static func _past(X: Transform3D, P: Array) -> String:
+	var past := "end"
+	for c: Array in P:
+		var q: Build.Piece = c[0]
+		var l := (c[2] as Transform3D) * _bare
+		if l.x < q.K.s[0].x - 0.02 or l.x > q.K.s[1].x + 0.02 or l.y < 0.0: continue
+		if l.y >= _top(q, l.x, true) - 0.02: past = "top"
+		elif q.K.leaf or q.k == "window": return Why.way(q)      # (a hole in the midst of it; any other wall has none, and that is its very edge)
+	return Why.say("past", past)
+
+## And where the wall is not even: the one that stands farther out than another.
+static func _uneven(P: Array) -> String:
+	var far: Build.Piece = null
+	for c: Array in P: if far == null or out(c[0]) * float(c[1]) > out(far): far = c[0]
+	return Why.say("needs", "even", [far] if far != null and P.any(func(c: Array) -> bool: return absf(out(c[0]) - out(far)) > 0.02) else [])
 
 ## What of a wall a piece takes: along it and up it, from its own place.
 static func _takes(k: String, v: int) -> Array[Rect2]:
@@ -361,6 +383,7 @@ static func _there(k: String, v: int, X: Transform3D, R: Array[Build.Piece], but
 ## What was found of walls and places holds until something is laid or taken.
 static func look_anew() -> void:
 	_why = ""
+	_who = []
 	if _by_for == Build.version: return
 	_by_for = Build.version
 	_by = {}
@@ -428,7 +451,9 @@ static func beside(k: String, v: int, at: Snap.Sight, o: Vector3, d: Vector3, hi
 			if was != null and was.held and was.k == K.k and was.at().distance_squared_to(w) < 0.0025 and cos(was.a - a) > 0.9: e -= 0.12
 			if e >= Snap.SIDES: continue
 			var no := bad_for_a_prop(q, w, a) if prop else ""
-			if no != "": _why = no
+			if no != "":
+				_why = no
+				_who = Why.who
 			else: L.append([e, w, a, q])
 	L.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var full: Snap.Ghost = null
@@ -445,79 +470,105 @@ static func beside(k: String, v: int, at: Snap.Sight, o: Vector3, d: Vector3, hi
 		if full == null:
 			full = g
 			_why = no
-			g.taken = no == "Something hangs there already"
+			_who = Why.who
+			g.taken = Why.hangs()
 	return full
 
 ## Where a prop would look wrong though there is room for it (three judges, 2026-12-31): against stones, beside a door or a window, across a shield that hangs there, under a house on legs, under a storey that is pushed out over it.
 ## Only for one he is about to lay: those that stand, stand. Gives the word for it, or "".
 static func bad_for_a_prop(q: Build.Piece, w: Vector3, a: float) -> String:
 	var key := "b%.1f %.1f %.1f %.1f" % [w.x, w.y, w.z, a]
-	if _by.has(key): return _by[key]
-	_by[key] = ""
+	if not _by.has(key): _by[key] = [_bad_for_a_prop(q, w, a), Why.who]
+	Why.who = _by[key][1]
+	return _by[key][0]
+
+static func _bad_for_a_prop(q: Build.Piece, w: Vector3, a: float) -> String:
 	var X := Transform3D(Basis(Vector3.UP, a), w)
 	var foot := X * Vector3(0, 0, 0.9)
-	if q.k in Joinery.STONES: _by[key] = "A stone wall needs no prop"
-	elif w.y - maxf(Build.bed_at(foot.x, foot.z), Build.deck(foot.x, foot.z, w.y + 0.3)) > STILTS: _by[key] = "Too far down to the ground"
-	else:
-		for p in Build.near(w.x, w.z, 3.4):
-			var l := X.affine_inverse() * p.at
-			if p.K.fam == "W" and absf(p.X.basis.z.dot(X.basis.z)) > 0.99 and absf(l.z) < 0.08:
-				var by := absf(absf(l.x) - 1.0) < 0.1
-				if by and absf(l.y) < 0.3 and p.k in Joinery.STONES: _by[key] = "A stone wall needs no prop"
-				elif by and absf(l.y) < 0.3 and p.k in ["door", "window"]: _by[key] = "It would stand before the " + p.k
-				elif by and l.y > 2.0 and l.y < 3.6 and out(p) * signf(p.X.basis.z.dot(X.basis.z)) > 0.05: _by[key] = "The storey above leans out over it"
-			elif (p.k == "hung" or Decor.how(p.k) == "wall" or p.k in Build.HUNG) and p.X.basis.z.dot(X.basis.z) > 0.9 and absf(l.z) < 0.4:
-				var r: Rect2 = rect(p.k, p.v) if knows(p.k) else Rect2(-0.13, -0.3, 0.26, 0.5)
-				if r.end.x + l.x > -0.22 and r.position.x + l.x < 0.22 and r.end.y + l.y > 0.2 and r.position.y + l.y < HIGH: _by[key] = "It would stand before what hangs there"
-	return _by[key]
+	if q.k in Joinery.STONES: return Why.say("needs", "wood")
+	elif w.y - maxf(Build.bed_at(foot.x, foot.z), Build.deck(foot.x, foot.z, w.y + 0.3)) > STILTS: return Why.say("far")
+	for p in Build.near(w.x, w.z, 3.4):
+		var l := X.affine_inverse() * p.at
+		if p.K.fam == "W" and absf(p.X.basis.z.dot(X.basis.z)) > 0.99 and absf(l.z) < 0.08:
+			var by := absf(absf(l.x) - 1.0) < 0.1
+			if by and absf(l.y) < 0.3 and p.k in Joinery.STONES: return Why.say("needs", "wood")
+			if by and absf(l.y) < 0.3 and p.k in ["door", "window"]: return Why.way(p)
+			if by and l.y > 2.0 and l.y < 3.6 and out(p) * signf(p.X.basis.z.dot(X.basis.z)) > 0.05: return Why.way(p)
+		elif (p.k == "hung" or Decor.how(p.k) == "wall" or p.k in Build.HUNG) and p.X.basis.z.dot(X.basis.z) > 0.9 and absf(l.z) < 0.4:
+			var r: Rect2 = rect(p.k, p.v) if knows(p.k) else Rect2(-0.13, -0.3, 0.26, 0.5)
+			if r.end.x + l.x > -0.22 and r.position.x + l.x < 0.22 and r.end.y + l.y > 0.2 and r.position.y + l.y < HIGH: return Why.way(p)
+	return ""
 
 const STILTS := 0.8          ## a wall whose foot is higher than this over the ground stands on legs
 
 ## Why a prop, a small roof or a decoration of one place cannot be there, or "".
 static func _no_room(g: Snap.Ghost, R: Array[Build.Piece]) -> String:
 	var key := "n%s %.1f %.1f %.1f %.1f %d" % [g.k, g.x, g.y, g.z, g.a, g.v]
-	if not _by.has(key): _by[key] = _look_for_room(g, R)
-	return _by[key]
+	if not _by.has(key): _by[key] = [_look_for_room(g, R), Why.who]
+	Why.who = _by[key][1]
+	return _by[key][0]
 
 static func _look_for_room(g: Snap.Ghost, R: Array[Build.Piece], but: Build.Piece = null) -> String:
 	var X := Transform3D(Basis(Vector3.UP, g.a), g.at())
-	if _there(g.k, g.v, X, R, but) != null: return "Something hangs there already"
+	Why.who = []
+	var there := _there(g.k, g.v, X, R, but)
+	if there != null: return Why.way(there)
 	if g.k == "hood":
 		var h := Build.make(g.k, g.x, g.y, g.z, g.a)
 		h.v = g.v
 		settle(h)
-		if h.deep[2] > HOOD_DOWN[int(h.deep[1])]: return "No room for it there"
+		if h.deep[2] > HOOD_DOWN[int(h.deep[1])]: return _roof_over(g.at(), R)
 		for q in R:
-			if q.k in ["door", "window"] and q.at.distance_squared_to(g.at()) < 0.01 and q.K0.cut != null and (q.K0.cut.x0 > -HOOD.size.x / 2.0 or q.K0.cut.x1 < HOOD.size.x / 2.0 or minf(_top(q, -0.84), _top(q, 0.84)) < 2.5): return "No room for it there"
-		for x: float in [-0.7, 0.0, 0.7]: for z: float in [0.35, 0.8]: if _full(X * Vector3(x, 2.55 - h.deep[2] - z * 0.5, h.deep[0] + z), R, h): return "Something stands in the way"
+			if q.k in ["door", "window"] and q.at.distance_squared_to(g.at()) < 0.01 and q.K0.cut != null and (q.K0.cut.x0 > -HOOD.size.x / 2.0 or q.K0.cut.x1 < HOOD.size.x / 2.0 or minf(_top(q, -0.84), _top(q, 0.84)) < 2.5): return Why.say("past", "end")
+		for x: float in [-0.7, 0.0, 0.7]: for z: float in [0.35, 0.8]:
+			var in_ := _in(X * Vector3(x, 2.55 - h.deep[2] - z * 0.5, h.deep[0] + z), R, h)
+			if in_ != null: return Why.way(in_)
 		return ""
 	var p := Build.make(g.k, g.x, g.y, g.z, g.a)
 	p.v = g.v
 	settle(p)
 	match Decor.how(g.k):
 		"door":
-			for q in R: if hangs(p, q) and (out(q) * signf(q.X.basis.z.dot(X.basis.z)) < -0.05 or q.K0.cut != null and (q.K0.cut.x0 > -0.95 or q.K0.cut.x1 < 0.95) or minf(_top(q, -0.95, true), _top(q, 0.95, true)) < 2.66): return "No room for it there"
-			for x: float in [-0.66, 0.66]: for y: float in [0.3, 1.2, 2.1]: if _full(X * Vector3(x, y, p.deep[0] + 0.12), R, p): return "Something stands in the way"
+			for q in R:
+				if not hangs(p, q): continue
+				if out(q) * signf(q.X.basis.z.dot(X.basis.z)) < -0.05: return Why.say("needs", "even", [q])
+				if q.K0.cut != null and (q.K0.cut.x0 > -0.95 or q.K0.cut.x1 < 0.95): return Why.say("past", "end")
+				if minf(_top(q, -0.95, true), _top(q, 0.95, true)) < 2.66: return _roof_over(g.at(), R)
+			for x: float in [-0.66, 0.66]: for y: float in [0.3, 1.2, 2.1]:
+				var in_ := _in(X * Vector3(x, y, p.deep[0] + 0.12), R, p)
+				if in_ != null: return Why.way(in_)
 			return ""
 		"window":
-			for x: float in [-0.5, 0.0, 0.5]: if _full(X * Vector3(x, 0.65, p.deep[0] + 0.30), R, p): return "Something stands in the way"
+			for x: float in [-0.5, 0.0, 0.5]:
+				var in_ := _in(X * Vector3(x, 0.65, p.deep[0] + 0.30), R, p)
+				if in_ != null: return Why.way(in_)
 			var w := X * Vector3(0, 0.40, p.deep[0] + 0.25)
-			return "" if Build.ground_at(w.x, w.z) < w.y else "No room for it there"
+			return "" if Build.ground_at(w.x, w.z) < w.y else Why.say("way", "ground")
 		"middle":
-			var e := _under(X, g.k, g.v, _plane(X, R))
-			if e.y < -5.0 or e.y - e.x > 0.20: return "No room for it there"
+			var P := _plane(X, R)
+			var e := _under(X, g.k, g.v, P)
+			if e.y < -5.0: return _past(X, P)
+			if e.y - e.x > 0.20: return _uneven(P)
 			for x: float in [-0.5, 0.0, 0.5]:
 				var w := X * Vector3(x, 0, p.deep[0] + 0.18)
 				var y := Build.ground_at(w.x, w.z)
-				if w.y - y > REACHES or y - w.y > 0.25 or Build.deck(w.x, w.z, w.y + 0.3) > y + 0.02: return "It needs the ground"
-			for x: float in [-0.7, 0.0, 0.7]: for y: float in [0.4, 1.3, 2.2]: if _full(X * Vector3(x, y, p.deep[0] + 0.16), R, p): return "Something stands in the way"
+				if w.y - y > REACHES or y - w.y > 0.25 or Build.deck(w.x, w.z, w.y + 0.3) > y + 0.02: return Why.say("needs", "bare")
+			for x: float in [-0.7, 0.0, 0.7]: for y: float in [0.4, 1.3, 2.2]:
+				var in_ := _in(X * Vector3(x, y, p.deep[0] + 0.16), R, p)
+				if in_ != null: return Why.way(in_)
 			return ""
-	if p.deep[4] > 8.0: return "No room for it there"
-	if p.deep[4] < -DOWN - 0.1: return "Too far down to the ground"
+	if p.deep[4] > 8.0: return Why.say("way", "ground")
+	if p.deep[4] < -DOWN - 0.1: return Why.say("far")
 	var foot := Vector3(0, p.deep[4], p.deep[5])
 	var head := Vector3(0, p.deep[1], p.deep[0] + HEAD_Z)
-	for i in 5: if _full(X * head.lerp(foot, 0.10 + 0.19 * i), R, p): return "Something stands in the way"
+	for i in 5:
+		var in_ := _in(X * head.lerp(foot, 0.10 + 0.19 * i), R, p)
+		if in_ != null: return Why.way(in_)
 	return ""
+
+static func _roof_over(at: Vector3, R: Array[Build.Piece]) -> String:
+	var q := Why.roof(at, R)
+	return Why.way(q) if q != null else Why.say("way", "roof")
 
 const REACHES := 0.5         ## what climbs comes from the earth, so far under the foot of its wall at the most
 
@@ -530,13 +581,11 @@ static func hinders(q: Build.Piece) -> String:
 		if how == "under": continue
 		if p.k == "hung" or how == "wall":
 			var e := _under(p.X, p.k, p.v, _plane(p.X, R))
-			if e.y < -5.0: return "What hangs there has no room then"
-			if e.y - e.x > EVEN: return "What hangs there hangs on the wall beside it too"
+			if e.y < -5.0 or e.y - e.x > EVEN: return Why.way(p)
 			continue
 		var g := Snap._ghost(p.k, p.at, p.a, 0.0)
 		g.v = p.v
-		var no := _look_for_room(g, R, p)
-		if no != "": return "The %s there has no room then" % {"hood": "small roof", "prop": "prop", "frame": "frame"}.get(p.k, "plant" if how == "middle" else "flower box")
+		if _look_for_room(g, R, p) != "": return Why.way(p)      # it has no room then
 	return ""
 
 ## Whether something hangs against a wall where a post of the wall's own would stand (dress.gd): its foot, and which way is out.
@@ -549,9 +598,9 @@ static func on_joint(foot: Vector3, n: Vector3, R: Array[Build.Piece]) -> bool:
 	return false
 
 ## Something of his stands there that is not the wall it hangs on, or hangs itself.
-static func _full(w: Vector3, R: Array[Build.Piece], p: Build.Piece) -> bool:
-	for q in R: if q.K.fam != "N" and Build._by(q, w, 0.05) and not hangs(p, q): return true
-	return false
+static func _in(w: Vector3, R: Array[Build.Piece], p: Build.Piece) -> Build.Piece:
+	for q in R: if q.K.fam != "N" and Build._by(q, w, 0.05) and not hangs(p, q): return q
+	return null
 
 ## What hangs on a wall: the free place of the grid nearest to where he looks. What is long is found a place for from farther off.
 static func on_wall(k: String, v: int, at: Snap.Sight, him: Vector3, was: Snap.Ghost) -> Snap.Ghost:
@@ -575,52 +624,75 @@ static func on_wall(k: String, v: int, at: Snap.Sight, him: Vector3, was: Snap.G
 	var R := Build.near(on.x, on.z, 4.4)
 	var X := Transform3D(Basis(Vector3.UP, a), q.at)
 	var P := _plane(X, R)
-	var full := false
+	var said := []
 	for c: Array in L:
 		var key := "h%d %d %d %d %s%d" % [q.id, roundi(c[1] * 4.0), roundi(c[2] * 4.0), roundi(side), k, v]
-		if not _by.has(key): _by[key] = _fits(k, v, q.X * Vector3(c[1], c[2], 0), a, P, R)
-		if _by[key] == 2: full = true
-		if _by[key] != 0: continue
+		if not _by.has(key): _by[key] = [_fits(k, v, q.X * Vector3(c[1], c[2], 0), a, P, R), refused, Why.who]
+		var it: Array = _by[key]
+		if it[0] != 0:
+			if said.is_empty(): said = it      # what is said is what is wrong nearest to where he looks
+			continue
 		var g := Snap._ghost(k, q.X * Vector3(c[1], c[2], 0), a, maxf(1.0, q.h - Build.KIND[k].loss))
 		g.v = v
 		g.held = true
 		g.e = maxf(0.0, c[0])
 		return g
-	_why = "Something hangs there already" if full else "No room for it there"
+	_why = said[1] if said else Why.say("past", "end")
+	_who = said[2] if said else []
 	var g := Snap._ghost(k, q.X * Vector3(clampf(roundf(l.x / GRID) * GRID, -1.0, 1.0), maxf(0.5, roundf(l.y / GRID) * GRID), 0), a, 0.0)
 	g.v = v
 	g.held = true
-	g.taken = full
+	g.taken = said.size() > 0 and said[0] == 2
 	return g
 
-## 0: there is room for it, 1: none, 2: something hangs there.
+static var refused := ""
+
+## 0: there is room for it, 1: none, 2: something hangs there. Why not is in `refused` then, and what is in the way in Why.who.
 static func _fits(k: String, v: int, w: Vector3, a: float, P: Array, R: Array[Build.Piece]) -> int:
 	var X := Transform3D(Basis(Vector3.UP, a), w)
 	var r := rect(k, v)
 	var low := X * Vector3(0, r.position.y - 0.06, 0.12)
-	if low.y < Build.ground_at(low.x, low.z): return 1
+	refused = ""
+	Why.who = []
+	if low.y < Build.ground_at(low.x, low.z):
+		refused = Why.say("way", "ground")
+		return 1
 	var Q := []
 	for q: Array in P: Q.append([q[0], q[1], (q[0] as Build.Piece).inv * X])
 	var d := _under(X, k, v, Q)
-	if d.x < -5.0 or d.y - d.x > EVEN: return 1
-	if _there(k, v, X, R) != null: return 2
+	if d.x < -5.0 or d.y - d.x > EVEN:
+		refused = _past(X, Q) if d.x < -5.0 else _uneven(Q)
+		return 1
+	var on := _there(k, v, X, R)
+	if on != null:
+		refused = Why.way(on)
+		return 2
 	for arm in _arms(R):
 		var l := X.affine_inverse() * arm.origin
-		if arm.basis.z.dot(X.basis.z) > 0.9 and absf(l.z) < 0.2 and r.grow(0.06).intersects(Rect2(l.x - 0.05, l.y - 1.02, 0.10, 0.60)): return 1
+		if arm.basis.z.dot(X.basis.z) > 0.9 and absf(l.z) < 0.2 and r.grow(0.06).intersects(Rect2(l.x - 0.05, l.y - 1.02, 0.10, 0.60)):
+			refused = Why.part("beams_end", Shades.mesh("eaveArm"), arm)
+			return 1
 	for q in R:      # the round posts a long side has of itself
 		if q.K.fam != "W" or q.lean == null or absf(q.y - w.y) > 4.0: continue
 		for e: Array in q.lean.more:
 			if e[0] != Shades.mesh("wallPost"): continue
 			var post := q.X * (e[1] as Transform3D)
 			var l := X.basis.inverse() * (post.origin - w)
-			if post.basis.z.dot(X.basis.z) > 0.9 and absf(l.z) < 0.8 and l.x > r.position.x - POST and l.x < r.end.x + POST and r.position.y < l.y + Build.WALL and r.end.y > l.y: return 1
+			if post.basis.z.dot(X.basis.z) > 0.9 and absf(l.z) < 0.8 and l.x > r.position.x - POST and l.x < r.end.x + POST and r.position.y < l.y + Build.WALL and r.end.y > l.y:
+				refused = Why.part("post", e[0], post)
+				return 1
 	var own := P.map(func(q: Array) -> Build.Piece: return q[0])
 	var some: Array[Build.Piece] = []
 	for q in R: if q.K.fam != "N" and not own.has(q) and q.at.distance_squared_to(w) < (q.K.r + 1.0) * (q.K.r + 1.0): some.append(q)
-	for i in 4:
-		for j in 4:
-			var at := X * Vector3(lerpf(r.position.x, r.end.x, i / 3.0), lerpf(r.position.y, r.end.y, j / 3.0), d.y + 0.07)
-			for q in some: if Build._by(q, at, 0.02): return 1
+	var nx := maxi(3, ceili(r.size.x / 0.25))      # (no post slips in between)
+	var ny := maxi(3, ceili(r.size.y / 0.4))
+	for i in nx + 1:
+		for j in ny + 1:
+			var at := X * Vector3(lerpf(r.position.x, r.end.x, i / float(nx)), lerpf(r.position.y, r.end.y, j / float(ny)), d.y + 0.07)
+			for q in some:
+				if Build._by(q, at, 0.02):
+					refused = Why.way(q)
+					return 1
 	return 0
 
 # ---------------------------------------------------------------- what stops him
