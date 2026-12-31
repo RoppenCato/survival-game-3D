@@ -56,7 +56,7 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 			var z := lerpf(foot, top, 0.15 + 0.35 * i)
 			var y := _high(K, z)
 			var meets := _goes_on(p, p.X * Vector3(e + w * 0.3, y, z), R)
-			on_ += int(meets)
+			on_ += int(meets and _goes_on(p, p.X * Vector3(e + w * 0.3, y, z), R, p.X.basis.x * w))
 			meets = i < 2 and (meets or foot - z < hid * HIDE)
 			if _full(p, p.X * Vector3(e + w * 0.3, y + 0.05, z), R, not meets) or _full(p, p.X * Vector3(e, y + 0.5, z), R, not meets): free = false
 		if free and on_ < 2: o |= (RIGHT if s else LEFT) | hid << (HID + s * 4)
@@ -84,10 +84,10 @@ static func _foot_of(_p: Build.Piece, i: int) -> Transform3D: return Transform3D
 static func _high(K: Build.Kind, z: float) -> float:
 	return K.roof_at(K.ox, z) if K.corner == 3 else (K.s[0].z - z) * Fit._pitch(K.k)
 
-## Another roof goes on there in the same sheet.
-static func _goes_on(p: Build.Piece, w: Vector3, R: Array[Build.Piece]) -> bool:
+## Another roof goes on there in the same sheet. out: away from this one's end; what falls away that way is a lean-to against the gable, however near it lies to a low roof.
+static func _goes_on(p: Build.Piece, w: Vector3, R: Array[Build.Piece], out := Vector3.ZERO) -> bool:
 	for q in R:
-		if q == p or not q.K.fam in ["R", "r", "H", "V"]: continue
+		if q == p or not q.K.fam in ["R", "r", "H", "V"] or q.K.corner == 0 and q.X.basis.z.dot(out) > 0.9: continue
 		var h := Build._top(q, w, 0.02, 0.0)
 		if h > -1e8 and absf(h - w.y) < 0.55: return true
 	return false
@@ -102,6 +102,77 @@ static func _hidden(p: Build.Piece, x: float, R: Array[Build.Piece]) -> int:
 		var w := p.X * Vector3(x, _high(p.K, z), z)
 		if not R.any(func(q: Build.Piece) -> bool: return q.K.fam in ["R", "r", "H", "V"] and Build._top(q, w, 0.02, 0.0) > w.y + 0.02): return i
 	return 15
+
+const WHOLE := Vector4(99, 0, 99, 0)      ## cutTop: nothing is cut
+const THICK := 3           ## so many steps farther up its underside still lies under the lower roof
+
+## Where its ends meet another roof lower or higher than this: [left, right, left from, right from], none where neither is so.
+## left, right: it comes down on a lower one, and that one's own surface (his feet's; the thatch lies a hand's breadth over it) is y = x + y*x + z*z in this piece's measure, w between where along its slope that holds (_along). What lies under it is not drawn, and nothing else is missing:
+## sod is half a metre thick, and cut off straight at the last hidden step it left a dark hole over the lean-to (Neil's cottage, 2026-12-31).
+## left from, right from: it is the lower one, its top against the other's end: the corner of the higher roof goes over it, and what leans out here begins where that ends (x, along its own slope).
+static func unders(p: Build.Piece, e: int, all: Array[Build.Piece]) -> Array[Vector4]:
+	var o: Array[Vector4] = [WHOLE, WHOLE, FROM_TOP, FROM_TOP]
+	var none: Array[Vector4] = []
+	if p.K.corner != 0 and p.K.corner != 3 or p.K.fam == "I" or not e & (LEFT | RIGHT): return none
+	var any := false
+	for s: int in 2:
+		if not e & (RIGHT if s else LEFT): continue
+		var w := 1.0 if s else -1.0
+		var edge := p.K.ox + p.K.dx * w
+		if (e >> (HID + s * 4)) & 15:
+			o[s] = _over(p, e, edge + w * 0.3, (e >> (HID + s * 4)) & 15, all)
+			any = any or o[s] != WHOLE
+		if p.K.corner == 0 and _corner_over(p, edge, w, all):
+			o[2 + s] = Vector4(p.K.s[2].z + OUT, 0, 0, 0)
+			any = true
+	return o if any else none
+
+const FROM_TOP := Vector4(-99, 0, 0, 0)
+
+static func _over(p: Build.Piece, e: int, x: float, hid: int, all: Array[Build.Piece]) -> Vector4:
+	var foot := p.K.s[0].z
+	var l := Vector3(x, 0, foot)
+	var on: Build.Piece = null
+	var high := -1e8
+	for q in all:
+		if q == p or not q.K.fam in ["R", "r", "H", "V"]: continue
+		var h := Build._top(q, p.X * l, 0.02, 0.0)
+		if h > high:
+			high = h
+			on = q
+	if on == null: return WHOLE
+	var a := _sheet(on, p.X * l) - p.y
+	var b := (_sheet(on, p.X * (l + Vector3(0.1, 0, 0))) - p.y - a) / 0.1
+	var c := (_sheet(on, p.X * (l + Vector3(0, 0, 0.1))) - p.y - a) / 0.1
+	# the lower roof ends with this one's wall: what leans out past that is this one's corner, whole
+	var ends_ := e & LOW != 0 and not all.any(func(q: Build.Piece) -> bool: return q != p and q.K.fam in ["R", "r", "H", "V"] and Build._top(q, p.X * Vector3(x, 0, foot + 0.2), 0.0, 0.0) > p.y - 0.6)
+	return Vector4(a - b * l.x - c * l.z, b, c, _along(foot - (hid + THICK) * HIDE, foot + 0.02 if ends_ else 3.8))
+
+## Two places along a slope in one number, as cut.gdshaderinc takes it apart: the second in steps of an eighth.
+static func _along(from: float, to: float) -> float: return clampf(from, -3.9, 3.9) + 8.0 * clampi(roundi((to + 4.0) * 8.0), 0, 63) - 4096.0
+
+## The corner where another roof leans out both past its gable and past its wall lies over the upper end of what leans out here.
+static func _corner_over(p: Build.Piece, edge: float, w: float, all: Array[Build.Piece]) -> bool:
+	var at := p.X * Vector3(edge + w * 0.25, p.K.s[2].y, p.K.s[2].z + 0.25)
+	for q in all:
+		if q == p or not q.K.fam in ["R", "r"] or q.K.corner != 0 or absf(cos(q.a - p.a)) > 0.1 or absf(q.y - at.y) > 0.5: continue
+		var l := q.inv * at
+		var side := l.x - q.K.ox
+		if l.z - q.K.s[0].z < 0.05 or l.z - q.K.s[0].z > 0.45 or absf(side) < q.K.dx + 0.05 or absf(side) > q.K.dx + 0.45: continue
+		var its := ends(q, Build.near(q.x, q.z, 3.6))
+		if its & LOW and its & (RIGHT if side > 0.0 else LEFT): return true
+	return false
+
+## How high a roof's surface is there, going on past its own edges.
+static func _sheet(q: Build.Piece, at: Vector3) -> float:
+	var l := q.inv * at
+	return q.y + (0.05 + q.K.roof_at(l.x, l.z) if q.K.corner else q.K.dy0 + (q.K.dy1 - q.K.dy0) * (l.z - q.K.dz0) / (q.K.dz1 - q.K.dz0))
+
+## The same surface in the measure of a shape that stands so in the piece.
+static func _in(u: Vector4, T: Transform3D) -> Vector4:
+	if u == WHOLE: return u
+	var n := Vector3(u.y, 0, u.z)
+	return Vector4(u.x + n.dot(T.origin) - T.origin.y, n.dot(T.basis.x), n.dot(T.basis.z), u.w)
 
 ## Something stands there. roofs: a roof is something, too.
 static func _full(p: Build.Piece, w: Vector3, R: Array[Build.Piece], roofs := true) -> bool:
@@ -149,7 +220,7 @@ static func _ridge_ends(p: Build.Piece, e: float, w: float, R: Array[Build.Piece
 
 # ---------------------------------------------------------------- what is drawn
 
-## What the card is told of a piece: how its own shape bends (own, and its other slope's), and what is drawn besides: [mesh, where in its measure, lean, cutBox].
+## What the card is told of a piece: how its own shape bends (own, and its other slope's), and what is drawn besides: [mesh, where in its measure, lean, cutBox, and cutTop where there is one].
 class Look:
 	var own := Vector4.ZERO
 	var half := Vector4.ZERO
@@ -157,7 +228,7 @@ class Look:
 
 const NO_CUT := Vector4(-99, 99, -99, 99)
 
-static func look(p: Build.Piece, e: int, crest: bool) -> Look:
+static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) -> Look:
 	var L := Look.new()
 	var K := p.K
 	if e == 0 and not crest: return L
@@ -191,12 +262,13 @@ static func look(p: Build.Piece, e: int, crest: bool) -> Look:
 			var side := s if i == 0 else -s
 			if not e & (RIGHT if side > 0.0 else LEFT): continue
 			var edge := x1 if s > 0.0 else x0
-			var hid := (e >> (HID + (4 if side > 0.0 else 0))) & 15
-			var till := minf(box.w, foot - (hid + 0.5) * HIDE) if hid else box.w      # as far down as it is seen: into the thatch of the lower roof there
-			_strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, say, high, s), Vector2(box.z, till))
+			var under := U[1 if side > 0.0 else 0] if U.size() else WHOLE      # as far down as it is seen: into the thatch of the lower roof there
+			var from := U[3 if side > 0.0 else 2].x if U.size() else -99.0
+			_strip(L, Build.shape_of(p.k, p.v), F, edge, s, Vector4(out, say, high, s), Vector2(maxf(box.z, from), box.w))
+			L.more[-1].append(_in(under, L.more[-1][1]))
 			var tip := F * Transform3D(Basis.IDENTITY, Vector3(edge + s * OUT, 0, 0))
 			var board := ("windFoot" if e & (LAST2 if i else LAST) else "windUp") + tag
-			L.more.append([_facing(board, s), tip, Vector4(out, say, high, s * 2.0), Vector4(-99, 99, box.z, till)])
+			L.more.append([_facing(board, s), tip, Vector4(out, say, high, s * 2.0), Vector4(-99, 99, maxf(box.z, from), box.w), _in(under, tip)])
 			if e & TOP:
 				var peak := Fit.crest(K).origin
 				var over := 0.052 if i or _second(p) else 0.0

@@ -144,6 +144,7 @@ class Piece:
 	var past := Vector4.ZERO         ## how far he can stand past its edges there,
 	var lean := Eaves.Look.new()     ## and what the card draws of it
 	var lean_crest := false
+	var unders: Array[Vector4] = []      ## the lower roofs its ends come down on (Eaves.unders)
 	var trim: Array[RID] = []
 	var deep := PackedFloat32Array() ## how far down each of its posts goes; 0: another floor's post stands there
 	var foot := 0.0                  ## a stair: how much farther down than its own rise it goes (treads.gd),
@@ -1277,13 +1278,16 @@ static func _lean(p: Piece) -> void:
 ## How a roof ends, whenever something beside it is laid or taken: where it leans out, what hangs and stands there (eaves.gd).
 static func _eaves(p: Piece) -> void:
 	if it == null or not p.rid.is_valid(): return
-	var e := Eaves.ends(p, near(p.x, p.z, 3.6))
+	var R := near(p.x, p.z, 3.6)
+	var e := Eaves.ends(p, R)
 	var crest := p.crest.is_valid()
-	if e == p.eaves and crest == p.lean_crest: return
+	var under := Eaves.unders(p, e, R)
+	if e == p.eaves and crest == p.lean_crest and under == p.unders: return
 	p.eaves = e
+	p.unders = under
 	p.lean_crest = crest
 	p.past = Eaves.reach(e)
-	p.lean = Eaves.look(p, e, crest)
+	p.lean = Eaves.look(p, e, crest, under)
 	for r in p.trim: RenderingServer.free_rid(r)
 	p.trim = []
 	for i in 1 + int(p.K.corner == 3):
@@ -1299,6 +1303,7 @@ static func _eaves(p: Piece) -> void:
 		var r := _instance(q[0], q[2] != Vector4.ZERO or q[3] != Eaves.NO_CUT)
 		if q[2] != Vector4.ZERO: RenderingServer.instance_geometry_set_shader_parameter(r, "lean", q[2])
 		if q[3] != Eaves.NO_CUT: RenderingServer.instance_geometry_set_shader_parameter(r, "cutBox", q[3])
+		if q.size() > 4 and q[4] != Eaves.WHOLE: RenderingServer.instance_geometry_set_shader_parameter(r, "cutTop", q[4])
 		p.trim.append(r)
 	_pose(p)
 
