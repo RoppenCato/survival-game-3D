@@ -200,6 +200,7 @@ static func carry(p: Vector3) -> Variant:
 	return {"label": "Lay it on the altar", "x": a.x, "y": a.y + 1.8, "z": a.z, "go": func():
 		if _may_lay(a):
 			var o := {"k": b.k, "x": a.x, "y": a.y, "z": a.z, "a": a.a}
+			Offered.clear(o)
 			Play.S.c1.own = o
 			_lay(Fight.hand_over(), o)
 			Snd.say("lay", 1.2)
@@ -215,6 +216,7 @@ static func _may_lay(a: Variant) -> bool:
 static func _heart(it: String, a: Variant) -> void:
 	if Play.count(it) < 1 or not _may_lay(a): return
 	Play.spend(it, 1)
+	Offered.clear(a)
 	Play.S.c1.own = {"k": HEART[it], "heart": it, "x": a.x, "y": a.y, "z": a.z, "a": a.a}
 	Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 1.0, "hit": 0.5, "root": true, "on": func() -> void:
 		if Play.S.c1.has("own"): _lay_heart(Play.S.c1.own)
@@ -298,9 +300,9 @@ static func _word(k: String) -> void:
 		"named": if Rite.took: UI.card(called(Rite.took), does(Rite.took))      # when the others lie in pieces and it is still
 
 static func _took(id: String) -> void:
+	if _beast: Offered.leave(_beast, Play.S.c1.own)
 	Play.S.c1.erase("own")
 	Play.S.c1.due = 1
-	if _beast: Beasts.gone(_beast)
 	_beast = null
 	_no_heart()
 	if id:

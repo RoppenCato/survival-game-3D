@@ -657,7 +657,7 @@ func _boards() -> void:
 	var small := _carved().filter(func(q: Array) -> bool: return not (q[0].k == "roof" and absf(q[0].z - O.z) < 7.5))
 	want(great.size() >= 6 and great.all(func(q: Array) -> bool: return q[1]), "the hall's own two gables are carved, all %d ends of them" % great.size())
 	want(small.size() >= 4 and small.all(func(q: Array) -> bool: return not q[1]), "its porch and its lean-tos have plain boards, all %d ends of them" % small.size())
-	# Shift and the wheel on the porch, a save, and back
+	# Ctrl and Shift and the wheel on the porch, a save, and back
 	var porch: Build.Piece = small.filter(func(q: Array) -> bool: return q[0].k == "roof")[0][0]
 	var L := Eaves.gable_of(porch)
 	want(L.size() == 2, "a porch's gable is the two ends that meet there: %d" % L.size())

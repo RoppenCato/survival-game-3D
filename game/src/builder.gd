@@ -8,13 +8,10 @@ extends Node3D
 ## A decoration in hand is a tile of decor.gd; which of its forms it is where he looks, the ghost says (form).
 ## They call: Builder.choose(k), Builder.put_in(i, k), Builder.close_board(); the board says in Builder.over which piece the pointer is on.
 
-const GROUPS := [["Floors and stairs", ["floor", "floorP", "skirt", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
-	["Out of doors", ["leanTo", "fence", "wattle", "stoneW", "rail", "pier", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
-	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "gate", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
-	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
-	["In the house", ["bench", "hearth", "bed", "bedC", "table", "seat", "chest", "barrel", "torch", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "highS"]],
-	["Decorations", ["prop", "hood", "hung", "weave", "shelfP", "lampW", "onions", "mat", "benchW", "tubA", "stackA", "herbs", "dryF", "postH"]],
-	["The ground", ["earth", "gravel", "moss", "grass"]]]
+const GROUPS := [["Floors and timbers", ["floorP", "skirt", "stair", "post"]], ["Walls", ["wall", "daub", "logs", "stoneT", "window", "door", "gable"]], ["Roofs", ["roof", "roofT", "roofL"]],
+	["Out of doors", ["leanTo", "fence", "pier", "butch", "altarO", "claim"]], ["The ground", ["earth"]],
+	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "torch", "loom", "smithHearth"]],
+	["Decorations", ["prop", "hood", "hung", "weave", "shelfP", "lampW", "onions", "mat", "benchW", "tubA", "stackA", "herbs", "dryF", "postH"]]]      ## tiles, each with more behind it (sorts.gd)
 const BELT := ["floorP", "wall", "door", "window", "roof", "gable"]
 const BELT_FILE := "user://belt.json"      ## where the six were kept before each game had its own
 static func _tap() -> void:   ## one knock of the mallet
@@ -24,17 +21,20 @@ const KEEP := 0.22          ## pressed a moment before the place is right: kept 
 static var on := false
 static var is_open := false
 static var k := "bench"
+static var part := Sorts.WHOLE           ## how much of it: all, half its width, a quarter (sorts.gd)
 static var belt: Array = BELT.duplicate()
+static var slot := -1                    ## which of the six he has in hand: it is that one the wheel changes. -1: none of them
+static var _parts := [0, 0, 0, 0, 0, 0]  ## and how much of each
 static var turned: Variant = null        ## the way he has turned it with the wheel; null: it finds its own
 static var wreck := false                ## F: he takes down what he looks at, as in the 2D game (Robin, 2026-12-29: "in the 2D version, while building there is F for destruction")
 static var with: Array[Build.Piece] = [] ## and what would come down with it
-static var free := false                 ## X: it lies where he looks, not beside what stands (Shift held does the same)
+static var freely := false                 ## X: it lies exactly where he looks, and nothing pulls at it (Snap.loosely)
 static var ghost: Snap.Ghost             ## where it would stand
 static var sight: Snap.Sight             ## what he looks at
 static var state := "good"
 static var why := ""
 
-static var over := ""                    ## the piece on the board the pointer is on: 1 to 6 puts it in that place of the six (Robin, 2026-12-29)
+static var over := ""                    ## the tile on the board the pointer is on: 1 to 6 puts it in that place of the six (Robin, 2026-12-29)
 static var fresh_in := {}                ## a place of the six just filled -> when, for the glass to show
 
 static var _down := false                ## the button is held
@@ -57,11 +57,15 @@ static func start(_into: Node = null) -> void:
 	on = false
 	is_open = false
 	k = "bench"
+	part = Sorts.WHOLE
+	slot = -1
+	_parts = [0, 0, 0, 0, 0, 0]
+	Sorts.start()
 	turned = null
 	wreck = false
 	with = []
 	_eyed = null
-	free = false
+	freely = false
 	ghost = null
 	sight = null
 	state = "good"
@@ -98,7 +102,7 @@ static func _own_belt() -> void:
 	if not is_belt(b) and Play.keep and not Grounds.on() and FileAccess.file_exists(BELT_FILE): b = JSON.parse_string(FileAccess.get_file_as_string(BELT_FILE))
 	belt = b.duplicate() if is_belt(b) else BELT.duplicate()
 	for i in 6: belt[i] = Decor.tile_of(belt[i])      # a rug has shared its place with the bearskin since 2026-12-31
-	for i in 6: if belt.find(belt[i]) < i: belt[i] = BELT.filter(func(q: String) -> bool: return not q in belt)[0]
+	for i in 6: if Decor.has(belt[i]) and belt.find(belt[i]) < i: belt[i] = BELT.filter(func(q: String) -> bool: return not q in belt)[0]
 
 # ---------------------------------------------------------------- what he can build
 
@@ -111,14 +115,15 @@ static func label(q: String) -> String:
 	var n: String = Decor.TILES[q].n if Decor.has(q) else Build.KIND[q].n
 	if q != k or not on or ghost == null or is_open and Decor.has(q): return n
 	if Decor.has(q): n = Decor.name_of(ghost.k, ghost.v)
-	elif not is_open and looks and Decor.tile_of(looks[1][0][0]) == q:      # as the look he has there: a battlement, an arrow slit
+	elif not is_open and looks and Decor.tile_of(looks[1][looks[0]][0]) == q:      # as the look he has there: a battlement, an arrow slit
 		var e: Array = looks[1][looks[0]]
 		n = Looks.name_of(e[0], e[1], e[2])
+	if not is_open and part: n += ", " + said()
 	if Moved.along: n += ", and what is on it"
-	if Decor.has(q) and ghost.mode != Decor.FLOOR: return n
+	if Decor.has(q) and ghost.mode != Decor.FLOOR and not ghost.loose: return n
 	if Snap.level != null and Snap.levels(Build.KIND[q]): n += ", %.1f m up" % maxf(0.0, ghost.y - Snap.heights(ghost).x + 0.05)
 	elif absf(Snap.lift) > 0.01: n += ", %.1f m %s" % [absf(Snap.lift), "up" if Snap.lift > 0.0 else "down"]
-	if Points.pick >= 0: n += ", by its " + Points.word(Build.KIND[q], Points.pick, ghost.a, Main.it.view.yaw if Main.it else 0.0)
+	if Points.pick >= 0: n += ", by its " + Points.word(Snap.of_size(q), Points.pick, ghost.a, Main.it.view.yaw if Main.it else 0.0)
 	return n
 
 ## Which piece the thing in his hand is where he looks, and which of its looks: [kind, look].
@@ -127,14 +132,31 @@ static func form(q: String) -> Array:
 	if not Decor.has(q): return [q, -1]
 	return [ghost.k, ghost.v] if q == k and on and not is_open and ghost != null and Decor.tile_of(ghost.k) == q else Decor.first(q)
 
-static func price(q: String, stood := 0, v := -1) -> Dictionary:      # v: which of its looks, of a piece that stands; -1: as he has it in hand
+## What is said of the size of the piece in his hand, "" where its name says it.
+static func said() -> String:
+	var S := Sorts.sizes(k, part, look())
+	return S[0][S[1]][0]
+
+## Which look of the piece in his hand he has chosen; -1: none.
+static func look() -> int: return Looks.chosen[k][0] if Looks.chosen.has(k) else -1
+
+static func tile() -> String: return Sorts.tile_of(k, look())
+
+## How much of the piece in that place of his six.
+static func size_of(i: int) -> int: return _parts[i]
+
+static func price(q: String, stood := 0, v := -1, much := -1) -> Dictionary:      # v: which of its looks, of a piece that stands, and much: how much of it (Sorts.part_of); -1: as he has it in hand
 	if v < 0 and q == k and Moved.on(): return {}      # it is his already
+	if much < 0: much = part if v < 0 and q == k else Sorts.WHOLE
 	if v < 0:
 		var f := form(q)
 		q = f[0]
 		v = f[1]
 	if q == "copperLamp" and Play.pieces(q).size() <= stood: return {}      # the one that was given him
-	return {} if is_brush(q) or Grounds.gratis() else Faces.cost(maxi(v, 0)) if q == "hung" else Skirts.cost(q, v) if Skirts.knows(q) else Build.KIND[q].c
+	return {} if is_brush(q) or Grounds.gratis() else Faces.cost(maxi(v, 0)) if q == "hung" else Skirts.cost(q, v) if Skirts.knows(q) else Sorts.price(Build.KIND[q].c, much)
+
+## What a piece that stands is worth: all it cost. stood: how many of it stand (the copper lamp that was given him).
+static func worth(p: Build.Piece, stood := 0) -> Dictionary: return price(p.k, stood, p.v, Sorts.part_of(p.base if p.base != null else p.K0.cut))
 
 static func may(q: String) -> bool:
 	if not Build.KIND.has(q) and not is_brush(q): return false
@@ -144,7 +166,7 @@ static func may(q: String) -> bool:
 ## The six as they are shown and picked: where one of his own waits for the blót or for a thing, what he may build already stands in its place.
 static func six() -> Array:
 	var out := belt.duplicate()
-	var more: Array = GROUPS.reduce(func(a: Array, g: Array) -> Array: return a + g[1], Camp.KIT + ["claim"]).filter(func(q: String) -> bool: return may(q) and q not in belt)
+	var more: Array = GROUPS.reduce(func(a: Array, g: Array) -> Array: return a + g[1].map(func(t: String) -> String: return Sorts.last(t)), Camp.KIT + ["claim"]).filter(func(q: String) -> bool: return may(q) and q not in belt)
 	for i in 6:
 		if may(out[i]) or more.is_empty(): continue
 		out[i] = more[0]
@@ -156,9 +178,13 @@ static func put_in(i: int, q: String) -> void:
 	if not may(q): return
 	var s := six()
 	var j := s.find(q)
-	if j >= 0: s[j] = s[i]
+	if j >= 0:
+		s[j] = s[i]
+		_parts[j] = _parts[i]
 	s[i] = q
+	_parts[i] = part if q == k else 0
 	belt = s
+	slot = s.find(k)
 	Play.S.belt = belt.duplicate()
 	fresh_in[i] = Time.get_ticks_msec()
 	_save_in = 2.5
@@ -168,7 +194,8 @@ static func put_in(i: int, q: String) -> void:
 ## Whether a piece that stands is of the kind he has in hand: the beam over a gable is one to him, whichever way the roof leans.
 static func _in_hand(q: String) -> bool: return q == k or q == "rakeL" and k == "rake" or Decor.tile_of(q) == k
 
-static func choose(q: String) -> void:
+## i: which of his six he took it from, if he took it there: it comes in the size he had it in.
+static func choose(q: String, i := -1) -> void:
 	Moved.put_back()
 	if not may(q): return
 	wreck = false
@@ -176,6 +203,12 @@ static func choose(q: String) -> void:
 	_eyed = null
 	Build.show_gone(null)
 	k = q
+	slot = i if i >= 0 else six().find(q)
+	part = _parts[i] if i >= 0 else Sorts.WHOLE
+	if slot >= 0: _parts[slot] = part
+	looks = []
+	_looked = ""
+	Sorts.took(k, look())
 	_down = false
 	_kept = -1.0
 	UI.dirty()
@@ -194,7 +227,9 @@ static func _anew() -> void:
 static func open(yes: bool, kind := "") -> void:
 	var hands: Variant = Main.it.hands if Main.it else null
 	if not yes: Moved.put_back()
-	if yes and not on: _own_belt()
+	if yes and not on:
+		_own_belt()
+		slot = six().find(k)
 	if yes and kind != "" and may(kind) or yes and not may(k): choose(kind if kind != "" and may(kind) else "bench")
 	if on == yes: return
 	on = yes
@@ -204,7 +239,7 @@ static func open(yes: bool, kind := "") -> void:
 	_kept = -1.0
 	ghost = null
 	sight = null
-	free = false
+	freely = false
 	if hands:
 		hands.build = yes
 		hands.lmb = false
@@ -230,6 +265,27 @@ static func open(yes: bool, kind := "") -> void:
 static func _keep() -> void:
 	if Grounds.on(): Grounds.over()
 	else: Play.save()
+
+## What the keys do for the piece in his hand just here, and no others: [[the key, what it does, whether it is on]]. The quiet row at the glass's low edge (ui/pieces.gd).
+static func keys() -> Array:
+	if not on or is_open or wreck or not may(k): return []
+	if is_brush(k): return [["Wheel", "ground", false], ["Ctrl", "width", false]]
+	if ghost == null: return hints
+	var decor := Decor.has(k)
+	var turns := ghost.loose or not Skirts.knows(k) and (not decor or Decor.turns_round(ghost))
+	var many: bool = ghost.kinds.size() > 1 if decor else looks.size() > 0 and looks[1].size() > 1
+	var o := []
+	if many or turns: o.append(["Wheel", "kind" if many else "turn", false])
+	if not Moved.on() and not decor and Sorts.sizes(k, part, look())[0].size() > 1: o.append(["Shift", "size", false])
+	if ghost.loose or not Skirts.knows(k) and (not decor or ghost.mode == Decor.FLOOR): o.append(["Ctrl", "height", false])
+	if many and turns: o.append(["Alt", "turn", false])
+	if ghost.loose: pass
+	elif Dress.can(k): o.append(["Ctrl Shift", "out, in", false])
+	elif Eaves.knows(Build.KIND[k]) and sight != null and sight.p != null and to_boards(sight.p): o.append(["Ctrl Shift", "gable boards", false])
+	if Snap.frees(k): o.append(["X", "free", freely])
+	return o
+
+static var hints: Array = []       ## the same as it was drawn last
 
 ## The keys stand beside the belt until he has built something, and until he has once raised a piece, once turned to another point of it and once taken up what stood.
 static func shows_keys() -> bool: return Build.parts.size() < 16 or Moved.on() or not ["raises", "points", "takes"].all(func(q: String) -> bool: return Play.S.get("seen", {}).has(q))
@@ -304,10 +360,7 @@ static func _key(c: int, back := false) -> bool:
 		KEY_TAB:
 			if is_open: close_board()
 			else: open_board()
-		KEY_X:
-			if wreck: return true
-			free = not free
-			UI.note("It lies where you look" if free else "It finds its place by itself")
+		KEY_X: _to_free()
 		KEY_DELETE: take_away()
 		KEY_Q: _next_point(-1 if back else 1)
 		KEY_V: same()
@@ -324,12 +377,33 @@ static func _key(c: int, back := false) -> bool:
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 			if is_open and over != "":
 				Snd.say("lay", 0.3, 1.25)
-				put_in(c - KEY_1, over)
+				put_in(c - KEY_1, over if Decor.has(over) else Sorts.last(over))
 				return true
-			choose(six()[c - KEY_1])
+			choose(six()[c - KEY_1], c - KEY_1)
 			if is_open: close_board()
 		_: return false
 	return true
+
+## X: the piece lies exactly where he looks, or finds its place beside what stands again. It keeps its turn, and its form.
+static func _to_free() -> void:
+	if wreck or is_open or is_brush(k): return
+	if not Snap.frees(k):
+		Snd.say("block", 0.2)
+		return
+	freely = not freely
+	Snd.say("tap", 0.4, 1.3 if freely else 0.95)
+	Points.auto()
+	Snap.lift = 0.0
+	Snap.level = null
+	out = 0
+	turned = null
+	if freely and ghost != null:
+		if not Decor.has(k): turned = ghost.a
+		else:
+			if Decor.turns_round(ghost): turned = ghost.a
+			Decor.latest[k] = [ghost.k, maxi(ghost.v, 0)]
+	_wait = 1
+	UI.dirty()
 
 # ---- taking down ----
 
@@ -377,7 +451,7 @@ static func back() -> Dictionary:
 	var o := {}
 	if _eyed == null or Build.of(_eyed) == null: return o
 	for p: Build.Piece in [_eyed] + with:
-		var c := price(p.k, 1, p.v)
+		var c := worth(p, 1)
 		for q: String in c: o[q] = o.get(q, 0) + int(c[q])
 	return o
 
@@ -386,58 +460,109 @@ static func goes() -> String:
 	if _eyed == null or Build.of(_eyed) == null: return "Look at what is to go"
 	return (Looks.name_of(_eyed.k, _eyed.v, _eyed.skin) if Looks.has(_eyed.k) else _eyed.K.n) + (", and %d more with it" % with.size() if with.size() else "")
 
+const HIGH := 9.0          ## and freely laid so far over or under where he looks at the most
 const NOTCH := 0.1         ## with Ctrl held a piece goes up or down so much for each notch of the wheel; twice as much when the notches come fast
 
-## The wheel turns the piece in his hand; one with looks of its own (a wall, a door) shows the next of them where it stands beside others, and turns only with Alt.
+## The wheel means the same with every piece (sorts.gd): alone, which of its sort it is, and a piece there is but one of it turns; Alt, how it is turned; Ctrl, higher or lower; Shift, its size; Ctrl and Shift, a wall out or in.
+## With a brush: alone or with Shift, which ground; Ctrl, how wide it paints.
 static func _wheel(s: float, ctrl := false, alt := false, shift := false) -> void:
-	if wreck: return
+	if wreck or is_open: return
 	if is_brush(k):
-		Paint.wider(-s)
+		if ctrl:
+			Paint.wider(-s)
+			UI.dirty()
+			return
+		var L := Sorts.of(tile())
+		_becomes(L[posmod(L.find(k) + int(s), L.size())], 0)
 		return
 	if ghost == null: return
-	if shift and _push(int(-s)): return
-	if Decor.has(k):      # the wheel goes through what there is of it for that place, Alt and the wheel turn what stands or lies, Ctrl and the wheel raise it
-		if ctrl:
-			if ghost.mode == Decor.FLOOR: _raise(-s)
-			return
-		if alt or not Decor.turn(k, ghost, int(s)):
-			if not Decor.turns_round(ghost): return
-			turned = ghost.a + s * PI / 8.0
-		_wait = 1
-		Snd.say("swish", 0.12, 1.8)
-		UI.dirty()
-		return
-	if Skirts.knows(k) and Points.pick < 0 and (ctrl or alt or not Looks.has(k)): return      # how it hangs is not his to turn
-	if ctrl or alt and not Looks.has(k):
-		_raise(-s)
-		return
-	if to_looks() and not alt:
-		Looks.turn(ghost, int(s))
-		_wait = 1
-		Snd.say("swish", 0.12, 1.8)
-		return
-	turned = ghost.a + s * (PI / 4.0 if ghost.held and Points.pick < 0 else PI / 8.0)
+	if ctrl and shift:
+		if not ghost.loose: _push(int(-s))
+	elif ctrl: _raise(-s)
+	elif shift and not alt: _size(int(-s))
+	elif alt or not _next(int(s)): _turn(s, shift)
+
+## The wheel with the pointer on a tile of the board: which of its sort the tile stands for.
+static func turn_tile(by: int) -> void:
+	if over == "" or not Sorts.turn(over, by): return
+	Snd.say("swish", 0.12, 1.8)
+	UI.it.panels.build.again()
+
+static func _swish() -> void:
 	_wait = 1
 	Snd.say("swish", 0.12, 1.8)
+	UI.dirty()
 
-## Whether the wheel goes through the looks of the piece in his hand: beside what stands, as long as he has not turned it himself and does not hold it by a point of its own. Else it turns it.
-static func to_looks() -> bool: return Looks.has(k) and ghost != null and ghost.held and Points.pick < 0 and turned == null
+const TURNS := {"beside": PI / 4.0, "open": PI / 8.0, "free": PI / 36.0, "fine": PI / 180.0}      ## a notch turns it so far: beside what stands, in the open, laid freely, and freely with Shift held as well
 
-static var looks: Array = []        ## the looks there are for it where he looks (Looks.row), and whether the wheel goes through them there: [which it has, all of them, whether]; for the row over the bar
+static func _turn(s: float, fine := false) -> void:
+	if not ghost.loose and (Decor.has(k) and not Decor.turns_round(ghost) or Skirts.knows(k) and Points.pick < 0): return      # how it hangs is not his to turn
+	turned = ghost.a + s * (TURNS.fine if ghost.loose and fine else TURNS.free if ghost.loose else TURNS.beside if ghost.held and Points.pick < 0 and not Decor.has(k) else TURNS.open)
+	_swish()
+
+## The next of its sort. False: there is but one.
+static func _next(by: int) -> bool:
+	if Decor.has(k):      # what there is of it for that place
+		if not Decor.turn(k, ghost, by): return false
+		_swish()
+		return true
+	var L := Sorts.all(k, part, look(), ghost, by_hand())
+	if L.size() < 2: return false
+	var i := _which(L)
+	var e: Array = L[posmod(i + by, L.size())]
+	_becomes(e[0], e[1], e[2], e[3])
+	return true
+
+## Which of those (Sorts.all) he has in hand.
+static func _which(L: Array) -> int:
+	var i := 0
+	for j in L.size():
+		var e: Array = L[j]
+		if _in_hand(e[0]) and e[1] == part and (e[2] < 0 or e[2] == Looks._first(ghost.k, ghost.v) and (e[3] == ghost.inward or not Looks._two(k, e[2]))): i = j
+	return i
+
+## Shift and the wheel: the same a size larger or smaller.
+static func _size(by: int) -> void:
+	var e := [] if Moved.on() or Decor.has(k) else Sorts.sized(k, part, look(), by)
+	if e.is_empty(): Snd.say("tap", 0.14, 1.4)
+	else: _becomes(e[0], e[1], e[2])
+
+## The piece in his hand is another of its sort from now on, and so is the place among his six he took it from.
+static func _becomes(q: String, much: int, v := -1, inward := 0) -> void:
+	var other: bool = q != k or much != part
+	if other and Points.pick >= 0: Points.auto()
+	k = q
+	part = much
+	if v >= 0: Looks.chosen[k] = [v, inward]
+	if not is_brush(k) and not Dress.can(k): out = 0
+	Sorts.took(k, look())
+	if slot >= 0:
+		belt = six()
+		belt[slot] = k
+		_parts[slot] = part
+		Play.S.belt = belt.duplicate()
+	_kept = -1.0
+	_swish()
+
+## Whether he has turned it himself where nothing holds it, or holds it by a point of his choosing: then it has no better face of its own accord (Looks.put).
+static func by_hand() -> bool: return Points.pick >= 0 or freely or ghost != null and not ghost.held and turned != null
+
+static var looks: Array = []        ## what the wheel goes through where he looks (Sorts.row): [which of them he has, all of them]; for the row over the bar
 static var _looked := ""
 
 static func _see_looks(him: Vector3, spot: String) -> void:
-	var to := "%s %d %d %d %s %d %s" % [spot, ghost.v, ghost.inward, ghost.out, to_looks(), Build.version, (him - ghost.at()).dot(Vector3(sin(ghost.a), 0, cos(ghost.a))) >= 0.0]
+	var to := "%s %s %d %d %d %d %d %d %s" % [k, spot, part, ghost.v, ghost.inward, ghost.out, int(by_hand()), Build.version, (him - ghost.at()).dot(Vector3(sin(ghost.a), 0, cos(ghost.a))) >= 0.0]
 	if to == _looked: return
 	_looked = to
-	var L := Looks.row(ghost, him) + [to_looks()]
+	var all := Sorts.all(k, part, look(), ghost, by_hand())
+	var L := [_which(all), Looks.row(all, ghost, him)]
 	if L != looks: UI.dirty()
 	looks = L
 
 static var out := 0          ## how far the wall in his hand is pushed, away from him (dress.gd)
 
-## Shift and the wheel: a wall is pushed away from him or drawn toward him, a foot at a time (Robin, 2026-12-30, of a wall pushed out or in: "Yeah 1,6 and the best of 2 sounds good"): the one in his hand, or with
-## anything else in it the one he looks at. False: there is none.
+## Ctrl and Shift and the wheel: a wall is pushed away from him or drawn toward him, a foot at a time (Robin, 2026-12-30, of a wall pushed out or in: "Yeah 1,6 and the best of 2 sounds good"): the one in his hand, or with
+## anything else in it the one he looks at. False: there is none. (Shift alone until 2026-12-31, when it became the size of things.)
 static func _push(by: int) -> bool:
 	if Dress.can(k):
 		var was := out
@@ -463,7 +588,7 @@ static func _push(by: int) -> bool:
 	_dirty()
 	return true
 
-## The end of a roof that leans out past its gable: Shift and the wheel gives all of that gable carved boards and horns, or plain boards (which it has by itself: Eaves.carved).
+## The end of a roof that leans out past its gable: Ctrl and Shift and the wheel gives all of that gable carved boards and horns, or plain boards (which it has by itself: Eaves.carved).
 static func to_boards(p: Build.Piece) -> bool: return p.K.fam in ["R", "r"] and p.eaves & (Eaves.LEFT | Eaves.RIGHT) != 0 and p.slot < 0
 
 static func _boards(p: Build.Piece) -> bool:
@@ -480,13 +605,15 @@ static func _boards(p: Build.Piece) -> bool:
 ## Which way of a wall's own is away from him.
 static func _away(X: Transform3D) -> int: return 1 if (X.affine_inverse() * Main.it.hero.p).z < 0.0 else -1
 
-## Ctrl (or Alt) and the wheel: any piece higher or lower than it would lie of itself (Robin, 2026-12-28 and 29: "raised and lowered with holding in ctrl and scrolling, so that you can decide the
+## Ctrl and the wheel: any piece higher or lower than it would lie of itself (Robin, 2026-12-28 and 29: "raised and lowered with holding in ctrl and scrolling, so that you can decide the
 ## height, within reason"; "Maybe ctrl+scrolling can help"). A floor remembers the height itself, so that a whole floor comes out level; anything else how much, until it is laid.
 static func _raise(s: float) -> void:
-	var by := s * NOTCH * (2.0 if _clock - _notched < 0.045 else 1.0)
+	if not ghost.loose and (Decor.has(k) and ghost.mode != Decor.FLOOR or Skirts.knows(k) and Points.pick < 0): return      # what hangs has its height from where he looks
+	var by := s * NOTCH * (2.0 if _clock - _notched < 0.045 else 0.5 if ghost.loose else 1.0)
 	_notched = _clock
 	Play.S.seen.raises = 1
-	if Snap.levels(Build.KIND[k]):
+	if ghost.loose: Snap.lift = snappedf(clampf(Snap.lift + by, -HIGH, HIGH), 0.01)
+	elif Snap.levels(Build.KIND[k]):
 		var h := Snap.heights(ghost)
 		Snap.level = clampf(clampf(Snap.level if Snap.level != null else ghost.y, h.x, h.y) + by, h.x, h.y)
 	else: Snap.lift = snappedf(clampf(Snap.lift + by, -1.4, Build.WALL), 0.01)
@@ -497,11 +624,12 @@ static func _raise(s: float) -> void:
 ## Q: he takes hold of the piece by its next point, and that point goes to the points of what stands (points.gd). The first press leaves it where it is.
 static func _next_point(by: int) -> void:
 	if is_brush(k) or ghost == null or Decor.has(k): return
+	if freely: _to_free()      # held by a point it goes to what stands
 	Play.S.seen.points = 1
 	if Points.pick < 0:
 		turned = ghost.a
 		Points.begin(ghost, Snap._last[1], Snap._last[2])
-	else: Points.next(Build.KIND[k], by)
+	else: Points.next(Snap.of_size(k), by)
 	_wait = 1
 	Snd.say("tap", 0.35, 1.15)
 	UI.dirty()
@@ -521,7 +649,7 @@ static func aim(dt: float) -> void:
 	if h.speed < 0.3 and not h.swim and h.one.is_empty(): h.yaw += angle_difference(h.yaw, Main.it.view.yaw) * (1.0 - exp(-7.0 * dt))
 	var o := cam.global_position
 	var d := -cam.global_basis.z
-	sight = Build.look(o, d, h.p, 11.0 if wreck else 8.0, wreck)
+	sight = Build.look(o, d, h.p, 11.0 if wreck else 8.0, wreck or freely)
 	if wreck:
 		UiPoints.show_marks({}, 3 if sight.p != null else 2)
 		_wrecking()
@@ -531,12 +659,13 @@ static func aim(dt: float) -> void:
 		_paint(h.p)
 		return
 	Paint.show_brush(null)
-	var shift: bool = Main.it.hands.k.shift > 0.0
 	# among hundreds of pieces a look may take some milliseconds: then only every other frame has one, unless he has just turned it
 	_wait = 0 if ghost == null or _wait > 0 or _shapes < 1.5 else 1
 	if _wait == 0:
 		var t := Time.get_ticks_usec()
-		ghost = Build.aim(k, sight, o, d, h.p, turned, (shift and not Dress.can(k) or free) and Points.pick < 0, ghost, _row if _down and _row != null and _in_hand(_row.k) else null)
+		Snap.part = part
+		ghost = Build.aim(k, sight, o, d, h.p, turned, freely, ghost, _row if _down and _row != null and _in_hand(_row.k) else null)
+		if ghost.loose and turned == null and not (sight.p != null and sight.p.K.fam in ["W", "G"] and (Faces.knows(ghost.k) or ghost.k in Build.HUNG)): turned = ghost.a      # it does not turn with him as he looks about
 		if Moved.on(): Moved.dress(ghost)
 		_shapes = lerpf(_shapes, (Time.get_ticks_usec() - t) / 1000.0, 0.2)
 	ghost.out = out * _away(Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())) if out and Dress.can(k) else 0
@@ -546,9 +675,13 @@ static func aim(dt: float) -> void:
 		var form_ := "%s %d %d %d" % [ghost.k, ghost.v, ghost.mode, ghost.kinds.size()]
 		if form_ != _form: UI.dirty()
 		_form = form_
-	elif Looks.has(k): _see_looks(h.p, spot)
+	else: _see_looks(h.p, spot)
 	_still = _still + dt if spot == _spot else 0.0
 	_spot = spot
+	var now := keys()
+	if now != hints:
+		hints = now
+		UI.dirty()
 	Build.show_ghost(ghost, state, sight)
 	_marks()
 	if _kept >= 0.0:
@@ -569,7 +702,7 @@ static func _past() -> bool:
 ## The point he holds the piece by, lit on the ghost as it is drawn just now.
 static func _marks() -> void:
 	var g: Ghosts = Build.it.ghost if Build.it else null
-	var m := Points.marks(Transform3D(Basis(Vector3.UP, g.a), g.at), Build.KIND[k], Main.it.cam.global_position) if g and Points.pick >= 0 and not is_open else {}
+	var m := Points.marks(Transform3D(Basis(Vector3.UP, g.a), g.at), Snap.of_size(k), Main.it.cam.global_position) if g and Points.pick >= 0 and not is_open else {}
 	UiPoints.show_marks(m, 0 if is_open else 1)
 	if g: g.light(m.get("at"))
 
@@ -585,10 +718,11 @@ static func _judge(now := false) -> void:
 		why = no if no else ""
 	if why == "" and ghost.h <= 0.0:
 		if ghost.block != null: why = Why.way(ghost.block)
+		elif ghost.loose: why = Why.say("same" if ghost.taken else "holds")
 		elif Decor.has(k): why = Decor.why(ghost, k)
 		elif Skirts.knows(k): why = Skirts.why(ghost)
 		else: why = Why.of(ghost, now)
-	if why == "" and Build.KIND[k].thing != "" and Eaves.through(Build.KIND[k], Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())):
+	if why == "" and not ghost.loose and Build.KIND[k].thing != "" and Eaves.through(Build.KIND[k], Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())):
 		var lean := Why.roof(ghost.at(), Build.near(ghost.x, ghost.z, 3.6).filter(func(q: Build.Piece) -> bool: return q.past != Vector4.ZERO))
 		why = Why.way(lean) if lean != null else Why.say("way", "roof")
 	if why == "" and ghost.out:
@@ -643,7 +777,7 @@ static func lay() -> void:
 		_down = false
 		return
 	var g := ghost
-	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut, g.v, g.out)
+	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut, g.v, g.out, g.loose)
 	if p == null: return
 	Play.pay(c)
 	knock(p.k, 1.3)
@@ -654,7 +788,7 @@ static func lay() -> void:
 	if _row == null: _row = p
 	_tap()
 	_note({"laid": p.id})
-	Snap.lift = 0.0      # the next one finds its own height beside this one
+	if not g.loose: Snap.lift = 0.0      # the next one finds its own height beside this one
 	if turned != null and g.held and Points.pick < 0 and Askew.bends(p): turned = null      # it began or goes on with a round: the next goes on by itself as this one bent
 	if Grounds.gratis():
 		ghost = null
@@ -729,7 +863,7 @@ static func take_away(p: Build.Piece = null, noted := true) -> void:
 		Snd.say("block", 0.25)
 		UI.note(Why.say("way", "beast"))
 		return
-	var c := price(p.k, 1, p.v)
+	var c := worth(p, 1)
 	for q in c:
 		if not Play.room(q): return
 	_empty(p)
@@ -763,7 +897,9 @@ static func _empty(p: Build.Piece) -> void:
 			if _beast_on(p):
 				Beasts.set_down(Fight._table.b, p.at.x, p.at.z)
 				Fight._table = {}
-		"altarO": Runes.let_go()
+		"altarO":
+			Runes.let_go()
+			Offered.clear(p.at)
 
 static func _note(d: Dictionary) -> void:
 	_deeds.append(d)
@@ -816,7 +952,9 @@ static func undo() -> void:
 		for q: Array in d.gone:
 			if Build.falling(q[0]): continue      # it has not come down yet: he has had nothing back for it
 			if q[1].size() > 9: q[1][9] = ""      # nor does what hung on it, which he has, come back with it
-			var one := price(q[1][0], 0, int(q[1][7]))
+			var r: Array = q[1]
+			var had: Variant = r[10] if r.size() > 10 else r[6]
+			var one := price(r[0], 0, int(r[7]), Sorts.part_of(Fit.read(had) if had is Array else null))
 			for it_: String in one: c[it_] = c.get(it_, 0) + one[it_]
 		if not Play.can(c):
 			Snd.say("block", 0.25)
@@ -853,6 +991,8 @@ static func same() -> void:
 	var p := _under_cross()
 	if p == null or not may(p.k): return
 	choose("rake" if p.k == "rakeL" else Decor.tile_of(p.k))
+	part = Sorts.part_of(p.base if p.base != null else p.K0.cut) if not Skirts.knows(p.k) else Sorts.WHOLE
+	if slot >= 0: _parts[slot] = part
 	Looks.like(p)
 	Decor.take(p.k, p.v)
 	out = p.out * _away(p.X)
@@ -893,7 +1033,7 @@ static func fell(p: Build.Piece, v: float, first: bool, end: bool) -> void:
 	Bits.burst("dust", p.at + Vector3(0, 0.1, 0), 6, 1.4)
 	if not Play.S.is_empty(): _empty(p)
 	var i := 0
-	var c := price(p.k, 0, p.v)
+	var c := worth(p)
 	for q: String in c:
 		for n in int(c[q]):
 			var from := p.at + Vector3(randf() - 0.5, 0.2, randf() - 0.5)

@@ -122,7 +122,7 @@ static func _ground(e: Rim) -> Vector2:
 static func open(e: Rim, R: Array[Build.Piece], all := false, k := TILE, look := 0) -> Array[Vector2]:
 	var o: Array[Vector2] = [Vector2(-e.half, e.half)]
 	for q in R:
-		if q == e.q: continue
+		if q == e.q or q.loose: continue
 		var floor_ := q.K.fam in ["F", "f"]
 		if not floor_ and (all or q.K.fam != "U" or not _clash(k, look, q.k, q.v)) or absf(q.y - e.at.y) > (0.15 if floor_ else 0.06): continue
 		if absf(q.x - e.at.x) > 2.8 or absf(q.z - e.at.z) > 2.8: continue
@@ -205,6 +205,9 @@ static func _before(n: int, w: Build.Piece, out: Vector3) -> float:
 ## how far before its line, and the ground at both ends].
 static func _at_foot(p: Build.Piece) -> void:
 	var n := number(p.k, p.v)
+	if p.loose:      # it lies in the middle of where he looks, along the ground if it is on it, and has nothing to do with what is about
+		_lies(p, n)
+		return
 	var R := Build.near(p.x, p.z, 3.6)
 	var w := _wall_of(p, R)
 	var z := _before(n, w, p.X.basis.z)
@@ -217,6 +220,18 @@ static func _at_foot(p: Build.Piece) -> void:
 	var g := gap(p.X, x[0], x[1], z + 0.1)
 	var up := UP + STEP * ceilf(maxf(0.0, maxf(ya, yb) - 0.14) / STEP)
 	p.deep = PackedFloat32Array([0.25 if n >= ROW else clampf(ceilf((g.y + up + INTO) / STEP) * STEP, STEP, 5.5), g.x, g.y, snappedf(x[0], 0.01), snappedf(x[1], 0.01), snappedf(z, 0.01), ya, yb, up])
+	p.K = _foot_kind(p.k, p.v, p.K.cut, p.deep)
+	Build._fit_boxes(p)
+
+static func _lies(p: Build.Piece, n: int) -> void:
+	var z := -0.22 if n == DOORSTEP else 0.0
+	var g := [0.0, 0.0]
+	var on := Build.ground_at(p.x, p.z)
+	if absf(p.y - on) < 0.6 and not Build._on_deck(p):
+		for i in 2:
+			var w := p.X * Vector3(p.K.s[i].x, 0, z)
+			g[i] = snappedf(clampf(Build.ground_at(w.x, w.z) - on, -1.0, 1.0), 0.02)
+	p.deep = PackedFloat32Array([0.25, 0.0, 0.0, p.K.s[0].x, p.K.s[1].x, z, g[0], g[1], UP])
 	p.K = _foot_kind(p.k, p.v, p.K.cut, p.deep)
 	Build._fit_boxes(p)
 
@@ -495,9 +510,22 @@ static func _by_hand(K: Build.Kind, g: Snap.Ghost, turned: float, him: Vector3) 
 
 ## Why what stands at the foot of a wall he has taken up cannot come along to where he sets it down; "": it can.
 static func no_room(p: Build.Piece) -> String:
+	if p.loose: return ""
 	var R := Build.near(p.x, p.z, 3.6)
 	var w := _wall_of(p, R)
 	return "" if w != null and foot_of(w, R, p.X * Vector3(0, 0, 1)) != null else Why.say("far")
+
+## Which of FORMS he lays where he lays one freely (X, Snap.loosely): the one he has chosen, or the one he has taken up.
+static func _loose() -> int: return number(Moved.rows[0][1][0], Moved.v) if Moved.on() else Looks.chosen[TILE][0] if Looks.chosen.has(TILE) else 0
+
+## How high over where he looks its own place is then: what covers hangs a metre down to it, what lies on the ground lies there.
+static func loose_up() -> float: return 1.0 if _loose() < ROW else 0.0
+
+static func loosely(g: Snap.Ghost) -> void:
+	var f: Array = FORMS[_loose()]
+	g.k = f[0]
+	g.v = f[1]
+	g.kinds = FORMS
 
 ## Why it cannot be there.
 static func why(g: Snap.Ghost) -> String:
@@ -552,10 +580,11 @@ static func for_a_stair(f: Build.Piece, R: Array[Build.Piece]) -> float:
 
 static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 	var o := Vector2i(FREE, FREE) if stone(p.k) else Vector2i(OWN, OWN)
+	if p.loose: return o
 	for i in 2:
 		var at := p.X * p.K.s[i]
 		for q in R:
-			if q == p or q.K.fam != "U" or stone(q.k) != stone(p.k) or absf(q.y - p.y) > 0.06 or at_foot(q.k, q.v) != at_foot(p.k, p.v) or (number(q.k, q.v) >= ROW) != (number(p.k, p.v) >= ROW): continue
+			if q == p or q.loose or q.K.fam != "U" or stone(q.k) != stone(p.k) or absf(q.y - p.y) > 0.06 or at_foot(q.k, q.v) != at_foot(p.k, p.v) or (number(q.k, q.v) >= ROW) != (number(p.k, p.v) >= ROW): continue
 			if minf(Timbers._flat(q.X * q.K.s[0], at), Timbers._flat(q.X * q.K.s[1], at)) > Timbers.NEAR: continue
 			var line := cos(q.a - p.a) > 0.95
 			if line and p.deep.size() > 5 and q.deep.size() > 5 and maxf(absf(p.deep[5] - q.deep[5]), absf(p.deep[8] - q.deep[8])) > 0.05: continue      # one of the two walls is pushed, or it stands higher

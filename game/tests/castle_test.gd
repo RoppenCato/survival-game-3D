@@ -69,6 +69,12 @@ func _skins() -> void:
 		for p in Build.parts.filter(func(q: Build.Piece) -> bool: return q.k == "stoneT"): Build.take(p)
 		for p in Build.parts: want(p.skin == "", "the stone gone, it is boards: %s, %s" % [p.k, p.skin])
 
+## The look after the one the ghost has, as the wheel takes it.
+func _next(g: Snap.Ghost) -> void:
+	var L := Looks.all(g.k, g)
+	var i := L.find([Looks._first(g.k, g.v), g.inward])
+	Looks.chosen[g.k] = L[posmod(maxi(i, 0) + 1, L.size())]
+
 ## The wheel where two kinds meet, the ghost as what is laid.
 func _wheel() -> void:
 	lay("daub", -2, 0, 0, 0.0, 0)
@@ -82,7 +88,7 @@ func _wheel() -> void:
 	var seen := {}
 	g.inward = 0
 	for i in 14:
-		Looks.turn(g, 1)
+		_next(g)
 		g.v = Looks.chosen.window[0]
 		g.inward = Looks.chosen.window[1]
 		var p := Build.make("window", g.x, g.y, g.z, 0.0)
@@ -96,7 +102,7 @@ func _wheel() -> void:
 	g.inward = 0
 	seen = {}
 	for i in 8:
-		Looks.turn(g, 1)
+		_next(g)
 		g.v = Looks.chosen.gate[0]
 		g.inward = Looks.chosen.gate[1]
 		var p := Build.make("gate", g.x, g.y, g.z, 0.0)

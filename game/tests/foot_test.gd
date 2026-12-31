@@ -1,9 +1,9 @@
 extends "res://tests/panels_test.gd"
 ## What he lays at the foot of a wall himself (skirts.gd; Robin, 2026-12-31: "It should be done by the player with "panel"-options"), with the keys and the mouse as he would: round a house on flat ground and on a slope, every look the wheel
 ## has there, the stone before the door by itself, the corners, a wall pushed out, what falls, what goes along with G, the price, the save, and what stood in a save from before.
-##   T=290 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=foot_test most=270 [part=none,round,wheel,held,corner,before,push,fall,along,price,walk,save]
+##   T=290 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=foot_test most=270 [part=none,round,wheel,held,corner,before,push,fall,along,price,walk,save,free]
 
-const FEET := ["none", "round", "wheel", "held", "corner", "before", "push", "fall", "along", "price", "walk", "save"]
+const FEET := ["none", "round", "wheel", "held", "corner", "before", "push", "fall", "along", "price", "walk", "save", "free"]
 
 func play() -> void:
 	for part: String in str(main.args.get("part", ",".join(FEET))).split(","):
@@ -312,6 +312,50 @@ func _goes(from_: Vector3, way: Vector3, far: float, most := 1.5) -> bool:
 	return ok
 
 ## A save keeps all of it, and one from before has its panels as they were.
+## X: each of them exactly where he looks, on the ground, on a slope and on a floor of his, held by what is there; it goes along nothing and nothing goes along it.
+func _do_free() -> void:
+	main.building(true, Skirts.TILE)
+	tap(KEY_X)
+	await step(3)
+	want(Builder.freely, "X: he lays it freely")
+	for land: String in ["flat", "slope"]:
+		_stand(land, 0.02)
+		for n in Skirts.FORMS.size():
+			Build.clear()
+			h().place(O + Vector3(0, 0, 4.2), PI)
+			main.view.y = NAN
+			Looks.chosen[Skirts.TILE] = [n, 0]
+			var to := O + Vector3(-1.5 + 0.5 * n, 0, 0.3 * n - 0.6)
+			to.y = Build.ground_at(to.x, to.z)
+			await see(to)
+			await see(to)
+			Builder.turned = PI / 2.0 if n == Skirts.ROW else null
+			await step(3)
+			want(what() == n and Builder.state == "good" and Builder.looks and Builder.looks[1].size() == 7, "%s, %s: %s" % [land, Skirts.NAMES[n], _took()])
+			click()
+			await step(6)
+			var p: Build.Piece = Build.parts[-1] if Build.parts else null
+			if p == null: continue
+			var l := p.X * p.K.s[0]
+			want(p.loose and Build.parts.size() == 1 and Vector2(p.x - to.x, p.z - to.z).length() < 0.12 and absf(p.y - to.y - (0.0 if n >= Skirts.ROW else 1.0)) < 0.12, "it stands where he looked: %s" % (p.at - to))
+			if n == Skirts.ROW: want(absf(p.deep[6] - (Build.ground_at(l.x, l.z) - p.y)) < 0.12, "and along the ground: %s, %.2f" % [p.deep, Build.ground_at(l.x, l.z) - p.y])
+			await _kept(Skirts.NAMES[n])
+			want(panels().size() == 1 and panels()[0].loose and Skirts.number(panels()[0].k, panels()[0].v) == n, "and is as it was laid")
+	Build.clear()
+	# on a floor over the ground
+	_stand("flat", 1.2)
+	put("floorP", 0, 0, 0)
+	h().place(O + Vector3(0, 0, 4.4), PI)
+	main.view.y = NAN
+	Looks.chosen[Skirts.TILE] = [5, 0]
+	await see(O + Vector3(0, 0.05, 0.3))
+	click()
+	await step(6)
+	var s: Build.Piece = Build.parts[-1]
+	want(s.loose and s.h > 0.0 and absf(s.y - O.y) < 0.12 and s.deep[6] == 0.0, "on a floor a row lies level on it: %s %s" % [s.at - O, s.deep])
+	tap(KEY_X)
+	await step(3)
+
 func _do_save() -> void:
 	for n: int in [5, 1, 4]:
 		await house("slope", "log", -0.55)
