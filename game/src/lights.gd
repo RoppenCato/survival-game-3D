@@ -192,6 +192,7 @@ func _his() -> void:
 		s.bare = f.lamp      # its own housing would shade all of it
 		s.his = true
 		s.under = Build.ceiling(f.x, f.z, f.y + 0.4) < 1e8 or Houses.room_at(f.x, f.z) != null
+	Forge.lights()
 
 func _light(real: float) -> void:
 	var eye: Vector3 = Main.it.hero.p if not Main.it.free_eye else Main.it.cam.global_position
