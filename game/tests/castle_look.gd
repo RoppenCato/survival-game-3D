@@ -24,12 +24,13 @@ func play() -> void:
 	c = Grounds.spot(0.0, 26.0)
 	await tp(c.x + 30.0, c.z + 40.0, c.x, c.z)
 	Yard.hour = float(main.args.get("hour", 11.0))
-	var only: PackedStringArray = str(main.args.get("only", "stone,wood,gate,yard,bend")).split(",")
+	var only: PackedStringArray = str(main.args.get("only", "stone,wood,gate,yard,bend,slope")).split(",")
 	if "stone" in only: await masonry()
 	if "wood" in only: await timber()
 	if "gate" in only: await gates()
 	if "yard" in only: await yard()
 	if "bend" in only: await bends()
+	if "slope" in only: await slopes()
 
 ## A front of stone with every opening, as it is and limewashed, a breastwork over the one half.
 func masonry() -> void:
@@ -134,3 +135,19 @@ func bends() -> void:
 	await snap("bend_c", Vector3(13, 1.8, 7.5), Vector3(10, 3.0, -2))
 	await snap("bend_d", Vector3(19.6, 1.9, 3.0), Vector3(15.6, 0.5, -0.4))
 	await snap("bend_e", Vector3(12.0, 1.9, -4.6), Vector3(15.0, 0.4, -0.4))
+
+## The side of an outhouse in four kinds of wall, a window and a door in it, its low roof laid afterwards: what of them ends under the slope.
+func slopes() -> void:
+	var i := 0
+	for q: Array in [["daub", 0], ["stoneT", 0], ["stoneT", 3], ["logs", 0]]:
+		var x := -9.0 + i * 6.0
+		i += 1
+		for j in 2:
+			var at := x + j * 2.6
+			var w: Array[Build.Piece] = []
+			for n in 3:
+				var k: String = q[0] if n != 1 else ["window", "door"][j]
+				Build.place(k, c.x + at, c.y, c.z - 2.0 + n * 2.0, PI / 2, 0, null, 0 if n == 1 else q[1])
+	for p in Build.parts.duplicate(): if Opening.knows(p.k): for s: int in [-1, 1]: Build.place("roofL", p.x + s, c.y + 2.0, p.z, 0.0)
+	await step(30)
+	for n in 4: await snap("slope_%d" % n, Vector3(-9.0 + n * 6.0 + 5.4, 1.7, 3.0), Vector3(-9.0 + n * 6.0 + 1.6, 1.6, 0.2))

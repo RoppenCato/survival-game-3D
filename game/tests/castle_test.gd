@@ -1,7 +1,7 @@
 extends Bot
 ## What he builds in stone, and windows, doors and the gate that take on the wall they stand in (Robin, 2026-12-31: "Do a big update on castle looks and castle towns"): each in each kind of wall, changed when the walls change, chosen with the wheel, saved and read;
 ## storeys of stone; the breastwork's gaps; the gate opened with E and gone through.
-##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,arrows,gate,hand,odd]
+##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,slope,arrows,gate,hand,odd]
 
 const WALLS := [["wall", 0, ""], ["daub", 0, "daub.0"], ["daub", 1, "daub.1"], ["elmW", 0, "elmW.0"], ["logs", 0, "logs.0"], ["logBig", 0, "logBig.0"], ["stoneT", 0, "stone"], ["stoneT", 3, "lime"]]
 
@@ -12,7 +12,7 @@ func lay(k: String, x: float, y := 0.0, z := 0.0, a := 0.0, v := -1) -> Build.Pi
 func play() -> void:
 	c = Grounds.spot(0.0, 26.0)
 	await tp(c.x + 9.0, c.z + 9.0, c.x, c.z)
-	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,arrows,gate,hand,odd")).split(","):
+	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,slope,arrows,gate,hand,odd")).split(","):
 		Build.clear()
 		Looks.chosen = {}
 		await call("_" + q)
@@ -327,6 +327,50 @@ func _hand() -> void:
 		main.building(false)
 		Looks.chosen = {}
 	main.building(false)
+
+## A window and a door under a slope: they end under it and are of their wall all the same, whichever was there first, through a save, and whole again when the roof is gone (Fit.beneath, Opening.kind).
+func _slope() -> void:
+	var H := PI / 2
+	for q: Array in WALLS:
+		for k: String in ["window", "door"]:
+			for first in [true, false]:
+				Build.clear()
+				var t := "%s in %s, %s the roof" % [k, q[2] if q[2] else "boards", "before" if first else "after"]
+				for z: int in [-2, 2]: lay(q[0], 0, 0, z, H, q[1])
+				if first: lay(k, 0, 0, 0, H, 0)
+				for x: int in [-1, 1]: lay("roofL", x, 2.0, 0)
+				if not first:
+					var X := c
+					var room: Variant = Fit.at(Build.KIND[k], X, H, Build.near(X.x, X.z, 3.2))
+					if not want(room != Fit.NO and room != null, "%s: there is room for it: %s" % [t, room]): continue
+					Build.place(k, X.x, X.y, X.z, H, 0, room, 0)
+				for i in 2:
+					var L := Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == k)
+					if not want(L.size() == 1, "%s stands" % t): break
+					var o: Build.Piece = L[0]
+					want(o.K.cut != null and o.K0.cut != null and Fit._high(o.K) < 2.98, "%s: it ends under the slope: %.2f" % [t, Fit._high(o.K)])
+					want(o.skin == q[2], "%s: and is of its wall: %s" % [t, o.skin])
+					want(absf(o.K.w[0][4] - maxf(Build.KIND[k].w[0][4], Build.KIND[q[0]].w[0][4])) < 0.001, "%s: as thick as that" % t)
+					var over := 0.0
+					for j in o.K.box_half.size(): over = maxf(over, (o.K.box_inv[j] as Transform3D).affine_inverse().origin.y + o.K.box_half[j].y)
+					want(over < 2.98, "%s: nothing of it stops an arrow over the roof: %.2f" % [t, over])
+					var S: Variant = JSON.parse_string(JSON.stringify(Build.save()))
+					Build.clear()
+					Build.load_saved(S)
+				if not first: continue
+				Build.clear()      # laid anew: what a wall was before its roof is not in a save
+				for z: int in [-2, 2]: lay(q[0], 0, 0, z, H, q[1])
+				lay(k, 0, 0, 0, H, 0)
+				for x: int in [-1, 1]: lay("roofL", x, 2.0, 0)
+				for p in Build.parts.duplicate(): if p.k == "roofL": Build.take(p)
+				var o: Build.Piece = Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == k)[0]
+				want(o.K.cut == null and o.skin == q[2] and Fit._high(o.K) > 2.7, "%s: the roof gone, it is whole and still of its wall: %.2f %s" % [t, Fit._high(o.K), o.skin])
+	# a gate is never cut: under a roof its head only comes down
+	Build.clear()
+	for x: int in [-3, 3]: lay("stoneT", x, 0, 0, 0.0, 0)
+	var g := lay("gate", 0)
+	for x: int in [-1, 1]: lay("roofL", x, 2.8, -1)
+	want(g.K.cut == null and g.skin == "stone" and not g.inward, "a roof over a gate leaves it whole: %s" % g.skin)
 
 ## A hundred things laid and taken by chance: what each window is set in is what it would be if all were read anew.
 func _odd() -> void:
