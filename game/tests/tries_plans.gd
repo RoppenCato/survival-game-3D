@@ -167,7 +167,7 @@ func lay_row(r: Row) -> bool:
 		Faces._by_for = -1
 		var no := ""
 		if r.k == "hung":
-			var n := Faces._fits(r.k, at, r.a, g.v, Faces._plane(Transform3D(Basis(Vector3.UP, r.a), at), R), R)
+			var n := Faces._fits(r.k, g.v, at, r.a, Faces._plane(Transform3D(Basis(Vector3.UP, r.a), at), R), R)
 			if n: no = "no room (%d)" % n
 		else: no = Faces._look_for_room(g, R)
 		if no != "":
