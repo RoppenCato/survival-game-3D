@@ -157,9 +157,9 @@
   },
   "pool": {
     "south": {
-      "watch": ["Asmund", "Torkil", "Wulfstan", "Ebbe", "Osbern", "Bue", "Sigbert", "Holger", "Eadwulf"],
-      "men": ["Toke", "Trued", "Saxe", "Manne", "Viggo", "Harald", "Skofte", "Tord", "Amund", "Germund", "Thurstan", "Aldred", "Oswin", "Beorn", "Offa", "Wiglaf", "Tatwin", "Edmund", "Hereward", "Dudda", "Penda", "Ceolwulf", "Cuthbert", "Leofwin"],
-      "women": ["Osgyth", "Godgifu", "Bothild", "Ingeborg", "Tetta", "Hilda", "Saewyn", "Elswith", "Cwen", "Merewen", "Elfwyn", "Ebba", "Edith", "Sunniva", "Gunvara", "Wulfgyth"]
+      "watch": ["Asmund", "Torkil", "Wulfstan", "Ebbe", "Osbern", "Bue", "Sigbert", "Holger", "Eadwulf", "Wystan", "Sigar"],
+      "men": ["Toke", "Trued", "Saxe", "Manne", "Viggo", "Harald", "Skofte", "Tord", "Amund", "Germund", "Thurstan", "Aldred", "Oswin", "Beorn", "Offa", "Wiglaf", "Tatwin", "Edmund", "Hereward", "Dudda", "Penda", "Ceolwulf", "Cuthbert", "Leofwin", "Wulfric", "Algar", "Osbert", "Tosti"],
+      "women": ["Osgyth", "Godgifu", "Bothild", "Ingeborg", "Tetta", "Hilda", "Saewyn", "Elswith", "Cwen", "Merewen", "Elfwyn", "Ebba", "Edith", "Sunniva", "Gunvara", "Wulfgyth", "Mildgyth", "Golde", "Thyra", "Eadlin", "Leofe"]
     },
     "north": {
       "men": ["Grjotgard", "Thrand", "Eyolf", "Hallstein", "Thorolf", "Kveldulf", "Ozur", "Sigvat", "Thorgils", "Fridleif", "Hamund", "Arinbjorn", "Bodvar", "Grim", "Raud", "Asbjorn", "Ogmund"],
