@@ -82,6 +82,7 @@ class Kind:
 	var rz := 1.0                    ## and how far each slope runs
 	var oy := 0.0                    ## how much higher or lower a small roof sits (faces.gd)
 	var cut: Fit.Cut                 ## how much of it is left, if not all
+	var askew := false               ## cut by a wall that stands askew to it (askew.gd)
 	var fam := ""
 	var alike := 1
 	var fine := false
@@ -285,7 +286,7 @@ static func mesh_of(p: Piece) -> ArrayMesh:
 	return Masonry.mesh_of(p) if Masonry.is_(p) else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
-static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0)
+static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0 or c.askew())
 
 ## A piece of our own that is a thing by itself (the anvil) has that thing's shape.
 static func shape_name(k: String, v := 0) -> String:
@@ -370,6 +371,9 @@ static func _by(p: Piece, at: Vector3, r: float) -> bool:
 	var K := p.K
 	if K.corner:
 		return dist(p, at) < r
+	if K.askew:
+		var l := p.inv * at
+		if not Askew.within(K.cut.sides, l.x, l.z, r): return false
 	for i in p.bi.size():
 		var q := ((p.bi[i] * at).abs() - K.box_half[i]).max(Vector3.ZERO)
 		if q.length_squared() < r * r: return true
@@ -1031,7 +1035,7 @@ static func _top(p: Piece, at: Vector3, aside: float, along: float) -> float:
 	var l := p.inv * at
 	if absf(l.x - K.ox) > K.dx + aside: return -1e9
 	var t := (l.z - K.dz0) / (K.dz1 - K.dz0)
-	if t < -along or t > 1.0 + along: return -1e9
+	if t < -along or t > 1.0 + along or K.askew and not Askew.within(K.cut.sides, l.x, l.z, aside): return -1e9
 	if K.corner: return p.y + 0.05 + K.roof_at(l.x, l.z)
 	return p.y + K.dy0 + (K.dy1 - K.dy0) * clampf(t, 0.0, 1.0)
 
@@ -1153,13 +1157,16 @@ static func ray(p: Piece, o: Vector3, d: Vector3, t0: float, t1: float, r: float
 		if p.K.corner:   # within its box the slopes themselves
 			while a <= b and dist(p, o + d * a) > r: a += 0.05
 			if a > b: continue
+		elif p.K.askew:
+			while a <= b and not _by(p, o + d * a, r + 0.001): a += 0.05
+			if a > b: continue
 		best = minf(best, a)
 	return best
 
 ## The same on what is drawn of it, and not on its boxes: between two rails of a fence the look goes on. For what he takes down (Builder.wreck): what glows is what lies under the cross (Robin, 2026-12-29).
 static func touch(p: Piece, o: Vector3, d: Vector3, most: float) -> float:
 	if p.mesh == null: return ray(p, o, d, 0.0, most, 0.0)
-	var t := _touch(p.mesh, p.face() * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k), o, d, most)
+	var t := _touch(p.mesh, p.face() * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k), o, d, most, p.k)
 	if p.K.corner == 3: t = minf(t, _touch(p.mesh, p.X * Fit.other_half(p.K), p.K.cut, false, o, d, most))
 	if p.leaf_rid.is_valid(): for i in 2 if p.k == "gate" else 1: t = minf(t, _touch(leaf_of(p, i == 1), _leaf_at(p, i == 1), null, false, o, d, most))
 	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v)), p.X * Fit.crest(p.K), null, false, o, d, most))
@@ -1168,7 +1175,8 @@ static func touch(p: Piece, o: Vector3, d: Vector3, most: float) -> float:
 	if p.bay != null: for q: Array in p.lean.more: t = minf(t, _touch(q[0], p.X * (q[1] as Transform3D), null, false, o, d, most))
 	return t
 
-static func _touch(m: Mesh, X: Transform3D, c: Fit.Cut, only_top: bool, o: Vector3, d: Vector3, most: float) -> float:
+static func _touch(m: Mesh, X: Transform3D, c: Fit.Cut, only_top: bool, o: Vector3, d: Vector3, most: float, k := "") -> float:
+	var sides := Askew.card(k, c) if c != null and c.askew() else Askew.NONE
 	var tri := m.generate_triangle_mesh()
 	if tri == null: return 1e9
 	var inv := X.affine_inverse()
@@ -1178,7 +1186,7 @@ static func _touch(m: Mesh, X: Transform3D, c: Fit.Cut, only_top: bool, o: Vecto
 		var hit := tri.intersect_ray(from, way)
 		if hit.is_empty(): return 1e9
 		var q: Vector3 = hit.position
-		var off := c != null and (q.y > c.top.x + c.top.y * q.x or q.y > c.top.z + c.top.w * q.x or not only_top and (q.x < c.x0 or q.x > c.x1 or q.z < c.z0 or q.z > c.z1))
+		var off := c != null and (q.y > c.top.x + c.top.y * q.x or q.y > c.top.z + c.top.w * q.x or not only_top and (q.x < c.x0 or q.x > c.x1 or q.z < c.z0 or q.z > c.z1) or not Askew.within(sides, q.x, q.z))
 		if not off:
 			var t := (X * q - o).dot(d)
 			return t if t <= most else 1e9
@@ -1221,7 +1229,7 @@ static func _draw(p: Piece) -> void:
 	if p.k == "gate": p.leaf_two = _instance(leaf_of(p, true))
 	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
 	p.eaves = -1
-	if p.k == "found": for i in _courses(p): p.more.append(_instance(shape_of(p.k, (p.v + i + 1) % p.K.vars)))
+	if p.k == "found": for i in _courses(p): p.more.append(_instance(shape_of(p.k, (p.v + i + 1) % p.K.vars), p.K.askew))
 	_shown_so(p)
 	_pose(p)
 	if p.K.fire > 0.0:
@@ -1247,11 +1255,12 @@ static func _undraw(p: Piece) -> void:
 ## What the card must know of a piece that is cut to fit, or that stands on posts.
 static func _shown_so(p: Piece) -> void:
 	if not p.rid.is_valid(): return
-	for r: RID in [p.rid] + (p.more if p.K.corner == 3 else []):
-		if to_cut(p.k, p.K.cut): _cut_so(r, p.K.cut, Joinery.knows(p.k))
+	for r: RID in [p.rid] + (p.more if p.K.corner == 3 or p.K.askew else []):
+		if to_cut(p.k, p.K.cut): _cut_so(r, p.K.cut, Joinery.knows(p.k), p.k)
 	if p.k == "floorP": RenderingServer.instance_geometry_set_shader_parameter(p.rid, "reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]))
 
-static func _cut_so(r: RID, c: Fit.Cut, only_top := false) -> void:
+static func _cut_so(r: RID, c: Fit.Cut, only_top := false, k := "") -> void:
+	if c.askew(): RenderingServer.instance_geometry_set_shader_parameter(r, "cutSide", Askew.card(k, c))
 	if not only_top: RenderingServer.instance_geometry_set_shader_parameter(r, "cutBox", c.box())
 	RenderingServer.instance_geometry_set_shader_parameter(r, "cutTop", c.top)
 
@@ -1562,6 +1571,7 @@ static func _close(p: Piece) -> void:
 	var K := p.K
 	var top := p.X * (Fit.crest(K).origin)
 	var on := K.corner == 3
+	if Askew.pointed(K): return
 	for q in near(top.x, top.z, 1.6):
 		if q.K.fam == "I" and absf(q.y - top.y) < 0.6 and Vector2(q.x - top.x, q.z - top.z).length() < 0.6:
 			on = false
@@ -1772,7 +1782,7 @@ static func _fall(f: Dictionary, dt: float) -> bool:
 	if not f.has("rid"):
 		f.rid = _instance(p.mesh if p.mesh else shape_of(p.k, p.v), to_cut(p.k, p.K.cut) or p.k == "floorP")
 		RenderingServer.instance_set_transform(f.rid, p.X)
-		if to_cut(p.k, p.K.cut): _cut_so(f.rid, p.K.cut, Joinery.knows(p.k))
+		if to_cut(p.k, p.K.cut): _cut_so(f.rid, p.K.cut, Joinery.knows(p.k), p.k)
 		var q := p.id * 2.4
 		f.w = Vector3(sin(q) * 1.5, sin(q * 1.7) * 0.5, cos(q) * 1.5)
 		f.v = Vector3(sin(q * 3.1) * 0.7, 0, cos(q * 3.1) * 0.7)
