@@ -115,9 +115,10 @@ class Within(Raided):
     fenced_in = False
 
 
-def between(G):
+def between(G, ground=None):
     """What lies round the houses, by rule and seed (yards.py), when all else of the place is said and the wild has grown. Nothing comes to stand where one of its men or its people stands or goes his round, where he lands, where they gather and hold
-    their line, where they run to, before a door or a chest, nor within two steps of a palisade."""
+    their line, where they run to, before a door or a chest, nor within two steps of a palisade.
+    ground: what was the place's own before (yards.kept); nothing is set down outside it."""
     row, o = G.row, np.array(G.at)
     at = lambda q: (o[0] + q[0], o[1] + q[1])
     clear, blocks, inside = [], [], None
@@ -138,13 +139,13 @@ def between(G):
         P = [at(p) for p in q['pts']]
         inside = [tuple(map(float, p)) for p in P]
         line(P, 2.3)
-    return farmyards.dress(G.p, maker=Within if inside else Raided, clear=clear, blocks=blocks, inside=inside)
+    return farmyards.dress(G.p, ground=ground, maker=Within if inside else Raided, clear=clear, blocks=blocks, inside=inside)
 
 
-def yards():
+def yards(ground):
     """Every guarded place but Vesterborg, whose lanes are a town's (south_town.py)."""
     for G in ALL:
-        if G.id != 'vesterborg': between(G)
+        if G.id != 'vesterborg': between(G, ground.get(G.id.title()))
 
 
 def beach(isle, x, z, way):

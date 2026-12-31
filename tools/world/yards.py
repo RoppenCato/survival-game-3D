@@ -194,6 +194,7 @@ class Yards:
         s.way |= s.road
         s.laid, s.said = [], []                       # what has been set out: (kind, x, z, turn, broad, deep)
         s.fenced = [np.array(q, float) for q in fenced]      # fences that stand there already: (from, to)
+        s.beside = np.min([s.close(q, 2.) for q in s.fenced], 0) < 1.7 if south and s.fenced else np.zeros(s.X.shape, bool)      # no second one runs along them
         s.rail, s.room, s.rim, s.side = {}, {}, {}, {}      # of each farm: its fence's pieces, the squares of its yard, the yard's corners with what lies at each side, where the yard lies as seen from the house
         s.heart, s.laned = [], []                     # what stands about the middle: (name, x, z); the fences of the ways in
         s._households()
@@ -698,7 +699,7 @@ class Yards:
         for a, b in zip(J, J[1:]):
             m, t = (a + b) / 2, np.linspace(0, 1, 9)[:, None]
             c = s.cell(*(a + (b - a) * t).T)
-            ok.append(not any(np.hypot(m[0] - g[0], m[1] - g[1]) < g[2] / 2 + long / 2 - .35 for g in gaps) and not s.way[c].any() and not s.shut[c][2:7].any() and s.may[c].all() and np.ptp(s.H[c]) < s.climbs
+            ok.append(not any(np.hypot(m[0] - g[0], m[1] - g[1]) < g[2] / 2 + long / 2 - .35 for g in gaps) and not s.way[c].any() and not s.shut[c][2:7].any() and s.may[c].all() and np.ptp(s.H[c]) < s.climbs and not (s.south and (s.steep[c].mean() > .62 or s.beside[c].mean() > .5))
                       and (own is None or not ((s.own[c] != own) & (s.own[c] >= 0)).any()))
         n, i = [], 0
         while i < len(ok):
@@ -1108,7 +1109,7 @@ def dress(p, seed=None, south=True, stall=False, ground=None, maker=None, clear=
             m, e = (a + b) / 2, b - a
             if not here(*m) or any(np.hypot(m[0] - g[0], m[1] - g[1]) < g[2] / 2 + .3 for g in gaps): continue
             taken.append((float(m[0]), float(m[1]), float(np.hypot(*e)) + .1, thick + .3, float(np.arctan2(-e[1], e[0]))))
-            if thick < .4: fenced.append((a, b))
+            fenced.append((a, b))
     taken += list(blocks)
     keep += list(clear)
     others = [q for q in l.lots if q[5] is not p and here(q[1], q[2])]
