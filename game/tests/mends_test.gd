@@ -1,0 +1,103 @@
+extends "res://tests/tries_test.gd"
+## What was mended of the faults the ten builds showed (Dale, 2026-12-31), each with a check that failed before:
+##   GODOT="--fixed-fps 60" W=960 H=400 T=175 sh tools/run.sh ground=build bot=mends_test part=stairs out=C:/folder most=160
+## stairs: from floors half a metre to four and a half over the ground a stair stands on it, goes up and down under his feet, and grows and shrinks as a floor is laid under it and taken again.
+
+func play() -> void:
+	main.building(false)
+	for q: String in str(main.args.get("part", "stairs,offered")).split(","): await call("_" + q)
+
+func eye(o: Vector3, to: Vector3, name_: String) -> void:
+	main.hud.visible = false
+	main.free_eye = true
+	main.cam.look_at_from_position(O + o, O + to)
+	await step(20)
+	await pic(name_)
+	main.free_eye = false
+
+## A floor so high over the ground on posts, a stair up to its south edge: O is its middle, on the floor.
+func _porch(up: float) -> Build.Piece:
+	Build.clear()
+	flat(0.0, 10.0, up)
+	for x: int in [-1, 1]: for z: int in [-1, 1]: Build.place("floorP", O.x + x, O.y, O.z + z, 0.0)
+	return Build.place("stair", O.x + 0.0, O.y - W, O.z + 3.2, 0.0)
+
+func _stairs() -> void:
+	for up: float in [0.5, 0.75, 1.0, 1.6, 2.2, 2.8, 3.1, 3.6, 4.1, 4.6]:
+		var s := _porch(up)
+		if not want(s != null, "a stair to a floor %.2f up" % up): continue
+		var foot := Treads.foot_at(s)
+		var g := Land.height(foot.x, foot.z)
+		var body: AABB = s.X * s.mesh.get_aabb()
+		want(absf(foot.y - g) < 0.12 and s.rests, "%.2f up: its foot is %.2f over the ground, %.2f farther down than of old" % [up, foot.y - g, s.foot])
+		want(body.position.y < g + 0.02 and body.position.y > g - 0.45, "   and what is drawn of it ends %.2f from it" % (body.position.y - g))
+		# whoever goes by Build.deck: up from the ground, and down again
+		var y := g
+		var most := 0.0
+		for i in 80:
+			var w := foot.lerp(O + Vector3(0, 0, 1.7), i / 79.0) + Vector3(0, 0, 0.3 * (1.0 - i / 79.0))
+			var n := maxf(Land.height(w.x, w.z), Build.deck(w.x, w.z, y))
+			most = maxf(most, absf(n - y))
+			y = n
+		want(y > O.y - 0.05 and most < 0.3, "   up it by its steps: %.2f from the floor, the greatest step %.2f" % [y - O.y, most])
+		for fast: bool in [false, true]:
+			await tp(O.x + 0.1, foot.z + 3.0, O.x, O.z)
+			if fast: key(KEY_SHIFT)
+			await _leg(O.x, O.z + 0.4)
+			want(h().p.y > O.y - 0.1, "   he %s up: %.2f from the floor" % ["sprints" if fast else "runs", h().p.y - O.y])
+			await _leg(O.x, foot.z + 2.0)
+			if fast: key(KEY_SHIFT, false)
+			want(h().p.y < O.y - up + 0.4 and dist(O.x, foot.z + 2.0) < 0.8, "   and down: %.2f over the ground" % (h().p.y - Land.height(h().p.x, h().p.z)))
+		if up > 2.0:      # from under it and from its side it stops him
+			h().place(Vector3(O.x - 2.0, g, foot.z - 0.7), PI / 2)
+			await _leg(O.x + 2.0, foot.z - 0.7)
+			want(h().p.x < O.x - 0.4 or h().p.y > g + 0.4, "   from the side: he stands %.2f aside, %.2f up" % [h().p.x - O.x, h().p.y - g])
+		if up in [1.0, 4.1]: await eye(Vector3(4.5, 1.2 - up * 0.4, 6.5), Vector3(0, -up * 0.5, 2.6), "stair_%.0f" % (up * 100.0))
+	# a floor laid where its foot is, and taken; a save
+	var s := _porch(4.6)
+	var was := s.foot
+	var at := Treads.foot_at(s) + Vector3(0, 0, -1.0)
+	var f := Build.place("floorP", at.x, O.y - W - 0.6, at.z, 0.0)
+	want(f != null and s.foot < was - 0.5 and absf(Treads.foot_at(s).y - f.y) < 0.12, "a floor laid under it: its foot %.2f, before %.2f; %.2f over that floor" % [s.foot, was, Treads.foot_at(s).y - (f.y if f else 0.0)])
+	var rows_: Array = JSON.parse_string(JSON.stringify(Build.save()))
+	var now := s.foot
+	Build.clear()
+	Build.load_saved(rows_)
+	for p in Build.parts:
+		if p.k == "stair": s = p
+		if p.k == "floorP" and p.z > O.z + 2.0: f = p
+	want(absf(s.foot - now) < 0.01 and s.h > 0.0, "read from a save: %.2f, held %.0f" % [s.foot, s.h])
+	var goes := Build.hung_on(f)
+	Build.take(f)
+	await secs(1.0)
+	want(Build.of(s) != null and absf(s.foot - was) < 0.01 and s.rests, "taken again: %.2f, on the ground: %s" % [s.foot, s.rests])
+	want(not s in goes, "and it was not told that it would fall")
+	var t := Time.get_ticks_usec()
+	for i in 200: Treads.foot(s)
+	say("   its foot found in %.3f ms" % ((Time.get_ticks_usec() - t) / 200000.0))
+	Build.clear()
+
+## Offered where he looks: up to a porch, up to a high floor.
+func _offered() -> void:
+	for up: float in [0.6, 1.0, 1.6, 2.8, 3.6, 4.4]:
+		Build.clear()
+		flat(0.0, 10.0, up)
+		for x: int in [-2, 0, 2]: for z: int in [-1, 1]: Build.place("floorP", O.x + x, O.y, O.z + z, 0.0)
+		main.building(true, "stair")
+		Builder.choose("stair")
+		var told_ := []
+		var good := 0
+		for from: Vector3 in [Vector3(0, 0, 6.5), Vector3(2.5, 0, 7.5), Vector3(-3, 0, 6)]:
+			h().place(Vector3(O.x + from.x, Land.height(O.x + from.x, O.z + from.z), O.z + from.z), PI)
+			main.view.y = NAN
+			await _see(O + Vector3(0, -up * 0.45, 2.6))
+			var g := Builder.ghost
+			var ok: bool = g != null and g.held and Builder.state == "good" and absf(g.y + W - O.y) < 0.1 and absf(g.z - 1.2 - O.z - 2.0) < 0.1 and cos(g.a) > 0.98
+			good += int(ok)
+			if not ok: told_.append("from %s: %s" % [from, "nothing" if g == null else "%s turned %.2f %s" % [(g.at() - O).snapped(Vector3.ONE * 0.1), g.a, Builder.state]])
+			if from.x == 0.0 and up in [1.0, 4.4]:
+				main.hud.visible = false
+				await pic("offered_%.0f" % (up * 100.0))
+		want(good >= 2, "a floor %.1f up: a stair to its edge at %d of 3 looks %s" % [up, good, told_])
+		main.building(false)
+	Build.clear()

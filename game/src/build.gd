@@ -143,6 +143,8 @@ class Piece:
 	var lean_crest := false
 	var trim: Array[RID] = []
 	var deep := PackedFloat32Array() ## how far down each of its posts goes; 0: another floor's post stands there
+	var foot := 0.0                  ## a stair: how much farther down than its own rise it goes (treads.gd),
+	var far := 0.0                   ## and how much farther out
 	var d := {}                      ## how the others know it: {id, k, x, y, z, a, open, h}
 
 	## Where its body stands: on its line of the grid, or aside from it.
@@ -261,7 +263,7 @@ static func shape_of(k: String, v := 0) -> ArrayMesh:
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else shape_of(p.k, p.v)
+	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
 static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0)
@@ -299,6 +301,30 @@ static func _out_of(d: Dictionary, p: Piece) -> void:
 		d[c].erase(p)
 		if d[c].is_empty(): d.erase(c)
 
+## What is walked on is looked for near a piece's middle: a stair that goes far down is known at its foot as well.
+static func _deck_in(p: Piece) -> void:
+	_into(_decks, p)
+	p.far = Treads.far(p)
+	if p.far > 0.3: _foot_in(p)
+
+static func _foot_in(p: Piece) -> void:
+	var w := Treads.foot_at(p)
+	var c := _cell(w.x, w.z)
+	if c == _cell(p.x, p.z): return
+	if not _decks.has(c):
+		var l: Array[Piece] = []
+		_decks[c] = l
+	_decks[c].append(p)
+
+static func _deck_out(p: Piece) -> void:
+	_out_of(_decks, p)
+	if p.far <= 0.3: return
+	var w := Treads.foot_at(p)
+	var c := _cell(w.x, w.z)
+	if not _decks.has(c): return
+	_decks[c].erase(p)
+	if _decks[c].is_empty(): _decks.erase(c)
+
 ## A piece not yet laid, with its axes worked out: a ghost to be tried, or one about to stand.
 static func make(k: String, x: float, y: float, z: float, a: float, cut: Fit.Cut = null) -> Piece:
 	var p := Piece.new()
@@ -312,7 +338,8 @@ static func make(k: String, x: float, y: float, z: float, a: float, cut: Fit.Cut
 	p.at = Vector3(x, y, z)
 	p.X = Transform3D(Basis(Vector3.UP, a), p.at)
 	p.inv = p.X.affine_inverse()
-	_fit_boxes(p)
+	if Treads.knows(k): Treads.settle(p)
+	else: _fit_boxes(p)
 	return p
 
 static func _fit_boxes(p: Piece) -> void:
@@ -467,9 +494,9 @@ static func hung_on(gone: Piece) -> Array[Piece]:
 	while i < line.size():
 		for q in line[i].t:
 			if held.has(q): continue
-			held[q] = 100.0 if q.rests else 0.0
+			held[q] = 100.0 if q.rests or Treads.knows(q.k) and Treads.lands(q, gone) else 0.0
 			line.append(q)
-			if q.rests: firm.append(q)
+			if held[q] > 0.0: firm.append(q)
 		i += 1
 	i = 0
 	while i < firm.size():
@@ -645,7 +672,7 @@ static func _put(p: Piece) -> void:
 	pieces.append(p.d)
 	_by_id[p.id] = p
 	_into(_cells, p)
-	if p.K.deck: _into(_decks, p)
+	if p.K.deck: _deck_in(p)
 	if p.K.fam == "R" and p.K.cut != null and p.K.corner == 0: _lean(p)
 	Snap.add(p)
 	_down_to_earth(p)
@@ -670,7 +697,7 @@ static func _drop(p: Piece) -> void:
 	pieces.remove_at(i)
 	_by_id.erase(p.id)
 	_out_of(_cells, p)
-	if p.K.deck: _out_of(_decks, p)
+	if p.K.deck: _deck_out(p)
 	Snap.remove(p)
 	if p.slot >= 0: frame[p.slot].by = null
 	for q in p.t: q.t.erase(p)
@@ -821,6 +848,7 @@ static func load_saved(a: Array) -> void:
 	_reading = false
 	Looks.agree(old)
 	Timbers.settle(beams)
+	for p in parts: if Treads.knows(p.k): _foot_anew(p)      # what it stands on is there now
 	for p in parts:
 		if p.K.fam == "U": _hang_anew(p)      # the floors under it stand now, and the stairs before it
 		p.ends = _ends(p)
@@ -900,7 +928,7 @@ static func built(x: float, z: float, y: float) -> float:
 			var c = _decks.get(Vector2i(i, j))
 			if c == null: continue
 			for p: Piece in c:
-				if absf(p.x - x) > 2.3 or absf(p.z - z) > 2.3 or p.y > y + 0.5: continue
+				if absf(p.x - x) > 2.3 + p.far or absf(p.z - z) > 2.3 + p.far or p.y > y + 0.5 + p.foot: continue
 				var h := _top(p, at, 0.04, 0.03) if p.eaves <= 0 else _over_the_edge(p, at)
 				if h > m and h <= y + 0.5: m = h
 	return m
@@ -949,7 +977,7 @@ static func ceiling(x: float, z: float, y: float) -> float:
 			var c = _decks.get(Vector2i(i, j))
 			if c == null: continue
 			for p: Piece in c:
-				if absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6: continue
+				if absf(p.x - x) > 1.6 + p.far or absf(p.z - z) > 1.6 + p.far: continue
 				var h := _top(p, at, 0.0, 0.0) - 0.15
 				if h > y + 0.9 and h < m: m = h
 	return m
@@ -965,7 +993,7 @@ static func bars(x: float, z: float, y: float) -> Piece:
 			var c = _decks.get(Vector2i(i, j))
 			if c == null: continue
 			for p: Piece in c:
-				if absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6: continue
+				if absf(p.x - x) > 1.6 + p.far or absf(p.z - z) > 1.6 + p.far: continue
 				var h := _top(p, at, 0.0, 0.0)
 				if h > y + 0.5 and h - 0.15 < y + 1.6: return p
 	return null
@@ -1287,7 +1315,32 @@ static func push(one: Variant, by: int) -> String:
 	_pose(p)
 	return ""
 
+## A stair, when a floor has been laid or taken where its foot is: how far down it goes now, what it touches and what holds it.
+static func _foot_anew(q: Piece) -> void:
+	if absf(Treads.foot(q) - q.foot) < 0.01: return
+	Snap.remove(q)
+	_unsolid(q)
+	_deck_out(q)
+	for o in q.t: o.t.erase(q)
+	q.t = []
+	Treads.settle(q)
+	_deck_in(q)
+	Snap.add(q)
+	_solid(q)
+	for o in near(q.x, q.z, q.K.r + 3.2):
+		if o != q and o.K.thing == "" and touches(q, o):
+			q.t.append(o)
+			o.t.append(q)
+	q.rests = rests_on_ground(q)
+	q.h = maxf(1.0, hold(q))
+	q.d.h = q.h
+	if not q.rid.is_valid(): return
+	q.mesh = mesh_of(q)
+	RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
+
 static func _round_there(p: Piece) -> void:
+	if p.K.deck and p.K.fam in ["F", "f"]:
+		for q in near(p.x, p.z, 4.5): if Treads.knows(q.k) and q != p and of(q) != null: _foot_anew(q)
 	if p.k == "floorP" or p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "B":
 		for q in near(p.x, p.z, 3.2):
 			if q.k != "floorP" or q == p: continue

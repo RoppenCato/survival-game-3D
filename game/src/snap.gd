@@ -274,7 +274,7 @@ static func _ground_along(o: Vector3, d: Vector3, t0: float, t1: float) -> float
 static func _off(K: Build.Kind, o: Vector3, d: Vector3, T: float, N: float, p: Place) -> float:
 	var wall := K.fam == "W"
 	var w0 := 1.5 if wall else 2.5
-	var w1 := 0.12 if wall else 0.1
+	var w1 := 0.12 if wall else 0.03 if K.fam == "S" else 0.1      # up to a floor on posts he looks in under it, at the ground behind
 	var w2 := 0.03 if wall else 0.05
 	var from := p.first - o
 	var m := 1e9
@@ -294,7 +294,7 @@ static func _new_place(K: Build.Kind, at: Vector3, a: float) -> Place:
 	p.a = a
 	var c := cos(a)
 	var s := sin(a)
-	var A := K.line_a
+	var A := K.line_a if K.fam != "S" else Treads.line(at, a)
 	var B := K.line_b
 	p.first = at + Vector3(A.x * c + A.z * s, A.y, A.z * c - A.x * s)
 	p.step = (at + Vector3(B.x * c + B.z * s, B.y, B.z * c - B.x * s) - p.first) / 4.0
@@ -613,6 +613,7 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 			if low > 2.3: p.good += 1.0
 			elif range(2, 6).any(func(i: int) -> bool: return i != 4 and corner_at(f.X * K.s[i]) != null): p.good -= 0.45
 			if low > -0.4: p.good -= 0.08
+			p.good += Treads.room(f, R)
 			# along a wall, and never up against one
 			var side := false
 			for q in R:
@@ -622,7 +623,7 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 				if absf(cos(q.a - p.a)) < 0.1 and off < 0.75 and off > 0.3 and l.length() < 1.6: side = true
 				elif absf(sin(q.a - p.a)) < 0.1 and _flat(q.at, f.X * Vector3(0, 0, -1)) < 0.9: p.good += 0.3
 			if side: p.good -= 0.2
-			if p.at.y < Build.bed_at(p.at.x, p.at.z) + 0.1: p.good += Skirts.for_a_stair(f, R)
+			if f.foot != 0.0 or p.at.y < Build.bed_at(p.at.x, p.at.z) + 0.1: p.good += Skirts.for_a_stair(f, R)
 		"B":
 			# along the top or the foot of a wall, or a floor's edge, rather than out into the air or across the room
 			var mid := f.X * ((f.K.s[0] + f.K.s[1]) / 2.0)
