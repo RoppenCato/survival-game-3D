@@ -776,7 +776,7 @@ class Yards:
         s.isle.paint('earth', Box(*m, W - .9, D - .7, float(np.degrees(a))), 1.2, .55)
         for n, p, t in beds:
             b = s.isle.box(n)
-            s.isle.paint('earth', Box(*p, b[1] - b[0] + .2, b[3] - b[2] + .2, float(np.degrees(t))), .5, .95)      # from far off the land is drawn coarser and comes up through a bed here and there: earth through earth
+            s.isle.paint('earth', Box(*p, b[1] - b[0] + .2, b[3] - b[2] + .2, float(np.degrees(t))), .5, .95)      # bare earth under it and a step round it
             s.thing(n, *p, t)
         s.fence(kind, L, [(*g, 1.5)], not wall, least=1)
         s.stands(*m, W, D, a, .1)
