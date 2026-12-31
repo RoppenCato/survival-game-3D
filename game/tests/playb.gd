@@ -281,9 +281,13 @@ func _paint() -> void:
 	want(m == n, "all of it back from the save")
 	Builder.choose("earth")
 	var r: float = Paint.size.r
-	button(MOUSE_BUTTON_WHEEL_UP)
-	button(MOUSE_BUTTON_WHEEL_UP, false)
-	want(Paint.size.r > r, "the wheel makes it wider: %.2f to %.2f" % [r, Paint.size.r])
+	for on in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_WHEEL_UP
+		e.pressed = on
+		e.ctrl_pressed = true
+		get_viewport().push_input(e, true)
+	want(Paint.size.r > r, "Ctrl and the wheel make it wider: %.2f to %.2f" % [r, Paint.size.r])
 	Land.paint_back([])
 
 ## In real time, frame by frame: the worst frame of each thing he does beside six hundred pieces.

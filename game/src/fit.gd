@@ -57,10 +57,14 @@ static var _kinds := {}
 
 # ---------------------------------------------------------------- how much room there is
 
-## What there is room for of a piece laid so, among those near it: null, all of it; NO, nothing. own: he sets it by hand or freely, and it ends only where another of its own sort begins: the two are never in each other.
+## What there is room for of a piece laid so, among those near it: null, all of it; NO, nothing. (A piece he has chosen smaller than its kind, sorts.gd, is no more than that to begin with.) own: he sets it by hand or freely, and it ends only where another of its own sort begins: the two are never in each other.
 static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own := false) -> Cut:
 	if K.thing != "": return null
-	var c := Cut.new()
+	if Build.loosened:      # what he has laid freely cuts nothing
+		var firm: Array[Build.Piece] = []
+		for r in R: if not r.loose: firm.append(r)
+		R = firm
+	var c := Cut.new() if K.cut == null else K.cut.twin()
 	var X := Transform3D(Basis(Vector3.UP, a), p)
 	var some := true
 	if K.k == "gate": return null if Gate.room(K, X, R) else NO
@@ -90,8 +94,8 @@ static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own :
 ## A wall ends where another stands in its line, or goes across it; and at the corner of the house, where it would go on past the floor.
 static func _between(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece], own := false) -> bool:
 	var inv := X.affine_inverse()
-	var lo := -1.0
-	var hi := 1.0
+	var lo := maxf(-1.0, c.x0)
+	var hi := minf(1.0, c.x1)
 	var high := _high(K)
 	for q in R:
 		if q.K.fam != K.fam and not (K.fam == "W" and q.K.fam == "G" and q.K.cut != null) or q.y > X.origin.y + high - 0.3 or q.y + _high(q.K) < X.origin.y + 0.3: continue
@@ -126,8 +130,8 @@ static func _between(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece
 ## A beam ends where another begins in its line.
 static func _in_line(X: Transform3D, c: Cut, R: Array[Build.Piece]) -> bool:
 	var inv := X.affine_inverse()
-	var lo := -1.0
-	var hi := 1.0
+	var lo := maxf(-1.0, c.x0)
+	var hi := minf(1.0, c.x1)
 	for q in R:
 		if q.K.fam != "B" or absf(q.y - X.origin.y) > 0.1: continue
 		var A := inv * (q.X * q.K.s[0])
@@ -239,7 +243,7 @@ static func beneath(q: Build.Piece, base: Cut, all: Array[Build.Piece]) -> Cut:
 	var post := K.fam == "P"
 	var R: Array[Build.Piece] = []
 	for r in all:
-		if r != q and (r.K.fam == "R" and not (_at_its_top(q, r, all) if post else _house_beside(q, r, all)) or post and r.K.fam in ["r", "H", "V", "W"]): R.append(r)
+		if r != q and not r.loose and (r.K.fam == "R" and not (_at_its_top(q, r, all) if post else _house_beside(q, r, all)) or post and r.K.fam in ["r", "H", "V", "W"]): R.append(r)
 	if R.is_empty() or _bears(q, K if base.whole() else kind(q.k, base), all): return c
 	c.top = Cut.new().top
 	if not (_over_post(K, q.X, c, R) if post else _under(K, q.X, c, R)) or c.top.x > 98.0 or c.x0 != base.x0 or c.x1 != base.x1: return base.twin()
@@ -382,7 +386,7 @@ static func _within(a: float, b: float, lo: float, hi: float, u: Vector2) -> Vec
 ## A floor fills what is left between those that lie there already.
 static func _floor(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece]) -> bool:
 	var inv := X.affine_inverse()
-	var side := K.s[1].x
+	var side: float = Build.KIND[K.k].s[1].x
 	var x0 := maxf(-side, c.x0)
 	var x1 := minf(side, c.x1)
 	var z0 := maxf(-side, c.z0)
@@ -420,8 +424,8 @@ static func _roof(K: Build.Kind, X: Transform3D, a: float, c: Cut, R: Array[Buil
 	var rise := K.s[2].y
 	var foot := K.s[0].z
 	var run := foot - K.s[2].z
-	var x0 := -1.0
-	var x1 := 1.0
+	var x0 := maxf(-1.0, c.x0)
+	var x1 := minf(1.0, c.x1)
 	var z0 := K.s[2].z
 	var z1 := foot
 	var gap := INF

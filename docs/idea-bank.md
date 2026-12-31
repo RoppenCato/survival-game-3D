@@ -792,3 +792,5 @@ After Robin's word that quests should not give "10 arrows" but something that ma
 | Venison for the inn, south (`venison6`) | A bed at the inn whenever he likes |
 
 I would begin with the deer call, the back frame and the bone hook: each changes something he does all the time (mine).
+
+- **2026-12-30, Robin (spoken in a report, the end not heard):** "That's my house. I'm also going to make it so you can name it and stuff." A name of his own for his house, on the map and by the claim stone. Not built.

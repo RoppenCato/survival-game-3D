@@ -186,7 +186,11 @@ static func _lay_out(k: String, name_: String, src: ArrayMesh, box: Vector4, sid
 		var how := l if at < 0.0 else r             # how that one ends,
 		var off := end - (-side if at < 0.0 else side)      # and how far it has moved
 		match role:
-			KEEP: gone = not full
+			KEEP:
+				gone = not full
+				if k == "floorP" and lo.y < -0.2 and x0 > -0.51 and x1 < 0.51:      # half a floor stands on posts of its own (Build.corner)
+					gone = false
+					o = Vector3(end - signf(at), 0, (box.z if lo.z + hi.z < 0.0 else box.w) - signf(lo.z + hi.z))
 			GONE: gone = true
 			POST:
 				gone = how != OWN
@@ -421,7 +425,7 @@ static func _head_and_foot(at: Vector3, tall: Vector2) -> int:
 		match q.K.fam:
 			"F", "f": if absf(q.y - at.y) < 0.1 and absf(l.x - q.K.ox) < q.K.dx + 0.1 and l.z > minf(q.K.dz0, q.K.dz1) - 0.1 and l.z < maxf(q.K.dz0, q.K.dz1) + 0.1:
 				down = maxf(down, 0.20)
-				for i in q.deep.size(): if q.k == "floorP" and Timbers._flat(q.X * Build.POSTS[i], at) < Timbers.NEAR: down = maxf(down, q.deep[i])
+				for i in q.deep.size(): if q.k == "floorP" and Timbers._flat(q.X * Build.corner(q.K.cut, i), at) < Timbers.NEAR: down = maxf(down, q.deep[i])
 			"W": if absf(q.y + q.K.s[2].y - at.y) < 0.1 and ends(q).any(func(e: Vector3) -> bool: return Timbers._flat(e, at) < Timbers.NEAR): on = true
 			"B": if absf(q.y - tall.y) < 0.06 and q.v == Timbers.UNDER and absf(l.z) < 0.07 and l.x > q.K.s[0].x - 0.07 and l.x < q.K.s[1].x + 0.07: o |= TIED
 			"R", "H", "V": if absf(l.x - q.K.ox) < q.K.dx + 0.12 and absf(l.z - q.K.oz) < (q.K.rz if q.K.corner == 3 else 1.0) + 0.12 and absf(Snap._rise(q, at) - tall.y) < 0.15: o |= EAVES

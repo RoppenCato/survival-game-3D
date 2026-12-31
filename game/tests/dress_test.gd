@@ -1,7 +1,7 @@
 extends "res://tests/beams_look.gd"
 ## What a wall has round it by itself, and walls pushed out and in (dress.gd; Robin, 2026-12-30: "creating buildings with depth"): the rules, and pictures.
 ##   T=100 L=300 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=dress_test only=rules most=80
-## only=hands: with the wheel, Shift and the mouse, as he does it; only=cost his=C:/copy.json: what it costs in his own hall.
+## only=hands: with the wheel, Ctrl and Shift and the mouse, as he does it; only=cost his=C:/copy.json: what it costs in his own hall.
 ##   GODOT="--fixed-fps 60" W=1720 H=720 T=110 L=600 sh tools/run.sh ground=build bot=dress_test only=look out=C:/folder most=100
 
 var oks := 0
@@ -163,6 +163,7 @@ func notch(up := true, shift := true) -> void:
 		e.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
 		e.pressed = on
 		e.shift_pressed = shift
+		e.ctrl_pressed = shift
 		get_viewport().push_input(e)
 	await step(4)
 	if shift: key(KEY_SHIFT, false)
@@ -187,7 +188,7 @@ func _hands() -> void:
 	ok(Builder.ghost.held and Builder.ghost.out == 0, "a window held by the floor's edge")
 	await notch()
 	await notch()
-	ok(Builder.out == 2 and Builder.ghost.held and Builder.state == "good", "two notches with Shift push it out, and it keeps its place: %s %s" % [Builder.out, Builder.why])
+	ok(Builder.out == 2 and Builder.ghost.held and Builder.state == "good", "two notches with Ctrl and Shift push it out, and it keeps its place: %s %s" % [Builder.out, Builder.why])
 	if main.args.has("out"): await pic("hand_out")
 	var p := await lay()
 	ok(p != null and absf(p.face().origin.z - (c.z - 1.0 - 0.6)) < 0.02, "laid, it stands out 60 cm")

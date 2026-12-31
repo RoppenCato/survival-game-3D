@@ -162,7 +162,7 @@ static func _post(p: Build.Piece, R: Array[Build.Piece], r: float) -> PackedFloa
 				if absf(l.x - q.K.ox) > q.K.dx + 0.1 or l.z < minf(q.K.dz0, q.K.dz1) - 0.1 or l.z > maxf(q.K.dz0, q.K.dz1) + 0.1: continue
 				if absf(q.y - p.y) < 0.1 and down >= 0.0:      # past the edge of the floor, and with the floor's own post to what that stands on
 					down = maxf(down, 0.20)
-					for i in q.deep.size(): if q.k == "floorP" and _flat(q.X * Build.POSTS[i], p.at) < NEAR: down = maxf(down, q.deep[i])
+					for i in q.deep.size(): if q.k == "floorP" and _flat(q.X * Build.corner(q.K.cut, i), p.at) < NEAR: down = maxf(down, q.deep[i])
 				if absf(q.y - p.y - top) < 0.06 and is_inf(roof): o[2] = top - 0.05
 			"B":
 				if absf(q.y - p.y - top) < 0.06 and q.v == UNDER and (absf((q.inv * p.at).z) < 0.07 and (q.inv * p.at).x > q.K.s[0].x - 0.07 and (q.inv * p.at).x < q.K.s[1].x + 0.07): roof = -INF
