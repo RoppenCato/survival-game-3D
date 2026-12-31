@@ -65,10 +65,16 @@ static func _lean_to(u: float) -> float:
 ## As cut.gdshaderinc, leanOut.
 static func leant(v: Vector3, lean: Vector4) -> Vector3:
 	var m := absf(lean.w)
-	if lean.x <= 0.0 and lean.z <= 0.0: return v
+	if lean.x <= 0.0 and lean.z == 0.0: return v
 	var sh := 1.0 if lean.y >= 5.0 else 0.0
 	var pt := lean.y - 10.0 * sh
 	var ft := 1.0 - 0.5 * sh
+	var down := 0.0      # what another roof covers lies lower
+	if lean.z < 0.0:
+		var a := fmod(floorf(-lean.z / 100.0), 100.0) * 0.02
+		var b := fmod(-lean.z, 100.0) * 0.02
+		var u := maxf(v.x, v.z) if m > 3.5 and m < 4.5 else minf(v.x, v.z) if m > 4.5 and m < 5.5 else v.z
+		down = floorf(-lean.z / 10000.0) * 0.01 * (1.0 - smoothstep(a, b, u + ft)) * clampf((v.y - (ft - u) * pt) / 0.25, 0.0, 1.0)
 	if lean.z > 0.0 and m > 0.5:
 		var t := clampf(1.0 + v.x * signf(lean.w) / 0.5, 0.0, 1.0) if m > 1.5 and m < 2.5 else 1.0 if m > 5.5 else clampf((v.x * signf(lean.w) - 0.5) / 0.5, 0.0, 1.0)
 		var k := 1.0 if m > 5.5 else 1.0 - 0.5 * absf(v.z) if m > 2.5 else clampf((ft - v.z) * 0.5 / ft, 0.0, 1.0)
@@ -86,6 +92,7 @@ static func leant(v: Vector3, lean: Vector4) -> Vector3:
 			if v.x > v.z: v.z += 0.36 * s
 			else: v.x += 0.36 * s
 		else: v.z += 0.36 * s
+	v.y -= down
 	return v
 
 static func posted(v: Vector3, post: float, reach: Vector4) -> Vector3:
