@@ -240,3 +240,18 @@ func _fill(k: String, y: float, from: Vector3) -> void:
 	for p in Build.parts.slice(was): a += Askew._area(Askew.outline(p.K))
 	want(open.call().is_empty() and absf(a - WHOLE) < 0.1, "the floor %.1f up is whole and nowhere double: %d holes, %.2f of %.2f m2" % [y, open.call().size(), a, WHOLE])
 	tell("a floor %.1f up, by its holes" % y, Build.parts.size() - was, Build.parts.size() - was)
+
+## As _pics, near: the corners of the eaves, the turf's joints.
+func _near() -> void:
+	main.building(false)
+	main.hud.visible = false
+	c = Grounds.spot(0.0, 14.0)
+	c.y = Land.height(c.x, c.z) + 0.2
+	for i in 2:
+		var at := c + Vector3(-4.0 + 8.0 * i, 0, 0)
+		tower(at, 1)
+		for j in 8: fitted(["roof", "roofT"][i], at + Vector3(sin(TAU * j / 8.0) * (R8 - 1.0), W, cos(TAU * j / 8.0) * (R8 - 1.0)), TAU * j / 8.0)
+	for p in Build.parts: p.pop = 1.0
+	await eye("near_thatch", Vector3(-1.6, 4.4, 4.6), Vector3(-3.2, 3.1, 2.2))
+	await eye("near_turf", Vector3(6.6, 5.6, 4.6), Vector3(4.8, 3.6, 1.6))
+	await eye("near_below", Vector3(-1.0, 1.6, 4.6), Vector3(-3.0, 3.0, 2.2))

@@ -6,6 +6,7 @@ class_name Askew
 const LEAST := 0.16              ## a bend is between so much
 const MOST := 1.32               ## and so much of a turn (nine and seventy-six degrees): less is as good as straight, more is a corner
 const NONE := Vector4(99, 0, -99, 0)
+const LAP := 0.012               ## so far two slopes go into each other where they meet: no hairline of sky between them
 const FAR := 1.30                ## so much longer than it is made a slope can be drawn out to reach the point of the roof (eight walls ask for 1.21)
 
 # ---------------------------------------------------------------- how walls bend
@@ -179,7 +180,8 @@ static func _lines(X: Transform3D, half: float, R: Array[Build.Piece]) -> Array:
 		var u := (B - A).normalized()
 		var along := minf(absf(u.x), absf(u.y)) < 0.14
 		var way := inner(q, R)
-		if along and way.x == 0: continue      # square walls: as ever
+		var square := along and way.x == 0
+		if square and not _through(q, X, half): continue
 		if not along and way.x == 0 and not _joined(q, R): continue
 		# how much of it goes through the floor
 		var t := Vector2(0, 1)
@@ -193,8 +195,15 @@ static func _lines(X: Transform3D, half: float, R: Array[Build.Piece]) -> Array:
 		var z := inv.basis * q.X.basis.z
 		var bends := way.y * int(signf(Vector2(z.x, z.z).dot(n)))
 		if o.any(func(l: Array) -> bool: return (l[0] as Vector2).dot(n) > 0.999 and absf(l[1] - d) < 0.03): continue
-		o.append([n, d, bends, along])
+		o.append([n, d, bends, along, square])
 	return o
+
+## A square wall that goes right across a floor laid there, not along its edge, and stands a metre over it at the least: a floor from the one side ends at it, as it would at another floor. (One it lies on, or one that ends below it, it goes over as ever.)
+static func _through(q: Build.Piece, X: Transform3D, half: float) -> bool:
+	if q.K.w.is_empty() or q.y + float(q.K.w[0][3]) < X.origin.y + 1.0 or absf(sin(2.0 * (q.a - X.basis.get_euler().y))) > 0.1: return false
+	var l := X.affine_inverse() * q.at
+	var u := l.x if absf(sin(q.a - X.basis.get_euler().y)) > 0.5 else l.z
+	return absf(u) < half - 0.12
 
 ## A wall askew with others at both its ends: it is part of something, and no lone wall set up slantwise in the middle of a floor.
 static func _joined(q: Build.Piece, R: Array[Build.Piece]) -> bool:
@@ -209,7 +218,7 @@ static func floor_(K: Build.Kind, X: Transform3D, c: Fit.Cut, R: Array[Build.Pie
 	var half := K.s[1].x
 	var near_ := false      # nothing of all this where all is square
 	for q in R:
-		if (_stone(q) or q.K.askew) and absf(sin(2.0 * (q.a - X.basis.get_euler().y))) > 0.2:
+		if (_stone(q) or q.K.askew) and absf(sin(2.0 * (q.a - X.basis.get_euler().y))) > 0.2 or _stone(q) and _through(q, X, half):
 			near_ = true
 			break
 	if not near_: return true
@@ -229,6 +238,7 @@ static func floor_(K: Build.Kind, X: Transform3D, c: Fit.Cut, R: Array[Build.Pie
 		if _area(S[0]) < 0.03 or _area(S[1]) < 0.03: continue
 		var free := [_free(S[0], F), _free(S[1], F)]
 		var beside := [_beside(S[0], F, n, d), _beside(S[1], F, n, d)]
+		if l[4] and (minf(beside[0], beside[1]) > 0.1 or maxf(beside[0], beside[1]) < 0.4): continue      # a wall in the midst of a floor, or no floor yet: as ever
 		var keep := 0
 		if free[0] < 0.05 and free[1] < 0.05: return false
 		if free[0] < 0.05 or free[1] < 0.05: keep = 0 if free[0] > free[1] else 1
@@ -362,9 +372,14 @@ static func card(k: String, c: Fit.Cut) -> Vector4:
 	var f := T.basis.z.z
 	var o := NONE
 	if c.sides.x < 98.0:
-		o.x = (c.sides.x + c.sides.y * T.origin.z) / w
+		o.x = (c.sides.x + c.sides.y * T.origin.z + LAP) / w
 		o.y = c.sides.y * f / w
 	if c.sides.z > -98.0:
-		o.z = (c.sides.z + c.sides.w * T.origin.z) / w
+		o.z = (c.sides.z + c.sides.w * T.origin.z - LAP) / w
 		o.w = c.sides.w * f / w
 	return o
+
+## Every other slope round a tower is the same in a mirror: where two of them meet the thatch or the sod is as high on the one side as on the other, and no slit between them looks in under it.
+static func shape(p: Build.Piece) -> ArrayMesh:
+	var t := maxf(p.K.cut.sides.y if p.K.cut.sides.x < 98.0 else 0.0, -p.K.cut.sides.w if p.K.cut.sides.z > -98.0 else 0.0)
+	return Eaves._facing(Build.shape_name(p.k, 0), -1.0 if posmod(floori((p.a + 0.01) / (2.0 * atan(t))), 2) else 1.0)

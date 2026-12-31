@@ -283,9 +283,10 @@ func raise(plan: Array, begun: Build.Piece = null) -> void:
 			else:
 				second += 1
 				if main.args.has("why"): say("   %s at %s turned %.2f only at look %d; first %s" % [q[0], (X.origin - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01), q[4], how, seen])
+			var n := Build.parts.size()
 			click()
 			await step(6)
-			if Builder.ghost and right(q): say("!! pressed, and %s was not laid" % q[0])
+			if Build.parts.size() == n: say("!! pressed, and %s was not laid: %s; the ghost held by %s" % [q[0], told(), Builder.ghost.h if Builder.ghost else 0])
 		else:
 			none += 1
 			if main.args.has("why"):
@@ -297,7 +298,8 @@ func raise(plan: Array, begun: Build.Piece = null) -> void:
 					Snap._weigh(K, pl)
 					say("     %s: off %.2f, for it %.2f, held %.0f, taken %s, he looks %.1f m" % [w[0], Snap._off(K, o, d, Builder.sight.t, Builder.sight.t, pl), pl.good, pl.h, pl.taken, Builder.sight.t])
 			say("   never: %s at %s turned %.2f (%d looks); first %s" % [q[0], (X.origin - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01), q[4], how, seen])
-			if Build.place(q[0], q[1], q[2], q[3], q[4]) == null: say("!! nor does it stand by its number")
+			var c := Fit.at(K, X.origin, q[4], Build.near(q[1], q[3], 3.2))      # cut as his would be, or the next ones find no room
+			if Build.place(q[0], q[1], q[2], q[3], q[4], 0, null if c == Fit.NO else c) == null: say("!! nor does it stand by its number")
 
 ## A house round a corner, its roof with outer and inner corners: of thatch, and of turf. What corners a house can have.
 func _ell(turf := false) -> void:

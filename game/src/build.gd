@@ -283,7 +283,7 @@ static func shape_of(k: String, v := 0) -> ArrayMesh:
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Masonry.mesh_of(p) if Masonry.is_(p) else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else shape_of(p.k, p.v)
+	return Masonry.mesh_of(p) if Masonry.is_(p) else Opening.mesh_of(p) if Opening.knows(p.k) else Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else Askew.shape(p) if p.K.askew and p.K.fam == "R" else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
 static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0 or c.askew())
@@ -1229,7 +1229,7 @@ static func _draw(p: Piece) -> void:
 	if p.k == "gate": p.leaf_two = _instance(leaf_of(p, true))
 	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
 	p.eaves = -1
-	if p.k == "found": for i in _courses(p): p.more.append(_instance(shape_of(p.k, (p.v + i + 1) % p.K.vars), p.K.askew))
+	if p.k == "found": for i in _courses(p): p.more.append(_instance(shape_of(p.k, (p.v + i + 1) % p.K.vars), to_cut(p.k, p.K.cut)))
 	_shown_so(p)
 	_pose(p)
 	if p.K.fire > 0.0:
@@ -1255,7 +1255,7 @@ static func _undraw(p: Piece) -> void:
 ## What the card must know of a piece that is cut to fit, or that stands on posts.
 static func _shown_so(p: Piece) -> void:
 	if not p.rid.is_valid(): return
-	for r: RID in [p.rid] + (p.more if p.K.corner == 3 or p.K.askew else []):
+	for r: RID in [p.rid] + (p.more if p.K.corner == 3 or p.k == "found" else []):
 		if to_cut(p.k, p.K.cut): _cut_so(r, p.K.cut, Joinery.knows(p.k), p.k)
 	if p.k == "floorP": RenderingServer.instance_geometry_set_shader_parameter(p.rid, "reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]))
 

@@ -613,6 +613,8 @@ static func what() -> Variant:
 		if t: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
 		var more = Fight.besides(p)
 		if more: return more
+		var shut = Build.door(p.x, p.y, p.z)      # his own door or gate before him: he shoves it open with his shoulder, and need not lay the beast down for it
+		if shut and not shut.open and (shut.x - p.x) * sin(h.yaw) + (shut.z - p.z) * cos(h.yaw) > 0.0: return {"label": "Open", "x": shut.x, "y": shut.y + 1.3, "z": shut.z, "go": func(): Build.swing(shut); Snd.say("creak", 0.7)}
 		return {"label": "Set it down", "x": p.x, "y": p.y + 1.9, "z": p.z, "go": Fight.set_down, "soft": true, "who": h}
 	var all := []
 	var fx := sin(h.yaw)

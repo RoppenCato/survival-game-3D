@@ -535,6 +535,7 @@ func _go(dt: float, dry: bool) -> void:
 				var d2 := dx * dx + dz * dz
 				if d2 < r * r:
 					if q[5] - p.y < Tops.STEP + 0.01 and Build.built(q[0] + ex * t, q[1] + ez * t, p.y) > q[5]: continue      # the side of a footing whose top he steps up on
+					if Treads.leads_over(p, q[0] + ex * t, q[1] + ez * t, q[5]): continue
 					var d := maxf(0.01, sqrt(d2))
 					nx = q[0] + ex * t + dx / d * r
 					nz = q[1] + ez * t + dz / d * r

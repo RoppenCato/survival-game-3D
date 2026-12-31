@@ -1,6 +1,6 @@
 extends "res://tests/yard_house.gd"
 ## The ten builds laid as he lays them who plays: for every piece he goes where he sees its place, looks there, turns the wheel, presses; and is told how many came at the first look, how many at another, and which never did.
-##   GODOT="--fixed-fps 60" T=290 sh tools/run.sh ground=build bot=tries_hand only=hut most=270 [why=1]
+##   GODOT="--fixed-fps 60" T=290 sh tools/run.sh ground=build bot=tries_hand only=hut most=270 [why=1] [from=0 to=60: these rows of the plan alone; what comes before them stands already]
 
 func play() -> void:
 	for name_: String in str(main.args.get("only", "hut")).split(","):
@@ -12,8 +12,9 @@ func play() -> void:
 		first = 0
 		second = 0
 		none = 0
+		for r: Variant in T.rows.slice(0, int(main.args.get("from", "0"))): T.lay_row(r)
 		var by := {}      # kind -> [first, another, never]
-		for r: Variant in T.rows:
+		for r: Variant in T.rows.slice(int(main.args.get("from", "0")), int(main.args.get("to", "100000"))):
 			if Builder.is_brush(r.k) or r.k == "push" or Build.KIND[r.k].fam in ["N", "U"]:
 				if not T.lay_row(r): say("!! not laid by its number: %s" % T.told(r))
 				continue
