@@ -378,7 +378,7 @@ func _small(c: Vector3) -> void:
 				z -= 2.6
 			for e: Array in s[2]:
 				if not Build.KIND.has(e[0]): continue
-				var p := Build.place(e[0], c.x + x, c.y + (0.6 if t == "floorP" else 0.2 if t != "post" else 0.0), z, 0.0, 0, Sorts.cut(e[1]) if e[1] else null, e[2] if e.size() > 2 else 0)
+				var p := Build.place(e[0], c.x + x, c.y + (0.6 if e[0] in ["floorP", "found"] else 0.2 if t != "post" else 0.0), z, 0.0, 0, Sorts.cut(e[1]) if e[1] else null, e[2] if e.size() > 2 else 0)
 				if p == null: say("!! %s in the size %s does not lie" % [e[0], s[0]])
 				x += 2.0 if e[1] else 2.8
 		for p in Build.parts: p.pop = 1.0
@@ -386,8 +386,7 @@ func _small(c: Vector3) -> void:
 		await tp(mid + 0.5, c.z + 2.6 + x * 0.32, mid, c.z)
 		await secs(0.8)
 		await pic("small_" + t, {"pitch": 0.3, "dist": 4.0})
-	var P := Joinery.parts(Shades.mesh("joined.floorP.0"), "joined.floorP.0")
-	for i in P.size() / 10: if P[i * 10 + 6] < -0.12: say("   part %d: %s" % [i, P.slice(i * 10, i * 10 + 10)])
+
 	# as he would use them: a house of three metres by three, its odd metre closed with halves
 	Build.clear()
 	for q: Array in [["floorP", 0.0, 0.0, 0], ["floorP", 1.5, 0.0, 1], ["floorP", 1.5, 1.5, 2]]: Build.place(q[0], c.x + q[1], c.y + 0.6, c.z + q[2], 0.0, 0, Sorts.cut(q[3]) if q[3] else null)
