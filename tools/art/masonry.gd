@@ -74,6 +74,7 @@ func _made(d: Dictionary, roles: Array, lime: Array, B: PackedByteArray) -> Arra
 	o[Mesh.ARRAY_INDEX] = I
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, COLOUR)
+	if roles.size() == 1 and int(roles[0][0]) == 4 and parts[8] > -0.09: return m      # the gate's leaves: whole, and shaded as doors are
 	m.set_meta("parts", parts)
 	m.set_meta("faces", faces)
 	m.set_meta("lime", W)

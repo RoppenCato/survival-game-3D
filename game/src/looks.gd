@@ -3,7 +3,7 @@ class_name Looks
 ## the looks"): beside what stands the wheel goes through the looks of a wall, turned round and the next of its kind, and what he has chosen holds for all he sets until he turns again. Left alone a wall
 ## looks as the one it goes on from does, its better face outward: away from the floor, the way its neighbour's face looks, or toward him.
 
-const OF := {"wall": 3, "half": 3, "daub": 3, "elmW": 2, "window": 3, "door": 2, "stoneT": 2, "stoneW": 4, "rail": 2, "skirt": 4, "prop": 3, "hood": 3, "hung": 4}      ## these have looks, so many of each
+const OF := {"wall": 3, "half": 3, "daub": 3, "elmW": 2, "window": 3, "door": 2, "gate": 2, "stoneT": 2, "stoneW": 4, "rail": 2, "skirt": 4, "prop": 3, "hood": 3, "hung": 4}      ## these have looks, so many of each
 const TWO_FACES := {"wall": [2], "half": [1], "daub": [2], "window": [0, 1, 2], "door": [0, 1], "rail": [1]}      ## and of these the two faces differ
 const EVEN := {"wall": [0], "half": [0, 2]}      ## either way round will do: every other stands turned, so that no two side by side have the same knots
 

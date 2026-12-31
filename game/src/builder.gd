@@ -9,7 +9,7 @@ extends Node3D
 
 const GROUPS := [["Floors and stairs", ["floor", "floorP", "skirt", "skirtS", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
 	["Out of doors", ["leanTo", "fence", "wattle", "stoneW", "prowP", "rail", "pier", "lampP", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
-	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL", "prop", "hood", "hung"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
+	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "gate", "stoneT", "half", "gable", "gableL", "prop", "hood", "hung"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
 	["In the house", ["bench", "hearth", "bed", "bedC", "table", "seat", "chest", "barrel", "torch", "copperLamp", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "highS", "rug", "bearRug"]],
 	["The ground", ["earth", "gravel", "moss", "grass"]]]

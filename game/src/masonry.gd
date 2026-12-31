@@ -21,6 +21,7 @@ const LOSS := {"stoneT": 24.0, "stoneW": 12.0}
 static func set_up(KIND: Dictionary) -> void:
 	_kinds = {}
 	Opening._kinds = {}
+	Gate._kinds = {}
 	for k: String in LOOKS:
 		KIND[k].some = 3
 		KIND[k].vars = 3 * int(LOOKS[k])
@@ -63,7 +64,8 @@ static func kind(K: Build.Kind, v: int) -> Build.Kind:
 
 # ---------------------------------------------------------------- where one meets another
 
-## How it ends on its left and on its right: how high the next goes on from it in its line (a number of HIGH), how high another goes off to the side there (* 4), whether the corner's stones are this one's (* 16), and which way that other goes (* 32, in sixteenths of a turn from its own x).
+## How it ends on its left and on its right, as one number each: how high the next goes on from it in its line (of HIGH), how high another goes off to the side there (* 4), whether the corner's stones are drawn with this one (* 16), whether there are such stones at all
+## (* 32), whether they are to be short, for a door close by (* 64), and which way that other goes (* 128, in sixteenths of a turn from its own x).
 static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 	var o := Vector2i.ZERO
 	var E := Joinery.ends(p)
@@ -71,6 +73,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 		var on := 0
 		var turn := 0
 		var mine := true
+		var tight := false
 		var ways := []
 		for q in R:
 			if q == p or not is_(q) or absf(q.y - p.y) > 0.06 or absf(q.x - E[i].x) > 2.3 or absf(q.z - E[i].z) > 2.3: continue
@@ -83,15 +86,18 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 				continue
 			turn = maxi(turn, tall(q))
 			mine = mine and p.id < q.id
+			tight = tight or not _roomy(p) or not _roomy(q)
 			ways.append(posmod(roundi(atan2(way.z, way.x) / (TAU / 16.0)), 16))
 		on = mini(on, tall(p))
 		turn = mini(turn, tall(p))
 		if turn <= on: turn = 0
 		if turn:
-			for w: int in ways: if ways.has((w + 8) % 16): mine = false      # it comes up against the middle of a wall
-			on += turn * 4 + (16 + ways[0] * 32 if mine else 0)
+			on += turn * 4
+			if not ways.any(func(w: int) -> bool: return ways.has((w + 8) % 16)): on += (16 if mine else 0) + 32 + (64 if tight else 0) + ways[0] * 128      # else it comes up against the middle of a wall
 		o[i] = on
 	return o
+
+static func _roomy(p: Build.Piece) -> bool: return p.k in Joinery.STONES and p.K.s[1].x - p.K.s[0].x > 1.2
 
 # ---------------------------------------------------------------- how it is put together
 
@@ -153,6 +159,8 @@ static func shape(name_: String, lime: bool, c: Fit.Cut, l: int, r: int, back :=
 	var turn_l: float = HIGH[l >> 2 & 3] + 0.01
 	var turn_r: float = HIGH[r >> 2 & 3] + 0.01
 	var w := x1 - x0
+	var room_l := _reach(src, l, LEFT, w)
+	var room_r := _reach(src, r, RIGHT, w)
 	var full := w > 2.0 * side - 0.04
 	var move := x0 + side
 	var edge := side if full else w - side      # where its room ends, as the shape was made
@@ -173,11 +181,15 @@ static func shape(name_: String, lime: bool, c: Fit.Cut, l: int, r: int, back :=
 			if run < 2: A = -side + (0.0 if l & 3 else 0.03)
 			if run == 0 or run == 2: B = right - (0.0 if r & 3 else 0.03)
 		elif role == STONE and run < 3:
-			var o: float = TEETH[mini(g, 9)]
-			var top: float = BANDS[mini(g, 9) + 1]
-			if run != 1 and hi > right + o - (0.05 if full or run else 0.10): B = right + (o if on_r > top else -0.03)
-			if run == 0 and not full and lo > edge + o - 0.10: B = A      # no room for it
-			if run != 2 and lo < -side + o + 0.05: A = -side + (o if on_l > top else 0.03)
+			var over := mini(g + 1, 9) if P[i * 10 + 7] > BANDS[mini(g, 9) + 1] + 0.15 else mini(g, 9)      # a big one goes through two courses: what lies over it at a corner lies a little farther out
+			if run != 1:
+				var to := right - minf(room_r[mini(g, 9)], room_r[over])
+				if lo > to - 0.09: B = A      # no room for it
+				elif hi > to - 0.09: B = to
+			if run != 2 and B > A:
+				var from := -side + minf(room_l[mini(g, 9)], room_l[over])
+				if hi < from + 0.09: B = A
+				elif lo < from + 0.09: A = from
 		var s := (B - A) / (hi - lo) if hi > lo else 1.0
 		var by := A - lo * s + move
 		if not full and run in [1, 2]:      # a merlon keeps its breadth and goes with its end; where there is little room both are narrower
@@ -205,13 +217,15 @@ static func shape(name_: String, lime: bool, c: Fit.Cut, l: int, r: int, back :=
 	for i in 2:
 		var end := r if i else l
 		if end & 16 == 0: continue
+		var way := end >> 7
 		var from: float = on_r if i else on_l
 		var to: float = turn_r if i else turn_l
 		var K := _lists("masonry.coin")
-		var X := _corner(i, end >> 5, x1 if i else x0)
+		var X := _corner(i, way, x1 if i else x0)
 		for j in K[1].size() / 10:
 			var g := int(K[1][j * 10 + 3])
-			if BANDS[g + 1] > from and BANDS[g + 1] < to: _add(L, K, lime, j, X, 0.0 if (end >> 5) % 4 == 0 else 0.16)
+			if int(K[1][j * 10 + 2]) == CORE: _add(L, K, lime, j, X * Transform3D(Basis.from_scale(Vector3(1, (to - from) / 2.84, 1)), Vector3(0, from - 0.03, 0)))
+			elif BANDS[g + 1] > from and BANDS[g + 1] < to: _add(L, K, lime, j, X, TIGHT if way % 4 or end & 64 else 0.0)
 	for q: Array in more: for j: int in q[2]: _add(L, q[1], false, j, q[3])
 	if back:
 		var M := Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO)
@@ -232,8 +246,31 @@ static func shape(name_: String, lime: bool, c: Fit.Cut, l: int, r: int, back :=
 
 ## An end as it is in the reflection: the other goes off as far round the other way.
 static func _over(e: int) -> int:
-	if e & 16 == 0: return e
-	return e & 31 | posmod(8 - (e >> 5), 16) << 5
+	return e if e & 32 == 0 else e & 127 | posmod(8 - (e >> 7), 16) << 7
+
+const COIN_HALF := 0.284      ## a corner's stones: so far they go from it at the least,
+const TIGHT := 0.13           ## and so much farther along the one wall or the other, course by course; no more than this beside a door
+static func _arm(g: int, end: int) -> float: return TIGHT if (end >> 7) % 4 or end & 64 else 0.34 + (g * 37 % 5) * 0.035      # as tools/sculpt/masonry.py makes them
+
+## How far from an end the stones of each course begin: what goes on there has its own, what closes it or bonds the corner takes the place.
+static func _reach(src: Array, end: int, role: int, w: float) -> PackedFloat32Array:
+	var o := PackedFloat32Array()
+	var on: float = HIGH[end & 3] + 0.01
+	var turn: float = HIGH[end >> 2 & 3] + 0.01
+	var P: PackedFloat32Array = src[1]
+	o.resize(10)
+	for g in 10:
+		if on > BANDS[g + 1]: o[g] = TEETH[g] * (1.0 if role == LEFT else -1.0)
+		elif turn > BANDS[g + 1]:
+			o[g] = 0.03
+			if end & 32:
+				var between := wrapf(TAU * (end >> 7) / 16.0 - (PI if role == RIGHT else 0.0), -PI, PI)
+				o[g] = COIN_HALF + (_arm(g, end) if (g % 2 == 0) == (between > 0.0) or (end >> 7) % 4 else 0.0) - 0.012
+		else: o[g] = 0.03
+	for i in range(int(src[3]), P.size() / 10):
+		var g := int(P[i * 10 + 3])
+		if int(P[i * 10 + 2]) == role and BANDS[g + 1] > maxf(on, turn): o[g] = (P[i * 10 + 5] - P[i * 10 + 4] - 0.02) * minf(1.0, w / 0.9)
+	return o
 
 ## Where the corner's stones stand: they are made with the one wall going off toward -x and the other toward -z.
 static func _corner(right: int, way: int, x: float) -> Transform3D:

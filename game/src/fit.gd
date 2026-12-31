@@ -56,6 +56,7 @@ static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own :
 	var c := Cut.new()
 	var X := Transform3D(Basis(Vector3.UP, a), p)
 	var some := true
+	if K.k == "gate": return null if Gate.room(K, X, R) else NO
 	if K.leaf or K.k == "window":      # these are made to one width
 		some = _between(K, X, c, R, true)
 		return null if some and (c.x1 if c.x1 < 8.0 else 1.0) - (c.x0 if c.x0 > -8.0 else -1.0) > 1.88 else NO

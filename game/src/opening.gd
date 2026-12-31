@@ -13,14 +13,14 @@ const CLEAR := {"window": Rect2(-0.44, 1.18, 0.88, 0.84), "hatch": Rect2(-0.24, 
 static var _made := {}
 static var _kinds := {}
 
-static func knows(k: String) -> bool: return k in KINDS
+static func knows(k: String) -> bool: return k in KINDS or k == "gate"
 
 ## Which of its kind it is, without what he has chosen it to be set in.
 static func look(v: int) -> int: return v % 10 if v > 0 else 0
 
 ## The kind of wall it is to all that asks what stands there: its own, or what it has taken on.
 static func like(p: Build.Piece) -> String:
-	if p.skin == "" or not p.k in KINDS: return p.k
+	if p.skin == "" or not knows(p.k): return p.k
 	return "stoneT" if p.skin in ["stone", "lime"] else p.skin.get_slice(".", 0)
 
 # ---------------------------------------------------------------- what it takes on
@@ -31,7 +31,6 @@ static func _lends(q: Build.Piece) -> String:
 		"wall", "half": return "wall"
 		"daub", "elmW", "logs", "logBig": return "%s.%d" % [q.k, q.v]
 		"stoneT": return "lime" if Masonry.limed(q.k, q.v) else "stone"
-		"gate": return q.skin
 	return ""
 
 ## What stands round it, nearest first: in its line on both sides past other openings; if nothing does, round the corners; if nothing does there either, over it and under it.
@@ -41,16 +40,16 @@ static func round_(p: Build.Piece) -> Array[String]:
 		var q := p
 		var way := s
 		for i in 24:
-			var n := Dress.beside(q, way, Build.near(q.x, q.z, 2.4 if q.k != "gate" else 4.4))
+			var n := Dress.beside(q, way, Build.near(q.x, q.z, 3.4))
 			if n == null or n == p: break
 			if cos(n.a - q.a) < 0.0: way = -way
 			q = n
-			if q.k in KINDS or q.k == "gate" and q.skin == "": continue
+			if q.k in KINDS or q.k == "gate": continue
 			if _lends(q) != "": o.append(_lends(q))
 			break
 	if o: return o
 	var E := Joinery.ends(p)
-	var R := Build.near(p.x, p.z, 3.2)
+	var R := Build.near(p.x, p.z, 3.4)
 	for i in 2: for q in R:
 		if q == p or q.K.fam != "W" or absf(q.y - p.y) > 0.05 or _lends(q) == "": continue
 		if Joinery.ends(q).any(func(e: Vector3) -> bool: return Timbers._flat(e, E[i]) < Timbers.NEAR): o.append(_lends(q))
@@ -80,6 +79,7 @@ static func _fits(p: Build.Piece, to: String) -> String:
 
 ## The kinds he can choose among with the wheel there: what stands round it, if it is more than one kind, or another than its place gives it.
 static func choices(p: Build.Piece) -> Array[int]:
+	if p.k == "gate": return Gate.choices(p)
 	var L := {}
 	for q in round_(p):
 		L[TAKEN.find(q.get_slice(".", 0))] = true
@@ -123,6 +123,7 @@ static func kind(k: String, v: int, to: String) -> Build.Kind:
 
 ## Sees what it is to be set in. True: it is another than it was.
 static func settle(p: Build.Piece) -> bool:
+	if p.k == "gate": return Gate.settle(p)
 	var to := skin(p)
 	var K := kind(p.k, p.v, to)
 	if to == p.skin and K == p.K0: return false
@@ -134,11 +135,11 @@ static func settle(p: Build.Piece) -> bool:
 static func touched(p: Build.Piece) -> Array[Build.Piece]:
 	var o: Array[Build.Piece] = []
 	var L := {}
-	for s: float in [-1.0, 1.0]:
+	if p.K.fam == "W": for s: float in [-1.0, 1.0]:
 		for q in Dress.row(p, s):
-			if not q.k in KINDS: break
+			if not knows(q.k): break
 			L[q] = true
-	for q in Build.near(p.x, p.z, 3.4): if q.k in KINDS and q != p: L[q] = true
+	for q in Build.near(p.x, p.z, 4.4): if q != p and (q.k == "gate" or q.k in KINDS and p.K.fam == "W"): L[q] = true      # a gate's head comes down for whatever is laid on it
 	for q: Build.Piece in L: if settle(q): o.append(q)
 	return o
 
@@ -146,15 +147,18 @@ static func touched(p: Build.Piece) -> Array[Build.Piece]:
 
 ## By itself, for the board and for what falls.
 static func by_itself(k: String, v: int) -> ArrayMesh:
+	if k == "gate": return Gate.shape("", look(v))
 	if k == "window" and look(v) == HATCH: return Joinery.shape("wall", 0, null, Joinery.OWN, Joinery.OWN, "window.2.wall.0")
 	return Joinery.shape(k, look(v))
 
 static func mesh_of(p: Build.Piece) -> ArrayMesh:
+	if p.k == "gate": return Gate.mesh_of(p)
 	if p.skin == "": return Joinery.shape(p.k, look(p.v), p.K.cut, p.ends.x, p.ends.y)
 	var name_ := "%s.%d.%s" % [p.k, look(p.v), p.skin]
 	return Joinery.shape(p.skin.get_slice(".", 0), int(p.skin.get_slice(".", 1)), p.K.cut, p.ends.x, p.ends.y, name_)
 
 static func in_stone(p: Build.Piece) -> ArrayMesh:
+	if p.k == "gate": return Gate.mesh_of(p)
 	var v := look(p.v)
 	var hatch := p.k == "window" and v == HATCH
 	var more := []
@@ -228,7 +232,7 @@ static func source(name_: String) -> ArrayMesh:
 		for i in K[1].size() / 10:
 			var q: PackedFloat32Array = K[1].slice(i * 10, i * 10 + 10)
 			if q[2] != Joinery.KEEP or q[5] - q[4] > 1.5 or q[9] < 0.05 and q[8] > -0.05 or q[7] < 0.2 and q[7] > 0.1: continue      # its sill, its plate and its boards are the wall's
-			var out := (deep - 1.0) * 0.10
+			var out := (deep - 1.0) * (q[8] if q[8] > 0.0 else -q[9])
 			var flat := q[8] > 0.085 or q[9] < -0.085      # what lies on the frame's face goes out with it, the frame grows
 			_put(o, K, i, Transform3D(Basis.IDENTITY, Vector3(0, 0, out * signf(q[8]))) if flat else Transform3D(Basis.from_scale(Vector3(1, 1, deep)), Vector3.ZERO))
 	var b := []
