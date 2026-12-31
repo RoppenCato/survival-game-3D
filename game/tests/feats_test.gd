@@ -33,7 +33,7 @@ func _words() -> void:
 		want(q.name != "" and q.line.length() < 130 and q.goal != "" and q.gift.what.size() > 0, "%s has its words (%d)" % [q.id, q.line.length()])
 		want(Feats.groups().any(func(g: Dictionary) -> bool: return g.id == q.group), q.id + " has a category")
 		want(q.has("ticks") or q.has("asks") and Feats.ASKS.has(q.asks) or q.has("count"), q.id + " asks something")
-		if q.has("piece"): want(Build.KIND.has(q.piece) and Builder.GROUPS.any(func(g: Array) -> bool: return q.piece in g[1]), q.id + " gives a piece there is on the board")
+		if q.has("piece"): want(Build.KIND.has(q.piece) and Builder.GROUPS.any(func(g: Array) -> bool: return Decor.tile_of(q.piece) in g[1]), q.id + " gives a piece there is on the board")
 	say("   %d of them" % ids.size())
 	want(ids.size() >= 13, "enough of them")
 

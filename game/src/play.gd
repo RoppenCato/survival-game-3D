@@ -638,7 +638,7 @@ static func what() -> Variant:
 		Snd.say("creak", 0.7))
 	for f in fires():
 		if absf(f.x - p.x) < 3.0 and absf(f.z - p.z) < 3.0: Cooking.at_fire(f, far.call(f), p, add)
-	for b in Things.beds + pieces("bed") + pieces("bedC") + Village.beds:
+	for b in Things.beds + Build.pieces.filter(func(q: Dictionary) -> bool: return q.k in Build.BEDS) + Village.beds:
 		if absf(b.x - p.x) < 2.0 and absf(b.z - p.z) < 2.0: _at_bed(b, far.call(b), p, add)
 	for b in Things.chests + pieces("chest"):
 		if far.call(b) < 1.7 and absf(b.y - p.y) < 1.0: add.call("Open the chest", b.x, b.y + 0.9, b.z, far.call(b) - 0.2, func(): UI.open("bag", chest_id(b)))
@@ -648,6 +648,7 @@ static func what() -> Variant:
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
 	Keeps.what(add, p)
+	Decor.what(add, p)
 	RaidLoot.what(add, p)
 	Trolls.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
@@ -704,7 +705,7 @@ static func sleep(b: Dictionary) -> void:
 	var h = hero()
 	hush()
 	var a: float = b.get("a", 0.0) + PI / 2.0
-	h.fixed = {"x": b.x + sin(a) * 0.9, "y": b.y + (0.40 if b.get("k") != "bedC" else Keeps.BED_HIGH), "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
+	h.fixed = {"x": b.x + sin(a) * 0.9, "y": b.y + Rest.high(b), "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
 	S.away = true
 	wear()
 	S.bed = {"x": b.x, "y": b.y, "z": b.z}

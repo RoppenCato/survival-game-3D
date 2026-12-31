@@ -10,7 +10,7 @@ raw = open(lst, encoding='utf8').read()
 old = json.loads(raw)
 n = 0
 for f in sorted(os.listdir(src)):
-    if f.endswith('.res') and (not some or f.split('.')[0] in some):
+    if f.endswith('.res') and (not some or f.rsplit('.', 2)[0] in some):
         shutil.copyfile(src + '/' + f, dst + '/' + f); n += 1
 added = [k for k in new if k not in old]
 old.update(new)

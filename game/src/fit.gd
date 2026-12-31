@@ -426,9 +426,9 @@ static func crest(K: Build.Kind) -> Transform3D:
 	var o := Vector3(K.ox, K.up, K.oz) if K.corner == 3 else Vector3(K.ox, K.s[2].y, K.s[2].z)
 	return Transform3D(Basis.from_scale(Vector3(K.dx, 1, 1)), o)
 
-static func crest_shape(K: Build.Kind, id: int) -> ArrayMesh:
+static func crest_shape(K: Build.Kind, id: int, turf := false) -> ArrayMesh:
 	var n := "piece.ridgeL.0" if _pitch(K.k) < 1.0 else "piece.ridge.%d" % (id % 2)
-	return _in_turf(n) if K.k.begins_with("roofT") else Shades.mesh(n)
+	return _in_turf(n) if turf or K.k.begins_with("roofT") else Shades.mesh(n)
 
 ## The same of sod, for a roof of turf: what is straw in it is grass, the poles stay as they are.
 static var _sods := {}
