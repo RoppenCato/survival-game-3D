@@ -156,8 +156,9 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 			q = Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
 			q.v = g.v
 			q.id = 1 << 40
-			var e := Eaves.ends(q, Build.near(g.x, g.z, 3.6))
-			_look = Eaves.look(q, e, false)
+			var R := Build.near(g.x, g.z, 3.6)
+			var e := Eaves.ends(q, R)
+			_look = Eaves.look(q, e, false, Eaves.unders(q, e, R))
 		_roof = on
 		L = _look
 		if L.own != Vector4.ZERO: ghost.material_override = mat_cut
@@ -206,7 +207,6 @@ func _eaves(m: MeshInstance3D, L: Eaves.Look, how: Material, S: Transform3D) -> 
 		if i == T.size():
 			var one := MeshInstance3D.new()
 			one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			one.set_instance_shader_parameter("cutTop", Vector4(99, 0, 99, 0))
 			one.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
 			T.append(one)
 			m.add_child(one)
@@ -215,6 +215,7 @@ func _eaves(m: MeshInstance3D, L: Eaves.Look, how: Material, S: Transform3D) -> 
 		T[i].material_override = how
 		T[i].set_instance_shader_parameter("lean", L.more[i][2])
 		T[i].set_instance_shader_parameter("cutBox", L.more[i][3])
+		T[i].set_instance_shader_parameter("cutTop", L.more[i][4] if L.more[i].size() > 4 else Eaves.WHOLE)
 	for i in T.size(): T[i].visible = i < n
 
 var borne: Array[MeshInstance3D] = []         ## what goes along with a thing he has taken up (moved.gd), where it will be
