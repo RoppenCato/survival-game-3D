@@ -1,6 +1,7 @@
 extends Bot
 ## The wheel turns a wall round and goes through its looks where it is held by what stands, the choice holds along the row, V takes it, R and a save (Robin, 2026-12-29).
 ##   GODOT="--fixed-fps 60" sh tools/run.sh ground=build bot=looks_test out=C:/folder [k=wall,window]
+##   part=row: the row of looks over the bar where several kinds of wall meet, on the ground and on a wall, and for a piece that lies loose; with out= pictures of it
 
 func see(to: Vector3) -> void:
 	for i in 12:
@@ -34,6 +35,9 @@ func first_(p: Build.Piece) -> int: return Looks._first(p.k, p.v)
 
 func play() -> void:
 	var c := Grounds.spot(0.0, 26.0)
+	if main.args.get("part", "") == "row":
+		await _row(c)
+		return
 	for k: String in main.args.get("k", "wall,half,daub,elmW,window,door,rail,stoneT,stoneW").split(","):
 		await _one(k, c)
 
@@ -52,11 +56,16 @@ func _one(k: String, c: Vector3) -> void:
 	var first := shown()
 	want(not first[0] in two or first[1] == 0, "%s: of itself its better face looks out" % k)
 	var seen := {}
+	var from: int = Builder.looks[0]
+	want(Builder.looks[2] and UiPieces.row_up() and Builder.looks[1].size() == L.size(), "%s: the row over the bar has %d looks, the wheel goes through them" % [k, Builder.looks[1].size()])
+	var told := []
 	for i in L.size():
 		var s := shown()
+		if not row_true() or Builder.looks[0] != posmod(from - i, L.size()): told.append([i, Builder.looks[0], s])
 		seen[s if s[0] in two else [s[0]]] = true
 		if i and main.args.has("out") and i < 3 and k in ["wall", "window"]: await pic("%s_%d" % [k, i])
 		await notch()
+	want(told.is_empty(), "%s: and the one that is lit is the one in his hand: %s" % [k, told])
 	want(seen.size() == L.size(), "%s: the wheel shows each of its %d looks: %s" % [k, L.size(), seen.keys()])
 	want(shown() == first or not first[0] in two and shown()[0] == first[0], "%s: and comes round to the first" % k)
 	await notch(false)
@@ -94,9 +103,93 @@ func _one(k: String, c: Vector3) -> void:
 	var was := Builder.ghost.a
 	await notch(true, true)
 	want(absf(angle_difference(Builder.ghost.a, was)) > 0.3, "%s: Alt and the wheel turn it where it stands: %.2f" % [k, angle_difference(Builder.ghost.a, was)])
+	want(not Builder.looks[2], "%s: and from then on the wheel turns it, and the row is faint" % k)
 	tap(KEY_R)
 	var S := Build.save()
 	var before: Array = Build.parts.map(func(p: Build.Piece) -> Array: return [p.k, p.v, snappedf(p.a, 0.01)])
 	Build.clear()
 	Build.load_saved(S)
 	want(Build.parts.map(func(p: Build.Piece) -> Array: return [p.k, p.v, snappedf(p.a, 0.01)]) == before, "%s: saved and opened, all look as they did" % k)
+
+## Whether the look that is lit in the row is what the piece in his hand is as it is drawn, and the side of it he sees.
+func row_true() -> bool:
+	var g := Builder.ghost
+	var e: Array = Builder.looks[1][Builder.looks[0]]
+	var p := Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
+	p.v = g.v
+	p.rests = Build.rests_on_ground(p)
+	Build.settle(p)
+	var v := Opening.look(g.v) if Opening.knows(g.k) else g.v if not g.k in Joinery.STONES else Looks._first(g.k, g.v)
+	var other: bool = v in Looks.TWO_FACES.get(g.k, []) and (p.inv * main.hero.p).z < 0.0
+	if e[2] == p.skin and e[3] == other and (e[1] == v or Looks.PAIRS.has(g.k) and Looks.look(g.k, e[1]) == Looks.look(g.k, g.v)): return true
+	say("   lit %s, in his hand %d %s %s" % [e, v, p.skin, other])
+	return false
+
+func _row(c: Vector3) -> void:
+	# two kinds of wall in a line, on a floor of boards, and room between them; a wall of stone, and room on it
+	for q: Array in [["daub", -4.0, 0], ["daub", -2.0, 0], ["stoneT", 2.0, 0], ["stoneT", 4.0, 0], ["stoneT", 6.0, 0], ["logs", -9.0, 0]]: Build.place(q[0], c.x + q[1], c.y, c.z, 0.0, 0, null, q[2])
+	Build.place("stoneT", c.x + 8.0, c.y + 0.0, c.z, 0.0, 0, null, 3)
+	for p in Build.parts: p.pop = 1.0
+	for q: Array in [["stoneT", Vector3(10, 0.6, 0), 2, "of stone", ["High stone wall", "Limewashed wall"]], ["stoneW", Vector3(6, 3.0, 0), 4, "of stone, on a wall", ["Battlement", "Breastwork", "Limewashed battlement", "Limewashed breastwork"]], ["stoneW", Vector3(10, 0.3, 0), 4, "of stone, on the ground", ["Battlement", "Dry stone wall", "Limewashed battlement", "Limewashed breastwork"]], ["window", Vector3(0, 1.0, 0), 12, "between clay and stone", ["Arrow slit", "Hatch", "Window"]], ["door", Vector3(0, 1.0, 0), 8, "between clay and stone", ["Door"]],
+			["gate", Vector3(11, 0.8, 0), 0, "beside white stone", ["Gate"]], ["wall", Vector3(-6, 0.8, 0), 3, "beside clay", ["Board wall"]], ["daub", Vector3(-6, 0.8, 0), 4, "beside clay", ["Daub wall"]]]:
+		Looks.chosen = {}
+		var to: Vector3 = c + q[1]
+		await tp(to.x, to.z + 5.0, to.x, to.z)
+		main.building(true, q[0])
+		await see(to)
+		await step(20)
+		if not want(Builder.ghost != null and Builder.ghost.held, "%s %s: held there" % [q[0], q[3]]): continue
+		var L: Array = Builder.looks[1]
+		var n := L.size()
+		want(Builder.looks[2] and UiPieces.row_up() and (n == q[2] or q[2] == 0), "%s %s: %d looks: %s" % [q[0], q[3], n, L.map(func(e: Array) -> String: return "%d%s%s" % [e[1], " " + e[2] if e[2] else "", " its other face" if e[3] else ""])])
+		var wrong := 0
+		var at: int = Builder.looks[0]
+		for i in n:
+			if not row_true() or Builder.looks[0] != (at + i) % n: wrong += 1
+			if i == 1 and main.args.has("out"):
+				for j in n + 2: await get_tree().process_frame      # its pictures are made one each frame
+				await pic("row_%s_%d" % [q[0], int(q[1].x)])
+			await notch(false)
+		want(wrong == 0 and Builder.looks[0] == at, "   the wheel goes through all of them, and lit is what he has in hand")
+		var said := []
+		for i in n:
+			var name := Builder.label(q[0])
+			if not name in said: said.append(name)
+			await notch(false)
+		said.sort()
+		want(said == q[4], "   and over the bar stands %s" % [said])
+	for p in Build.parts: if p.k == "stoneT" and Masonry.limed(p.k, p.v):      # what he would take down is called so too
+		Builder._eyed = p
+		want(Builder.goes().begins_with("Limewashed wall"), "to go: %s" % Builder.goes())
+	Builder._eyed = null
+	for k: String in Looks.NAME:      # one word or two, and every look of the table is there
+		var L := Looks.all(k).map(func(e: Array) -> String: return Looks.name_of(k, e[0] * Looks.PAIRS.get(k, 1)))
+		want(Looks.NAME[k].values().all(func(n: String) -> bool: return n in L and n.count(" ") < 2), "%s: %s" % [k, L])
+	# loose on the open ground the wheel turns it, and the row says so
+	await tp(c.x, c.z + 16.0, c.x, c.z + 22.0)
+	main.building(true, "stoneT")
+	await see(c + Vector3(0, 0, 20.0))
+	await step(20)
+	var a := Builder.ghost.a
+	want(UiPieces.row_up() and not Builder.looks[2], "loose: the row is there, and faint")
+	await notch()
+	want(absf(angle_difference(a, Builder.ghost.a)) > 0.1 and not Builder.looks[2], "   and the wheel turns the wall")
+	if main.args.has("out"): await pic("row_loose")
+	# a piece put in one of the six is lit there for a while, and the game goes on meanwhile
+	Builder.fresh_in[1] = Time.get_ticks_msec()
+	UI.dirty()
+	var t0 := Time.get_ticks_msec()
+	for i in 3:
+		await step()
+		await get_tree().process_frame
+	want(Time.get_ticks_msec() - t0 < 200, "a place of the six just filled: three frames in %d ms" % (Time.get_ticks_msec() - t0))
+	# what it costs to see which looks there are
+	for k: String in ["window", "gate", "stoneW", "wall"]:
+		Looks.chosen = {}
+		await tp(c.x, c.z + 4.0, c.x, c.z)
+		main.building(true, k)
+		await see(c + Vector3(0, 1.0, 0))
+		await step(6)
+		var t := Time.get_ticks_usec()
+		for i in 50: Looks.row(Builder.ghost, main.hero.p)
+		say("%s: %.2f ms to see its looks" % [k, (Time.get_ticks_usec() - t) / 50000.0])
