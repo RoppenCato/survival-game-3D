@@ -9,12 +9,11 @@ class_name Sorts
 ## the wheel passes over it for as long as Builder.may says no. If it is another LOOK of the same kind, its number goes into Looks.OF instead. What a save has of a piece is its kind's own name: the tiles are the board's
 ## and the wheel's alone, and may be changed at any time.
 ##
-## The decorations have tables of their own, for what they are goes with the place as well (decor.gd).
+## The decorations have tables of their own, for what they are goes with the place as well (decor.gd), and so have the panels (Skirts.FORMS).
 
 ## A tile, known by the first of its kinds: what it is called when he knows more than one of them, and the kinds in the order the wheel goes through them.
 const TILES := {
 	"floorP": {"n": "Floor", "of": ["floorP", "floor", "floorE", "floorBig", "found"]},
-	"skirt": {"n": "Panel under a floor", "of": ["skirt", "skirtS"]},
 	"post": {"n": "Post, beam", "of": ["post", "beam", "rake"]},
 	"wall": {"n": "Board wall", "of": ["wall", "elmW"]},
 	"logs": {"n": "Log wall", "of": ["logs", "logBig"]},
@@ -85,6 +84,9 @@ static func took(k: String, look := -1) -> void: _took[tile_of(k, look)] = k
 
 ## With the pointer on it on the board: the next of its kinds stands there. False: there is but one.
 static func turn(tile: String, by: int) -> bool:
+	if tile == Skirts.TILE:
+		Looks.chosen[tile] = [posmod((Looks.chosen[tile][0] if Looks.chosen.has(tile) else 0) + by, Skirts.FORMS.size()), 0]
+		return true
 	var L := Decor.known(tile) if Decor.has(tile) else of(tile)
 	if L.size() < 2: return false
 	if Decor.has(tile):

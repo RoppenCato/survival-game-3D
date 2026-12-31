@@ -97,6 +97,7 @@ func placed(k: String, at: Vector3, a: float, c: Fit.Cut, v: int) -> Build.Piece
 	return p
 
 func lay() -> void:
+	Dress.by_rule = true      # stones along their feet and before their doors, which a player lays himself
 	Build.clear()
 	O = Grounds.spot(0.0, 0.0)
 	Looks.chosen.clear()

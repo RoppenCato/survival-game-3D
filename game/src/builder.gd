@@ -115,7 +115,7 @@ static func label(q: String) -> String:
 	var n: String = Decor.TILES[q].n if Decor.has(q) else Build.KIND[q].n
 	if q != k or not on or ghost == null or is_open and Decor.has(q): return n
 	if Decor.has(q): n = Decor.name_of(ghost.k, ghost.v)
-	elif not is_open and looks and looks[1][looks[0]][0] == q:      # as the look he has there: a battlement, an arrow slit
+	elif not is_open and looks and Decor.tile_of(looks[1][looks[0]][0]) == q:      # as the look he has there: a battlement, an arrow slit
 		var e: Array = looks[1][looks[0]]
 		n = Looks.name_of(e[0], e[1], e[2])
 	if not is_open and part: n += ", " + said()
@@ -128,6 +128,7 @@ static func label(q: String) -> String:
 
 ## Which piece the thing in his hand is where he looks, and which of its looks: [kind, look].
 static func form(q: String) -> Array:
+	if q == Skirts.TILE: return Skirts.FORMS[Skirts.number(ghost.k, ghost.v) if q == k and on and not is_open and ghost != null and Skirts.knows(ghost.k) else Looks.chosen.get(q, [0])[0]]
 	if not Decor.has(q): return [q, -1]
 	return [ghost.k, ghost.v] if q == k and on and not is_open and ghost != null and Decor.tile_of(ghost.k) == q else Decor.first(q)
 
@@ -152,7 +153,7 @@ static func price(q: String, stood := 0, v := -1, much := -1) -> Dictionary:    
 		q = f[0]
 		v = f[1]
 	if q == "copperLamp" and Play.pieces(q).size() <= stood: return {}      # the one that was given him
-	return {} if is_brush(q) or Grounds.gratis() else Faces.cost(maxi(v, 0)) if q == "hung" else Sorts.price(Build.KIND[q].c, much)
+	return {} if is_brush(q) or Grounds.gratis() else Faces.cost(maxi(v, 0)) if q == "hung" else Skirts.cost(q, v) if Skirts.knows(q) else Sorts.price(Build.KIND[q].c, much)
 
 ## What a piece that stands is worth: all it cost. stood: how many of it stand (the copper lamp that was given him).
 static func worth(p: Build.Piece, stood := 0) -> Dictionary: return price(p.k, stood, p.v, Sorts.part_of(p.base if p.base != null else p.K0.cut))
@@ -517,7 +518,7 @@ static func _which(L: Array) -> int:
 	var i := 0
 	for j in L.size():
 		var e: Array = L[j]
-		if _in_hand(e[0]) and e[1] == part and (e[2] < 0 or e[2] == Looks._first(k, ghost.v) and (e[3] == ghost.inward or not Looks._two(k, e[2]))): i = j
+		if _in_hand(e[0]) and e[1] == part and (e[2] < 0 or e[2] == Looks._first(ghost.k, ghost.v) and (e[3] == ghost.inward or not Looks._two(k, e[2]))): i = j
 	return i
 
 ## Shift and the wheel: the same a size larger or smaller.
@@ -990,7 +991,7 @@ static func same() -> void:
 	var p := _under_cross()
 	if p == null or not may(p.k): return
 	choose("rake" if p.k == "rakeL" else Decor.tile_of(p.k))
-	part = Sorts.part_of(p.base if p.base != null else p.K0.cut)
+	part = Sorts.part_of(p.base if p.base != null else p.K0.cut) if not Skirts.knows(p.k) else Sorts.WHOLE
 	if slot >= 0: _parts[slot] = part
 	Looks.like(p)
 	Decor.take(p.k, p.v)

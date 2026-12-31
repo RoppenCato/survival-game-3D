@@ -376,9 +376,7 @@ static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: V
 		return _last_ghost
 	var g := _aim(k, at, o, d, him, a, free, was, row) if not Skirts.knows(k) else Skirts.aim(Build.KIND[k], at, o, d, him, a, was)
 	_last_ghost = g
-	if Skirts.knows(k):
-		g.v = Looks.which(Build.KIND[k], Transform3D(Basis(Vector3.UP, g.a), g.at()), Build.near(g.x, g.z, 3.2))
-		return g
+	if Skirts.knows(k): return g      # what it is there it has found itself
 	if levels(Build.KIND[k]):
 		if level != null: _to_level(g)
 	elif absf(lift) > 0.005 and not k in Build.HUNG: _to_height(g, g.y + lift)
@@ -411,7 +409,7 @@ static func loosely(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, 
 		turn_ = at.p.a + (0.0 if (at.p.inv * him).z >= Dress.out(at.p) else PI)
 	if K.fam == "N": w.y -= Faces.handle(k, maxi(v, 0), not at.air and d.y < 0.0 and (at.p == null or at.p.K.fam != "W"))
 	elif K.fam == "B": w.y += Timbers.BEAM - Timbers.DY[Timbers.UNDER] if not at.air else 0.0
-	elif K.fam == "U": w.y += 1.0 if not at.air else 0.0
+	elif K.fam == "U": w.y += Skirts.loose_up() if not at.air else 0.0
 	elif K.fam == "R" and not at.ground:      # a roof by the middle of its slope, on the ground by its foot
 		var up := Vector2(9.0, -9.0)
 		for q in K.s: up = Vector2(minf(up.x, q.y), maxf(up.y, q.y))
@@ -425,7 +423,7 @@ static func loosely(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, 
 		g.v = maxi(v, 0) if v >= 0 or K.vars < 2 else Build.which(K, g.x, g.y, g.z)
 		g.mode = Decor.FLOOR
 		g.kinds = Decor.known(tile)
-	elif Skirts.knows(k): g.v = Looks.which(K, Transform3D(Basis(Vector3.UP, g.a), w), Build.near(g.x, g.z, 3.2)) if not Looks.chosen.has(k) else Looks.chosen[k][0]
+	elif Skirts.knows(k): Skirts.loosely(g)
 	else: Looks.put(g, K, him, true)
 	for q in Build.near(g.x, g.z, 0.5): if q.k == k and q.at.distance_squared_to(w) < 0.0004 and absf(angle_difference(q.a, g.a)) < 0.02: g.taken = true
 	if g.taken: return g

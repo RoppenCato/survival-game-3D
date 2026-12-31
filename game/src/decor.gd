@@ -115,7 +115,9 @@ static func how(k: String) -> String: return FORMS[k].get("on", "") if FORMS.has
 
 ## The tile a piece that stands is taken up again by; the kind itself where it is of no tile.
 static func tile_of(k: String) -> String:
-	if _tile.is_empty(): for t: String in TILES: for e: Array in TILES[t].of: _tile[e[0]] = t
+	if _tile.is_empty():
+		for t: String in TILES: for e: Array in TILES[t].of: _tile[e[0]] = t
+		_tile["skirtS"] = Skirts.TILE      # all panels are one tile (skirts.gd)
 	return _tile.get(k, k)
 
 ## Whether a shape keeps the colours it was made in (shades.gd).
