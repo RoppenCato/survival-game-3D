@@ -156,10 +156,10 @@ func _do_hand() -> void:
 	stand_before(q)
 	await see(q[0] + Vector3(0, -0.4, 0))
 	var seen := [Builder.ghost.v]
-	for i in 4:
+	for i in 5:
 		await wheel(1)
-		seen.append(Builder.ghost.v)
-	want(seen == [0, 1, 2, 3, 0], "the wheel goes through its looks: %s" % [seen])
+		seen.append("stone" if Builder.k == "skirtS" else Builder.ghost.v)
+	want(seen.slice(0, 4) == [0, 1, 2, 3] and seen[4] == "stone" and seen[5] == 0, "the wheel goes through its looks, and to the stone foot: %s" % [seen])
 	await wheel(2)
 	click()
 	await step(6)

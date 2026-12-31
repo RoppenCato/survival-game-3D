@@ -35,6 +35,7 @@ class Ghost:
 	var mode := -1                         ## a decoration: the kind of place it goes to there, and which of its forms do (decor.gd)
 	var kinds: Array = []
 	var good := 0.0                        ## what speaks for or against the place (Place)
+	var loose := false                     ## he lays it freely (loosely)
 
 	func at() -> Vector3:
 		return Vector3(x, y, z)
@@ -86,6 +87,11 @@ static var _last := []            ## what was asked last, and the answer: he who
 static var _last_ghost: Ghost
 static var lift := 0.0            ## how much higher or lower than it would lie he has set the piece in his hand (Ctrl or Alt and the wheel); until it is laid
 static var level: Variant = null  ## the height he has chosen for a floor (the same): it stays until he turns to something else, so that a whole floor comes out level
+
+static var part := 0              ## how much of the piece he has in hand (Sorts.HALF: a metre of it)
+
+## A kind of piece in the size he has it in hand.
+static func of_size(k: String) -> Build.Kind: return Sorts.kind(k, part)
 
 static func clear() -> void:
 	corners = {}
@@ -359,9 +365,12 @@ static func _turns(K: Build.Kind, c: Knot) -> PackedFloat32Array:
 ## it keeps its place until another is clearly nearer, or it would flicker. row: the first piece of a row laid with the button held.
 static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
 	if k == "rake": k = Timbers.leaning(at)
-	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version, Points.pick, Looks.chosen.get(k), Decor.turns]
+	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version, Points.pick, Looks.chosen.get(k), Decor.turns, part]
 	if _last == ask and _last_ghost != null: return _last_ghost
 	_last = ask
+	if free and frees(k):
+		_last_ghost = loosely(k, at, o, d, him, a)
+		return _last_ghost
 	if Decor.has(k):
 		_last_ghost = Decor.aim(k, at, o, d, him, a, free, was, row)
 		return _last_ghost
@@ -373,8 +382,57 @@ static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: V
 	if levels(Build.KIND[k]):
 		if level != null: _to_level(g)
 	elif absf(lift) > 0.005 and not k in Build.HUNG: _to_height(g, g.y + lift)
-	Looks.put(g, Build.KIND[k], him, Points.pick >= 0 or free or not g.held and a != null)
+	Looks.put(g, of_size(k), him, Points.pick >= 0 or free or not g.held and a != null)
 	if not g.taken: _in_way(g)
+	return g
+
+# ---------------------------------------------------------------- laid freely
+
+static var far := 5.0        ## how far off what he looked at last is: so far off it hangs where he looks into the air
+
+## Whether a piece can be laid freely: all but what the water and the ground decide of.
+static func frees(k: String) -> bool: return not k in Shipyard.YARDS and k != "slip" and not k.begins_with("claim")
+
+## X (Robin, 2026-12-31: "I think we need some "free mode" key tho so you can place it exactly where you want"): its foot, or the back of what hangs, is exactly where he looks, so much higher as he has set it, turned as he
+## has turned it. Nothing pulls at it and nothing cuts it, it may stand in what else stands, and what it touches holds it. Only a tree, another's ground, a doorway for a thing that would stop him in it, and the bare air refuse it.
+static func loosely(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant) -> Ghost:
+	var v := -1
+	var tile := k
+	if Decor.has(k):
+		var e: Array = Decor.only if Decor.only else Decor.first(k)
+		k = e[0]
+		v = e[1]
+	var K := of_size(k)
+	if not at.air: far = clampf(at.t, 1.5, 14.0)
+	var w := Vector3(at.x, at.y, at.z) if not at.air else o + d * far
+	var turn_: float = a if a != null else roundf(atan2(-d.x, -d.z) / Builder.TURNS.free) * Builder.TURNS.free
+	var hung := K.fam == "N" or k in Build.HUNG
+	if hung and a == null and at.p != null and at.p.K.fam in ["W", "G"]:      # it looks out from the wall he looks at, until he turns it
+		turn_ = at.p.a + (0.0 if (at.p.inv * him).z >= Dress.out(at.p) else PI)
+	if K.fam == "N": w.y -= Faces.handle(k, maxi(v, 0), not at.air and d.y < 0.0 and (at.p == null or at.p.K.fam != "W"))
+	elif K.fam == "B": w.y += Timbers.BEAM - Timbers.DY[Timbers.UNDER] if not at.air else 0.0
+	elif K.fam == "U": w.y += 1.0 if not at.air else 0.0
+	elif K.y > 0.0 and not at.air and (at.ground or at.p != null and at.p.K.deck): w.y += K.y
+	w.y += lift
+	var g := _ghost(k, w, wrapf(turn_, -PI, PI), 0.0)
+	g.loose = true
+	if K.cut != null: g.cut = K.cut.twin()
+	if Decor.has(tile):
+		g.v = maxi(v, 0) if v >= 0 or K.vars < 2 else Build.which(K, g.x, g.y, g.z)
+		g.mode = Decor.FLOOR
+		g.kinds = Decor.known(tile)
+	elif Skirts.knows(k): g.v = Looks.which(K, Transform3D(Basis(Vector3.UP, g.a), w), Build.near(g.x, g.z, 3.2)) if not Looks.chosen.has(k) else Looks.chosen[k][0]
+	else: Looks.put(g, K, him, true)
+	for q in Build.near(g.x, g.z, 0.5): if q.k == k and q.at.distance_squared_to(w) < 0.0004 and absf(angle_difference(q.a, g.a)) < 0.02: g.taken = true
+	if g.taken: return g
+	var p := Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
+	p.v = g.v
+	p.loose = true
+	g.h = Build.hold(p)
+	var s := Bed.in_way(p)
+	if s != null and not s.bears: g.block = s
+	elif K.thing != "": g.block = Decor.in_doorway(K, g)
+	if g.block != null: g.h = 0.0
 	return g
 
 ## What it would stand in, if there is such: too much of it in a rock, a tree through it, a thing in a thing.
@@ -408,7 +466,7 @@ static func _to_level(g: Ghost) -> void:
 
 static func _to_height(g: Ghost, y: float) -> void:
 	if absf(y - g.y) < 0.004: return
-	var K: Build.Kind = Build.KIND[g.k]
+	var K := of_size(g.k)
 	g.y = y
 	var R := Build.near(g.x, g.z, 3.2)
 	g.taken = taken(K, g.at(), g.a, R)
@@ -420,7 +478,7 @@ static func _to_height(g: Ghost, y: float) -> void:
 	g.h = 0.0 if g.taken else Build.hold(Build.make(g.k, g.x, g.y, g.z, g.a, g.cut))
 
 static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
-	var K: Build.Kind = Build.KIND[k]
+	var K := of_size(k)
 	if k in Build.HUNG: return _on_the_wall(K, at, him)
 	if (k == "roof" or k == "roofT") and not free:
 		var g := _on_rafters(K, at, o, d, him)
@@ -562,7 +620,7 @@ static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vecto
 	var bend := _bent(K.k)
 	var reach := REACH + (5.0 if high else 2.0)
 	var chest := him + Vector3.UP
-	var pool_for := "%s %s" % [K.k, a]
+	var pool_for := "%s %s %d" % [K.k, a, part]
 	if fam == "P": pool_for += " %d" % Build.version      # where its foot can stand changes with what is laid
 	if pool_for != _pool_for or _pool.size() > 6000:
 		_pool_for = pool_for

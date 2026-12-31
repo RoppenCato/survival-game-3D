@@ -52,17 +52,18 @@ func _one(k: String, c: Vector3) -> void:
 	await see(edge.call(0))
 	if not want(Builder.ghost != null and Builder.ghost.held and Builder.state != "bad", "%s: held by the floor's edge" % k): return
 	var L := Looks.all(k)
+	var all: int = Builder.looks[1].size()      # with the other kinds of its sort (sorts.gd)
 	var two: Array = Looks.TWO_FACES.get(k, [])
 	var first := shown()
 	want(not first[0] in two or first[1] == 0, "%s: of itself its better face looks out" % k)
 	var seen := {}
 	var from: int = Builder.looks[0]
-	want(Builder.looks[2] and UiPieces.row_up() and Builder.looks[1].size() == L.size(), "%s: the row over the bar has %d looks, the wheel goes through them" % [k, Builder.looks[1].size()])
+	want(UiPieces.row_up() and Builder.looks[1].filter(func(e: Array) -> bool: return e[0] == k).size() == L.size(), "%s: the row over the bar has its %d looks, of %d in all" % [k, L.size(), all])
 	var told := []
-	for i in L.size():
+	for i in all:
 		var s := shown()
-		if not row_true() or Builder.looks[0] != posmod(from - i, L.size()): told.append([i, Builder.looks[0], s])
-		seen[s if s[0] in two else [s[0]]] = true
+		if not row_true() or Builder.looks[0] != posmod(from - i, all): told.append([i, Builder.looks[0], s])
+		if Builder.k == k: seen[s if s[0] in two else [s[0]]] = true
 		if i and main.args.has("out") and i < 3 and k in ["wall", "window"]: await pic("%s_%d" % [k, i])
 		await notch()
 	want(told.is_empty(), "%s: and the one that is lit is the one in his hand: %s" % [k, told])
@@ -72,8 +73,9 @@ func _one(k: String, c: Vector3) -> void:
 	await notch()
 	want(shown()[0] == first[0], "%s: one back and one on is the same" % k)
 	# its better face turned in to him, or only the next of its kind where both are alike
-	for i in L.size():
+	for i in all:
 		await notch()
+		if Builder.k != k: continue
 		if two.is_empty() or shown()[0] in two and shown()[1] == 1: break
 	want(two.is_empty() or shown()[0] in two and shown()[1] == 1, "%s: its better face turned in: %s" % [k, shown()])
 	var a := await lay()
@@ -91,6 +93,7 @@ func _one(k: String, c: Vector3) -> void:
 	want(d != null and first_(d) == first_(a) and (not a.v in two or cos(d.a - a.a) > 0.9), "%s: and it still goes on as its neighbour does" % k)
 	# another look by hand, and V on the first brings that one's back
 	await notch()
+	Builder.choose(k)
 	Looks.chosen[k] = [(first_(a) + (3 if k in Joinery.STONES else 1)) % Build.KIND[k].vars, 0]
 	await tp(c.x, c.z + 2.6, c.x, c.z)
 	await see(Vector3(a.x + (0.62 if k == "door" else 0.75), a.y + (0.4 if k in ["rail", "half"] else 0.55), a.z))
@@ -103,7 +106,9 @@ func _one(k: String, c: Vector3) -> void:
 	var was := Builder.ghost.a
 	await notch(true, true)
 	want(absf(angle_difference(Builder.ghost.a, was)) > 0.3, "%s: Alt and the wheel turn it where it stands: %.2f" % [k, angle_difference(Builder.ghost.a, was)])
-	want(not Builder.looks[2], "%s: and from then on the wheel turns it, and the row is faint" % k)
+	await notch()
+	want(Builder.looks[1].size() < 2 or absf(angle_difference(Builder.ghost.a, was)) > 0.3, "%s: and the wheel alone goes on through its looks" % k)
+	Builder.choose(k)
 	tap(KEY_R)
 	var S := Build.save()
 	var before: Array = Build.parts.map(func(p: Build.Piece) -> Array: return [p.k, p.v, snappedf(p.a, 0.01)])
@@ -115,6 +120,7 @@ func _one(k: String, c: Vector3) -> void:
 func row_true() -> bool:
 	var g := Builder.ghost
 	var e: Array = Builder.looks[1][Builder.looks[0]]
+	if not Looks.has(g.k): return e[0] == g.k
 	var p := Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
 	p.v = g.v
 	p.rests = Build.rests_on_ground(p)
@@ -131,7 +137,7 @@ func _row(c: Vector3) -> void:
 	Build.place("stoneT", c.x + 8.0, c.y + 0.0, c.z, 0.0, 0, null, 3)
 	for p in Build.parts: p.pop = 1.0
 	for q: Array in [["stoneT", Vector3(10, 0.6, 0), 2, "of stone", ["High stone wall", "Limewashed wall"]], ["stoneW", Vector3(6, 3.0, 0), 4, "of stone, on a wall", ["Battlement", "Breastwork", "Limewashed battlement", "Limewashed breastwork"]], ["stoneW", Vector3(10, 0.3, 0), 4, "of stone, on the ground", ["Battlement", "Dry stone wall", "Limewashed battlement", "Limewashed breastwork"]], ["window", Vector3(0, 1.0, 0), 12, "between clay and stone", ["Arrow slit", "Hatch", "Window"]], ["door", Vector3(0, 1.0, 0), 8, "between clay and stone", ["Door"]],
-			["gate", Vector3(11, 0.8, 0), 0, "beside white stone", ["Gate"]], ["wall", Vector3(-6, 0.8, 0), 3, "beside clay", ["Board wall"]], ["daub", Vector3(-6, 0.8, 0), 4, "beside clay", ["Daub wall"]]]:
+			["gate", Vector3(11, 0.8, 0), 0, "beside white stone", ["Gate"]], ["wall", Vector3(-6, 0.8, 0), 5, "beside clay", ["Board wall", "Elm wall"]], ["daub", Vector3(-6, 0.8, 0), 4, "beside clay", ["Daub wall"]]]:
 		Looks.chosen = {}
 		var to: Vector3 = c + q[1]
 		await tp(to.x, to.z + 5.0, to.x, to.z)
@@ -141,7 +147,7 @@ func _row(c: Vector3) -> void:
 		if not want(Builder.ghost != null and Builder.ghost.held, "%s %s: held there" % [q[0], q[3]]): continue
 		var L: Array = Builder.looks[1]
 		var n := L.size()
-		want(Builder.looks[2] and UiPieces.row_up() and (n == q[2] or q[2] == 0), "%s %s: %d looks: %s" % [q[0], q[3], n, L.map(func(e: Array) -> String: return "%d%s%s" % [e[1], " " + e[2] if e[2] else "", " its other face" if e[3] else ""])])
+		want(UiPieces.row_up() and (n == q[2] or q[2] == 0), "%s %s: %d looks: %s" % [q[0], q[3], n, L.map(func(e: Array) -> String: return "%d%s%s" % [e[1], " " + e[2] if e[2] else "", " its other face" if e[3] else ""])])
 		var wrong := 0
 		var at: int = Builder.looks[0]
 		for i in n:
@@ -153,7 +159,7 @@ func _row(c: Vector3) -> void:
 		want(wrong == 0 and Builder.looks[0] == at, "   the wheel goes through all of them, and lit is what he has in hand")
 		var said := []
 		for i in n:
-			var name := Builder.label(q[0])
+			var name := Builder.label(Builder.k)
 			if not name in said: said.append(name)
 			await notch(false)
 		said.sort()
@@ -165,15 +171,18 @@ func _row(c: Vector3) -> void:
 	for k: String in Looks.NAME:      # one word or two, and every look of the table is there
 		var L := Looks.all(k).map(func(e: Array) -> String: return Looks.name_of(k, e[0] * Looks.PAIRS.get(k, 1)))
 		want(Looks.NAME[k].values().all(func(n: String) -> bool: return n in L and n.count(" ") < 2), "%s: %s" % [k, L])
-	# loose on the open ground the wheel turns it, and the row says so
+	# loose on the open ground it is the same: the wheel goes through what there is of it, and Alt turns it (Robin, 2026-12-31: "It should be universal")
 	await tp(c.x, c.z + 16.0, c.x, c.z + 22.0)
 	main.building(true, "stoneT")
 	await see(c + Vector3(0, 0, 20.0))
 	await step(20)
 	var a := Builder.ghost.a
-	want(UiPieces.row_up() and not Builder.looks[2], "loose: the row is there, and faint")
+	var at_: int = Builder.looks[0]
+	want(UiPieces.row_up(), "loose: the row is there")
 	await notch()
-	want(absf(angle_difference(a, Builder.ghost.a)) > 0.1 and not Builder.looks[2], "   and the wheel turns the wall")
+	want(absf(angle_difference(a, Builder.ghost.a)) < 0.1 and Builder.looks[0] != at_, "   and the wheel goes through it")
+	await notch(true, true)
+	want(absf(angle_difference(a, Builder.ghost.a)) > 0.1, "   and Alt and the wheel turn the wall")
 	if main.args.has("out"): await pic("row_loose")
 	# a piece put in one of the six is lit there for a while, and the game goes on meanwhile
 	Builder.fresh_in[1] = Time.get_ticks_msec()
@@ -191,5 +200,5 @@ func _row(c: Vector3) -> void:
 		await see(c + Vector3(0, 1.0, 0))
 		await step(6)
 		var t := Time.get_ticks_usec()
-		for i in 50: Looks.row(Builder.ghost, main.hero.p)
+		for i in 50: Looks.row(Sorts.all(k, 0, -1, Builder.ghost, false), Builder.ghost, main.hero.p)
 		say("%s: %.2f ms to see its looks" % [k, (Time.get_ticks_usec() - t) / 50000.0])

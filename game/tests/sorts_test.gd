@@ -1,0 +1,382 @@
+extends Bot
+## One tile for all that is the same thing in another make or size, and one meaning for the wheel with every piece (sorts.gd; Robin, 2026-12-31): alone which of its sort it is, Shift its size, Ctrl its height, Alt its turn,
+## Ctrl and Shift a wall out or in; for the ground's brush which ground, and Ctrl how wide; and the free mode, X.
+##   T=200 L=900 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=sorts_test most=180 [part=table,wheel,size,brush,six,push,free,keys]
+##   part=look out=C:/folder: pictures of the board, and of each tile in hand; part=small: every size of every piece laid beside each other
+
+const PART := ["table", "wheel", "size", "brush", "six", "push", "free", "keys"]
+
+func see(to: Vector3) -> void:
+	for i in 12:
+		var d := (to - main.cam.global_position).normalized()
+		var w := -main.cam.global_basis.z
+		main.view.yaw += angle_difference(atan2(w.x, w.z), atan2(d.x, d.z))
+		main.view.pitch = clampf(main.view.pitch + asin(w.y) - asin(d.y), -1.2, 1.3)
+		await step()
+	await step(8)
+
+## by notches: over nought is toward him, as the hand turns it down.
+func wheel(by: int, ctrl := false, alt := false, shift := false) -> void:
+	for i in absi(by):
+		for on in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_WHEEL_DOWN if by > 0 else MOUSE_BUTTON_WHEEL_UP
+			e.pressed = on
+			e.ctrl_pressed = ctrl
+			e.alt_pressed = alt
+			e.shift_pressed = shift
+			get_viewport().push_input(e, true)
+		await step(3)
+
+func lay() -> Build.Piece:
+	var n := Build.parts.size()
+	click()
+	await secs(0.35)
+	return Build.parts[-1] if Build.parts.size() > n else null
+
+func told() -> String:
+	var g := Builder.ghost
+	return "%s, %s %s%s" % [Builder.label(Builder.k), Builder.state, Builder.why, " held %.0f at %s" % [g.h, (g.at() - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01)] if g else ""]
+
+func eyed() -> String:
+	var s := Builder.sight
+	return "%s, %s" % [(s.at() - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01) if not s.air else "the air", s.p.k if s.p else "nothing of his"]
+
+## A floor of boards five by three at c, and he before its far edge.
+func ground(c: Vector3) -> void:
+	Build.clear()
+	Looks.chosen = {}
+	for x in 5: for z in 3: Build.place("floor", c.x + x * 2, c.y + 0.2, c.z + z * 2)
+	for p in Build.parts: p.pop = 1.0
+
+func play() -> void:
+	var c := Grounds.spot(0.0, 26.0)
+	for q: String in str(main.args.get("part", ",".join(PART))).split(","):
+		Builder.freely = false
+		await call("_" + q, c)
+		main.building(false)
+
+# ---------------------------------------------------------------- the table
+
+func _table(_c: Vector3) -> void:
+	var on := []
+	for g: Array in Builder.GROUPS: for t: String in g[1]:
+		want(not t in on, "%s is on the board once" % t) if t in on else null
+		on.append(t)
+	say("%d tiles on the board" % on.size())
+	want(on.size() <= 45, "no more than forty-five")
+	for t: String in Sorts.TILES: want(t in on, "the tile %s is on the board" % t) if not t in on else null
+	var lost := []
+	for k: String in Build.LIST:
+		if k in ["claim2", "claim3", "rakeL"]: continue      # (what a stone becomes, and what a roof makes of a beam)
+		if not Sorts.tile_of(k) in on: lost.append(k)
+	want(lost.is_empty(), "every piece there is has its tile: %s" % [lost])
+	var bad := []
+	for t: String in Sorts.TILES: for k: String in Sorts.TILES[t].of: if not Build.KIND.has(k) and not Builder.is_brush(k) or Sorts.tile_of(k) != t: bad.append(k)
+	for t: String in Sorts.SIZES: for s: Array in Sorts.SIZES[t]: for e: Array in s[2]: if not Build.KIND.has(e[0]): bad.append(e[0])
+	want(bad.is_empty(), "every name in the tables is a piece: %s" % [bad])
+
+# ---------------------------------------------------------------- the wheel
+
+func _wheel(c: Vector3) -> void:
+	ground(c)
+	await tp(c.x + 4, c.z + 4.6, c.x + 4, c.z)
+	for g: Array in Builder.GROUPS: for t: String in g[1]:
+		if Decor.has(t) or Builder.is_brush(t) or t == "slip": continue
+		main.building(true, t)
+		await see(Vector3(c.x + 4, c.y + 0.2, c.z - 0.9 if Build.KIND[t].thing == "" else c.z + 0.6))
+		if not want(Builder.ghost != null, "%s: in hand" % t): continue
+		var L: Array = Builder.looks[1]
+		var kinds := []
+		var names := []
+		var at: int = Builder.looks[0]
+		var wrong := 0
+		var from := Builder.ghost.a
+		for i in L.size():
+			if not Builder.k in kinds: kinds.append(Builder.k)
+			names.append(Builder.label(Builder.k))
+			if Builder.looks[0] != (at + i) % L.size() or not Builder._in_hand(Builder.looks[1][Builder.looks[0]][0]) or not Builder._in_hand(Builder.ghost.k): wrong += 1
+			await wheel(1)
+		want(kinds.size() == Sorts.of(t).size() and wrong == 0, "%s: %d on the wheel: %s" % [t, L.size(), names])
+		if L.size() < 2: want(absf(angle_difference(from, Builder.ghost.a)) > 0.1 or Skirts.knows(t), "   but one of it, and the wheel turns it")
+		else:
+			want(Builder.k == t or t in kinds and Builder.looks[0] == at, "   and it comes round to the first")
+			if Skirts.knows(t): continue
+			from = Builder.ghost.a
+			var k := Builder.k
+			await wheel(1, false, true)
+			want(absf(angle_difference(from, Builder.ghost.a)) > 0.1 and Builder.k == k, "   Alt and the wheel turn it: %.2f" % angle_difference(from, Builder.ghost.a))
+		Builder._anew()
+
+func _size(c: Vector3) -> void:
+	for t: String in Sorts.SIZES:
+		ground(c)
+		await tp(c.x + 4, c.z + 4.6, c.x + 4, c.z)
+		main.building(true, t)
+		await see(Vector3(c.x + 4, c.y + 0.2, c.z - 0.9))
+		await wheel(-9, false, false, true)
+		var said := []
+		var n: int = Sorts.sizes(Builder.k, Builder.part, Builder.look())[0].size()
+		for i in n:
+			var p: Build.Piece = await lay() if Builder.state == "good" else null
+			said.append("%s, %s%s" % [Builder.label(Builder.k), Sorts.price(Build.KIND[Builder.k].c, Builder.part), "" if p != null else " (not laid: %s)" % Builder.why])
+			if p != null:
+				if Sorts.part_of(p.K0.cut) != Builder.part or p.k != Builder.ghost.k and p.k != Builder.k: want(false, "   laid %s, %s" % [p.k, Sorts.part_of(p.K0.cut)])
+				Build.take(p)
+				await step(3)
+			if i < n - 1: await wheel(1, false, false, true)
+		want(said.size() == n and n > 1, "%s: %s" % [t, said])
+
+func _brush(c: Vector3) -> void:
+	Build.clear()
+	await tp(c.x, c.z + 5.0, c.x, c.z)
+	main.building(true, "earth")
+	await see(c)
+	var L := []
+	for i in 5:
+		L.append(Builder.k)
+		await wheel(1, false, false, i % 2 == 1)
+	want(L == ["earth", "gravel", "moss", "grass", "earth"], "the wheel, with Shift or without, goes through the grounds: %s" % [L])
+	var r: float = Paint.size.r
+	await wheel(-2, true)
+	want(Paint.size.r > r * 1.2 and Builder.k == "gravel", "Ctrl and the wheel make it wider: %.2f to %.2f" % [r, Paint.size.r])
+
+func _six(c: Vector3) -> void:
+	ground(c)
+	Play.S.belt = Builder.BELT.duplicate()
+	Builder.start()
+	await tp(c.x + 4, c.z + 4.6, c.x + 4, c.z)
+	main.building(true, "wall")
+	await see(Vector3(c.x + 4, c.y + 0.2, c.z - 0.9))
+	want(Builder.slot == 1, "2 is the wall, and that is what he has in hand: %d" % Builder.slot)
+	await wheel(3)
+	want(Builder.k == "elmW" and Builder.belt[1] == "elmW", "the wheel to elm, and so is the second of his six: %s" % [Builder.belt])
+	tap(KEY_1)
+	await step(4)
+	want(Builder.k == "floorP" and Builder.slot == 0, "1 takes the floor")
+	await wheel(1, false, false, true)
+	want(Builder.part == Sorts.HALF, "Shift and the wheel: %s" % Builder.label(Builder.k))
+	tap(KEY_2)
+	await step(4)
+	want(Builder.k == "elmW" and Builder.part == 0, "2 takes the elm again")
+	tap(KEY_1)
+	await step(4)
+	want(Builder.k == "floorP" and Builder.part == Sorts.HALF, "and 1 the floor in the size he had: %s" % Builder.label(Builder.k))
+	main.building(false)
+	await step(3)
+	want(Play.S.belt[1] == "elmW", "and his game keeps it: %s" % [Play.S.belt])
+	main.building(true)
+	await step(4)
+	want(Builder.belt[1] == "elmW" and Builder.k == "floorP" and Builder.slot == 0, "opened again: %s in hand, %s" % [Builder.k, Builder.belt])
+
+func _push(c: Vector3) -> void:
+	ground(c)
+	await tp(c.x + 4, c.z + 4.6, c.x + 4, c.z)
+	main.building(true, "window")
+	await see(Vector3(c.x + 4, c.y + 0.2, c.z - 0.9))
+	var k := Builder.look()
+	await wheel(-2, true, false, true)
+	want(Builder.out == 2 and Builder.look() == k and absf(Snap.lift) < 0.01, "Ctrl and Shift and the wheel push it out, and nothing else: %d" % Builder.out)
+	var p := await lay()
+	want(p != null and absf(p.out) == 2, "   and so it stands")
+
+func _keys(c: Vector3) -> void:
+	ground(c)
+	await tp(c.x + 4, c.z + 4.6, c.x + 4, c.z)
+	var say_ := func() -> String: return ", ".join(Builder.keys().map(func(q: Array) -> String: return "%s: %s%s" % [q[0], q[1], " (on)" if q[2] else ""]))
+	for q: Array in [["wall", "Wheel: kind, Shift: size, Ctrl: height, Alt: turn, Ctrl Shift: out, in, X: free"], ["stair", "Wheel: turn, Ctrl: height, X: free"], ["chest", "Wheel: kind, Ctrl: height, Alt: turn, X: free"], ["earth", "Wheel: ground, Ctrl: width"]]:
+		main.building(true, q[0])
+		await see(Vector3(c.x + 4, c.y + 0.2, c.z - 0.9))
+		want(say_.call() == q[1], "%s: %s" % [q[0], say_.call()])
+	main.building(true, "wall")
+	await see(Vector3(c.x + 4, c.y + 0.2, c.z - 0.9))
+	tap(KEY_X)
+	await step(3)
+	want(say_.call().ends_with("X: free (on)"), "X, and the word is lit: %s" % say_.call())
+	tap(KEY_X)
+	await step(3)
+	want(say_.call().ends_with("X: free"), "and out again")
+
+## Laid freely: every piece there is, exactly where he looks; turned and raised by a little; through what stands, untouched by it and leaving it as it was; held by what it touches, and falling with it; kept by a save.
+func _free(c: Vector3) -> void:
+	ground(c)
+	await tp(c.x + 4, c.z + 4.6, c.x + 4, c.z)
+	var on := Vector3(c.x + 3.37, c.y + 0.2, c.z + 0.63)
+	var off := []
+	var bad := []
+	var n := 0
+	for k: String in Build.LIST:
+		var t := Decor.tile_of(k)
+		if k in ["claim2", "claim3", "rakeL"] or t != k and not Decor.has(t) or not Snap.frees(k): continue
+		n += 1
+		main.building(false)
+		main.building(true, t)
+		await see(on)
+		if not Builder.freely: tap(KEY_X)
+		if Decor.has(t): Decor.latest[t] = [k, 0]
+		await step(3)
+		var g := Builder.ghost
+		if g == null or not g.loose or g.k != k and k != "rake":
+			off.append([k, g.k if g else "none"])
+			continue
+		var s := Builder.sight
+		if Vector2(g.x - s.x, g.z - s.z).length() > 0.002: off.append([k, Vector2(g.x - s.x, g.z - s.z)])
+		if Builder.state != "good":
+			bad.append([k, Builder.why, snappedf(g.y - s.y, 0.01)])
+			continue
+		var a := g.a
+		var y := g.y
+		await wheel(1, false, true)
+		var a5 := absf(angle_difference(a, Builder.ghost.a))
+		await wheel(1, false, true, true)
+		var a6 := absf(angle_difference(a, Builder.ghost.a))
+		await wheel(-1, true)
+		if absf(a5 - PI / 36.0) > 0.001 or absf(a6 - PI / 30.0) > 0.001 or absf(Builder.ghost.y - y - 0.05) > 0.001: off.append([k, "turned %.1f and %.1f, raised %.2f" % [rad_to_deg(a5), rad_to_deg(a6), Builder.ghost.y - y]])
+		await wheel(1, true)
+		var to := Builder.ghost.at()
+		var p := await lay()
+		if p == null or not p.loose or p.at.distance_to(to) > 0.002: bad.append([k, "not laid", Builder.why])
+		if p != null:
+			tap(KEY_Z)
+			await step(2)
+	want(off.is_empty(), "%d kinds of piece, each exactly where he looks, five degrees and one, five centimetres: %s" % [n, off])
+	want(bad.is_empty(), "   and each may lie there: %s" % [bad])
+	want(Build.parts.size() == 15, "   and Z has taken all of them again: %d" % Build.parts.size())
+	# a wall right through another, at an angle nothing asks for
+	main.building(false)
+	main.building(true, "wall")
+	Build.place("wall", c.x + 4, c.y + 0.2, c.z - 1.0)
+	Build.place("wall", c.x + 2, c.y + 0.2, c.z - 1.0)
+	Build.parts[-1].pop = 1.0
+	Build.parts[-2].pop = 1.0
+	var firm := Build.parts.map(Build.row)
+	await see(Vector3(c.x + 4.3, c.y + 0.2, c.z - 0.8))
+	tap(KEY_X)
+	await step(3)
+	await wheel(5, false, true)
+	var w := await lay()
+	want(w != null and w.loose and absf(sin(w.a)) > 0.3 and Build.parts.slice(0, 17).map(Build.row) == firm, "a wall through another, %.0f degrees aslant, and no other has changed" % (rad_to_deg(w.a) if w else 0.0))
+	if w == null: return
+	# one held to it alone, high up on it, and in the bare air
+	main.building(true, "chest")
+	var far_ := signf((w.X * Vector3(-0.7, 0, 0)).z - (w.X * Vector3(0.7, 0, 0)).z)      # the end of it that comes toward him, clear of the other
+	await see(w.X * Vector3(-0.72 * far_, 1.5, 0.1))
+	want(Builder.freely and Builder.ghost.loose and Builder.state == "good", "a chest against its face, a man's breast up: %s" % told())
+	await lay()
+	await see(Vector3(c.x + 1.0, c.y + 4.4, c.z - 0.5))
+	want(Builder.state == "bad" and Builder.why == Why.say("holds"), "and in the bare air nothing holds it: %s, he looks at %s" % [told(), eyed()])
+	# on it something else, by the ordinary way
+	tap(KEY_X)
+	await step(3)
+	want(not Builder.freely and not Builder.ghost.loose, "X again, and it finds its place by itself")
+	main.building(true, "hung")
+	await see(w.X * Vector3(-0.72 * far_, 2.2, 0.1))
+	want(Builder.state == "good" and Builder.ghost.held, "a shield finds its place on the slanting wall by itself: %s" % told())
+	var shield := await lay()
+	want(shield != null, "   and hangs there")
+	# a save has it so
+	var was := Build.parts.map(Build.row)
+	Build.clear()
+	Build.load_saved(JSON.parse_string(JSON.stringify(was)))
+	await step(3)
+	want(str(Build.parts.map(Build.row)) == str(was), "a save and back: all of it as it lay")
+	want(Build.loosened == 2, "   two of them laid freely: %d" % Build.loosened)
+	# taken up and set down it is laid freely still
+	w = Build.parts.filter(func(p: Build.Piece) -> bool: return p.loose and p.k == "wall")[0]
+	want(Build.hung_on(w).size() == 2, "the chest and the shield would come down with it: %s" % [Build.hung_on(w).map(func(p: Build.Piece) -> String: return p.k)])
+	Build.take(w)
+	await secs(2.5)
+	want(Build.parts.size() == 17 and Build.loosened == 0, "it is taken, and they do: %d" % Build.parts.size())
+	# a roof laid freely over walls does not cut them
+	for q: Array in [[4, 0], [2, 0]]: pass
+	var before := Build.parts.map(Build.row)
+	main.building(true, "roof")
+	await see(Vector3(c.x + 3.2, c.y + 2.2, c.z - 0.95))
+	if not Builder.freely: tap(KEY_X)
+	await step(3)
+	var r := await lay()
+	want(r != null and r.loose and Build.parts.slice(0, 17).map(Build.row) == before, "a roof right through two walls cuts neither: %s, he looks at %s" % [told(), eyed()])
+	# the ordinary way goes on beside it as if it were not there
+	main.building(false)
+	main.building(true, "wall")
+	want(not Builder.freely, "the mallet away and taken again, he builds the ordinary way")
+	await see(Vector3(c.x + 6, c.y + 0.2, c.z - 0.98))
+	var q := await lay()
+	want(q != null and not q.loose and q.K.cut == null and Build.row(r) == Build.row(Build.of(r.d)), "a wall beside them finds its place: %s" % told())
+	Builder.undo()
+	Builder.undo()
+	await secs(0.4)
+	want(Build.parts.map(Build.row) == before, "Z twice, and all is as it was")
+
+# ---------------------------------------------------------------- to look at
+
+func _look(c: Vector3) -> void:
+	ground(c)
+	await tp(c.x + 4, c.z + 4.6, c.x + 4, c.z)
+	main.building(true, "wall")
+	await secs(0.5)
+	click(MOUSE_BUTTON_RIGHT)
+	await secs(0.8)
+	await pic("board")
+	say("the floor's tile stands for %s of %s, took %s" % [Sorts.last("floorP"), Sorts.of("floorP"), Sorts._took])
+	Builder.close_board()
+	for t: String in str(main.args.get("k", "wall,floorP,roof,stoneT,earth,hung")).split(","):
+		main.building(true, t)
+		await see(Vector3(c.x + 4, c.y + 0.2, c.z - 0.9))
+		for i in 14: await get_tree().process_frame
+		await pic("hand_" + t)
+
+## Things laid freely, to be looked at.
+func _loose(c: Vector3) -> void:
+	ground(c)
+	await tp(c.x + 4, c.z + 4.6, c.x + 4, c.z)
+	for x in 4: Build.place("wall", c.x + x * 2, c.y + 0.2, c.z - 1.0)
+	for p in Build.parts: p.pop = 1.0
+	var put := func(k: String, form: Array, to: Vector3, turn_: int, up: int) -> void:
+		main.building(true, k)
+		if form: Decor.latest[k] = form
+		await see(to)
+		if not Builder.freely: tap(KEY_X)
+		if form: Decor.latest[k] = form
+		await step(3)
+		await wheel(turn_, false, true)
+		await wheel(-up, true)
+		await step(2)
+	await put.call("chest", [], Vector3(c.x + 5.2, c.y + 0.2, c.z - 0.2), 4, 0)
+	await pic("free_chest")
+	await lay()
+	await put.call("beam", [], Vector3(c.x + 3.0, c.y + 2.0, c.z - 0.9), 9, 4)
+	await pic("free_beam")
+	await lay()
+	await put.call("hung", ["hung", 1], Vector3(c.x + 1.3, c.y + 1.55, c.z - 0.9), 0, 0)
+	await pic("free_shield")
+	await lay()
+	await put.call("roofL", [], Vector3(c.x + 6.0, c.y + 1.9, c.z - 0.9), 3, 6)
+	await pic("free_roof")
+	await lay()
+	await put.call("floorP", [], Vector3(c.x + 9.5, c.y + 0.1, c.z + 1.0), 3, 12)
+	await pic("free_floor")
+	await lay()
+	await put.call("wall", [], Vector3(c.x + 4.0, c.y + 4.0, c.z - 6.0), 3, 0)
+	await pic("free_air")
+	main.building(false)
+	await secs(1.0)
+	await pic("free_all", {"yaw": 0.6, "pitch": 0.25, "dist": 10.0})
+
+func _small(c: Vector3) -> void:
+	Build.clear()
+	var z := 0.0
+	for t: String in Sorts.SIZES:
+		var x := 0.0
+		for s: Array in Sorts.SIZES[t]:
+			for e: Array in s[2]:
+				if not Build.KIND.has(e[0]): continue
+				Build.place(e[0], c.x + x, c.y + (0.6 if t == "floorP" else 0.2), c.z + z, 0.0, 0, Sorts.cut(e[1]) if e[1] else null)
+				x += 2.6
+		z -= 4.0
+	for p in Build.parts: p.pop = 1.0
+	await secs(1.0)
+	z = 0.0
+	for t: String in Sorts.SIZES:
+		await pic("small_" + t, {"p": Vector3(c.x + 9.0, c.y + 4.0, c.z + z + 8.0), "to": Vector3(c.x + 9.0, c.y + 0.6, c.z + z)})
+		z -= 4.0

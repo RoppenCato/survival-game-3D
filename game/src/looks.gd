@@ -48,34 +48,23 @@ static func all(k: String, g: Snap.Ghost = null) -> Array:
 
 static func _two(k: String, v: int) -> bool: return (Opening.look(v) if Opening.knows(k) else v) in TWO_FACES.get(k, [])
 
-## Which of them the one in his hand has.
-static func _now(L: Array, g: Snap.Ghost) -> int:
-	var i := 0
-	for j in L.size(): if L[j][0] == _first(g.k, g.v) and (L[j][1] == g.inward or L[j][1] == 0 and not _two(g.k, g.v)): i = j
-	return i
-
-## The wheel: the look after the one that is shown, or before it.
-static func turn(g: Snap.Ghost, by: int) -> void:
-	var L := all(g.k, g)
-	chosen[g.k] = L[posmod(_now(L, g) + by, L.size())]
-
-## The same looks as they would stand there, for the row over the bar (ui/pieces.gd): [which of them it has now, [[its kind, its number, what it is set in (opening.gd), whether he would see its other face], ..]].
-static func row(g: Snap.Ghost, him: Vector3) -> Array:
-	var L := all(g.k, g)
+## The pieces the wheel goes through (L: Sorts.all) as they would stand there, for the row over the bar (ui/pieces.gd): [[its kind, its number, what it is set in (opening.gd), whether he would see its other face, how much of it], ..].
+static func row(L: Array, g: Snap.Ghost, him: Vector3) -> Array:
 	var out_ := g.a - PI * g.inward      # the way a better face looks out there (put), and whether he stands on that side
 	var before := (Transform3D(Basis(Vector3.UP, out_), g.at()).affine_inverse() * him).z >= 0.0
 	var o := []
-	var p := Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
-	p.out = g.out
-	p.rests = Build.rests_on_ground(p)
-	var K := p.K
 	for e: Array in L:
-		p.v = e[0] * PAIRS.get(g.k, 1)
-		p.skin = ""
-		p.K0 = K
+		if e[2] < 0:
+			o.append([e[0], 0, "", false, e[1]])
+			continue
+		var p := Build.make(e[0], g.x, g.y, g.z, g.a, g.cut if e[0] == g.k else Sorts.cut(e[1]) if e[1] else null)
+		p.out = g.out
+		p.rests = Build.rests_on_ground(p)
+		p.v = e[2] * PAIRS.get(e[0], 1)
+		p.K0 = p.K
 		Build.settle(p)
-		o.append([g.k, p.v % 10 if Opening.knows(g.k) else p.v, p.skin, _two(g.k, e[0]) and (e[1] == 1) == before])
-	return [_now(L, g), o]
+		o.append([e[0], p.v % 10 if Opening.knows(e[0]) else p.v, p.skin, _two(e[0], e[2]) and (e[3] == 1) == before, e[1]])
+	return o
 
 ## The same as this one: its look comes to hand with it.
 static func like(p: Build.Piece) -> void:
