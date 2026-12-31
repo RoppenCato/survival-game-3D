@@ -84,9 +84,14 @@ func _rules() -> void:
 	_log()
 	await step(4)
 	var side := wall_at(4, 0, -2)
-	ok(side.K.fam == "W" and names(side).has("footRow"), "a wall on the ground has stones at its foot")
+	ok(Build.parts.all(func(p: Build.Piece) -> bool: return names(p).all(func(n: String) -> bool: return not n.begins_with("foot"))), "no stone lies at the foot of what he builds that he has not laid")
+	Dress.by_rule = true      # as the villages' houses are made
+	for p in Build.parts: if p.K.fam == "W": Build._dress(p)
+	ok(side.K.fam == "W" and names(side).has("footRow"), "by rule a wall on the ground has stones at its foot")
 	ok(names(wall_at(1, 0, 5)).has("footStep") and not names(wall_at(1, 0, 5)).has("footRow"), "a door has a flat stone")
 	ok(not names(wall_at(1, W, 5)).has("footRow"), "a wall up in the gable has none")
+	Dress.by_rule = false
+	for p in Build.parts: if p.K.fam == "W": Build._dress(p)
 	var n := 0
 	for p in Build.parts: n += names(p).count("wallPost")
 	ok(n == 6, "a side of five walls has posts at two joints, one of four at its middle: %d in all" % n)
@@ -123,7 +128,7 @@ func _rules() -> void:
 	await step(2)
 	ok(names(wall_at(4, 0, 0)).count("bayCheek") == 2, "the neighbour gone, the cheek is back")
 	var stood := Build.parts.size()
-	ok(push(wall_at(4, 0, 0), -2) == "" and wall_at(4, 0, 0).out == 0 and names(wall_at(4, 0, 0)) == ["footRow"], "back on its line it is as it was: %s" % [names(wall_at(4, 0, 0))])
+	ok(push(wall_at(4, 0, 0), -2) == "" and wall_at(4, 0, 0).out == 0 and names(wall_at(4, 0, 0)) == [], "back on its line it is as it was: %s" % [names(wall_at(4, 0, 0))])
 	ok(Build.parts.size() == stood, "and all stands")
 	# a gable end, no eaves over it
 	push(wall_at(-3, 0, 5), 1)

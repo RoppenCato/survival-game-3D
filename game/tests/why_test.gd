@@ -200,7 +200,7 @@ func _why_walls() -> void:
 	await told("floor", O + BACK, O, "There is one there already", ["floor"], 0.0)
 	# a panel under nothing, one where one hangs, one that would not reach the ground
 	await fresh()
-	await told("skirt", O + BACK, O, "It needs the edge of a floor")
+	await told("skirt", O + BACK, O, "It needs a wall's foot or a floor's edge")
 	await fresh("flat", 1.4)
 	put("floorP", 0, 0, 0)
 	var e: Array = all_open()[0]

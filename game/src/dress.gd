@@ -1,6 +1,7 @@
 class_name Dress
 ## What a wall he builds has round it without a piece more (Robin, 2026-12-30: "creating buildings with depth. They end up adding lot of extra pieces and snapping the weirdly offgrid"; "Its so easy to make a building into a square box"):
-## stones along its foot where it stands on the ground, a flat stone before a door, round posts against a long side at every second joint. And a wall can be pushed out or in, a foot or two (Shift and the wheel):
+## round posts against a long side at every second joint, which hold it up. Stones along its foot and a flat one before its door are the player's to lay since 2026-12-31 (Robin: "It should be done by the player with "panel"-options"; skirts.gd);
+## only the villages' houses, made by rule, still have them of themselves (by_rule). And a wall can be pushed out or in, a foot or two (Shift and the wheel):
 ## it stays on its line of the grid with its points and what it bears, only its body stands aside; cheeks, sill, the boards over it and the knees under it close by themselves.
 ## The shapes are tools/sculpt/walls.py. Everything is anew whenever something beside it is laid or taken (Build._round), and is drawn as a roof's eaves are (Eaves.Look).
 
@@ -262,7 +263,7 @@ static func look(p: Build.Piece, b: Bay, R: Array[Build.Piece], in_hand := false
 	var L := Eaves.Look.new()
 	if b != null: _close(L, p, b)
 	if not in_hand and p.slot < 0:      # Arnor's house has its own
-		_foot(L, p, b, R)
+		if by_rule: _foot(L, p, b, R)
 		_posts(L, p, R)
 	return L
 
@@ -360,6 +361,8 @@ static func outside(p: Build.Piece, R: Array[Build.Piece]) -> float:
 	var a := covered(p, 1.0, R)
 	var b := covered(p, -1.0, R)
 	return 0.0 if a == b else -1.0 if a else 1.0
+
+static var by_rule := false      ## the villages' houses are being made (tests/homes_make.gd): stones come along the foot of their walls and a flat one before their doors. What he builds himself has none that he has not chosen (Skirts)
 
 ## The stones along its foot, the flat one before a door.
 static func _foot(L: Eaves.Look, p: Build.Piece, b: Bay, R: Array[Build.Piece]) -> void:

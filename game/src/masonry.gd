@@ -81,7 +81,7 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 		var odd := 0
 		var whose: Build.Piece = null
 		for q in R:
-			var foot := q.k == "skirtS" and tall(p) == 3 and absf(q.y - HIGH[3] - p.y) < 0.06      # the stone foot under a floor's edge is laid as they are (skirts.gd)
+			var foot := q.k == "skirtS" and not Skirts.at_foot(q.k, q.v) and tall(p) == 3 and absf(q.y - HIGH[3] - p.y) < 0.06      # the stone foot under a floor's edge is laid as they are (skirts.gd)
 			if q == p or not foot and (not is_(q) or absf(q.y - p.y) > 0.06) or absf(q.x - E[i].x) > 2.3 or absf(q.z - E[i].z) > 2.3: continue
 			var F := Joinery.ends(q)
 			var j := 0 if Timbers._flat(F[0], E[i]) < Timbers._flat(F[1], E[i]) else 1

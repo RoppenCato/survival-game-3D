@@ -367,9 +367,7 @@ static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: V
 		return _last_ghost
 	var g := _aim(k, at, o, d, him, a, free, was, row) if not Skirts.knows(k) else Skirts.aim(Build.KIND[k], at, o, d, him, a, was)
 	_last_ghost = g
-	if Skirts.knows(k):
-		g.v = Looks.which(Build.KIND[k], Transform3D(Basis(Vector3.UP, g.a), g.at()), Build.near(g.x, g.z, 3.2))
-		return g
+	if Skirts.knows(k): return g      # what it is there it has found itself
 	if levels(Build.KIND[k]):
 		if level != null: _to_level(g)
 	elif absf(lift) > 0.005 and not k in Build.HUNG: _to_height(g, g.y + lift)

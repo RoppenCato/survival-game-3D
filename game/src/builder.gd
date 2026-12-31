@@ -8,7 +8,7 @@ extends Node3D
 ## A decoration in hand is a tile of decor.gd; which of its forms it is where he looks, the ghost says (form).
 ## They call: Builder.choose(k), Builder.put_in(i, k), Builder.close_board(); the board says in Builder.over which piece the pointer is on.
 
-const GROUPS := [["Floors and stairs", ["floor", "floorP", "skirt", "skirtS", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
+const GROUPS := [["Floors and stairs", ["floor", "floorP", "skirt", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
 	["Out of doors", ["leanTo", "fence", "wattle", "stoneW", "rail", "pier", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
 	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "gate", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
@@ -111,7 +111,7 @@ static func label(q: String) -> String:
 	var n: String = Decor.TILES[q].n if Decor.has(q) else Build.KIND[q].n
 	if q != k or not on or ghost == null or is_open and Decor.has(q): return n
 	if Decor.has(q): n = Decor.name_of(ghost.k, ghost.v)
-	elif not is_open and looks and looks[1][0][0] == q:      # as the look he has there: a battlement, an arrow slit
+	elif not is_open and looks and Decor.tile_of(looks[1][0][0]) == q:      # as the look he has there: a battlement, an arrow slit
 		var e: Array = looks[1][looks[0]]
 		n = Looks.name_of(e[0], e[1], e[2])
 	if Moved.along: n += ", and what is on it"
@@ -123,6 +123,7 @@ static func label(q: String) -> String:
 
 ## Which piece the thing in his hand is where he looks, and which of its looks: [kind, look].
 static func form(q: String) -> Array:
+	if q == Skirts.TILE: return [ghost.k, ghost.v] if q == k and on and not is_open and ghost != null and Skirts.knows(ghost.k) else [q, 0]
 	if not Decor.has(q): return [q, -1]
 	return [ghost.k, ghost.v] if q == k and on and not is_open and ghost != null and Decor.tile_of(ghost.k) == q else Decor.first(q)
 
@@ -133,7 +134,7 @@ static func price(q: String, stood := 0, v := -1) -> Dictionary:      # v: which
 		q = f[0]
 		v = f[1]
 	if q == "copperLamp" and Play.pieces(q).size() <= stood: return {}      # the one that was given him
-	return {} if is_brush(q) or Grounds.gratis() else Faces.cost(maxi(v, 0)) if q == "hung" else Build.KIND[q].c
+	return {} if is_brush(q) or Grounds.gratis() else Faces.cost(maxi(v, 0)) if q == "hung" else Skirts.cost(q, v) if Skirts.knows(q) else Build.KIND[q].c
 
 static func may(q: String) -> bool:
 	if not Build.KIND.has(q) and not is_brush(q): return false

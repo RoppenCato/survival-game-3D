@@ -24,8 +24,8 @@ const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "sea
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW", "prop", "hood", "hung"]   ## the eye goes over and through these
 ## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
 const OURS := {"gate": Gate.OF, "floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"},
-	# what covers the legs under a floor (skirts.gd)
-	"skirt": {"like": "beam", "n": "Panel under a floor", "s": [[-1, 0, 0], [1, 0, 0]], "m": [], "b": [[0, -0.6, 0.035, 1, 0.55, 0.05]], "loss": 0.5, "c": {"wood": 1}, "vars": 4, "after": "floorP", "r": 1.6},
+	# what covers the legs under a floor, and what stands at a wall's foot (skirts.gd): one tile, and what it is goes by the wheel
+	"skirt": {"like": "beam", "n": "Panel", "s": [[-1, 0, 0], [1, 0, 0]], "m": [], "b": [[0, -0.6, 0.035, 1, 0.55, 0.05]], "loss": 0.5, "c": {"wood": 1}, "vars": 4, "after": "floorP", "r": 1.6},
 	"skirtS": {"like": "beam", "n": "Stone foot", "s": [[-1, 0, 0], [1, 0, 0]], "m": [], "b": [[0, -0.6, 0, 1, 0.55, 0.25]], "loss": 0.5, "c": {"stone": 2}, "vars": 2, "after": "skirt", "r": 1.6},
 	# what stands and hangs on the face of a wall (faces.gd)
 	"prop": {"like": "beam", "n": "Leaning prop", "s": [[0, 0, 0]], "m": [], "b": [[0, 1.15, 0.7, 0.1, 1.2, 0.1]], "loss": 0.5, "c": {"wood": 3}, "vars": 3, "after": "gableL", "r": 2.6},
@@ -214,6 +214,7 @@ static func _read_kinds() -> void:
 		KIND[k] = _kind(k, q, int(q.vars))
 	Timbers.set_up(KIND)
 	Masonry.set_up(KIND)
+	Skirts.set_up(KIND)
 	KIND.found.legs = COURSES + 0.32
 	KIND.roofS.vars = 4      # two of thatch, two of turf (Looks.PAIRS)
 	KIND.rug.n = "Woven rug"      # and no wolf goes into it since 2026-12-31
@@ -1036,8 +1037,7 @@ static func _wall(p: Piece, a: Vector3, b: Vector3, thick: float, foot: float, t
 static func _solid(p: Piece) -> void:
 	Perch.learn(p)
 	if p.K.fam == "U":
-		var z := 0.0 if Skirts.stone(p.k) else 0.035
-		for w: Array in Skirts.walls(p): _wall(p, p.X * Vector3(w[0], 0, z), p.X * Vector3(w[1], 0, z), 0.25 if Skirts.stone(p.k) else 0.05, w[2], w[3])
+		for w: Array in Skirts.walls(p): _wall(p, p.X * Vector3(w[0], 0, w[4]), p.X * Vector3(w[1], 0, w[4]), w[5], w[2], w[3])
 		return
 	if p.K.fam == "N":
 		for w: Array in Faces.walls(p): _wall(p, p.X * Vector3(0, 0, w[0]), p.X * Vector3(0, 0, w[1]), 0.08, w[2], w[3])
@@ -1694,7 +1694,7 @@ static func _round_there(p: Piece) -> void:
 		for q in near(p.x, p.z, 3.4):
 			if q == p or _apart(p, q, 3.4): continue
 			if Timbers.knows(q.k): _lie_anew(q)
-			elif q.K.fam == "U" and (p.K.fam in ["U", "F", "f", "S"] or q.k == "skirtS" and Masonry.is_(p)): _hang_anew(q)
+			elif q.K.fam == "U" and (p.K.fam in ["U", "F", "f", "S"] or q.k == "skirtS" and Masonry.is_(p) or p.K.fam in ["W", "P"] and Skirts.at_foot(q.k, q.v)): _hang_anew(q)
 
 ## A round timber, when something beside it has been laid or taken: how it ends and how long it is now.
 static func _lie_anew(q: Piece) -> void:
@@ -1708,7 +1708,7 @@ static func _lie_anew(q: Piece) -> void:
 ## How a piece ends on its left and its right, by what stands there.
 static func _ends(p: Piece) -> Vector2i: return Skirts.meets(p, near(p.x, p.z, 2.4)) if p.K.fam == "U" else Masonry.meets(p, near(p.x, p.z, 3.4)) if Masonry.is_(p) else Footing.meets(p, near(p.x, p.z, 3.4)) if p.k == "found" else Joinery.meets(p, near(p.x, p.z, 2.4))
 
-## A panel under a floor, when another, a stair or a floor beside it or under it has been laid or taken: how deep it goes, how it ends, where he comes up over it.
+## A panel, when another, a stair or a floor beside it or under it has been laid or taken, or the wall it stands before has been pushed: how deep it goes, how it ends, where he comes up over it.
 static func _hang_anew(q: Piece) -> void:
 	var was := q.deep.duplicate()
 	Skirts.settle(q)
