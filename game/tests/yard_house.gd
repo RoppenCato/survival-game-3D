@@ -8,6 +8,13 @@ const H := PI / 2
 var first := 0
 var second := 0
 var none := 0
+var by_wheel := 0
+var at_foot := false      ## last of all he looks at the very place it is to stand at, on the ground if that is near, and then he turns it there with the wheel (tries_hand)
+
+func _foot(K: Build.Kind, at: Vector3) -> Vector3:
+	var y: float = at.y + {"W": 0.04, "P": 0.04, "B": -0.3}.get(K.fam, 0.0)
+	var bed := Build.bed_at(at.x, at.z)
+	return Vector3(at.x, bed if K.fam in ["W", "P", "B"] and absf(y - bed) < 0.4 else y, at.z)
 
 func play() -> void:
 	var only: PackedStringArray = str(main.args.get("only", "small,two,hall,ell,turf,uneven,rock,pier,pond")).split(",")
@@ -261,8 +268,8 @@ func raise(plan: Array, begun: Build.Piece = null) -> void:
 			continue
 		var how := 0
 		var seen := ""
-		for t: float in [0.35, 0.1, 0.8]:
-			var look_ := X * K.line_a.lerp(K.line_b, t)
+		for t: float in ([0.35, 0.1, 0.8, -1.0] if at_foot else [0.35, 0.1, 0.8]):
+			var look_ := X * K.line_a.lerp(K.line_b, t) if t >= 0.0 else _foot(K, X.origin)
 			var tries := 0
 			for s: Vector3 in stands(look_):
 				if tries >= (2 if t == 0.35 else 1): break
@@ -278,8 +285,17 @@ func raise(plan: Array, begun: Build.Piece = null) -> void:
 				if right(q): break
 				if seen == "": seen = "from %s: %s" % [(s - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.1), told()]
 			if right(q): break
+		var turned_ := false
+		if at_foot and how > 0 and not right(q):      # and with the wheel, turned as he wants it
+			Builder.turned = q[4]
+			await step(4)
+			turned_ = right(q)
+			if not turned_:
+				Builder.turned = null
+				await step(2)
 		if right(q):
-			if how == 1: first += 1
+			if turned_: by_wheel += 1
+			elif how == 1: first += 1
 			else:
 				second += 1
 				if main.args.has("why"): say("   %s at %s turned %.2f only at look %d; first %s" % [q[0], (X.origin - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01), q[4], how, seen])

@@ -6,11 +6,14 @@ extends "res://tests/tries_test.gd"
 ## under: what stood there before the roof ends under it, and is whole again when the roof is gone; a house beside a porch keeps its wall; a window under a slope keeps its opening; a save keeps all of it.
 ## pushed: walls cut by a slope pushed out and in: where they may, how high, that the roof still leans out over them, a save, and back.
 ## meet: where a roof's end comes down on a lower roof nothing of it is missing that the lower one does not cover, and nothing of it hangs in the loft under that.
+## aims: a loose beam lies on the ground and not in it, a third beam on two that lie side by side, a stair goes up through the opening left in the floor over it, a low roof falls away from the wall that bears it.
+## boards: carved boards and horns on the great gable of a hall and nowhere else on it, what he chose with the wheel, that a save keeps it, and Z gives it back.
+## ends: joists end in a beam, braces go up to the floor they bear, nothing of a torch hangs through a ceiling, stone ends under a floor, a free lean-to has a board along its high edge, a railing stops at the slope, the short roof goes round a corner, a ship's post is not set up through a roof.
 ## stairs: from floors half a metre to four and a half over the ground a stair stands on it, goes up and down under his feet, and grows and shrinks as a floor is laid under it and taken again.
 
 func play() -> void:
 	main.building(false)
-	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf,meet")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "stairs,offered,posts,gables,under,pushed,wide,leaf,meet,aims,boards,ends")).split(","): await call("_" + q)
 
 func eye(o: Vector3, to: Vector3, name_: String) -> void:
 	main.hud.visible = false
@@ -564,6 +567,167 @@ func _meet() -> void:
 			var lean := Build.parts.filter(func(q: Build.Piece) -> bool: return q.k == h_[0] and absf(q.z - O.z) < 2.0 and absf(q.x - O.x) < 1.1)
 			want(lean.all(func(q: Build.Piece) -> bool: return q.eaves & (Eaves.LEFT | Eaves.RIGHT) != 0), "%s %d over %s: every one of its ends leans out" % [h_[0], h_[1], low])
 			want(said_[0] == said_[1] and said_[0][0] == 0 and said_[0][1] == 0 and said_[0][2] > 500, "%s %d over %s: of %d points %d are missing in the open (%s), %d hang in the loft%s" % [h_[0], h_[1], low, said_[0][2], said_[0][0], said_[0][3], said_[0][1], "" if said_[0] == said_[1] else "; the lean-tos laid first: %s" % [said_[1]]])
+	Build.clear()
+
+# ---- the second round (2026-12-31)
+
+func _under_of(g: Build.Piece) -> float:      # how high the underside of its body is
+	var y := 9.0
+	for i in g.K.box_half.size(): y = minf(y, (g.K.box_inv[i].affine_inverse().origin.y as float) - g.K.box_half[i].y)
+	return g.y + y
+
+func _aims() -> void:
+	Build.clear()
+	rows = []
+	flat(0.0, 10.0, 0.0)
+	var told_ := []
+	for z: float in [4.0, 5.5, 7.0]:
+		var to := Vector3(0.4, 0, z - 5.0)
+		to.y = ground(to.x, to.z)
+		var g: Snap.Ghost = await offer("beam", Vector3(0, 0, z), to)
+		var low := 9.0 if g == null else _under_of(Build.make("beam", g.x, g.y, g.z, g.a)) - Build.ground_at(g.x, g.z)
+		told_.append(snappedf(low, 0.01))
+	want(told_.all(func(y: float) -> bool: return absf(y) < 0.09), "a loose beam lies on the ground, its underside so far over it: %s" % [told_])
+	# one beside it, and a third on the two
+	var g1: Snap.Ghost = await offer("beam", Vector3(0, 0, 4.5), Vector3(0, ground(0, 0), 0))
+	var one := Build.place("beam", g1.x, g1.y, g1.z, g1.a)
+	var g2: Snap.Ghost = await offer("beam", Vector3(0, 0, 4.5), g1.at() - O + one.X.basis.z * 0.45 * signf(one.X.basis.z.z) - Vector3(0, g1.y - Build.ground_at(g1.x, g1.z), 0))
+	var gap := absf((one.inv * g2.at()).z) if g2 else 9.0
+	want(g2 != null and Builder.state == "good" and gap > 0.2 and gap < 0.45 and absf(g2.y - g1.y) < 0.15, "a beam lies close up to the one that is there: %.2f from it, %s" % [gap, said(g2)])
+	Build.place("beam", g2.x, g2.y, g2.z, g2.a)
+	var top: Snap.Ghost = await offer("beam", Vector3(0, 0, 4.0), (g1.at() + g2.at()) / 2.0 - O - Vector3(0, 0.05, 0))
+	want(top != null and Builder.state == "good" and top.y > g1.y + 0.2 and top.y < g1.y + 0.5 and absf((one.inv * top.at()).z) < 0.45, "and a third on top of the two: %s" % said(top))
+	main.building(false)
+	# a tower's floor with an opening, and a stair up through it
+	Build.clear()
+	rows = []
+	flat(0.0, 10.0, 0.25)
+	floors("found", -3, 3, -3, 3)
+	room("logs", -3, 3, -3, 3, {Vector2i(0, 3): ["door", 0]})
+	floors("floor", -3, 3, -3, 3, W, [Vector2i(-2, 0)])
+	stand_all()
+	var good := 0
+	told_ = []
+	for q: Array in [[Vector3(1.6, 0, 1.8), Vector3(-2, W, 0.2)], [Vector3(1.0, 0, 2.0), Vector3(-2, W, 0.6)], [Vector3(1.8, 0, 0.6), Vector3(-2, 1.4, 0.0)]]:
+		var g: Snap.Ghost = await offer("stair", q[0], q[1])
+		var ok := false
+		if g != null and g.held and Builder.state == "good":
+			var up := Build.make("stair", g.x, g.y, g.z, g.a, g.cut)
+			var head := up.X * Vector3(0, 0, minf(up.K.dz0, up.K.dz1) if up.K.dy1 > up.K.dy0 else maxf(up.K.dz0, up.K.dz1)) - O
+			ok = absf(g.x - O.x + 2.0) < 0.3 and absf(head.z) < 1.3
+		good += int(ok)
+		if not ok: told_.append(said(g))
+	want(good >= 2, "a stair goes up through the opening in the floor over it: %d of 3 looks %s" % [good, told_])
+	main.building(false)
+	# a low roof out from a wall
+	Build.clear()
+	rows = []
+	flat(0.0, 10.0, 0.25)
+	floors("floor", -2, 2, -2, 2)
+	room("daub", -2, 2, -2, 2)
+	posts([[-2, 4], [0, 4], [2, 4]], 0.0, "postS")
+	stand_all()
+	good = 0
+	told_ = []
+	for x: float in [-1.0, 1.0]:
+		var g: Snap.Ghost = await offer("roofL", Vector3(x, 0, 8.5), Vector3(x, W - 0.4, 2.8))
+		var ok := g != null and Builder.state == "good" and cos(g.a) > 0.98 and absf(g.z - O.z - 3.0) < 0.2
+		good += int(ok)
+		if not ok: told_.append(said(g))
+	want(good == 2, "a low roof falls away from the wall that bears it: %d of 2 %s" % [good, told_])
+	main.building(false)
+	Build.clear()
+
+func _carved() -> Array:
+	var o := []
+	for p in Build.parts:
+		if not p.K.fam in ["R", "r"] or not p.eaves & (Eaves.LEFT | Eaves.RIGHT): continue
+		o.append([p, p.eaves & Eaves.PLAIN == 0])
+	return o
+
+func _boards() -> void:
+	build("long")
+	stand_all()
+	await step(4)
+	var great := _carved().filter(func(q: Array) -> bool: return q[0].k == "roof" and absf(q[0].z - O.z) < 7.5)
+	var small := _carved().filter(func(q: Array) -> bool: return not (q[0].k == "roof" and absf(q[0].z - O.z) < 7.5))
+	want(great.size() >= 6 and great.all(func(q: Array) -> bool: return q[1]), "the hall's own two gables are carved, all %d ends of them" % great.size())
+	want(small.size() >= 4 and small.all(func(q: Array) -> bool: return not q[1]), "its porch and its lean-tos have plain boards, all %d ends of them" % small.size())
+	# Shift and the wheel on the porch, a save, and back
+	var porch: Build.Piece = small.filter(func(q: Array) -> bool: return q[0].k == "roof")[0][0]
+	var L := Eaves.gable_of(porch)
+	want(L.size() == 2, "a porch's gable is the two ends that meet there: %d" % L.size())
+	var nums := Build.parts.map(func(p: Build.Piece) -> int: return p.eaves)
+	Build.board(L, 1)
+	want(L.all(func(p: Build.Piece) -> bool: return p.eaves & Eaves.PLAIN == 0), "the wheel gives the porch carved boards")
+	var i := Build.parts.find(porch)
+	var text := JSON.stringify(Build.save())
+	Build.clear()
+	Build.load_saved(JSON.parse_string(text))
+	want(Build.parts[i].eaves & Eaves.PLAIN == 0 and Build.parts[i].boards == 1, "a save keeps them")
+	Build.board(Eaves.gable_of(Build.parts[i]), -1)
+	want(Build.parts.map(func(p: Build.Piece) -> int: return p.eaves) == nums, "and the wheel once more gives what was there")
+	want(JSON.stringify(Build.save()).length() < text.length(), "what it has by itself is not kept in the save")
+	Build.clear()
+
+func _ends() -> void:
+	var braces := Fit.on_posts(0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var wrong := 0
+	for v in braces: wrong += int(v.y < -0.6 and absf(v.z) < 0.7)
+	want(wrong == 0, "the braces under a floor on posts go up from the post to the floor (%d corners the other way)" % wrong)
+	Build.clear()
+	rows = []
+	flat(0.0, 10.0, 0.25)
+	floors("floor", -4, 4, -2, 2)
+	room("stoneT", -4, 4, -2, 2)
+	floors("floor", -4, 4, -2, 2, W, [Vector2i(1, 1)])
+	P("torch", -1, W, 1)
+	posts([[8, 1], [10, 1]], 0.0, "postS")
+	P("roofT", 9, 1.4, 0)
+	floors("floor", -10, -6, -2, 2)
+	room("logs", -10, -6, -2, 2)
+	floors("floor", -10, -6, -2, 2, W)
+	P("rail", -8, W, 1, H)
+	roof_x("roof", -10, -6, -2, 2, W)
+	stand_all()
+	await step(4)
+	var beside := the("floor", 1, W, -1)
+	want(beside != null and beside.trim.size() > 0, "a beam goes across the ends of the joists at the well of a stair")
+	var far := the("floor", -3, W, -1)
+	want(far != null and far.trim.size() == 0, "and none where another floor or the wall bears them")
+	var torch := the("torch", -1, W, 1)
+	want(torch != null and torch.mesh.get_aabb().position.y > -Fit.BOARDS - 0.001, "nothing of a torch hangs through the floor it stands on: %.2f" % (torch.mesh.get_aabb().position.y if torch else 9.0))
+	var stones := Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "stoneT")
+	var highest: float = stones.map(func(p: Build.Piece) -> float: return p.mesh.get_aabb().end.y).max()
+	want(stones.size() == 12 and highest < W + 0.001, "stone ends under the floor that lies on it: the highest at %.3f" % highest)
+	var free := Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "roofT")[0] as Build.Piece
+	want(free.eaves & Eaves.FREE != 0 and Build.parts.all(func(p: Build.Piece) -> bool: return p.k != "roof" or p.eaves & Eaves.FREE == 0), "a board along the high edge of a lean-to by itself, none at a ridge")
+	var rail := the("rail", -8, W, 1)
+	want(rail != null and rail.K0.cut != null and rail.X.basis.x.z * (rail.K0.cut.x1 if rail.X.basis.x.z > 0.0 else rail.K0.cut.x0) < 0.2, "a railing ends where the slope comes down to it: %s" % [rail.K0.cut.row() if rail and rail.K0.cut else null])
+	for p in Build.parts.filter(func(q: Build.Piece) -> bool: return q.k == "roof"): Build.take(p.d)
+	want(rail.K0.cut == null, "and is whole when the roof is gone")
+	# the short roof round a tower
+	Build.clear()
+	rows = []
+	flat(0.0, 10.0, 0.25)
+	floors("floor", -2, 2, -2, 2)
+	for i in 2: room("logs", -2, 2, -2, 2, {}, W * i)
+	for i: int in [-1, 1]:
+		P("roofS", i, W - 0.4, 2.5, 0.0)
+		P("roofS", i, W - 0.4, -2.5, PI)
+		P("roofS", 2.5, W - 0.4, i, H)
+		P("roofS", -2.5, W - 0.4, i, -H)
+	stand_all()
+	await step(4)
+	var skirt := Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "roofS")
+	want(skirt.size() == 8 and skirt.all(func(p: Build.Piece) -> bool: return p.eaves & (Eaves.ROUND_L | Eaves.ROUND_R) != 0 and p.eaves & (Eaves.LEFT | Eaves.RIGHT) == 0), "a short roof round a tower goes round all its corners")
+	var on := Build.deck(O.x + 2.6, O.z + 2.4, O.y + 4.0) - O.y
+	want(absf(on - (Build.deck(O.x + 1.0, O.z + 2.6, O.y + 4.0) - O.y)) < 0.1, "and he stands as high on the corner as beside it: %.2f" % on)
+	# a ship's post at a porch
+	build("cross")
+	stand_all()
+	var at := func(z: float) -> bool: return Eaves.through(Build.KIND.prowP, Transform3D(Basis.IDENTITY, Vector3(O.x + 2.1, Build.ground_at(O.x + 2.1, O.z + z), O.z + z)))
+	want(at.call(10.2) and not at.call(11.4), "a ship's post is not set up through a roof, and is half a metre on")
 	Build.clear()
 
 ## The mended places looked at at full size:  part=look out=C:/folder W=3440 H=1440

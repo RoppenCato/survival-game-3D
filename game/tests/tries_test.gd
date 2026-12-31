@@ -131,12 +131,13 @@ func _leaks() -> void:
 			var at := 26.0
 			var hit := false
 			for p: Build.Piece in R:
-				if p.k in ["window", "door"]:      # out through its opening
+				if p.k in ["window", "door", "gate"]:      # out through its opening
+					var wide := Gate.WIDE if p.k == "gate" else 0.75
 					var lo := p.inv * o
 					var ld := p.inv.basis * d
 					var t := (Dress.out(p) - lo.z) / ld.z if absf(ld.z) > 0.001 else -1.0
 					var on := lo + ld * t if t > 0.0 else Vector3(9, 0, 0)
-					if absf(on.x) < 0.75 and on.y > -0.1 and on.y < 2.35:
+					if absf(on.x) < wide and on.y > -0.1 and on.y < (Gate.HIGH if p.k == "gate" else 2.35):
 						hit = true
 						break
 				var b := Build.ray(p, o, d, 0.0, 26.0, 0.45)
