@@ -73,11 +73,13 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	_talk(dt, h, busy)
 	var far_off := want
 	if Cave.inside(): far_off = minf(want, UNDER.bent_off if h.stoops else UNDER.off)
+	elif Fish.near > 0.0: far_off = minf(want, lerpf(want, 4.7, smoothstep(0.0, 1.0, Fish.near)))
 	rock = ease_.call(rock, 1.0 if Cave.inside() else 0.0, 3.0, dt) if dt > 0.0 else 1.0 if Cave.inside() else 0.0
 	bent = ease_.call(bent, 1.0 if h.stoops else 0.0, 5.0, dt)
 	dist = ease_.call(dist, minf(far_off, 2.9) if I.aim else minf(far_off, 3.9) if I.sights else lerpf(far_off, minf(far_off, TALK.off), talks) * back, 9.0, dt)
 	cam.fov = clampf(UI.choices.lens, 45.0, 90.0) + CLOSE * tight * (1.0 - smoothstep(0.6, 1.3, got)) - AIM * over      # his own choice in the settings; it was written over here every frame until 2026-12-28; 62 until then
 	var eye := h.p.y + EYE - rock * lerpf(UNDER.low, UNDER.bent_low, bent)
+	eye -= 0.58 * smoothstep(0.0, 1.0, Fish.low)
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
 	y = eye if is_nan(y) or absf(y - eye) > 2.5 else ease_.call(y, eye, follows, dt)
 	# before a foe it steps a little to the side, so that his own back is not in the way
@@ -98,7 +100,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	_new = false
 	var t := got
 	var near := I.build or I.aim or I.sights
-	aside = ease_.call(aside, 0.72 if near else 1.15 if on else 0.0, 9.0 if near else 1.8, dt)
+	aside = ease_.call(aside, 0.72 if near else 1.15 if on else 1.35 * Fish.near, 9.0 if near else 1.8, dt)
 	var at := from + out * t
 	var right := Vector3(-cos(way), 0, sin(way))
 	_squeeze(dt, h, from + out * minf(t, 0.30), at, right, far, near or on or h.swim or bent > 0.3)
@@ -106,6 +108,10 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	_lean = ease_.call(_lean, -1.0 if on and _battlement(h, right) and not _battlement(h, -right) else 1.0, 4.0, dt)
 	at += right * (_beside(at, right * signf(_lean), aside * absf(_lean) * minf(1.0, t / 2.4), h) * signf(_lean) + beside)
 	if talks > 0.01: at += right * -_side * _beside(at, right * -_side, 0.35 * talks * minf(1.0, t / 2.4), h)
+	at.y += 0.34 * Fish.near
+	if Fish.glide > 0.0:      # he sits and fishes, and nothing is touched: it drifts a little out over the water, turning nothing (Fish._eye)
+		var g := smoothstep(0.0, 1.0, Fish.glide)
+		at += Vector3(sin(way), 0, cos(way)) * 1.5 * g + right * _beside(at, right, 0.55, h) * g - Vector3(0, 0.25 * g, 0)
 	at.y = maxf(at.y + aside * 0.2 + tight * _over(at, h, lerpf(0.75, 0.30, minf(1.0, absf(beside) / 0.7))), _least(at))
 	# steeply up the ground stops it close behind his feet, and all it saw was the seat of his trousers: from there it goes to his own eyes, and he is out of the way
 	own = ease_.call(own, 0.0 if I.aim or h.swim else smoothstep(0.38, 0.55, -up) * (1.0 - smoothstep(1.15, 1.6, t * cos(up))), 14.0, dt)

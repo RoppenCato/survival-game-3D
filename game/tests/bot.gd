@@ -429,6 +429,39 @@ func talk(words := "Talk") -> Array:
 
 # ---- pictures ----
 
+## A fish by his rod, from the cast to the bag, as one does it who looks: he waits for the float, strikes, holds the button and leans the rod against a run (docs/state/fishing.md). late: seconds behind what he sees. False if nothing came of it.
+func fish_one(late := 0.2, cast := 0.5) -> bool:
+	var had := int(Play.S.did.get("caught:fish", 0))
+	button(MOUSE_BUTTON_LEFT)
+	await secs(cast)
+	button(MOUSE_BUTTON_LEFT, false)
+	await until(func(): return Fish.state() == null or Fish.state().s == "wait", 4.0)
+	if not await until(func(): return Fish.state() == null or Fish.state().bite > 0.0, 30.0) or Fish.state() == null: return false
+	await secs(late)
+	await fish_led(late)
+	await until(func(): return Fish.state() == null, 5.0)
+	return int(Play.S.did.get("caught:fish", 0)) > had
+
+## From the strike until it is up or gone.
+func fish_led(late := 0.2, most := 60.0) -> void:
+	button(MOUSE_BUTTON_LEFT)
+	var t := 0.0
+	var ran := 0.0
+	var on := 0
+	while Fish.state() != null and Fish.state().s in ["wait", "play"] and t < most:
+		var st: Dictionary = Fish.state()
+		ran = ran + F if st.get("mood", "") == "run" else 0.0
+		var to := 0
+		if ran > late: to = -1 if Vector2(sin(st.yaw), cos(st.yaw)).dot(Vector2(-cos(main.view.yaw), sin(main.view.yaw))) > 0.0 else 1
+		if to != on:
+			if on: key(KEY_D if on > 0 else KEY_A, false)
+			if to: key(KEY_D if to > 0 else KEY_A)
+			on = to
+		await step()
+		t += F
+	if on: key(KEY_D if on > 0 else KEY_A, false)
+	button(MOUSE_BUTTON_LEFT, false)
+
 func pic(name_: String, o := {}) -> void:
 	if out == "" or DisplayServer.get_name() == "headless": return      # without a window no picture is ever drawn, and the wait for one never ends
 	var v = main.view

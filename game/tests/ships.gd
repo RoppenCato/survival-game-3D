@@ -1,10 +1,10 @@
 extends Bot
 ## The yard and the ships by their rules:   sh tools/run.sh bot=ships only=build,pier,sail,ground,deck,crew,fleet,old,ice,free most=300 [kinds=faering,karve] out=C:/folder
 ## build: every ship from nothing on three shores, each step with E, what it takes paid to the last piece, and she floats. pier: the same at a pier's end. sail: what each makes alone and
-## with all hands, and how she turns. ground: run on the sand from many sides, she always comes off. deck: he walks the whole of her and never falls through. crew: they come aboard, row,
+## with all hands, and how she turns. dusk: when the wind has lain down she still gets him home. ground: run on the sand from many sides, she always comes off. deck: he walks the whole of her and never falls through. crew: they come aboard, row,
 ## and step ashore. fleet: several ships, left, saved, loaded, called, wrecked and never lost. old: a save from before the yard. ice: frozen in. free: the building ground's yard.
 
-const PARTS := ["build", "pier", "sail", "ground", "deck", "crew", "fleet", "old", "ice"]
+const PARTS := ["build", "pier", "sail", "dusk", "ground", "deck", "crew", "fleet", "old", "ice"]
 
 static var _leg := ""
 static var _done := {}
@@ -218,6 +218,28 @@ func _sail() -> void:
 			say(line)
 			Ship.crew([])
 			_down()
+
+## At dusk the wind lies down (Weather.calm): what she makes then, alone at the helm, beside what she makes at noon, with a fair wind and into its eye.
+func _dusk() -> void:
+	for kind: String in kinds():
+		for from: float in [0.7, PI]:
+			var v := []
+			for t: float in [12.0, 20.4]:
+				Play.S.day.n = 1
+				Play.S.day.t = t
+				var c := await _out(kind)
+				await secs(3.0)
+				for i in 2: tap(KEY_W)
+				await secs(1.0)
+				var a: Vector2 = Sky3.now.get("blow", Vector2(0.80, 0.35))
+				c.yaw = atan2(a.x, a.y) + from
+				for i in 10:
+					Play.S.day.t = t
+					await secs(2.0)
+				v.append(c.v)
+				say("   %s at %.1f, %s: wind %.2f, %.2f m a second" % [kind, t, "fair" if from < 1.0 else "into its eye", (Sky3.now.blow as Vector2).length(), c.v])
+				_down()
+			want(v[1] > 0.85 * v[0], "%s at dusk makes %.0f in a hundred of what she makes at noon" % [kind, 100.0 * v[1] / v[0]])
 
 func _down() -> void:
 	h().fixed = null

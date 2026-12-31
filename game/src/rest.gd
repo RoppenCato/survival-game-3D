@@ -42,7 +42,7 @@ static func hint(b: Dictionary, roofed: bool) -> Dictionary:
 	return {"rows": rows(b, roofed)}
 
 static func turn(n: int) -> void:
-	pick = posmod(pick + n, 3)
+	pick = posmod(pick + n, maxi(1, Main.it.hud.hint.rows.size() if Main.it.hud.hint else 3))
 	Snd.say("tap", 0.35, 1.1)
 
 static func go(L: Array) -> void:

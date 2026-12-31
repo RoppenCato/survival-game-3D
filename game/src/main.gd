@@ -176,7 +176,7 @@ func _parts(glass: CanvasLayer) -> void:
 	else:
 		smith.free()
 		smith = null
-	for part in [Village, AslaksYard, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
+	for part in [Village, AslaksYard, Gudrun, Gamli, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
 	Rite.start()
 	Ch1.start(self)
 	Runes.start()
@@ -332,7 +332,8 @@ func _button(e: InputEventMouseButton) -> void:
 			Fight.guard(e.pressed)
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 			var up := e.button_index == MOUSE_BUTTON_WHEEL_UP
-			if hud.hint and hud.hint.has("rows"): Rest.turn(-1 if up else 1)      # what stands in the prompt by a bed
+			if hud.hint and hud.hint.has("rows"):      # what stands in the prompt by a bed; a notch comes pressed and let go, and is one step
+				if e.pressed: Rest.turn(-1 if up else 1)
 			else: nearer(up)
 
 const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "store": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
@@ -526,6 +527,8 @@ func _frame(real: float) -> void:
 	Village.tick(real, hero.p.x, hero.p.z)
 	AslaksYard.tick(real)
 	Folk.tick(dt, hero)
+	Gamli.tick(dt)
+	Gudrun.tick(dt)
 	Pets.tick(dt, hero)
 	Beasts.tick(dt)
 	Arena.tick(dt)

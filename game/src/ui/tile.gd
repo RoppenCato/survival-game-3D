@@ -1,10 +1,10 @@
 class_name UiTile
 extends Button
-## A picture with its name under it, in the book's lists: a face, a place, a beast; or a line of the achievements with its medal. A real button: its text is its name.
+## A picture with its name under it, in the book's lists: a face, a place, a beast, a fish; or a line of the achievements with its medal. A real button: its text is its name.
 
 const NAME := 25.0            ## how high the name stands under the picture
 
-var kind := ""                ## people, places, beasts, feats
+var kind := ""                ## people, places, beasts, fish, feats
 var id := ""
 var page := ""                ## the page it opens
 var fresh := false
@@ -54,9 +54,11 @@ func _draw() -> void:
 		UiPlates.face(self, UiPlates.of("res://ui/portrait/%s.png" % id), r, 1.0 if id in UiPlates.WHOLE else 0.68, lit)
 		return
 	UiLook.tile_on(get_canvas_item(), "vellum", r, Color(0.93, 0.91, 0.85))
-	if kind == "beasts":
-		var t := UiPlates.of("res://ui/beast/%s.png" % id)
-		if t: draw_texture_rect_region(t, r, UiPlates.part(t, r.size), lit)
+	if kind in ["beasts", "fish"]:
+		var t := UiPlates.of("res://ui/%s/%s.png" % ["fish" if kind == "fish" else "beast", id])
+		if t:
+			var p := UiPlates.part(t, r.size)
+			draw_texture_rect_region(t, r, p.grow_individual(-p.size.x * 0.15, -p.size.y * 0.15, -p.size.x * 0.15, -p.size.y * 0.15) if kind == "fish" else p, lit)      # so small, he is looked at from nearer
 
 func _frame(c: Control) -> void:
 	if kind == "feats": return

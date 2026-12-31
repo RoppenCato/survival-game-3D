@@ -177,6 +177,7 @@ func paces(every: float, dt: float, at_: Vector3, yaw_: float) -> void:
 func tick(dt: float) -> void:
 	if _owner == Vector3.INF:
 		_tick(dt)
+		_has()
 		if f.glide: f.glide.there()
 		return
 	var here := _owner
@@ -188,11 +189,14 @@ func tick(dt: float) -> void:
 	var bag := _bag
 	G.swings = _swings or not far
 	if on: G.from_here()
+	_way_on.clear()
+	if on and not far: Doings.from_here(self)
 	if bag: _bag_a = bag.transform
 	# where his feet will be then
 	var lead := (Vector3(sin(yaw), 0, cos(yaw)) * go + Vector3(cos(yaw), 0, -sin(yaw)) * side) * _every
 	p += lead
 	_tick(dt)
+	_has()
 	p -= lead
 	_away = p - here
 	_away_yaw = angle_difference(_owner_yaw, yaw)
@@ -202,6 +206,7 @@ func tick(dt: float) -> void:
 	if _bag: _bag_b = _bag.transform
 	if on and not _out: G.to_here(_every, _pic)
 	else: G.there()
+	if _way_on.size(): Doings.to_here(self)
 	_stand(here, _owner_yaw)
 
 ## A picture between two of his poses: he is where he is by now, and his limbs are that much further on their way.
@@ -221,6 +226,12 @@ func _stand(at_: Vector3, yaw_: float) -> void:
 	if _bag: _bag.transform = _bag_a.interpolate_with(_bag_b, G.u)
 	if _hay and _hay.visible: _hay_lies()
 	if _string and _string.visible: _show_string(true)
+	if doing or _way_on.size(): Doings.on(self, G.u)
+
+## What he is at and what he bears lie as this pose has his hands (src/doings.gd).
+func _has() -> void:
+	if doing: Doings.after(self)
+	elif _load and _bag: Doings.borne(self)
 
 func _tick(dt: float) -> void:
 	life += dt
@@ -587,9 +598,11 @@ var _staff: MeshInstance3D
 var _foot := 0.0                 ## how far down in his hand it is held
 var _hay: Node3D                 ## the armful he lifts, at the haystack and the trough
 var _known := false
+var doing: Doings.At             ## what he is at, of src/doings_of.gd
+var _way_on: Array = []          ## and between two poses the things of it that are on their way: [thing, from, to]
 
 ## One of them, this frame. q: whoever has fig, x, y, z, yaw and role; o:
-##   v: how fast he goes; work: one of Ways.DO; hammer; sit, with rate; talk: "says" or "hears"; who: a place he looks at, or null; load: "basket", "firewood", "bucket" when he goes,
+##   v: how fast he goes; work: one of Ways.DO or of DoingsOf.ALL (then also `with` and `up`: src/doings.gd); hammer; sit, with rate; talk: "says" or "hears"; who: a place he looks at, or null; load: "basket", "firewood", "bucket" when he goes,
 ##   asks: called with this Man just before he is moved, to have the last word (rite.gd); held: he carries it though he stands; clip: a movement of his own ("eat", "bless", "tend"), with rate; floor: the ground's height at (x, z); hit: called as his stroke lands; far
 static func worker(q: Variant, dt: float, _h: Hero, o: Dictionary) -> void:
 	var m := of(q.fig)
@@ -619,7 +632,10 @@ static func worker(q: Variant, dt: float, _h: Hero, o: Dictionary) -> void:
 		var a: float = m.yaw + m._glance.x * (0.5 if v > 0.1 else 1.0)
 		m.look = m.p + Vector3(sin(a) * 7.0, 1.5 * m.f.size + m._glance.y, cos(a) * 7.0)
 	var t := m.life + m._seed
-	if sits:
+	var does := work != "" and Doings.has(work) and (v < 0.12 or Doings.row(work).has("goes"))
+	if m.doing and not does: Doings.end(m)
+	if does: Doings.play(m, work, dt, v, o)
+	elif sits:
 		m.clip = o.get("clip", "sit")
 		m.rate = o.get("rate", 1.0)
 		m.rigid = true
@@ -729,7 +745,8 @@ func _stands(dt: float, t: float, talk: String) -> void:
 
 ## What he has in his arms, and the old man's staff.
 func _holds(v: float, sits: bool) -> void:
-	if _load:
+	if _load and Doings.has_load(_load): Doings.carries(self, v)
+	elif _load:
 		var L: Dictionary = Ways.LOAD[_load]
 		reach_r = L.R
 		if L.has("L"): reach_l = L.L
@@ -751,6 +768,9 @@ func _take(n: String) -> void:
 		_bag.queue_free()
 		_bag = null
 	_load = n
+	if Doings.has_load(n):
+		_bag = Doings.loaded(self, n)
+		return
 	if n == "" or Data.mesh(n) == null:
 		_load = ""
 		return

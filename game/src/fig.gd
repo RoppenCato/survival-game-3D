@@ -41,6 +41,8 @@ class Src:
 	var lap: Array[int] = []               ## the bones a skirt sinks into the lap by, see LAP
 	var thigh: Array[Quaternion] = []      ## how his thighs rest
 	var grips := {}                        ## a hand, a back, a hip: [bone number, where in it]
+	var from: Src                          ## a child's (src/young.gd): the grown figure it is made of, and how much larger each part is than that one's
+	var grown: Array[Basis] = []
 
 static var _src := {}
 static var _mat: ShaderMaterial
@@ -48,6 +50,9 @@ static var _mat: ShaderMaterial
 ## What is in a file of game/models, read once.
 static func src(file: String) -> Src:
 	if _src.has(file): return _src[file]
+	if Young.is_(file):
+		_src[file] = Young.src(file)
+		return _src[file]
 	var s := Src.new()
 	s.name = file
 	var root: Node3D = load("res://models/%s.glb" % file).instantiate()
@@ -108,6 +113,7 @@ static func _hands(s: Src) -> void:
 		"hipR": ["Hips", Vector3(-0.218, 1.070, 0.012), Vector3(0, -0.42, 0.91), Vector3(-0.05, -0.91, -0.42)],      # an axe beside a sword's scabbard
 		"quiverHip": ["Hips", Vector3(-0.215, 0.93, -0.045), Vector3(0, 0.30, 0.95), Vector3(-0.05, 0.95, -0.30)]}
 	L.ringR = L.hipR
+	L.head = ["Head", Vector3(0, 1.575, 0), Vector3(1, 0, 0), Vector3(0, 1, 0)]      # a cap, a head cloth (life_cap_1 ...)
 	for k: String in L:
 		var g: Array = L[k]
 		var y: Vector3 = g[3].normalized()
@@ -137,17 +143,19 @@ static func material() -> ShaderMaterial:
 ## o: wear (names of meshes), tint ({mesh: Color}), arms ({R, L, arm: names of things}), tall (1 is the hero's height), file (another than the people's: "hero", "arnor")
 static func person(o := {}) -> Fig:
 	var f := Fig.new()
-	f._build(src(o.get("file", PEOPLE)), o.get("wear", []))
+	var file: String = o.get("file", PEOPLE)
+	f._build(src(file), Young.wear(o.get("wear", [])) if Young.is_(file) else o.get("wear", []))
 	var t: Dictionary = o.get("tint", {})
 	for k: String in t: f.tint(k, t[k])
-	if o.get("helm"):
+	if o.get("hat"): f.hold("head", o.hat)      # its rim lies as a helm's does, and the hair under it is cut away with it
+	if o.get("helm") or o.get("hat"):
 		for n: String in f.parts: if n.begins_with("head_") or n in ["body", "face"]: f.parts[n].mesh = helmed(f.parts[n].mesh, f.parts.has("spectacleHelm") or f.parts.has("crestedHelm"))
 	for n: String in ["woolCloak", "woolCloak_trim", "jarlCloak"]:
 		if f.parts.has(n) and f.parts.size() > 4: (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", 0.012)
 	if f.parts.has("cloak"):      # a hood's cape lies over the cloak, whose collar came through it
 		for n: String in ["woolHoodUp", "woolHoodUp_trim", "reindeerHood"]: if f.parts.has(n): (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", -0.023)
 	f.sleeve = o.get("sleeve", 0.0)
-	f.size = o.get("tall", 1.0)
+	f.size = o.get("tall", 1.0) * (Young.tall(f.kind) if Young.is_(f.kind) else 1.0)
 	f.scale = Vector3.ONE * f.size
 	var a: Dictionary = o.get("arms", {})
 	for k: String in a: f.hold(k, a[k])
@@ -215,7 +223,7 @@ static func bound(from: Src, to: Src) -> Skin:
 		var here := from.whole[b] * from.skin.get_bind_pose(i)
 		while b > 0 and not to.at.has(from.bones[b]): b = from.par[b]
 		var t: int = to.at.get(from.bones[b], 0)
-		o.add_bind(t, to.whole[t].affine_inverse() * here)
+		o.add_bind(t, to.whole[t].affine_inverse() * here if to.from == null else Transform3D(to.grown[t], Vector3.ZERO) * to.from.whole[t].affine_inverse() * here)
 	_bound[k] = o
 	return o
 

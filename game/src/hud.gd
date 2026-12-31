@@ -312,7 +312,7 @@ func _ask(dt: float) -> void:
 		_hint_t = 0.08
 		var was = hint
 		if asked: hint = asked
-		else: hint = null if UI.is_open() != "" or UI.fading != null or Main.it.hands.build else Play.what()
+		else: hint = null if UI.is_open() != "" or UI.fading != null or Main.it.hands.build or Fish.state() != null and not Gudrun.asks() else Play.what()
 		if hint and hint.has("g") and _pressed(): hint = null
 		Folk.had = hint.who if hint and hint.label == "Talk" else null
 		if hint and hint.get("who") != null:      # where over them it hangs; the same one as before keeps its place, and rises or sinks softly as they get up or sit down
@@ -353,8 +353,7 @@ func _draw_world(c: Control) -> void:
 	RuneCombat.draw(c, seen)
 	if hint and hint.has("x"): _prompt(c)
 	else: _whose = ""
-	var line = {"tight": _reel_test[0], "near": _reel_test[1]} if _reel_test else Fish.gauge()
-	if line: _reel(c, line.tight, line.near)
+	Caught.draw(c, get_process_delta_time())
 	var bow = 0.7 if Fight.aiming() else Fight.drawing()
 	if Main.it.hands.aim or bow or Fight.aiming(): _aim(c, float(bow) if bow is float or bow is int else 1.0)
 
@@ -589,28 +588,6 @@ static func price(c: CanvasItem, cost: Dictionary, at: Vector2, only_measure := 
 		x += 34.0 + UiLook.wide(words_[k], 18, UiLook.bold) + 14.0
 	return w
 
-## A fish on the hook: the line from the rod to him, slack while there is give in it, straight and red when it is about to part.
-var _reel_test := []      ## for looking at it: [tight, near]
-
-func _reel(c: Control, tight: float, near: float) -> void:
-	var a := Vector2(size.x / 2.0 - 190.0, size.y - 176.0 - UiVitals.lift())
-	c.draw_style_box(_pill, Rect2(a.x - 26.0, a.y - 34.0, 432.0, 68.0))
-	var tip_ := a + Vector2(20, -20)
-	var end := a + Vector2(lerpf(372.0, 62.0, near), 6.0)
-	var shake := sin(UI.clock * 60.0) * 2.4 * smoothstep(0.72, 1.0, tight)
-	var sag := (1.0 - tight) * 30.0
-	var p := PackedVector2Array()
-	for i in 25:
-		var u := i / 24.0
-		p.append(tip_.lerp(end, u) + Vector2(0, sag * 2.8 * u * (1.0 - u) + shake * sin(u * PI)))
-	var own := Color("9fc069").lerp(Color("e8b23c"), smoothstep(0.35, 0.62, tight)).lerp(Color("d8412c"), smoothstep(0.62, 0.88, tight))
-	c.draw_polyline(p, Color("1c110a"), 6.4, true)
-	c.draw_polyline(p, own, 3.4, true)
-	c.draw_line(a + Vector2(-12, 24), tip_, Color("1c110a"), 7.0, true)
-	c.draw_line(a + Vector2(-12, 24), tip_, Color("b98a52"), 3.6, true)
-	c.draw_line(a + Vector2(-12, 24), a + Vector2(-4, 13), Color("e0c08a"), 4.6, true)
-	UiLook.draw_icon(c, "fish", end + Vector2(17, shake), 44.0)
-
 ## The bow's aim: four small strokes that draw together as the string comes back.
 func _aim(c: Control, k: float) -> void:
 	var m := size / 2.0
@@ -728,6 +705,14 @@ func _toasts(c: Control) -> void:
 	_pill.border_color.a = 0.45
 	_pill.shadow_color.a = 0.28
 
+## The dark ground a line in passing stands on.
+func ground(c: Control, r: Rect2, a: float) -> void:
+	_pill.bg_color.a = 0.80 * a
+	_pill.border_color.a = 0.40 * a
+	c.draw_style_box(_pill, r)
+	_pill.bg_color.a = 0.84
+	_pill.border_color.a = 0.45
+
 func _note(c: Control) -> void:
 	if UI.noted.is_empty(): return
 	var a := clampf(minf(UI.noted.age * 10.0, (UI.noted.long - UI.noted.age) * 3.0), 0.0, 1.0)
@@ -737,11 +722,7 @@ func _note(c: Control) -> void:
 		price(c, UI.noted.c, Vector2(size.x / 2.0, y - 8.0))
 		return
 	var w := UiLook.wide(UI.noted.x, 23, UiLook.medium) + 44.0
-	_pill.bg_color.a = 0.80 * a
-	_pill.border_color.a = 0.40 * a
-	c.draw_style_box(_pill, Rect2((size.x - w) / 2.0, y - 27.0, w, 40.0))
-	_pill.bg_color.a = 0.84
-	_pill.border_color.a = 0.45
+	ground(c, Rect2((size.x - w) / 2.0, y - 27.0, w, 40.0), a)
 	UiLook.write(c, UI.noted.x, Vector2(size.x / 2.0, y), 23, Color(UiLook.BRIGHT, a), UiLook.medium, 0.5)
 
 func _plaques(c: Control) -> void:

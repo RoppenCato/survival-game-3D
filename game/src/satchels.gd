@@ -21,11 +21,11 @@ const RECIPES := [{"it": "beltPouch", "c": {"leather": Goods.LEATHER, "sinew": 1
 const KINDS := {
 	"timber": ["Wood and stone", ["wood", "elmWood", "timber", "stone", "flint"]],
 	"food": ["Food", ["salt"]],
-	"beast": ["Hides and meat", ["leather", "sinew", "antler", "wolfPelt", "bearPelt", "reindeerHide", "trollHide", "trollTooth", "tusk", "wolfFang", "heartBone", "wolfBlood", "bearHeart", "trollHeart"]],
+	"beast": ["Hides and meat", ["leather", "sinew", "antler", "wolfPelt", "bearPelt", "reindeerHide", "trollHide", "trollTooth", "tusk", "wolfFang", "heartBone", "gudrunHead", "wolfBlood", "bearHeart", "trollHeart"]],
 	"plant": ["Plants and cloth", ["fiber", "flax", "roseroot", "rope", "cloth", "sailcloth"]],
 	"arms": ["Weapons and armour", ["beardedAxe", "raidAxe", "bolt"]],
 	"tool": ["Tools", ["stoneAxe", "flintAxe", "copperAxe", "adze", "hookRope"]],
-	"ware": ["Metal and wares", ["copperOre", "copperBar", "ironBar", "charcoal", "silver", "tar", "rivet", "amberNecklace", "fangNecklace", "bell", "thorgunnaKeys", "loomParts", "beltPouch", "clothSack", "handleBag"]]}
+	"ware": ["Metal and wares", ["copperOre", "copperBar", "ironBar", "charcoal", "silver", "tar", "rivet", "amberNecklace", "fangNecklace", "bell", "thorgunnaKeys", "loomParts", "beltPouch", "clothSack", "handleBag", "hookNotch", "hookTwist"]]}
 static var _kinds := {}
 
 static func kind(it: String) -> String:

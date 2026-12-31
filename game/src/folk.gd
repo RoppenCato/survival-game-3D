@@ -816,6 +816,7 @@ static func _here(x: float, z: float, yaw: float) -> Spot:
 	return s
 
 static func _floor(q: Soul) -> float:
+	if q.more.has("ice"): return Frost.top(q.x, q.z, 1.2)      # he sits out on the ice, at a hole (Gamli)
 	if q.x > Land.UNDER: return Cave.stands(q.x, q.z)
 	if q.more.has("beat") and q.more.has("y"):      # his round is up on the wall: where two stretches meet there may be no floor under him for a step
 		var up := Things.slab_at(q.x, q.z, q.more.y + 0.2)
@@ -991,7 +992,10 @@ static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
 	q.lay = lies
 	m.paces(0.0 if out else q.every, dt, at, q.yaw)
 	if lies: _in_bed(q)
-	else: Man.worker(q, q.due, h, _asked(q, h, q.d < Man.NEAR))
+	else:
+		var o := _asked(q, h, q.d < Man.NEAR)
+		if q.more.has("rod"): (q.more.rod as Fisher).tick(q.due, o)      # he sits and fishes
+		Man.worker(q, q.due, h, o)
 	q.due = 0.0
 
 static func _in_bed(q: Soul) -> void:

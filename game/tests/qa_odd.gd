@@ -406,8 +406,10 @@ func _won() -> void:
 	await use("Butcher it")
 	await secs(5.0)
 	want(_all("boarMeat") == 4 and _all("leather") == 4 and _all("sinew") == 2, "a boar cut up with a full bag lies at his feet whole: %s" % [Play.S.lying.map(func(q): return q.its)])
-	Fish._st = {"s": "play", "big": 1.0}
+	Fish._st = {"s": "play", "hole": false, "under": {"kind": "cod", "cm": 80.0}}
 	Fish._land(h().p)
+	Fish._bag()
+	Fish.stop()
 	await secs(2.0)
 	want(_all("fish") > 0, "a fish landed with a full bag is not lost: %d" % _all("fish"))
 	for i in range(8, 20): Play.S.slots[i] = null

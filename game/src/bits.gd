@@ -164,9 +164,10 @@ func to_him(n: String, at: Vector3, then: Callable, wait := 0.0) -> void:
 	fly.append({"m": m, "t": -wait, "then": then, "v": Vector3((randf() - 0.5) * 1.6, 2.5 + randf() * 0.7, (randf() - 0.5) * 1.6), "k": 0.0, "r": (randf() - 0.5) * 12.0})
 
 func ring(x: float, z: float, r := 1.0, k := 1.0, d := 1.3) -> void:
-	if Land.height(x, z) > 0.02: return
+	var lake = Land.fresh(x, z)
+	if lake == null and Land.height(x, z) > 0.02: return
 	if rg.size() > 55: rg.pop_front()
-	rg.append([x, z, r, k, 0.0, d])
+	rg.append([x, z, r, k, 0.0, d, lake])
 
 static func splash(x: float, z: float, k := 1.0) -> void:
 	if not it: return
@@ -263,8 +264,9 @@ func tick(dt: float, him: Vector3) -> void:
 			rg.erase(r)
 			continue
 		var k: float = r[2] * (0.18 + 0.82 * sqrt(u))
-		rings.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(k, 1, k)), Vector3(r[0], 0, r[1])))
-		rings.set_instance_custom_data(n, Color((1.0 - u) * (1.0 - u) * r[3], -Land.height(r[0], r[1]), -Land.coast(r[0], r[1]), 0))
+		var still: bool = r[6] != null      # a lake: no swell, no surf
+		rings.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(k, 1, k)), Vector3(r[0], r[6] if still else 0.0, r[1])))
+		rings.set_instance_custom_data(n, Color((1.0 - u) * (1.0 - u) * r[3], -1.0 if still else -Land.height(r[0], r[1]), 99.0 if still else -Land.coast(r[0], r[1]), 0))
 		n += 1
 	rings.visible_instance_count = n
 	n = 0

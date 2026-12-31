@@ -270,7 +270,9 @@ static func press(on := true) -> void:
 	else: swing()
 
 static func guard(on := true) -> void:
-	if on: _drop()
+	if on:
+		_drop()
+		Fish.drop()
 	if on and not rmb:
 		raised = 0.0
 		_want = 0.0      # the blow that waited its turn is not what he wants any more

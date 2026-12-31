@@ -1143,7 +1143,8 @@ func leg_oldman() -> void:
 func leg_fish() -> void:
 	await outdoors()
 	var G = Folk.by_name("Gamli")
-	await row(G.v.p.focus[0], G.v.p.focus[1])
+	if main.args.has("near"): await tp(G.v.p.focus[0], G.v.p.focus[1] + 4.0)      # only the fishing is to be tried
+	else: await row(G.v.p.focus[0], G.v.p.focus[1])
 	await meet("Gamli")
 	await secs(0.4)
 	UI.shut()
@@ -1177,26 +1178,22 @@ func leg_fish() -> void:
 			if Fish.state(): await until(func(): return Fish.state() == null or Fish.state().bite > 0, 12.0)
 			if Fish.state() == null: continue
 			await secs(react)
-		button(MOUSE_BUTTON_LEFT)
-		var t := 0.0
-		var saw := 0.0
-		var was := 0
 		if casts == 2: await eye("bite")
-		while Fish.state() and Fish.state().s == "play" and t < 60.0:
-			var f: Dictionary = Fish.state()
-			if f.run != was:
-				saw += F
-				if saw > react:
-					was = f.run
-					saw = 0.0
-					button(MOUSE_BUTTON_LEFT, not was)
-			t += F
-			await step()
-		button(MOUSE_BUTTON_LEFT, false)
+		var t := secs_played
+		await fish_led(react)
+		t = secs_played - t
 		if casts < 4: say("   cast %d: %.1f s with it on, %d fish more" % [casts, t, Play.count("fish") - had])
+		await secs(3.0)
 		if t > 0.2 and Play.count("fish") == had: parted += 1
-		await secs(1.5)
 	want(Play.count("fish") >= 10, "%d fish in %d casts, %.0f s; lost %d, too late for the float %d; %.1f o'clock" % [Play.count("fish"), casts, secs_played - t0, parted, late, Play.S.day.t])
+
+	Fish.stop()
+	await walk(Gamli.FIRE.x - 2.0, Gamli.FIRE.y + 8.0, 2.0, 90.0, false)
+	await secs(20.0)
+	await meet("Gamli")
+	await secs(0.4)
+	UI.shut()
+	want(Quests._state("quest.fish") == "done", "the soup by his fire, and the quest is done")
 
 ## Jorunn's loom, home with it, and the cloth.
 func leg_loom() -> void:

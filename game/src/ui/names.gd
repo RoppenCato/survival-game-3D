@@ -106,6 +106,7 @@ func _look() -> void:
 	if _off: return
 	for v: Folk.Place in Folk._places:
 		if v.on: for q: Folk.Soul in v.who: if q.d < GOES and not (q.st == "stay" and q.spot != null and q.spot.bed != null): _may(q, h, q.d)
+	for g: Dictionary in Company._who: if not g.q.v.on and g.q.d < GOES: _may(g.q, h, g.q.d)      # who sits with Gamli of an evening: his own village sleeps meanwhile
 	var A: Smith = Main.it.smith
 	if A and A.d < GOES: _may(A, h, A.d)
 	for f: Fellow in Fellow.crew: if f.mood != "down" and is_instance_valid(f.b) and _off_him(f.b.p) < GOES: _may(f, h, _off_him(f.b.p))

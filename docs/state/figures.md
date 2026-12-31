@@ -203,6 +203,37 @@ Measured over one stride, in degrees from one end to the other, before and after
 The hips are furthest round at 0.54 of the stride in a run, the lowest spine at 0.63, the chest at 0.10 (it was all at 0.56 and 0.06), the head at 0.17. The shield at a run: 5 cm up and down (it was 3), rolls 9 degrees as before.
 The biggest jump in a sixtieth as he begins to sprint, hips to head: 1.5 to 4.1 degrees (it was 8 to 10); as he stops out of it 2 to 6 (it was 10 to 17). Pictures, before over after: `docs/pictures/2026-12-29/back-walk.jpg`, `back-run.jpg`, `back-sprint.jpg`.
 
+### His first step, his stop, his turning about (`game/src/footwork.gd`, 2026-12-31; Robin: "Its best if its snappy"; Built, not Checked)
+
+- **Only drawn.** Where he is, how fast he goes, which way he faces and when he may strike, leap or dodge are `Hero`'s and `Fight`'s and ask nothing here. `bot=steps_same` plays the same keys, out of a number, without it, without it again and with it, and lays everything `Hero` and `Fight` hold, his health and breath, the eye and every living foe
+  side by side in each frame; not one may differ. Any other deed (a blow, a leap, a dodge, the guard, the drawn bow, the sneak) lets go of all of it within 0.07 s. All numbers are mine.
+  **What that comparison leaves out:** what is only drawn (`DRAWN` in the test), where one who has fallen lies (0.001 mm beside), and the drawn hand, which the test puts where a rule has it: `Fight` asks it which way a blade goes (a man struck is thrown a little that way) and where a thrown thing leaves it.
+  Asked as it is drawn (`real=1`), a thrown axe may leave it some cm beside and a foe land a hair beside, and he who turns to that foe with him; it is so between two runs without the steps as well, since the hand goes with the stride.
+- **By rule, no movements:** none for it lay among Mixamo's here or in Baldr's library, and by rule it begins from whatever foot he stands on.
+- **Setting off:** the foot he stands on stays on the ground and pushes until it is 40 to 52 cm behind his hip, the heel rising over the ball; the other goes forth; his body is thrown along the pushing leg (14 degrees at a run, 18 in the sprint).
+- **Turning about** (more than 100 degrees at a run): both feet stay where they are in the world and he goes round over them. The stride begins anew where it fits them best (`_about`), what every bone was turned to runs over into it (`over`), the chest comes after the hips, the head looks at once.
+  He dips as he goes round, and never squats (Angus, GD): his hips come down 17 cm at the most at a run and 16 in a sprint, 12 in the middle of sixteen places in the stride (6 and 9 without the steps). Most of it is his legs reaching for the foot he leaves behind; `GIVES` says how far the hips may follow it, `SINKS` what he sinks of his own.
+- **Stopping, out of a run or a sprint:** the foot that comes next is planted 30 to 37 cm before him in 0.085 s, his knees give, the other comes up in 0.21 s; so he stands, one foot before the other, until he goes on. (Before, with empty hands, he came to rest leaning back with his toes in the air in three strides of four; with a shield on the arm he stood well already.) Out of a walk (`STROLLS`) he stops as he always has: planting the foot there slid more and looked no better.
+- **Turning on the spot has nothing new:** his feet already step round after him (`Body._steps`), so none was made.
+- What he holds before him goes with him as he leans (`Body._arm`, `goes`). `Footwork.off` gives the old way, for the tests.
+- **Mended for all who stand and stop:** a foot kicked up behind him pointed backward and down, and was turned right round as he stopped (`wyaw`, now read by the line across the foot).
+
+How far a foot goes over the ground while it is on it, in cm, and the most any bone turns in a sixtieth, in degrees; without and with (`bot=steps_look`; setting off from a stand, the others the middle, and in brackets the worst, of sixteen places in the stride). The feet are quieter; some legs are quicker:
+
+| | over | slides | quickest bone |
+| --- | --- | --- | --- |
+| sets off, walk | 0.25 s | 22 to 2 | 7 to 9 |
+| sets off, run | 0.25 s | 6 to 1 | 21 to 26 |
+| sets off, sprint | 0.25 s | 4 to 5 | 17 to 33 |
+| sets off backward; aside | 0.25 s | 43 to 1; 23 to 3 | 24 to 29; 18 to 31 |
+| turns about, run | 0.25 s | 15 (50) to 4 (20) | 24 to 48 |
+| turns about, sprint | 0.25 s | 6 (26) to 4 (12) | 73 to 58 |
+| stops, run | 0.67 s | 5 (17) to 3 (16) | 44 to 43 |
+| stops, sprint | 0.67 s | 4 (14) to 3 (12) | 68 to 41 |
+| to and fro, a key every 0.18 s | 0.25 s | 22 (68) to 4 (16) | 24 to 52 |
+
+At a walk he turns about as before (48 (71)): that slide is still there; so is a corner of less than 100 degrees at a run (9 (28)). It costs 0.02 ms a frame as he runs and 0.05 while he turns to and fro (`ms=1`; other games beside it).
+
 ### Up and down hills (Robin, 2026-12-28: "The hero has troubles walking up/down hill sometimes")
 
 - **What stopped him** was a look at 15 cm ahead: any ledge or dent there was a wall. Now a ledge up to 45 cm is stepped over and the slope is judged over the next 80 cm of his way (`Hero._too_steep`, `STEEP` 1.45: 55 degrees).
@@ -244,7 +275,7 @@ The figure is then `top_level`: `Man` sets where it is; the node it hangs on onl
 | Call | For | What it needs |
 | --- | --- | --- |
 | `Man.fighter(b, dt, hero, floor)` | `foe.gd`: a man with a weapon | `b.fig, p (or position), yaw, v, sv, d, alive, held, K {arms, shoots}, a, st, t, wt, up, gave, one, calm()`; it picks stand, wind-up, stroke, guard, reel, rest, death, the drawn bow with its string |
-| `Man.worker(q, dt, hero, o)` | `folk.gd`, `smith.gd`: one of the village | `q.fig, x, y, z, yaw, role`; `o`: `v`; `work` (`Ways.DO`: weave, haul, hang, fork, weed, mend, grind, cut, split, knock) and `hit` (called as the stroke lands); `hammer`; `sit` with `rate`; `talk` "says" or "hears"; `who` (a place he looks at); `load` "basket", "firewood", "bucket" while he goes, `held` though he stands; `clip` (a movement: "eat", "bless", "tend", "greet") with `rate`; `floor` (a `Callable`, x and z to height); `far` |
+| `Man.worker(q, dt, hero, o)` | `folk.gd`, `smith.gd`: one of the village | `q.fig, x, y, z, yaw, role`; `o`: `v`; `work` (`Ways.DO`: weave, haul, hang, fork, weed, mend, grind, cut, split, knock; and the ninety-odd of "What people do" below) and `hit` (called as the stroke lands); `hammer`; `sit` with `rate`; `talk` "says" or "hears"; `who` (a place he looks at); `load` "basket", "firewood", "bucket" while he goes, `held` though he stands; `clip` (a movement: "eat", "bless", "tend", "greet") with `rate`; `floor` (a `Callable`, x and z to height); `far` |
 | `Man.of(fig)` then `ask()`, fields, `tick(dt)` | anything else | the head of the file says how |
 | `Man.way_off(fig.man)` | one put away and brought back | he stands as he should at once |
 
@@ -257,6 +288,164 @@ Beyond 38 m he goes by his movements alone (how smoothly: "Those further off"); 
 
 **Where the hands lie when folk stand about** (`Ways.STANDS`, by calling in `HANDS`): on the hips, one at the belt, folded, clasped, hanging. The places are measured on the clothes, the palms flat on the hips and going with them; a woman's waist is narrower and has places of her own (`beltF`, `thumbF`).
 **The south's watch** wear an iron cap or a hood drawn up while they stand or walk their post (`Folk._on_watch`), the jarl's men off duty go bare-headed.
+
+## What people do (`game/src/doings.gd`, tables in `doings_of.gd` and `doings_more.gd`, 2026-12-31; Built, not Checked)
+
+Robin, 2026-12-31: people in villages and cities are to do things, "So that the world feels more lived in. That they walk around the village and do things." What a body does at each thing is here (which, and every number, mine; after `docs/reference-life.md`, table B);
+who goes where and when is `acts.gd` and `errand.gd`. Rod and line are `angler.gd`'s.
+
+**How it is asked for:** `Man.worker(q, dt, hero, {"work": name, ...})`, as the older ones of `Ways.DO`. More that may be said: `with` (the `Fig` he does it with; of two one has the clock), `up` (what he is at stands so much higher than the table says), `what` (what he lifts or sets down), `hit` (called as a blow
+lands or a pail is emptied), `use` (a bellows already there). He begins at a place of his own in the round and goes at a pace of his own (0.92 to 1.08 of what it says); of each doing two to five parts come in an order and number that is new every time, with rests in it.
+A doing marked "once" ends standing and stays so: whoever sent him takes it from him after so many seconds.
+
+**Where he stands** decides whether his hands are at the thing: the thing's middle is so far before him as the table says (he faces it), its height as it says or `up` says how much more. Measures are for one of 1.80 m; children and women are smaller and their numbers go with them.
+
+| Name | What there must be | Its middle before him, m | Hands at, m | A round, s | Besides |
+| --- | --- | --- | --- | --- | --- |
+| **Water, fire and food** | | | | | |
+| `draw` | a well, its middle 1.10 before him, its rim 0.80 high | 1.1 | 1.2 | 38 | once, from yoke_empty to yoke: his own pails and rope; `hit` as each comes up |
+| `dip` | the water's edge, the water 0.1 below his feet | 0.75 | 0.1 | 7 | once, then he stands with it |
+| `pour` | a trough or a tub, its rim 0.4 to 0.6 high | 0.85 | 0.75 | 7 | once, then he stands with it empty |
+| `pour_yoke` | a trough or a tub, its rim 0.4 to 0.6 high | 0.85 | 0.75 | 21 | once, from the load yoke to yoke_empty: lets it down, empties one pail and the other, takes it up; `hit` as each is poured |
+| `stir` | a pot over a fire, its rim 0.62 high | 0.72 | 0.6 | 24 | up: so much higher the rim |
+| `stir_low` | a pot, its rim 0.45 high | 0.72 | 0.45 | 18 | on one knee; up |
+| `feed_fire` | a fire on the ground, 0.6 from its middle to its stones | 0.98 | 0.42 | 22 | kneels |
+| `poke_fire` | a fire on the ground | 1.05 | 0.6 | 14 | on its heels, a stick in the embers |
+| `knead` | a board 0.80 high, its middle | 0.5 | 0.86 | 20 | brings the dough; up: the board's height over 0.80 |
+| `grind` | the quern, its middle 0.70 before him and its handle on his side of it (he kneels where the quern's own x points) | 0.7 | 0.5 | 16 | on both knees; feeds it now and then |
+| `milk` | a cow across before her, its udder 0.55 high | 0.7 | 0.6 | 14 | sits on a stool 0.45 high; brings the pail |
+| `gut` | a board 0.80 high, its middle | 0.5 | 0.86 | 16 | brings the fish; up |
+| `hang_fish` | a rail | 0.4 | 1.62 | 24 | up: the rail's height over 1.62; six pairs |
+| `pour_drink` |  |  | 1.1 | 16 | a jug and a cup: pours for himself and drinks |
+| `drink` |  |  | 1.1 | 22 | a horn in his hand, now and then a mouthful |
+| `toast` | another, or a ring of them | 1.2 | 1.6 | 16 | up with the horn, and drinks |
+| `eat_bowl` | a seat 0.45 high |  | 0.9 | 20 | sits, bowl and spoon |
+| `eat_stand` |  |  | 1.06 | 20 | the same on his feet |
+| **Cloth and wool** | | | | | |
+| `wash` | the water's edge, his knees half a metre from it | 1 | 0.15 | 40 | kneels; brings his stone |
+| `wring` |  | 0.42 | 1.02 | 7 |  |
+| `scrub` | a tub, its rim 0.56 high (life_tub), its middle | 0.62 | 0.56 | 22 | washes in it, standing; brings the cloth; up |
+| `hang` | a line | 0.36 | 1.8 | 26 | once: three cloths, 1.4 m of the line; up: the line's height over 1.80 |
+| `take_in` | a line with cloths of its own | 0.36 | 1.8 | 18 | once: three cloths |
+| `spin` |  |  | 1.2 | 9 | stands or walks (up to 1.2 m/s) |
+| `wool` | a seat 0.45 high |  | 0.86 | 24 | sits; brings two combs and a basket of wool |
+| `vat` | a vat, its rim 0.80 to 0.95 high | 0.8 | 1.1 | 16 |  |
+| **The field and the yard** | | | | | |
+| `mow` | standing grass | 1.2 | 0.05 | 40 | whets now and then; 2.2 m wide before him is his |
+| `whet` |  |  | 1.35 | 9 |  |
+| `rake` | mown hay | 1.1 | 0.05 | 30 |  |
+| `dig` | earth | 0.6 | 0.1 | 13 |  |
+| `scatter` | hens | 1.4 | 1 | 12 | a bowl on her arm; `hit` when she throws |
+| `sweep` |  | 0.75 | 0.02 | 14 | 1 m wide before him |
+| `stack` | a pile, 0.55 high where he lays it | 0.62 | 0.62 | 8 | once; up: the pile's height over 0.55 |
+| `pick` | flowers, herbs, berries on the ground | 0.6 | 0.18 | 24 | on one knee, brings the basket |
+| `pick_bend` | a bush, a plant half a metre high | 0.7 | 0.55 | 16 | stands, the basket on the arm; up |
+| **Craft** | | | | | |
+| `bellows` | the hearth's back | 1.25 | 0.8 | 1.7 | brings the bellows, or `use` |
+| `forge_iron` | an anvil, 0.77 high | 0.6 | 0.8 | 18 |  |
+| `quench` | a tub or trough, its rim 0.4 to 0.6 high | 0.75 | 0.75 | 7 | once, then he looks at it |
+| `sight` |  |  | 1.5 | 14 | a blade he looks along |
+| `tar` | a hull or a wall, 0.62 before him | 0.62 | 0.95 | 16 | brings the pot; up |
+| `net` | a seat 0.45 high |  | 0.7 | 30 | sits; brings the net |
+| `whittle` | a seat 0.45 high |  | 0.78 | 30 | sits |
+| `twine` | a seat 0.45 high |  | 0.8 | 18 | sits; brings the rope |
+| `twine_stand` |  |  | 1.05 | 18 | twists a cord on his feet |
+| `hone` |  |  | 1.1 | 18 | a knife on a hone, tries its edge |
+| **Buying, laying down, taking up** | | | | | |
+| `look_wares` | a stall, its board 0.95 high | 0.62 | 0.98 | 18 | stands 0.4 from its edge |
+| `show_wares` | the same from behind | 0.62 | 0.98 | 20 |  |
+| `bargain` | another, 1.05 before him, who does it with him | 1.05 | 1.05 | 22 | with |
+| `set_down` |  | 0.5 | 0.1 | 1.6 | once; `what`: basket, washing, fish_basket, firewood, hay, sack, bucket (full), bucket_empty |
+| `take_up` |  | 0.5 | 0.1 | 1.6 | once; `what` |
+| **At rest** | | | | | |
+| `bench` | a seat 0.45 high |  | 0.6 | 24 | his legs out before him, hands behind his head now and then |
+| `doze` | a seat 0.45 high |  | 0.9 | 40 | sits, arms crossed, asleep |
+| `sun` | a seat 0.45 high |  | 0.8 | 60 | sits, a stick before him |
+| `lean` |  | 0.4 | 1.2 | 24 | on a long staff, looks out over what he herds |
+| `lean_rail` | a fence's rail or a low wall, 1.05 high | 0.42 | 1.08 | 24 | up |
+| `lean_wall` | a wall behind him, 0.20 from his heels | 0.3 behind him | 1.15 | 24 | his back to it, arms crossed |
+| `warm` | a fire | 0.9 | 1 | 18 | stands |
+| `warm_sit` | a fire, and a seat 0.45 high | 0.9 | 0.8 | 24 | sits |
+| `comb` | a seat 0.45 high |  | 1.45 | 20 | sits |
+| `braid` | one who sits, her back to him | 0.42 | 1.22 | 16 | stands |
+| **With others** | | | | | |
+| `tafl` | the other across a table 0.77 high; both on seats 0.45 high | 0.55 | 0.8 | 40 | 1.10 m from seat to seat; brings board and men; the other does `tafl_other`; with |
+| `tafl_other` | the same | 0.55 | 0.8 | 40 | with |
+| `dice` | flat ground, and the other 0.96 before him | 0.48 | 0.05 | 22 | with; on their heels; brings the hide and the dice |
+| `dice_other` | the same | 0.48 | 0.05 | 22 | with |
+| `lyre` | a seat 0.45 high |  | 0.9 | 20 | sits; brings the lyre |
+| `flute` | a seat 0.45 high |  | 1.1 | 16 | sits |
+| `tell` | those who listen, before him | 1.6 | 1.1 | 30 | sits; `listen` for the others |
+| `listen` | he who tells | 1.6 | 0.9 | 30 | sits; `with` him who tells: they laugh when he is done |
+| `dance` | a ring of them, 0.84 from one to the next, all facing in | 1.6 | 1.02 | 3.6 | with: each has the one on his right, so that all go by one clock |
+| `glima` | the other, 0.86 before him | 0.86 | 1 | 16 | with |
+| `ball` | the other, 2.5 to 6 before him | 4 | 1.2 | 3.6 | with; the one who does not have it does the same |
+| `skim` | water, 2 m off or more | 3 | 0.9 | 9 | `hit` when the stone leaves his hand |
+| `hug` | another, 0.42 before him, who does it too | 0.42 | 1.3 | 5 | once; with |
+| `shoulder` | another, 0.62 before him | 0.62 | 1.42 | 6 | once: a hand on the other's shoulder |
+| `whisper` | another beside him, 0.50 to his left | 0.1, 0.5 to his left | 1.55 | 7 | once |
+| **Small gestures** | | | | | |
+| `stretch` |  |  | 1.95 | 5 | once |
+| `yawn` |  |  | 1.6 | 4 | once |
+| `scratch` |  |  | 1.55 | 4 | once |
+| `brow` |  |  | 1.65 | 3 | once |
+| `sky` |  |  | 1 | 5 | once: looks up at the weather |
+| `lookout` |  |  | 1.72 | 8 | a hand over his eyes; goes on |
+| `point` |  | 5 | 1.45 | 4 | once: shows the way straight before him |
+| `wave` |  | 5 | 1.85 | 3 | once |
+| `clap` |  | 2 | 1.25 | 5 | goes on |
+| `laugh` |  | 1 | 1.1 | 5 | once |
+| `shrug` |  | 1 | 1.1 | 3 | once |
+| `nod` |  | 1.2 | 1 | 3 | once: a bow of the head to one he meets |
+| **Children** | | | | | |
+| `tag` |  | 2 | 1.2 |  | as they run: he who chases |
+| `flee` |  |  | 1.1 |  | as they run: he who is chased |
+| `hop` |  |  | 1 | 4 | a child on one leg, then the other |
+| `swing_legs` | a seat 0.45 high, for a child |  | 0.6 | 12 | its legs hang |
+| `tug` | a grown one's hand, 0.40 before it | 0.4 | 1.25 | 8 | a child: draws at it |
+| `peek` | a grown one's back, 0.35 before it | 0.35 | 1.1 | 12 | a child: hides there and looks out on the one side and the other |
+| `stick` |  | 1.5 | 1.1 | 8 | a child: a stick for a sword |
+| `play_ground` |  | 0.5 | 0.06 | 20 | a child on its heels; brings its sticks and cones |
+
+**A new one is a row** in `doings_more.gd`, or in a table of one's own: `Doings.books.append([ROWS, LOADS])`. The head of `doings.gd` says what a row may hold. A pose there says only what changes from the one before.
+**A hand of which nothing is said keeps the turning it had**: let it hang with `HANGS_R` and `HANGS_L`, which say how a hanging hand is turned, or it goes home with its palm still to his nape and the arm snaps over on the way.
+
+### What he goes with
+
+`{"load": name}` in `Man.worker`, while he walks; beside `basket`, `firewood` and `bucket` of `Ways.LOAD`.
+
+| Where | Names |
+| --- | --- |
+| Across the shoulders | `yoke` (two full pails that hang straight and swing), `yoke_empty` (the pails empty), `yoke_bare` |
+| On the right shoulder | `sack`, `net`, `oar`, `spade`, `broom`, `rake`, `scythe` (a haft lies from his fist back over the shoulder, clear of the neck; the scythe's blade hangs behind) |
+| On the back | `pack` (and a staff in his hand), `pack_only`, `sticks` |
+| On the arm or the hip | `basket_arm`, `bowl_arm`, `goose`, `baby` |
+| Before him | `washing`, `fish_basket`, `hay`, `chest` with `chest_other` for the one at the other end |
+| In the hand | `stick` (an old one's: it is set down before him with every other step and stands there while he goes past it), `lantern`, `fish` (on a string) |
+| Drawn | `cart` (laden with sacks; its two wheels go round as he goes), `sledge` |
+| Hand in hand | `by_hand` (the grown one), `led` (the child, at his left) |
+
+`spin` is done as she walks, `tag` and `flee` as they run.
+
+### Children and what folk have on their heads
+
+- **Children** are figures of their own: `Fig.person({"file": "child", "wear": [...]})` is five to seven and some 1.15 m, `"youth"` nine to eleven and some 1.4 m (`young.gd`: a grown one's bones made to a child's measure, with a larger head and shorter legs; every movement and every doing holds for them, their clothes too).
+  Heads: `head_girl_1`, `head_girl_2`, `head_boy_1`, `head_boy_2` with `_hair`. `KID` in `game/tests/life_moves.gd` has four dressed.
+- **Hats:** `Fig.person({"hat": name})`: `life_kerchief_1` to `_4`, `life_straw`, and four soft caps: `life_cap_1` of felt, its top fallen over to his left, `_2` looped of thick yarn with a red stripe, `_3` sewn of four pieces, `_4` a sheepskin with the wool out. The hair under one is cut away as under a helm.
+  The first caps were half balls with a rim and read as iron: a soft thing needs a crown that sags, no two sides alike, and cloth that is wider than its band, never a band wider than its cloth.
+
+### Seen from further off
+
+From 11 m on he is posed only now and then and glides between (next section). What he holds between his hands, a haft, what hangs from a yoke and the cords go the same way (`Doings.from_here`, `to_here`, `on`): until that was so the washing went by jerks in hands that glided (`bot=life_moves glides=1`: hanging it out 5.0 cm from its way in one picture
+in a hundred, now 0.8; posed in every picture 0.4). Beyond 38 m he stands or sits by his movement alone.
+
+### What it costs, and what is measured
+
+- **Ten at it cost 1.3 to 1.4 thousandths of a second a frame, ten who only stand 1.0, ten at the older work 1.3** (`cost=1`, 2026-12-31, all of them near). So a doing is a third to two fifths dearer than standing and as dear as the older work: both arms are led, and that is the body's dearest part. Whoever is further off is posed more seldom and costs less.
+- `count=1`: how far each hand is from where the work wants it (mostly 0 to 7 cm), how far a standing foot slides (0.0 to 0.3 cm), how deep a hand goes into his own body.
+- `snaps=1`: whether a hand snaps over in one picture. That is seen in no sheet of still pictures and was so in a dozen doings: it comes when a hand is to turn half round between two keys, or when a haft points along the forearm. The cure is a key between that says which way round.
+- `joins=1`: the same where one part follows another. There a hand that had far to go was there in a tenth of a second (the rake 23 cm in one picture); now it sets off gently for half a second (`Doings._sets_off`).
+- `loads=1`, `hats=1`, `kids=1`, `far=1` (twelve metres off), `right=1` (from his right), `things=life_rake,...`: sheets.
 
 ## Those further off (`game/src/glide.gd`, 2026-12-31)
 
@@ -414,12 +603,15 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | --- | --- |
 | `hero_moves` (`W=900 H=900`) | `moves`, `load`, `eye`, `fight`, `guarded`, `rest`, `swim`, `sneak`, `slope`, `acts`, `torch`, `gear`, `wear`, `cost`; `light` (the light blows, `W=3440 H=1440`) |
 | `backs` (`W=480 H=270`; `pic=1 W=640 H=640 ground=build eyes=back,side,quarter` for pictures; `old=1` his back as it was, with any test) | `go` (the table above), `over` (setting off, stopping, turning about, ...: the biggest jump; `way=stops`), `raw` (what the movements have), `look` (the game's own eye); `gaits=walk,run,...`, `wear=rags,leather,wolf,bear`, `with=ironSword shield=1` |
+| `steps_look` (`W=900 H=1440`; `eyes=behind,side with=daneAxe shield=1 load=wolf at=0.25 gap=2`; `pic=0 phases=16` only the numbers; `every=1 why=1` frame by frame; `ms=1` what it costs; `both=old` old over old) | `start_run`, `start_sprint`, `stop_run`, `stop_sprint`, `about_run`, `about_sprint`, `taps`, `to_and_fro`, `strike`, `leap`, `dodge`, ...: his steps, old over new, ten pictures along time; how far a foot slides, the quickest bone |
+| `steps_same` (`W=480 H=270`; `n=3 secs=40 seed=1`; some ten minutes) | the name of a kit: the same keys with his drawn steps and without, every frame the same; `why=1` what parted first, `fallen=1` the dead as well, `real=1` the hand as it is drawn |
 | `cuts` (`W=480 H=270`; `pic=1 W=1600 H=1200` for pictures, `eye=game,side,back,front`, `gap=1`) | `stands`, `runs`, `steps`, `heavy`, `runheavy`, `club`, `men`: when hips, chest, hand and point are quickest, how the elbow bends, how the blade trails, what it goes through, how high it is at the blow; `men`: how near the other men's blades come, frame by frame. `rows` (`arms=woodSword,daneAxe rows=4`): a whole row hammered, when each lands, how long the blade stands still, what it goes through. `bare=1` no shield, `torch=1` a torch in that hand, `at=wolf` one to strike at |
 | `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `snap` (the right button), `work` (the pick and the hammer, pictures only; the numbers are in `ways`): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
 | `wrists` (`W=480 H=270`; `pic=1` for pictures, `eye=side,left,front,back,game,R1,R2,R3,L1,L2,L3`, `cells=8`) | `go`, `blows`, `wind`: the angle between forearm and hand, frame by frame, with every kind in hand; `with=woodSword,stoneAxe,...`, `arm=shield,bare`, `gaits=run,sprint,...`; `<<` marks what no wrist does |
 | `feats` (`W=600 H=600`; `eye=wside,wfront,wback,game,...`, `cells=18 gap=2`) | `leap`, `throw`, `hold`, `blows`, `work` (felling, breaking stone, hammering), `cross` (the crossbow aimed, loosed and loaded; `walk=1` while he goes): pictures of what goes beyond the common blows; `measure=1 all=1` how far his wrists bend in them instead, `frames=1` each sixtieth with elbow and hand |
 | `their_shields` (`W=1290 H=720`; `with=axeman,sword,spearman,captain`, `blow=1`) | each man's shield from the player's eye: hanging, up, struck on, drawing back twice, the stroke, the rest |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
+| `life_moves` (`W=640 H=700`; `n=12` pictures along each part, `parts=`, `far=1`, `right=1`) | the name of a doing or several: each part from before and from the side; `loads=1`, `hats=1`, `kids=1`, `things=...`; in numbers `count=1`, `snaps=1`, `joins=1`, `glides=1`, `cost=1` or `cost=each` |
 | `far_walk` (`LIGHT=1 GODOT="--headless"`, `ground=build`) | `folk`, `beasts`, `pets`; `raid` (`ground=raid place=vesterborg crew=8 hour=13`), `place` (`at_=x,z,fx,fz`), `sheet` (with a window), `cost`: whether those far off go evenly, in numbers |
 | `hands` (`W=1900 H=700`) | `easy`, `fold`, `belt`, `clasp`, `thumb`: five people standing about, from before and from the side |
 | `scabbards` (`W=1300 H=1300`) | `worn`, `drawn`, `wear`, `run`, `two`, `rules`; `arms=plainSword,seax`, `in=jarl` |
@@ -443,4 +635,6 @@ A cost is only worth something if the figures are seen: the tests set the eye an
 - In thick wood a trunk between the eye and him melts only from his chest up (`thing.gdshaderinc`); at a tree it stays where Robin has it.
 - In the great blows a wrist or forearm still goes past its bounds for a few sixtieths in passing: the long sword's stab out of a leap and `great2`, `greatHeavy` and `longHeavy` as they are gathered (`feats measure=1` marks them).
 - An elbow comes through the bear's cape from behind as he runs, on the left most of the time: `Hang` holds the ends of its chains off his arms, not the cloth between them.
+- What people do: she who milks has her hands at the far edge of her lap. A doing costs a third to two fifths more than standing (a tenth was asked for). The sledge has 2426 triangles, more than twice what it should.
+  Not made: two at one saw (no two-handed saw is known here from that age: boards were split and hewn), casting a net, a child's skipping gait.
 - Nothing of it is judged in the hand by Robin yet.

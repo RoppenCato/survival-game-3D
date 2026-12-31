@@ -493,19 +493,23 @@ func _fish() -> void:
 	while Play.count("fish") < 10 and casts < 40:
 		casts += 1
 		if Play.S.day.t > 20.5: Play.S.day.t = 9.0
-		click()
-		await secs(2.0)
-		if not await until(func(): return Fish.state() == null or Fish.state().bite > 0, 40.0) or Fish.state() == null: continue
-		button(MOUSE_BUTTON_LEFT)
-		for t in 1500:
-			var f = Fish.state()
-			if f == null: break
-			if f.run and f.pull: button(MOUSE_BUTTON_LEFT, false)
-			elif not f.run and not f.pull and f.ten < 0.5: button(MOUSE_BUTTON_LEFT)
-			await step()
-		button(MOUSE_BUTTON_LEFT, false)
-		await secs(1.5)
+		await fish_one()
 	want(Play.count("fish") >= 10, "%d fish in %d casts, %.0f s" % [Play.count("fish"), casts, secs_played - t0])
+	Fish.stop()
+	await tp(853.0, 700.0, Gamli.FIRE.x, Gamli.FIRE.y)
+	await secs(40.0)
+	await _speak("Gamli")
+	want(Play.S.held.has("l_soup") and Gamli.stage() == "done", "the soup by his fire")
+	# who comes to Gamli before Saltvik's errand is done was never asked it (the tree): it is passed over in silence when that is done, and what follows on it must open all the same
+	var st := Quests._state("quest.fish")
+	say("the quest is %s; Saltvik's %s" % [st if st else "not asked", Quests._state("quest.saltvik")])
+	want(st == "done" or st == "" and not QuestTree.done("quest.saltvik"), "the quest is done, or waits for Saltvik's")
+	if st == "":
+		var was: Dictionary = Play.S.quests.duplicate(true)
+		Play.S.quests["quest.saltvik"] = {"s": "done", "shown": [], "day": Play.S.day.n}
+		Quests.look(true)
+		want(Quests._state("quest.fish") == "done", "with that done it is done without a word")
+		Play.S.quests = was
 
 ## Pressed on Old Aslak's shelf, so many times.
 func _buys(id: String, times: int) -> void:

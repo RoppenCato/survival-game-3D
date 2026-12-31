@@ -1,22 +1,22 @@
 class_name UiBook
 extends UiPanel
 ## L: the book (Robin, the night of 2026-12-29: "It can look a lot better. Update it."). A codex lying open, its covers of tooled leather like his bag (tools/ui/bookart.py): on the left what there is, on the right the one he
-## looks at. First the quest log (src/ui/log.gd: its list, its page), its hints one at a time by a press; then people, places and beasts as he has come to know them, each with its picture (src/pages.gd, src/ui/lore.gd),
+## looks at. First the quest log (src/ui/log.gd: its list, its page), its hints one at a time by a press; then people, places, beasts and fish as he has come to know them, each with its picture (src/pages.gd, src/ui/lore.gd),
 ## and his achievements (src/feats.gd). The runes are in his bag. Its pictures are read on another thread the first time (src/ui/plates.gd).
 
 const W := 1176.0
 const H := 768.0
 const PAGE := Vector2(536, 684)       ## of a leaf
-const TABS := [["quests", "Quests"], ["people", "People"], ["places", "Places"], ["beasts", "Beasts"], ["feats", "Achievements"]]
-const DRAWN := {"quests": "quests", "people": "people", "places": "places", "beasts": "creatures", "feats": "feats"}
-const NONE := {"quests": "Nothing asked of you yet", "people": "Nobody yet", "places": "Nowhere yet", "beasts": "None yet", "feats": "None yet"}
+const TABS := [["quests", "Quests"], ["people", "People"], ["places", "Places"], ["beasts", "Beasts"], ["fish", "Fish"], ["feats", "Achievements"]]
+const DRAWN := {"quests": "quests", "people": "people", "places": "places", "beasts": "creatures", "fish": "fish", "feats": "feats"}
+const NONE := {"quests": "Nothing asked of you yet", "people": "Nobody yet", "places": "Nowhere yet", "beasts": "None yet", "fish": "None yet", "feats": "None yet"}
 const THUMB := Vector2(116, 88)      ## a tongue, as far as it shows
-const DOWN := 106.0
-const TILE := {"people": [4, Vector2(107, 144)], "places": [3, Vector2(144, 114)], "beasts": [3, Vector2(144, 114)]}      ## how many stand in a row, and how large
+const DOWN := 95.0
+const TILE := {"people": [4, Vector2(107, 144)], "places": [3, Vector2(144, 114)], "beasts": [3, Vector2(144, 114)], "fish": [3, Vector2(144, 114)]}      ## how many stand in a row, and how large
 const ART := ["book", "leaves", "tab", "tab_on", "strap", "initial", "frame", "tile", "tile_on", "medal", "medal_wait"]
 
 var _tab := "quests"
-var _on := {"quests": "", "people": "", "places": "", "beasts": "", "feats": ""}
+var _on := {"quests": "", "people": "", "places": "", "beasts": "", "fish": "", "feats": ""}
 var _b: Control               ## the book itself: W by H, smaller where the glass is
 var _thumbs: Array[Button] = []
 var _list: VBoxContainer
@@ -259,7 +259,7 @@ func _lay_tiles(L: Array) -> void:
 		var feats := _tab == "feats"
 		var under := {}
 		for q: Dictionary in L: under.get_or_add(q.group if feats else q.of, []).append(q)
-		var order: Array = Feats.groups().map(func(g: Dictionary) -> Array: return [g.id, g.name]) if feats else [Waters.HOME, "south", "north"].map(func(w: String) -> Array: return [w, Waters.title(w)])
+		var order: Array = Feats.groups().map(func(g: Dictionary) -> Array: return [g.id, g.name]) if feats else Pages.WET.keys().map(func(w: String) -> Array: return [w, Pages.WET[w]]) if _tab == "fish" else [Waters.HOME, "south", "north"].map(func(w: String) -> Array: return [w, Waters.title(w)])
 		for g: Array in order:
 			if not under.has(g[0]): continue
 			_heading(g[1])
@@ -397,6 +397,7 @@ func _paint_left(c: Control, l: Rect2) -> void:
 	var n := ""
 	if _tab == "quests" and Quests.open_list(): n = "%d open" % Quests.open_list().size()
 	if _tab == "feats" and Play.S.feats.won: n = "%d won" % Play.S.feats.won.size()
+	if _tab == "fish" and Play.S.fish: n = "%d kind%s" % [Play.S.fish.size(), "" if Play.S.fish.size() == 1 else "s"]
 	if n: UiLook.write(c, n, Vector2(end - 62.0, at.y + 45.0), 19, UiLook.SOFT, UiLook.italic, 1.0)
 	c.draw_line(Vector2(at.x + 70.0, at.y + 60.0), Vector2(end, at.y + 60.0), Color(UiLook.INK, 0.40), 1.2, true)
 

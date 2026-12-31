@@ -12,6 +12,7 @@ static func paint(c: Control, r: Rect2, tab: String, q: Dictionary) -> void:
 		"people": _person(c, r, q)
 		"places": _place(c, r, q)
 		"beasts": _beast(c, r, q)
+		"fish": _fish(c, r, q)
 		"feats": _feat(c, r, q)
 
 ## [[where, what it is called, tab, the page's id], ...]
@@ -128,6 +129,39 @@ static func _beast(c: Control, r: Rect2, q: Dictionary) -> void:
 		UiLook.draw_icon(c, it, s.get_center(), 43.0)
 		if int(gives[it]) > 1: UiLook.write(c, str(int(gives[it])), s.end - Vector2(5, 6), 17, UiLook.BRIGHT, UiLook.bold, 1.0, 2.0)
 		i += 1
+
+# ---- a fish ----
+
+const STICK := 170.0          ## the notched stick he measures on, in centimetres
+
+## What folk say of it; and of the longest he has had: a mark on a notched stick, where it was and when.
+static func _fish(c: Control, r: Rect2, q: Dictionary) -> void:
+	var b := Rect2(r.position + Vector2(LEFT, TOP), Vector2(UiPlates.SHAPE.x, 262))
+	var x := b.position.x
+	var end := b.end.x
+	UiLook.tile_on(c.get_canvas_item(), "vellum", b, Color(0.93, 0.91, 0.85))
+	var t := UiPlates.of(Pages.picture(q))
+	if t: c.draw_texture_rect_region(t, b, UiPlates.part(t, b.size, 0.5))
+	framed(c, b)
+	var o := Fishes.had(Pages.short(q))
+	if o.is_empty(): return
+	_told(c, b, q)
+	var y := r.end.y - 152.0
+	var hers: bool = Pages.short(q) == "pike" and Gudrun.over() and float(o.cm) >= Gudrun.CM
+	UiLook.write(c, Gudrun.NAME if hers else "The longest", Vector2(x, y), 21, UiLook.RUBRIC, UiLook.bold)
+	UiLook.write(c, "%d cm" % roundi(o.cm), Vector2(end, y), 27, UiLook.INK, UiLook.bold, 1.0)
+	y += 15.0
+	var s := Rect2(x, y, end - x, 15.0)
+	c.draw_rect(s, Color("a9834f"))
+	c.draw_rect(Rect2(s.position, Vector2(s.size.x * minf(1.0, float(o.cm) / STICK), 15.0)), Color("b8573f"))
+	for i in range(1, int(STICK / 10.0)):
+		var at := x + s.size.x * i * 10.0 / STICK
+		c.draw_line(Vector2(at, y), Vector2(at, y + (15.0 if i % 5 == 0 else 7.0)), Color(UiLook.INK, 0.85 if i % 5 == 0 else 0.6), 1.4, true)
+	c.draw_rect(s, Color(UiLook.INK, 0.85), false, 1.5)
+	var hour := float(o.get("hour", 12.0))
+	var part := "night" if hour < 4.5 or hour > 22.5 else "morning" if hour < 10.0 else "day" if hour < 17.0 else "evening"
+	UiLook.write(c, "%s, %s %s %s, day %d" % [o.get("at", ""), "an" if o.get("season", "summer") == "autumn" else "a", o.get("season", "summer"), part, int(o.get("day", 1))], Vector2(x, y + 41.0), 19, UiLook.SOFT, UiLook.italic)
+	UiLook.write(c, "Caught  %d" % int(o.n), Vector2(end, y + 41.0), 19, UiLook.SOFT, UiLook.italic, 1.0)
 
 # ---- an achievement ----
 

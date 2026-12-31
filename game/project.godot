@@ -203,6 +203,10 @@ uHero={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+uShow={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 uEye={
 "type": "vec3",
 "value": Vector3(0, 0, 0)

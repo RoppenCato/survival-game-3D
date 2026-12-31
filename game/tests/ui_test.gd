@@ -586,6 +586,8 @@ func see_menu() -> void:
 	await snap("menu1")
 	await press_on("Picture")
 	await snap("menu2")
+	await press_on("Interface")
+	await snap("menu2b")
 	for q: Array in [["And what you take", "both"], ["What you deal", "dealt"]]:
 		await press_on(q[0])
 		want(UI.choices.numbers == q[1], "damage numbers: %s by one press" % q[0])
@@ -910,17 +912,6 @@ func see_apart() -> void:
 	want(Play.S.slots[3] == null, "it is taken apart")
 	await snap("apart2")
 	UI.shut()
-
-func see_reel() -> void:
-	Play.S.slots[0] = {"it": "rod", "n": 1}
-	await secs(0.3)
-	Main.it.hud._reel_test = [0.25, 0.3]
-	await secs(0.1)
-	await snap("reel1")
-	Main.it.hud._reel_test = [0.93, 0.75]
-	await secs(0.1)
-	await snap("reel2")
-	Main.it.hud._reel_test = []
 
 ## What the glass costs: real time a picture takes, with each thing up and without, and the longest while it opens.
 func see_time() -> void:

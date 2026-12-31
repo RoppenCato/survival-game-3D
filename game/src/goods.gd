@@ -62,6 +62,9 @@ const ITEM := {
 	"tusk": {"n": "Boar's tusk", "max": 10, "model": "tusk", "rare": true},
 	"wolfFang": {"n": "Wolf's fang", "max": 10, "model": "wolfFang", "rare": true},
 	"heartBone": {"n": "Stag's heart bone", "max": 10, "model": "heartBone", "rare": true},
+	# what hung in Long Gudrun's lip, and her head (src/gudrun.gd)
+	"hookNotch": {"n": "Old hook, notched", "max": 1, "model": "hookNotch"}, "hookTwist": {"n": "Old hook, twisted", "max": 1, "model": "hookTwist"},
+	"gudrunHead": {"n": "Long Gudrun's head", "max": 1, "model": "gudrunHead"},
 	"fangNecklace": {"n": "Fang necklace", "max": 1, "gear": "neck", "st": 10, "model": "fangNecklace"},
 	# on the head. armour: points, added up over all he wears (Garb.armour; WORN has those of home water); warm: against the cold; which meshes and colours, and what a helm does: Garb
 	"ironCap": {"n": "Iron cap", "max": 1, "gear": "hood", "armour": 11}, "nasalHelm": {"n": "Nasal helm", "max": 1, "gear": "hood", "armour": 16},

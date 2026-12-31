@@ -18,6 +18,7 @@ func play() -> void:
 func _forget() -> void:
 	for k: String in Play.S.did.keys(): if k.get_slice(":", 0) in ["talk", "spoke", "met", "seen", "landed", "killed", "butchered", "looted", "raided", "gave"]: Play.S.did.erase(k)
 	Play.S.held.erase("adze")
+	Play.S.fish = {}
 	for k: String in Play.S.seen.keys(): if k.begins_with("n_") or k.begins_with("b_"): Play.S.seen.erase(k)
 
 func _meet(o: Variant) -> void:
@@ -30,6 +31,9 @@ func _all() -> void:
 	for p: Dictionary in Pages.all():
 		_meet(p.opens)
 		if p.has("who"): Play.S.did["spoke:" + p.who] = 1
+	for k: String in Fishes.ORDER:
+		var L: Array = Fishes.KIND[k].cm
+		Play.S.fish[k] = {"n": 3 + k.length(), "cm": lerpf(L[0], L[1], 0.55), "at": "Tangholm", "day": 4, "season": "autumn", "hour": 19.6}
 
 func _open(id: Variant = null) -> void:
 	UI.open("book", id)
@@ -53,7 +57,7 @@ func _pages() -> void:
 		ids[p.id] = 1
 		need(p.title != "" and p.under != "" and p.text != "" and p.text.length() < 420, "%s has its words (%d)" % [p.id, p.text.length()])
 		need(ResourceLoader.exists(Pages.picture(p)), "%s has its picture" % p.id)
-		need(p.of in [Waters.HOME, "south", "north"], p.id + " has a water")
+		need(p.of in ([Waters.HOME, "south", "north"] if p.tab != "fish" else Pages.WET.keys()), p.id + " has a water")
 		if p.get("at", ""): need(L.any(func(q: Dictionary) -> bool: return q.id == "place." + p.at), "%s lives at a place with a page: %s" % [p.id, p.at])
 		if p.tab == "places": need(UiPlates.where(Pages.short(p)).size() == 5 and UiPlates.where(Pages.short(p))[0] == p.of, p.id + " knows where its picture was cut")
 	say("   %s" % [n])
@@ -103,7 +107,7 @@ func _links() -> void:
 	if back: await _press(back[0])
 	want(B._tab == "people" and B._on.people == "person.gamli", "and back to him")
 	# every page once: it must hold its words
-	for id: String in ["people", "places", "beasts"]:
+	for id: String in ["people", "places", "beasts", "fish"]:
 		B._go(id)
 		for q: UiTile in B._tiles.duplicate():
 			B._look_at(q.page)

@@ -1,4 +1,4 @@
-"""The pictures of the book's beasts (game/ui/beast/<name>.png, 960 by 600), and the faces of the trolls one can talk to (game/ui/portrait/<name>.png, 480 by 576 like everybody's).
+"""The pictures of the book's beasts (game/ui/beast/<name>.png, 960 by 600), its fish (game/ui/fish/<kind>.png), and the faces of the trolls one can talk to (game/ui/portrait/<name>.png, 480 by 576 like everybody's).
 The figure is the game's own, posed and lit in its own shaders (plates.gd, in the studio) and drawn over: colour in patches, a warm line heavier on the shadow side, a washed piece of country behind it.
 The signs in the achievements' medals (game/ui/feat/<name>.png) are made here too: "sign:boar", or "signs" for all.
   python tools/art/plates.py <work folder> [name ..] [paint=1 (only the drawing, over what the studio gave)] [to=game]      (to=game puts them in; then import once)"""
@@ -45,6 +45,14 @@ SIGNS = {
 }
 # those of the book nobody meets: her stone, his adze, the ships he comes in
 FACES |= {n: dict(q, cell=[960, 1152], size=0) for n, q in {'thorgunna': thing('graveThorgunna', yaw=.35, pitch=.12), 'hogni': thing(('adze', 0, 0, 0, 0, 0, 40), yaw=.5, pitch=.25), 'ormr': thing('karve', 'karveMast', 'karveSail', yaw=.75, pitch=.10)}.items()}
+
+# the fish of the book (game/ui/fish/<kind>.png): each in its own water, as it stands there
+def fish(kind, where, yaw=1.25, pitch=.10, fill=.74, **k): fill *= 1.26; return dict(shapes=[['fish:' + kind, 0, 0, 0, 0, k.pop('nose', 0), 0]], yaw=yaw, pitch=pitch, fill=fill, where=where, foot=.80, shade=.0, water=1, **k)
+FISH = {
+    'perch': fish('perch', 'reeds', fill=.62), 'herring': fish('herring', 'sea', fill=.60, many=9), 'pike': fish('pike', 'reeds', yaw=1.1), 'flounder': fish('flounder', 'sand', yaw=1.0, pitch=.72, fill=.70), 'cod': fish('cod', 'weed', fill=.70), 'garfish': fish('garfish', 'sea', fill=.80),
+    'trout': fish('trout', 'river', fill=.68), 'eel': fish('eel', 'mud', yaw=1.15, pitch=.22, fill=.78, wind=.045), 'whitefish': fish('whitefish', 'lake', fill=.64, many=4), 'turbot': fish('turbot', 'bank', yaw=.95, pitch=1.02, fill=.72), 'salmon': fish('salmon', 'river', fill=.80),
+    'char': fish('char', 'cold', fill=.68), 'burbot': fish('burbot', 'ice', fill=.74), 'ling': fish('ling', 'deep', fill=.82),
+}
 
 def studio(jobs, folder, secs=170):
     f = folder + '/jobs.json'; json.dump(jobs, open(f, 'w'))
@@ -155,6 +163,65 @@ def country(where, h, w, foot, seed):
             if y1 > y0: s.c[q] = mix(mix(s.c[q], rgb('#7c6d57' if not deep else '#55575a') * (1.1 - .25 * step(-10, 10, s.x[q] - x))[..., None], 1 - step(-1, 1, D[q])), INK, np.exp(-(D[q] / 1.5) ** 2) * .5)
     s.wash(.05, 160, 40); return s.c
 
+# where the fish stand: [the light above, the water below, the ground, what grows, how far down the ground lies]
+WET = {
+    'reeds': ('#dfe6c4', '#9db58c', '#8f8a5c', 'reeds', .84), 'lake': ('#dce7d6', '#93b3a6', '#87907a', 'far', .95), 'river': ('#e4ead2', '#a3bfae', '#9b9478', 'stones', .80), 'mud': ('#cfd3b0', '#8b9a74', '#6d6444', 'reeds', .72),
+    'sea': ('#d8e8e4', '#86b0b2', '#7d9a98', 'far', .98), 'weed': ('#cfe0d8', '#7fa8a4', '#8c8767', 'weed', .82), 'sand': ('#dcebe0', '#9cc2b8', '#d2c294', 'ripple', .40), 'bank': ('#dcebe0', '#9cc2b8', '#d8cba2', 'ripple', .17), 'cold': ('#dbe6e8', '#8dabb4', '#8b9092', 'stones', .84),
+    'ice': ('#e9f1f2', '#8aa5b0', '#74807c', 'ice', .86), 'deep': ('#a9c4c4', '#4f7480', '#4f6064', 'stones', .86),
+}
+
+def water(where, h, w, seed):
+    """Under the surface: light that falls through it, what grows there, the bottom."""
+    top, low, floor, grows, at = WET[where]; s = Land(h, w, seed, top, low); s.c = mix(rgb(top), rgb(low), step(-h * .10, h * .80, s.y + 60 * cloud((h, w), 420, seed + 3)))
+    t = s.x + s.y * .42      # the light, in slanting panes
+    ray = step(.05, .55, cloud((4, w * 2), 150, seed + 4)[1][np.clip(t, 0, w * 2 - 1).astype(int)]) * (1 - step(h * .30, h * .92, s.y)); s.c = mix(s.c, rgb('#f7f4dd'), .26 * ray)
+    r = s.line(h * .055, 20, 300, seed + 6)[None, :]; d = s.y - r; s.c = mix(s.c, rgb('#f6f7ea'), .75 * (1 - step(-1, 14, d))); s.c = mix(s.c, rgb(low), .45 * np.exp(-((d - 20) / 9.) ** 2)); s.c = mix(s.c, INK, .16 * np.exp(-((d - 12) / 2.) ** 2))      # the surface from below
+    F = at * h
+    def stem(x, foot, tall, wide, lean, col, a, bow=1.7, inked=.25):
+        n = int(max(8, tall)); v = np.linspace(0, 1, n)
+        for i in range(n):
+            y = int(foot - tall * v[i]); px = x + lean * tall * v[i] ** bow + 5 * np.sin(v[i] * 7 + x); q = wide * (1 - v[i] ** 2.4 * .92); x0, x1 = int(max(0, px - q - 3)), int(min(w, px + q + 4))
+            if not 0 <= y < h or x1 <= x0: continue
+            e = np.abs(np.arange(x0, x1) - px) - q; m = (1 - step(-1, 1, e)) * a; c = mix(s.c[y, x0:x1], rgb(col) * (1.05 - .16 * step(-.5, .8, (np.arange(x0, x1) - px) / max(q, .5)))[..., None], m); s.c[y, x0:x1] = mix(c, INK, np.exp(-((e + .6) / 1.2) ** 2) * inked * a)
+    def stone(x, y, R, col, a=1., inked=.5):
+        q = np.s_[int(max(0, y - R * 1.3)):int(min(h, y + R * 1.3)), int(max(0, x - R * 1.9)):int(min(w, x + R * 1.9))]; X, Y = s.x[q] - x, s.y[q] - y
+        if X.size == 0: return
+        D = np.hypot(X / 1.5, Y) * (1 + .10 * np.sin(np.arctan2(Y, X) * 3 + x)) - R; m = (1 - step(-1.5, 1.5, D)) * a; c = mix(s.c[q], rgb(col) * (1.16 - .34 * step(-R, R, Y * .8 + X * .4))[..., None], m); s.c[q] = mix(c, INK, np.exp(-((D + 1) / 2.) ** 2) * inked * a)
+    if grows in ('reeds',):
+        for i in range(34): stem(s.r.random() * w, F + 40, s.r.uniform(h * .75, h * 1.1), s.r.uniform(5, 9), s.r.normal(0, .05), '#a3b487', .5, inked=.10)
+    if grows in ('stones', 'weed', 'ice'):
+        for i in range(7): stone((i + s.r.random()) / 7 * w, F - 20 + s.r.normal(0, 18), s.r.uniform(70, 170), '#%02x%02x%02x' % tuple(int(255 * q) for q in mix(rgb(low), rgb(floor), .22)), 1., .12)
+    r = s.line(F, 26, 620, seed + 50)[None, :]; d = s.y - r; m = step(-3, 3, d) * (.55 if grows == 'far' else 1); u = np.clip(d / (h - F + 1), 0, 1)      # the bottom
+    c = mix(mix(rgb(floor), rgb(low), .30), rgb(floor) * .84, u) * (1 + .07 * cloud((h, w), 150, seed + 60) + .05 * cloud((h, w), 26, seed + 61))[..., None]
+    if grows == 'ripple': c = c * (1 + .055 * np.sin((d * (1.6 - u) * .10 + 1.6 * cloud((h, w), 240, seed + 62))))[..., None]; c = c + (.10 * step(.35, .8, cloud((h, w), 60, seed + 63)) * step(.0, .5, cloud((h, w), 170, seed + 64)))[..., None]      # sand in ribs, and the sun's net on it
+    s.c = mix(s.c, c, m); s.c = mix(s.c, INK, np.exp(-((d - 1) / 1.8) ** 2) * (.0 if grows == 'far' else .16))
+    if grows == 'stones':
+        for i in range(26): v = s.r.random() ** .7; stone(s.r.random() * w, F + 14 + v * (h - F), 16 + 70 * v * s.r.uniform(.5, 1), ['#a39d88', '#8f9187', '#b0a486'][i % 3] if where != 'deep' else ['#5f7074', '#53646a', '#6b7672'][i % 3])
+    if grows == 'ripple':
+        for i in range(16): v = s.r.random(); stone(s.r.random() * w, F + 30 + v * (h - F), 5 + 14 * v, ['#e9dfc4', '#8f8468', '#c9b892'][i % 3])
+    if grows == 'weed':
+        for i in range(9): v = s.r.random(); stone(s.r.random() * w, F + 20 + v * (h - F), 40 + 60 * v, ['#837f69', '#75776a'][i % 2])
+        for i in range(60): v = s.r.random(); x = s.r.normal(.14 if i % 2 else .88, .10) * w; stem(x, F + 30 + v * (h - F), s.r.uniform(150, 420), s.r.uniform(8, 15), s.r.normal(.10, .16), ['#7d7a35', '#6a6a30', '#8f8440'][i % 3], .95)
+    if grows == 'reeds':
+        for i in range(17): x = s.r.choice([s.r.uniform(0, w * .20), s.r.uniform(w * .82, w)]); stem(x, F + 30 + 60 * s.r.random(), h * 1.1, s.r.uniform(9, 15), s.r.normal(0, .04), ['#869a50', '#9aa85c', '#74883f'][i % 3], .96, inked=.5)
+        for i in range(30): stem(s.r.random() * w, F + 20 + s.r.random() * (h - F), s.r.uniform(60, 190), s.r.uniform(4, 8), s.r.normal(0, .3), ['#7f9150', '#8d9c58'][i % 2], .9)
+    if grows == 'ice':      # the hole he fishes through, and the light in it
+        r = s.line(h * .15, 26, 260, seed + 90)[None, :]; s.c = mix(s.c, rgb('#dfeaee') * (1 + .04 * cloud((h, w), 90, seed + 91))[..., None], (1 - step(-3, 3, s.y - r)) * .96); s.c = mix(s.c, INK, np.exp(-((s.y - r) / 2.2) ** 2) * .4)
+        D = np.abs(s.x - w * .24 - s.y * .10) - 90 - s.y * .10; s.c = mix(s.c, rgb('#fbf8e6'), (1 - step(-40, 60, D)) * (.88 * (1 - step(h * .02, h * .75, s.y))))
+    for i in range(16):
+        x, y, R = s.r.random() * w, s.r.uniform(.16, .7) * h, s.r.uniform(3, 8); q = np.s_[int(y - 12):int(y + 12), int(max(0, x - 12)):int(min(w, x + 12))]; D = np.hypot(s.x[q] - x, s.y[q] - y) - R; s.c[q] = mix(s.c[q], rgb('#fbfbf0'), .55 * np.exp(-(D / 1.4) ** 2))
+    s.wash(.05, 160, 40); return s.c
+
+def shoal(b, p, a, n, seed, where):
+    """Others of the same kind behind him, smaller and paler."""
+    h, w = a.shape; r = np.random.default_rng(seed); low = rgb(WET[where][1])
+    for i in range(n):
+        k = r.uniform(.30, .52); sw, sh = int(w * k), int(h * k); f = lambda v: np.asarray(Image.fromarray((np.clip(v, 0, 1) * 255).astype('uint8')).resize((sw, sh), Image.LANCZOS), np.float32) / 255
+        m, c = f(a), f(p); u = (i + .5) / n; x, y = int(w * (u * 1.25 - .12) - sw / 2 + r.normal(0, 40)), int(h * r.choice([r.uniform(.20, .34), r.uniform(.64, .76)]) - sh / 2); x0, x1, y0, y1 = max(0, x), min(w, x + sw), max(0, y), min(h, y + sh)
+        if x1 <= x0 or y1 <= y0: continue
+        q = np.s_[y0:y1, x0:x1]; v = np.s_[y0 - y:y1 - y, x0 - x:x1 - x]; e = np.clip(m[v], 0, 1); b[q] = mix(b[q], mix(c[v], low, .52), e * .85); b[q] = mix(b[q], INK, .35 * step(.2, .5, e) * (1 - step(.5, .9, e)))
+    return b
+
 # ---- drawn over ----
 
 def draw(name, c, a, o, out):
@@ -171,11 +238,11 @@ def draw(name, c, a, o, out):
     lum = soft(p.mean(2), 1.0); dark = np.clip(soft(lum, 7) - lum - .035, 0, 1) * 5; p = p * (1 - .55 * np.clip(dark, 0, 1) * inside)[..., None]      # and what lies deep between hair and hide
     R = np.random.RandomState(seed); grain = soft(R.normal(0, 1, (h, w)), 1.2) * 2.0 + cloud((h, w), 6, seed + 5) * .5
     if o['where']:
-        b = country(o['where'], h, w, o['foot'], seed)
+        b = country(o['where'], h, w, o['foot'], seed) if not o.get('water') else shoal(water(o['where'], h, w, seed), p, a, o.get('many', 0), seed, o['where'])
         # what he throws on the ground: himself laid flat, away from the light
         F = int(np.argwhere(a.max(1) > .5).max()); sh = np.zeros((h, w), np.float32); ys = np.arange(h); up = (F - 4 - ys) / .20 if False else (F + 26 - ys) / .16; src = (F - up).astype(int); ok = (src >= 0) & (src <= F)
         for y in ys[ok]: s_ = src[y]; dx = int((F - s_) * .42); row = a[s_]; sh[y, dx:] = row[:w - dx] if dx else row
-        sh = soft(sh, 5 * k) * o.get('shade', .42); below = soft(np.roll(a, 14, 0), 9 * k) * step(F - 130, F, np.mgrid[0:h, 0:w][0]) * .5; sh = np.maximum(sh, below * (1 - a))
+        sh = soft(sh, 5 * k) * o.get('shade', .42); below = soft(np.roll(a, 14, 0), 9 * k) * step(F - 130, F, np.mgrid[0:h, 0:w][0]) * .5; sh = np.maximum(sh, below * (1 - a)) if not o.get('water') else soft(np.roll(a, 26, 0), 10 * k) * (1 - a) * (.55 if o['where'] in ('sand', 'bank') else .0)
         b = b * (1 - sh[..., None] * np.array([.75, .72, .56]))
         q = b * (1 - a[..., None]) + p * a[..., None]; q = q * (1 - outer[..., None] * .92) + INK * outer[..., None] * .92
         y, x = np.mgrid[0:h, 0:w]; e = np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) + 26 * cloud((h, w), 60, seed + 8); q = mix(q, rgb('#ead9b0'), .34 * (1 - step(0, 150, e)))      # the wash thins out to the edges of the picture
@@ -193,9 +260,9 @@ def draw(name, c, a, o, out):
 
 if __name__ == '__main__':
     A = [a for a in sys.argv[1:] if '=' not in a]; kv = dict(a.split('=') for a in sys.argv[1:] if '=' in a); out = os.path.abspath(A[0]).replace('\\', '/'); os.makedirs(out + '/raw', exist_ok=True)
-    ALL = {**BEASTS, **FACES, **{'sign:' + k: v for k, v in SIGNS.items()}}; names = A[1:] or list(ALL); names = [q for n in names for q in ([k for k in ALL if k.startswith('sign:')] if n == 'signs' else [n])]
-    if 'paint' not in kv: studio([dict(cell=[W, H], **{k: v for k, v in ALL[n].items() if k != 'cell'}, out=out + '/raw/' + n) if n in BEASTS else dict(ALL[n], out=out + '/raw/' + n.replace(':', '_')) for n in names], out)
+    ALL = {**BEASTS, **FISH, **FACES, **{'sign:' + k: v for k, v in SIGNS.items()}}; names = A[1:] or list(ALL); names = [q for n in names for q in ([k for k in ALL if k.startswith('sign:')] if n == 'signs' else [n])]
+    if 'paint' not in kv: studio([dict(cell=[W, H], **{k: v for k, v in ALL[n].items() if k != 'cell'}, out=out + '/raw/' + n) if n in BEASTS or n in FISH else dict(ALL[n], out=out + '/raw/' + n.replace(':', '_')) for n in names], out)
     for n in names:
-        kind = 'beast' if n in BEASTS else 'portrait' if n in FACES else 'feat'; f = n.replace(':', '_'); to = '%s/%s.png' % (out, f)
+        kind = 'beast' if n in BEASTS else 'fish' if n in FISH else 'portrait' if n in FACES else 'feat'; f = n.replace(':', '_'); to = '%s/%s.png' % (out, f)
         if kv.get('to') == 'game': os.makedirs(ROOT + '/game/ui/' + kind, exist_ok=True); to = ROOT + '/game/ui/%s/%s.png' % (kind, n.split(':')[-1])
         draw(n, *cut(out + '/raw/' + f), ALL[n], to)

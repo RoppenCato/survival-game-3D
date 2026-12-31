@@ -138,6 +138,12 @@ func start() -> void:
 
 static func _pace(f: float) -> float: return 0.6 if f < -6.6 else lerpf(6.3 / LEAD, 0.12, Sky3.ss(-0.5, 3.0, f))
 
+## The wind lies down towards evening and has not got up yet at dawn, on two days of three: smoke stands straight up then and the water shines. Nanna of Torstensdal knows what comes out in it (src/gudrun.gd); 0 to 1.
+static func calm(n: float, t: float) -> float:
+	var early := smoothstep(4.0, 5.0, t) * (1.0 - smoothstep(7.4, 8.6, t)) if _hash(floorf(n) + 31.0) > 0.33 else 0.0
+	var late := smoothstep(18.6, 19.6, t) * (1.0 - smoothstep(21.8, 23.0, t)) if _hash(floorf(n) + 57.0) > 0.33 else 0.0
+	return maxf(early, late)
+
 ## on: what the day has now; soon: a closed sky on its way or here that is not yet going. What is to be felt stays in `on`: nothing before the cover is over him, and not over before it has gone.
 static func _front(on: Dictionary, soon: String, adv: float, jump: bool) -> void:
 	var cur := ""
@@ -218,6 +224,9 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 			if m == "f" or m == "sea": p[m] = p[m] * (1.0 + (q[m] - 1.0) * v) if q[m] < 1.0 else maxf(p[m], 1.0 + (q[m] - 1.0) * v)
 			elif m == "wind" or m == "cov": p[m] = lerpf(p[m], q[m], v) if m == "wind" else maxf(p[m], lerpf(p[m], q[m], v))
 			else: p[m] = maxf(p[m], q[m] * v)
+	var still: float = calm(n, t) * (1.0 - p.dim)
+	p.wind *= 1.0 - 0.72 * still
+	p.sea *= 1.0 - 0.40 * still
 	if Crossing.mist > 0.0:       # out between two waters: grey, still and close
 		p.mist = maxf(p.mist, Crossing.mist)
 		p.cov = maxf(p.cov, Crossing.mist)

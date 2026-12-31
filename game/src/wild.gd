@@ -940,7 +940,7 @@ func tick(dt: float) -> void:
 		p = h.p
 		yaw = h.yaw
 		v = Vector2(h.v.x, h.v.z).length()
-		sneak = Main.it.hands.sneak_on
+		sneak = Main.it.hands.sneak_on or Fish.sits()      # who sits still at the water is hardly there
 	loud = maxf(0.0, loud - dt)
 	_look -= dt
 	if _look < 0.0:

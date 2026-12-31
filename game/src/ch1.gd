@@ -205,20 +205,8 @@ static func _flint_known() -> void:
 	c().get_or_add("clues", {}).flint = 1
 
 static func _gamli() -> Array:
-	var lesson := Text.lines("line.fisherman.lesson")
-	match c().get("gamli", 0):
-		0: return [Text.lines("line.fisherman.meet") + lesson.slice(0, 1), func():
-			c().gamli = 1
-			Play.S.held.l_fish = 1
-			UI.fresh()
-			UI.note("Now you know how a rod is made")
-			_said("gamli", "meet")]
-		1:
-			if not Play.count("rod"): return [[lesson[0]], Callable()]
-			return [lesson.slice(1), func():
-				c().gamli = 2
-				UI.keys([["Left mouse", "cast, and pull when he bites"], ["Hold", "draw him in; let go when he runs"]], 14)
-				_said("gamli", "lesson")]
+	var w := Gamli.words()      # his lesson, and Long Gudrun
+	if w: return w
 	c().g2 = c().get("g2", 0) + 1
 	var id := "line.gamli.apart" if int(c().g2) % 3 == 0 else "line.fisherman.after"
 	if Play.S.did.has("seen:shadow") and (not c().has("g_deep") or int(c().g2) % 5 == 0):
@@ -266,6 +254,7 @@ static func _folk(q: Variant) -> Array:
 	if c().get("oldman") and not c().get_or_add("om_told", {}).has(q.n):
 		c().om_told[q.n] = 1
 		return [_one("line.folk.old-man-dead"), Callable()]
+	if roll < 0.12 and Gudrun.folk(): return [Gudrun.folk(), Callable()]
 	if c().get("ruin") and roll < 0.15: return [Text.lines("line.folk.ruin"), Callable()]
 	if roll < 0.35 and Runes.due(): return [[_due("villager")], Callable()]
 	if roll < 0.40 and c().get("aslak", 0) < 2: return [_one("line.folk.wolves"), Callable()]
@@ -286,6 +275,8 @@ static func words(q: Variant) -> Array:
 		"Eadric": return [_of("line.eadric.talk", q), _said.bind("eadric", "talk")]
 	var south := Ch2.words(q)
 	if south: return south
+	var pike := Gudrun.words(q.n)
+	if pike: return pike
 	var small := Tasks.words(q.n)
 	return small if small else _folk(q)
 

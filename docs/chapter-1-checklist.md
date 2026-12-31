@@ -40,7 +40,7 @@ yes), **Checked** (Robin played it and said yes), **Open** (a choice that waits 
 | 2.1 | **The spear** of wood and stone: its reach and thrust, good against wolves. | Built |
 | 2.2 | **The torch in the shield's hand**; the bash with it sets fire and frightens a beast. | Built |
 | 2.3 | **A meat for each beast**; dishes and drinks (one of each at a time since 2026-12-30, the better ones with a small thing more) learnt by E at a village's pot or from a quest; mushrooms and angelica. | Built (pictures stand in) |
-| 2.4 | **Fishing**, taught by Gamli the fisherman on his own island, Tangholm: the rod, the cast, the bite, the fish dishes. | Built (his island by script; the lesson not played there) |
+| 2.4 | **Fishing**, taught by Gamli the fisherman on his own island, Tangholm: the rod, the cast, the bite, the leading, fourteen kinds, the fish dishes; then Long Gudrun and the two on one bench. | Built (made anew 2026-12-31, both quests played by script; not by hand, the sounds heard by nobody) |
 | 2.5 | **The runes**: the first one from the blót; in 3D a flap of the Tab screen, three active at a time (2026-12-30). | Built |
 | 2.6 | **Your own altar and blót**: taught after the village's; seasons are independent of the chapter (Robin, 2026-11-10). | Built as a system; not played in the chapter |
 | 2.7 | **The year**: the first summer four days, autumn's look, what a season gives. | Built |

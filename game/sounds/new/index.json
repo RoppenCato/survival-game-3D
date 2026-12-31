@@ -5496,6 +5496,33 @@
     "vista_2.ogg"
    ],
    "spread": 0
+  },
+  "floatunder": {
+   "g": 0.1939,
+   "f": [
+    "floatunder_0.mp3",
+    "floatunder_1.mp3",
+    "floatunder_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 16
+  },
+  "linehum": {
+   "g": 0.0775,
+   "f": [
+    "linehum_0.ogg"
+   ],
+   "bus": "World",
+   "loop": 1
+  },
+  "sit_down": {
+   "g": 0.2742,
+   "f": [
+    "sit_down_0.mp3",
+    "sit_down_1.mp3",
+    "sit_down_2.mp3"
+   ],
+   "spread": 0.05
   }
  },
  "music": {

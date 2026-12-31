@@ -41,13 +41,14 @@ func _ready() -> void:
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 8)
 	_right.add_child(_tabs)
-	for q in ["Sound", "Picture", "Minimap", "Mouse and keys", "Reports"]:
+	for q in ["Sound", "Picture", "Interface", "Minimap", "Mouse and keys", "Reports"]:
 		var b := UiPanel.button(_tabs, q, show_page.bind(q), "Chip")
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(128.0, 44.0)
 		b.add_theme_font_size_override("font_size", 21)
 	_pages["Sound"] = _sound()
 	_pages["Picture"] = _picture()
+	_pages["Interface"] = _glass()
 	_pages["Minimap"] = _minimap()
 	_pages["Mouse and keys"] = _keys()
 	_pages["Reports"] = UiReports.new()
@@ -180,7 +181,14 @@ func _picture() -> Control:
 		C.lens = x
 		UI.apply(), func(x: float) -> String: return "%d\u00b0" % roundi(x))
 	_slider(g, "Nights, dark to light", 0.0, 1.0, func(): return C.nights, func(x): C.nights = x, _hundred)
-	g = _group(v, "Letters and boards", 7)
+	return v
+
+# ---- what stands on the glass while he plays: a page of its own since 2026-12-31, when the picture's had more rows than room ----
+
+func _glass() -> Control:
+	var v := _page()
+	var C := UI.choices
+	var g := _group(v, "Letters and boards", 7)
 	UiPanel.chips(_line(g, "Size"), [[0.85, "Small"], [1.0, "Medium"], [1.15, "Large"]], func(): return C.size, func(x):
 		C.size = x
 		UI.fit())
@@ -194,6 +202,7 @@ func _picture() -> Control:
 	UiPanel.chips(_line(g, "Keys while building"), [[true, "Shown under the bar"], [false, "Put away"]], func(): return C.keys, func(x):
 		C.keys = x
 		UI.dirty())
+	UiPanel.chips(_line(g, "Sitting at the water"), [[true, "The eye drifts out a little"], [false, "It stays where it is"]], func(): return C.glides, func(x): C.glides = x)
 	UiPanel.chips(_line(g, "The bag"), [["right", "At the right, craft at the left"], ["left", "As before, at the left"]], func(): return C.bags, func(x): C.bags = x)
 	return v
 

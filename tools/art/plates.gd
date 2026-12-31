@@ -41,8 +41,12 @@ func _things(j: Dictionary) -> void:
 	var box := AABB()
 	for s: Array in j.shapes:
 		var m := MeshInstance3D.new()
-		m.mesh = Data.mesh(s[0], 0)
-		m.material_override = Data.shader("thing", "", ["GRAIN .25", "INK 1."])
+		if str(s[0]).begins_with("fish:"):      # one out of the water, as long as it is (src/fish_shape.gd)
+			m.mesh = _winding(FishShape.mesh(str(s[0]).get_slice(":", 1)), float(j.get("wind", 0.0)))
+			m.material_override = Fish._fish_mat(str(s[0]).get_slice(":", 1))
+		else:
+			m.mesh = Data.mesh(s[0], 0)
+			m.material_override = Data.shader("thing", "", ["GRAIN .25", "INK 1."])
 		if s.size() > 1: m.position = Vector3(s[1], s[2], s[3])
 		if s.size() > 4: m.rotation_degrees = Vector3(s[5], s[4], s[6])
 		o.add_child(m)
@@ -65,6 +69,19 @@ func _things(j: Dictionary) -> void:
 	await _take(j)
 	o.queue_free()
 	print("PLATE ", j.shapes[0][0])
+
+## An eel is never straight: laid in a wave from side to side, seen from above, by so much of its length.
+func _winding(m: ArrayMesh, by: float) -> ArrayMesh:
+	if by == 0.0: return m
+	var A := m.surface_get_arrays(0)
+	var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
+	for i in V.size():
+		var t := 0.5 - V[i].z
+		V[i] += Vector3(0.6, 1.0, 0.0) * by * sin(t * 8.0) * (0.35 + 0.65 * t)
+	A[Mesh.ARRAY_VERTEX] = V
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	return o
 
 func _take(j: Dictionary) -> void:
 	sky.hour = float(j.get("hour", 10.5))

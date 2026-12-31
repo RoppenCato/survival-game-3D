@@ -4,7 +4,7 @@ extends RefCounted
 ## strings ("made:bow"); studios/lore/conditions.md says what makes each true. What happened is in Play.S.did; what is, is asked now.
 
 const WITH := ["talk", "gave", "offered", "rite", "learnt", "swapped"]     ## what is done with somebody, and gives a mark over his head
-const HOME_NAMES := {"aslak": "Old Aslak", "hallveig": "Hallveig", "gamli": "Gamli", "jorunn": "Jorunn", "eadric": "Eadric"}
+const HOME_NAMES := {"aslak": "Old Aslak", "hallveig": "Hallveig", "gamli": "Gamli", "jorunn": "Jorunn", "eadric": "Eadric", "ketil": "Ketil", "nanna": "Nanna"}
 static var _names := {}
 ## Everybody a quest may have to do with, by the word quests.json uses: home water's, and chapter 2's out of waters.json.
 static var NAMES: Dictionary:
@@ -46,6 +46,7 @@ static func met(c: Variant) -> bool:
 		"house": return Ch1.house(p[1])
 		"stage": return Ship.stage() >= int(p[2])
 		"yard": return Ship.stage() > 0 or Shipyard.first() != null
+		"kinds": return Fishes.kinds() >= int(p[1])
 		"hird": return Hird.all().size() >= int(p[1])
 		"launched": if p.size() > 1 and p[1] == "great": return Shipyard.great()
 	return Play.S.did.has(c)
@@ -152,7 +153,7 @@ static func _passed(k: Variant) -> void:
 		for x in k.get("all", k.get("any", [])): _passed(x)
 	elif k == null: return
 	elif str(k).begins_with("held:"): Play.S.held[str(k).get_slice(":", 1)] = 1
-	elif not str(k).get_slice(":", 0) in ["start", "has", "claimed", "home", "house", "stage", "hird"]: Play.S.did[k] = Play.S.did.get(k, 1)
+	elif not str(k).get_slice(":", 0) in ["start", "has", "claimed", "home", "house", "stage", "hird", "kinds"]: Play.S.did[k] = Play.S.did.get(k, 1)
 
 # ---- for the book and the corner of the picture ----
 
@@ -241,6 +242,7 @@ static func marks() -> Array:
 	for q in all():
 		var who = q.get("mark")
 		if not NAMES.has(who): continue
+		if q.id == "quest.gudrun": who = Gudrun.waits_for()
 		var s := _state(q.id)
 		if s == "open":
 			if _ready(q.done): over[who] = "?" if _spoken(who) else "!"

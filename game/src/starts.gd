@@ -31,7 +31,7 @@ static func chapter_two() -> void:
 	S.runes = {}
 	S.rune_on = []
 	for id: String in RUNES: Runes.learn(id)
-	for k: String in KNOWN + BAG.map(func(q): return q[0]) + GEAR.values() + ["d_boarStew", "d_angelicaBroth", "d_venisonBerries", "d_smokedFish", "l_fish"]: S.held[k] = maxi(1, S.held.get(k, 0))
+	for k: String in KNOWN + BAG.map(func(q): return q[0]) + GEAR.values() + ["d_boarStew", "d_angelicaBroth", "d_venisonBerries", "d_smokedFish", "l_fish", "l_soup"]: S.held[k] = maxi(1, S.held.get(k, 0))
 	S.seen.steading = 1
 	S.seen.builds = 1
 	for k: String in ["sailed", "claimed", "talk:arnor:steading", "launched", "launched:faering"]: S.did[k] = 1

@@ -1,5 +1,5 @@
 /* What every shader shares: the light and the air of the hour (set each frame by src/sky.gd), and the land the hero walks on. Ported from the browser version's src/shade.js. */
-global uniform float uTime; global uniform vec2 uWind; global uniform float uSea; global uniform vec3 uHero; global uniform vec3 uEye;
+global uniform float uTime; global uniform vec2 uWind; global uniform float uSea; global uniform vec3 uHero; global uniform vec3 uEye; global uniform vec4 uShow;
 global uniform sampler2D uN : repeat_enable, filter_linear_mipmap_anisotropic;
 global uniform vec3 uSunD; global uniform vec3 uSunI; global uniform vec3 uSunC; global uniform vec3 uHemS; global uniform vec3 uHemG; global uniform vec3 uBounce;
 global uniform vec3 uSunP; global uniform vec3 uTop; global uniform vec3 uHor; global uniform vec3 uFogC; global uniform float uFogD; global uniform vec3 uGlow; global uniform vec3 uBelt; global uniform float uGk; global uniform float uNight;

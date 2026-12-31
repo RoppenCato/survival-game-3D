@@ -19,6 +19,7 @@ const UPY := Vector3.UP
 const XX := Vector3(1, 0, 0)
 const ZZ := Vector3(0, 0, 1)
 const Back := preload("res://src/back.gd")
+const Footwork := preload("res://src/footwork.gd")
 
 # ---------------------------------------------------------------- poses and tracks
 
@@ -342,6 +343,22 @@ class Foot:
 	var wheel := 0.0
 	var wlift := 0.0
 	var to := Vector3.ZERO       ## where it goes
+	# what Footwork asks of it
+	var hold := 0.0              ## how firmly it is kept at (hx, hz) in the world,
+	var hx := 0.0
+	var hz := 0.0
+	var hyaw := 0.0
+	var flat := 0.0              ## with its sole on the ground there and the heel so far up, in degrees,
+	var heel := 0.0
+	var rise := 0.0              ## or so far above it
+	var knee := 0.0              ## his knee goes the way he faces, whatever the movement says: while one runs over into another the leg may be straight for an instant, and the knee would whirl round
+	var clear := 0.0             ## and it is lifted so much more on its way to a place
+	var sent := false            ## the step it takes as he stands goes to (tx, tz), from the height h0
+	var tx := 0.0
+	var tz := 0.0
+	var tyaw := 0.0
+	var h0 := 0.0
+	var rest := Vector2.ZERO     ## he stands with it so far from where the movement has it, in his own measure
 	var gy := 0.0
 
 var f: Fig
@@ -364,6 +381,7 @@ var left := Hand.new()
 var swings := 0.0                    ## the side whose foot the pose swings through the air (1 left, -1 right): it is not planted, and takes no step of its own
 var weight := Weight.new()
 var spine: Back
+var steps: Footwork             ## src/footwork.gd, if he has it (the hero)
 var foot_l := Foot.new()
 var foot_r := Foot.new()
 var planted := 0.0
@@ -608,6 +626,7 @@ func tick(dt: float) -> void:
 	if pelvis != 0.0: hq = ypr(0, pelvis, 0) * hq
 	spine.bears = laden > 0.0
 	spine.tick(dt, Fp, Fq, "" if rigid else step, step_u, alive, step_up, wc, share, felt and not rigid, wrapf(yaw + off - fyaw, -PI, PI))
+	if steps: steps.weigh(dt, self)
 	var lives := spine.live and not rigid
 	if lives:
 		hq = Quaternion.from_euler(spine.v[0] * (1.0 - wb)) * hq
@@ -647,8 +666,11 @@ func tick(dt: float) -> void:
 		o.wheel = 0.0
 		o.wlift = o.ank.y - ANKLE
 		if by_foot:
-			var fwd := (o.fq * back[o.thigh + 2]) * ZZ
-			o.wyaw = fyaw + atan2(fwd.x, fwd.z)
+			var over := (o.fq * back[o.thigh + 2]) * XX      # by the line across it: a foot that is kicked up behind him points backward and down, and was turned right round as he stopped
+			o.wyaw = fyaw + atan2(-over.z, over.x)
+			if Footwork.off:
+				var fwd := (o.fq * back[o.thigh + 2]) * ZZ
+				o.wyaw = fyaw + atan2(fwd.x, fwd.z)
 		if wb > 0.0:
 			var c := cur[FL if o.side > 0.0 else FR]
 			var up := cur[UP].x if o.side > 0.0 else cur[UP].y
@@ -660,6 +682,10 @@ func tick(dt: float) -> void:
 		o.wlift = maxf(0.0, o.wlift)
 		o.wx = Fp.x + p.x * cs + p.z * sn
 		o.wz = Fp.z + p.z * cs - p.x * sn
+		if standing and o.rest != Vector2.ZERO:
+			var by := o.rest * (1.0 - wb)
+			o.wx += by.x * cs + by.y * sn
+			o.wz += by.y * cs - by.x * sn
 		if o.side == swings:
 			o.x = o.wx
 			o.z = o.wz
@@ -671,7 +697,7 @@ func tick(dt: float) -> void:
 			o.wyaw = o.yaw
 			o.wheel = 0.0
 			o.wlift = 0.0
-	if standing: _steps()
+	if standing: _steps(dt)
 	else:
 		foot_l.away = true
 		foot_r.away = true
@@ -679,6 +705,7 @@ func tick(dt: float) -> void:
 	var mz := 0.0
 	var low := 0.0
 	var led := maxf(planted, wb)
+	if steps: steps.feet(dt, self, hp)
 	for o: Foot in [foot_l, foot_r]:
 		var lift := (cur[UP].x if o.side > 0.0 else cur[UP].y) * wb
 		var px := o.wx
@@ -688,15 +715,18 @@ func tick(dt: float) -> void:
 				o.t += dt
 				var u := minf(1.0, o.t / o.dur)
 				var e := u * u * (3.0 - 2.0 * u)
-				o.x = o.fx + (o.wx - o.fx) * e
-				o.z = o.fz + (o.wz - o.fz) * e
-				o.yaw = o.fy + wrapf(o.wyaw - o.fy, -PI, PI) * e
-				lift += sin(PI * u) * o.lift
+				o.x = o.fx + ((o.tx if o.sent else o.wx) - o.fx) * e
+				o.z = o.fz + ((o.tz if o.sent else o.wz) - o.fz) * e
+				o.yaw = o.fy + wrapf((o.tyaw if o.sent else o.wyaw) - o.fy, -PI, PI) * e
+				lift += sin(PI * u) * o.lift + (o.h0 * (1.0 - u) * (1.0 - u) if o.sent else 0.0)
 				if u >= 1.0: o.t = -1.0
 			mx += (o.x - o.wx) * 0.5
 			mz += (o.z - o.wz) * 0.5
 			px += (o.x - px) * planted
 			pz += (o.z - pz) * planted
+		if o.hold > 0.0:
+			px += (o.hx - px) * o.hold
+			pz += (o.hz - pz) * o.hold
 		o.gy = clampf((floor_at.call(px, pz) - y0) / size, -0.42, 0.42) if ground else 0.0
 		var yc := maxf(ANKLE + o.wlift if wb > 0.0 else o.ank.y, 0.04 if longer else -9.0)
 		var yp := ANKLE + lift + sin(minf(1.2, o.wheel * D)) * 0.115
@@ -704,6 +734,7 @@ func tick(dt: float) -> void:
 		var near := lerpf(1.0 - smoothstep(0.04, 0.28, o.ank.y - ANKLE), 1.0, led)
 		if o.gy > 0.0: near = maxf(near, smoothstep(0.0, 0.25, o.ank.x * sin(going) + o.ank.z * cos(going)))      # but one that goes forward uphill is lifted with the hill
 		var y1 := o.gy * near + yc + (yp - yc) * planted
+		if o.hold > 0.0: y1 = lerpf(y1, o.gy + ANKLE + o.rise + sin(o.heel * D) * 0.115 * o.flat, o.hold) + o.clear
 		# no toe goes into the ground
 		if ground or earth.is_valid():
 			var gr: float = o.gy if ground else (earth.call(px, pz) - y0) / size
@@ -725,12 +756,12 @@ func tick(dt: float) -> void:
 			var j := hp + G[0] * offs[o.thigh]
 			var hz := minf(LEG * 0.96, Vector2(o.to.x - j.x, o.to.z - j.z).length())
 			short = maxf(short, j.y - o.to.y - sqrt(LEG * LEG - hz * hz))
-	sunk = ez(sunk, clampf(short, 0.0, lerpf(0.07, 0.4, led)), 40.0, dt)      # on the move hardly: the foot meets the ground a little later instead of him squatting at every step
+	sunk = ez(sunk, clampf(short, 0.0, maxf(lerpf(0.07, 0.4, led), (steps.gives if steps else 0.20) * maxf(foot_l.flat, foot_r.flat))), 40.0, dt)      # on the move hardly: the foot meets the ground a little later instead of him squatting at every step
 	hp.y -= sunk
 	P[0] = hp
 	_fk(1, 9)
 	if ground or planted > 0.0 or legs_turn or wb > 0.0 or wr > 0.0 or longer or look_round or lives or least > 0.0 or feet != Vector3.ZERO:
-		for o: Foot in [foot_l, foot_r]: _leg(o, led, going, fyaw, y0, ground, size)
+		for o: Foot in [foot_l, foot_r]: _leg(o, maxf(led, o.flat), going, fyaw, y0, ground, size)
 
 	# 5. the chest: where the pose or the aim wants it, whatever the hips do under it
 	var st := minf(0.033, real if real > 0.0 else dt)
@@ -845,7 +876,7 @@ func _turn(i: int, by: Quaternion) -> void:
 	f.q[i] = (G[p].inverse() * G[i]).normalized()
 
 ## Which foot steps after him, when he has turned or was moved where he stands.
-func _steps() -> void:
+func _steps(dt: float) -> void:
 	var worst: Foot = null
 	var we := 0.0
 	for o: Foot in [foot_l, foot_r]:
@@ -865,6 +896,7 @@ func _steps() -> void:
 		if o.t < 0.0 and e > we:
 			we = e
 			worst = o
+	if steps and steps.halt(dt, self): return
 	var busy := foot_l.t >= 0.0 or foot_r.t >= 0.0
 	var late := foot_l.t > 0.5 * foot_l.dur or foot_r.t > 0.5 * foot_r.dur
 	if worst and we > 0.085 + 0.05 * quick and (not busy or late and we > 0.26):
@@ -878,18 +910,19 @@ func _steps() -> void:
 func _leg(o: Foot, led: float, going: float, fyaw: float, y0: float, ground: bool, size: float) -> void:
 	var q := f.q
 	var i := o.thigh
-	var fy := o.yaw if planted > 0.5 else o.wyaw
+	var fy := o.hyaw if o.flat > 0.0 else o.yaw if planted > 0.5 else o.wyaw
+	var heel := maxf(o.wheel, o.heel if o.flat > 0.0 else 0.0)
 	var ky := faces + wrapf(fy - fyaw - faces, -PI, PI) * led * 0.75
 	var s := sin(ky)
 	var c := cos(ky)
 	var wide := o.side * 0.12 * led
 	var high := clampf((o.to.y - o.gy - ANKLE - 0.15) / 0.35, 0.0, 1.0) * 1.8 if o.side == swings else 0.0      # in a kick the knee leads, and points up
-	_limb(i, o.to, Vector3(s + wide * c, high, c - wide * s).normalized() if high > 0.0 else Vector3(s + wide * c, 0, c - wide * s), 0.35 + 0.65 * led)
+	_limb(i, o.to, Vector3(s + wide * c, high, c - wide * s).normalized() if high > 0.0 else Vector3(s + wide * c, 0, c - wide * s), 0.35 + 0.65 * maxf(led, o.knee))
 	q[i] = (G[0].inverse() * G[i]).normalized()
 	q[i + 1] = (G[i].inverse() * G[i + 1]).normalized()
 	# the sole on the slope it stands on
 	var sole := o.fq
-	if led > 0.0: sole = sole.slerp(Quaternion(UPY, fy - fyaw) * Quaternion(XX, o.wheel * D) * rest[i + 2], led)
+	if led > 0.0: sole = sole.slerp(Quaternion(UPY, fy - fyaw) * Quaternion(XX, heel * D) * rest[i + 2], led)
 	if ground:
 		var down := 1.0 - clampf((o.to.y - o.gy - ANKLE) / 0.12, 0.0, 1.0)
 		if down > 0.0:
@@ -908,7 +941,7 @@ func _leg(o: Foot, led: float, going: float, fyaw: float, y0: float, ground: boo
 	q[i + 2] = (G[i + 1].inverse() * G[i + 2]).normalized()
 	if led > 0.0:   # the toes stay on the ground as the heel comes up
 		var toe := q[i + 3].slerp(own[i + 3], led)
-		if o.wheel > 1.0: toe = G[i + 2].inverse() * Quaternion(Vector3(c, 0, -s), -o.wheel * D * 0.8 * led) * G[i + 2] * toe
+		if heel > 1.0: toe = G[i + 2].inverse() * Quaternion(Vector3(c, 0, -s), -heel * D * 0.8 * led) * G[i + 2] * toe
 		q[i + 3] = toe.normalized()
 
 const SHARE := 0.11              ## how much of the free arm's swing is left to the arm with the shield on it
@@ -1165,6 +1198,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	var slow := false
 	var outward := 0.0
 	var easy := 0.0
+	var goes := false              # what he holds before him goes with him as he throws himself forward (Footwork)
 	var swung := Vector3.ZERO      # and what it has of the free arm's own swing
 	if posed:
 		kk = minf(kh, 22.0) if heavy and rides else minf(kh, 20.0) if loose else kh      # the shield is no blade: it comes to its place by his chest at its own pace, and so does an empty hand
@@ -1186,6 +1220,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 			tp = b * (tp - Vector3(0, 0.95, 0)) + Vector3(0, 0.95, 0)
 			tq = b * tq
 			te = b * te
+		if steps and not rides and steps.leans: goes = true
 		by_p = true
 		by_e = true
 		if pose.sway: tp.y += sin(breath * 2.2) * 0.008
@@ -1211,6 +1246,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 		if r.has("p"):
 			by_p = true
 			tp = from_world(r.p) if worldly else r.p
+			goes = steps and steps.leans and not worldly and not on_chest and not r.has("cp")
 			if r.has("bob"):
 				var g := gait * TAU
 				tp.z -= cos(g) * 0.055 * r.bob * A.side
@@ -1227,6 +1263,14 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 			tp = chest * tp
 			te = chest.basis * te
 		if r.has("with"): swung = (cp - tp) * float(r["with"])
+	if goes:
+		tp = steps.thrown * (tp - Vector3(0, 0.95, 0)) + Vector3(0, 0.95 - steps.sunk, 0)
+		tq = steps.thrown * tq
+		te = steps.thrown * te
+		if A.known:      # and at once: it is not drawn after his chest
+			A.p = steps.more * (A.p - Vector3(0, 0.95, 0)) + Vector3(0, 0.95 - steps.deeper, 0)
+			A.q = (steps.more * A.q).normalized()
+			A.e = steps.more * A.e
 	if by_p and not on_chest and not r.has("cp") and not r.has("w"): tp.y -= kneels
 	if led and A.w < 0.02:   # it starts from where the hand is, and is led from there
 		A.q = A.lq if A.known else cq

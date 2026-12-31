@@ -37,7 +37,7 @@ static func fresh() -> Dictionary:
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {"camp": 1, "meals": 1, "newcastle": 1}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
-		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}, "steps": {}}, "belt": []}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
+		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}, "steps": {}}, "belt": [], "fish": {}, "fishing": {}}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
 		# which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
 static func start() -> void:
@@ -590,6 +590,7 @@ static func what() -> Variant:
 	var h = hero()
 	var p: Vector3 = h.p
 	if h.down or S.aboard == 2 or Keeps.sits(): return null
+	if Gudrun.asks(): return Gudrun.choice()
 	if Rest.lies(): return {"label": "Get up", "x": h.p.x, "y": h.p.y + 1.0, "z": h.p.z, "go": Rest.up, "soft": true, "who": h}
 	if not Hook.on.is_empty(): return Hook.asks()
 	if Rite.quiet() and talk == null: return Rite.asks_him(p)      # nothing else is offered while it goes on
@@ -659,6 +660,8 @@ static func what() -> Variant:
 	Frost.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
 	var litter = null if fights else Gather.by_hand(h)
+	# a bush waits for whoever he turns to, however near it stands
+	if litter and all.any(func(o: Dictionary) -> bool: return o.label == "Talk" and Vector2(o.x - p.x, o.z - p.z).normalized().dot(Vector2(fx, fz)) > 0.5): litter = null
 	# grass grows everywhere, before a bench and a yard as well: a tuft waits when there is something else he looks at
 	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + (0.25 if litter.g.k != "grass" or all.is_empty() else 1.15), func(): Gather.take(litter.g, h), {"g": litter.g})
 	var best = null
@@ -844,7 +847,7 @@ static func tick(dt: float) -> void:
 static func _breath(dt: float, h: Variant) -> void:
 	if not h.down and S.hp > 0.0:
 		var quiet: bool = now - _hurt_at > 8.0
-		var more := Meals.mends(quiet, quiet and near(fires(), 4.2) != null and not Digest.quarry())
+		var more := Meals.mends(quiet, quiet and (Fish.rests() or near(fires(), 4.2) != null) and not Digest.quarry())
 		if more > 0.0: S.hp = minf(max_hp(), S.hp + dt * more)
 	if h.speed > Hero.SPRINTS and not h.swim: S.st = maxf(0.0, S.st - dt * 7.0 * Meals.ease())      # in the air as on the ground (Robin, 2026-12-30)
 	elif h.hauls(): S.st = maxf(0.0, S.st - dt * 14.0 * Meals.ease())      # he runs with a beast on his shoulders, at twice the breath (Robin, 2026-12-28)

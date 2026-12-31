@@ -1,6 +1,6 @@
 class_name Pages
 extends RefCounted
-## What the book holds of people, places and beasts (Robin, the night of 2026-12-29: "Places Tab could have a little picture of the place from the map", "Beasts should have pictures"). A page: {id, tab, title, under:
+## What the book holds of people, places, beasts and fish (Robin, the night of 2026-12-29: "Places Tab could have a little picture of the place from the map", "Beasts should have pictures"). A page: {id, tab, title, under:
 ## the small line beneath it, text, opens: what has to have happened (Quests.met), of: which water it belongs to, at: the place he lives in or it stands on}. Those of chapters 0 and 1 are written out in
 ## game/text/book.json; the south's and the north's are made here of what the lore says of them in game/text/waters.json. How it looks: src/ui/book.gd and src/ui/lore.gd; docs/state/menus.md.
 
@@ -12,6 +12,10 @@ const HEAD := {"head": "Skuggaby's head"}
 ## The beasts: under what name they are counted when they fall (`fell`), and are cut up or broken (`cut`), and which table says what they give.
 const BEAST := {"boar": {"fell": "boar", "cut": "boar"}, "deer": {"fell": "deer", "cut": "deer"}, "wolf": {"fell": "wolf", "cut": "wolf"}, "reindeer": {"cut": "reindeer"}, "old-man": {"fell": "oldman"},
 	"brute": {"fell": "brute", "stone": "brute"}, "crawler": {"fell": "crawler", "stone": "crawler"}, "jutul": {"fell": "jutul", "stone": "jutul"}, "thurs": {"fell": "thurs", "stone": "thurs"}, "old": {}}
+## The fish: a page for each kind he has had in his hands. Under which heading, and where each stands, in words (Fishes.KIND.at).
+const SEA := ["herring", "flounder", "cod", "garfish", "turbot", "ling"]
+const WET := {"sea": "The sea", "sweet": "Lakes and rivers"}
+const STANDS := {"reeds": "reeds", "stones": "stones", "sand": "sand", "deep": "deep water", "lake": "lakes", "river": "rivers", "mouth": "river mouths", "high": "cold lakes", "ice": "under the ice"}
 const NEAR := 26.0               ## so near he has met it, when it is in the picture
 
 static var _all := []
@@ -35,7 +39,16 @@ static func all() -> Array:
 		var under: String = str(q.who).left(1).to_upper() + str(q.who).substr(1)
 		if q.at == "warmhall": _all.append({"id": "person." + q.id, "tab": "people", "title": q.name, "under": under, "text": q.about, "who": q.id, "opens": "raided:-", "of": "north", "at": "stair"})
 		else: _all.append({"id": "beast." + q.id, "tab": "beasts", "title": q.name, "under": under, "text": q.about, "opens": {"any": ["met:" + q.id, "seen:" + q.id, "killed:" + q.id]}, "of": "north"})
+	for k: String in Fishes.ORDER: _all.append({"id": "fish." + k, "tab": "fish", "title": Fishes.title(k), "under": stands(k), "text": Text.lines("line.fish." + k)[0], "opens": null, "of": "sea" if k in SEA else "sweet"})
 	return _all
+
+## Where it stands, the two it likes best: "Reeds and lakes".
+static func stands(kind: String) -> String:
+	var at: Dictionary = Fishes.KIND[kind].at
+	var L := at.keys()
+	L.sort_custom(func(a: String, b: String) -> bool: return at[a] > at[b])
+	var o: String = STANDS[L[0]] + (" and " + STANDS[L[1]] if L.size() > 1 and at[L[1]] > 0.3 * at[L[0]] else "")
+	return o.left(1).to_upper() + o.substr(1)
 
 static func one(id: String) -> Dictionary:
 	for p: Dictionary in all(): if p.id == id: return p
@@ -46,13 +59,13 @@ static var _known_at := []
 
 ## Those he has come upon. Asked many times while the book is laid out: made out once a frame.
 static func known() -> Array:
-	var now := [Engine.get_process_frames(), Play.S.did.size(), Play.S.held.size()]
+	var now := [Engine.get_process_frames(), Play.S.did.size(), Play.S.held.size(), Play.S.fish.size()]
 	if now == _known_at: return _known
 	_known_at = now
 	var talked := {}
 	for d: String in Play.S.did:
 		if d.begins_with("talk:") or d.begins_with("spoke:") or d.begins_with("met:"): talked[d.get_slice(":", 1)] = 1
-	_known = all().filter(func(p: Dictionary) -> bool: return p.has("who") and talked.has(p.who) or Quests.met(p.opens))
+	_known = all().filter(func(p: Dictionary) -> bool: return Play.S.fish.has(short(p)) if p.tab == "fish" else p.has("who") and talked.has(p.who) or Quests.met(p.opens))
 	return _known
 
 static func knows(id: String) -> bool: return known().any(func(p: Dictionary) -> bool: return p.id == id)
@@ -65,6 +78,7 @@ static func picture(p: Dictionary) -> String:
 	match p.tab:
 		"people": return "res://ui/portrait/%s.png" % n
 		"places": return "res://ui/place/%s.webp" % n
+		"fish": return "res://ui/fish/%s.png" % n
 	return "res://ui/beast/%s.png" % n
 
 ## Which of those he knows live there.

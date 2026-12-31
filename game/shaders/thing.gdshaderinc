@@ -80,6 +80,10 @@ varying float vTw; /* a bush's bare twig: how much of the wood shows through the
 /* a ship he builds (tools/sculpt/ships.py, src/vessel.gd). CUSTOM1.x: when each piece is laid; y: whose colour it takes, 0 its own, 1 the tar, 2 the painted strake, 3 its own with its grain upright, 4 and 5 the shields' */
 uniform float laid = 9.; uniform vec3 inks[6]; varying flat float vInk; varying vec3 vOwn; varying flat vec3 vLie;
 #endif
+#ifdef BENDS
+/* a fishing rod: x and z which way it is bent, in its own measure, and as long as its tip has turned (radians). It keeps its length; little of a bend sits in its tip, a great one runs down to his hands. The same sum as FishShape.bent */
+uniform vec3 bends = vec3(0.);
+#endif
 void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #ifdef PLAIN
   vPl=UV; vPlAt=MODEL_MATRIX[3].xz;
@@ -90,8 +94,17 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #ifdef SHIP
   { float o=CUSTOM1.x*7.96875, st=floor(o), n=clamp((laid-o)*9.,0.,1.); vInk=floor(CUSTOM1.y*255.+.5); vOwn=VERTEX; vLie=NORMAL; if(laid<=o) VERTEX=vec3(0.,.3,0.); else if(n<1.){ n=(1.-n)*(1.-n); VERTEX+=vec3((st==1.||st==3.)?sign(VERTEX.x)*.45*n:0.,.30*n,0.); } }
 #endif
+#ifdef BENDS
+  { float th=length(bends.xz), u=clamp(VERTEX.y/2.62,0.,1.); if(th>1e-4&&u>0.){ vec2 d=bends.xz/th; float k=mix(2.4,1.15,clamp(th/1.5,0.,1.)), s=0., c=0., a=th*pow(u,k); for(int i=0;i<10;i++){ float q=th*pow((float(i)+.5)*.1*u,k); s+=sin(q); c+=cos(q); }
+    float t=dot(VERTEX.xz,d), n=dot(NORMAL.xz,d); VERTEX.xz+=d*(s*.262*u+t*(cos(a)-1.)); VERTEX.y+=c*.262*u-2.62*u-t*sin(a); NORMAL=vec3(NORMAL.x+d.x*(n*(cos(a)-1.)+NORMAL.y*sin(a)),NORMAL.y*cos(a)-n*sin(a),NORMAL.z+d.y*(n*(cos(a)-1.)+NORMAL.y*sin(a))); } }
+#endif
 #if !defined(MULTI) && !defined(SHADOWS)
   vMelt=vec2(0.,1.); if(melt.y+melt.w>0.){ float d=distance(uEye,(MODEL_MATRIX*vec4(heart,1.)).xyz); if(melt.y>0.) vMelt.x=1.-clamp((d-melt.x)/melt.y+.5,0.,1.); if(melt.w>0.) vMelt.y=1.-clamp((d-melt.z)/melt.w+.5,0.,1.); }
+#if defined(LEAF) && defined(SPRING)
+  /* he holds a fish up (fish.gd, _shows; uShow: x, z, half its length, how much): reeds and bushes between the eye and it thin away, each whole, for cut off halfway their tops would hang in the air */
+  if(uShow.w>0.){ vec2 pe=MODEL_MATRIX[3].xz-uEye.xz, ae=uShow.xy-uEye.xz; float al=length(ae)+.001, ax=dot(pe,ae)/al, sd=length(pe-ae*(ax/al)), r=uShow.z+.90;
+    vMelt.x=max(vMelt.x,uShow.w*(1.-smoothstep(r,r+.08,sd))*smoothstep(-1.4,-1.32,ax)*(1.-smoothstep(al+.35,al+.43,ax))); }
+#endif
 #endif
 #ifdef MOSSY
 #ifdef MULTI
@@ -240,7 +253,8 @@ void fragment(){
 #ifdef SLIM
     hid*=1.-sl;
 #endif
-    if(al>0.&&al<cl-.35) keep=min(keep,max(hid,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10)); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
+    hid*=1.-uShow.w;     // while he holds a fish up nothing is left of it, not even a face beside the line
+    if(al>0.&&al<cl-.35) keep=min(keep,max(hid,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10*(1.-uShow.w))); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
 #endif
 #ifdef CROWN
   /* the lumps a far crown is made of, light and dark as leaves are; what is finer than a point of the picture evens itself out in the noise's smaller sheets. One look into the noise and nothing cut away: with two and with chinks it cost the card 0.7 ms wherever trees stand */

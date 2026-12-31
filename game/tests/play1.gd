@@ -409,14 +409,10 @@ func _ice() -> void:
 	want(Fish.state() != null and Fish.state().hole, "the line goes down through it")
 	await pic("line", {"dist": 3.6, "pitch": 0.3, "yaw": 0.7})
 	var got := Play.count("fish")
-	for i in 3000:
-		var s = Fish.state()
-		if s == null: break
-		if s.s == "wait" and s.bite > 0.3: click()
-		elif s.s == "play": button(MOUSE_BUTTON_LEFT, s.ten < 0.72 and not s.run)
-		await step()
-	button(MOUSE_BUTTON_LEFT, false)
-	await secs(1.5)
+	await until(func(): return Fish.state() == null or Fish.state().bite > 0.0, 30.0)
+	await fish_led()
+	await secs(3.5)
+	want(Play.count("fish") > got, "a fish through the ice")
 	say("fish: %d" % (Play.count("fish") - got))
 	# standing on thin ice is safe, moving is not
 	Play.S.hp = 100.0
@@ -579,26 +575,16 @@ func _isles() -> void:
 	await hand("rod")
 	var e: Dictionary = Village.places.filter(func(p): return int(p.i) == 5)[0].pier
 	await tp(e.x - e.dx, e.z - e.dz, e.x + e.dx * 10.0, e.z + e.dz * 10.0)
-	for go in 3:      # a fish may get away
-		click()
-		await secs(2.0)
-		if go == 0: await pic("cast", {"dist": 5.0, "pitch": 0.2})
-		var st := func(): return Fish.state()
-		if not await until(func(): return st.call() == null or st.call().bite > 0, 40.0) or st.call() == null:
-			say("no bite")
-			continue
-		button(MOUSE_BUTTON_LEFT)
-		for t in 1500:
-			var f = st.call()
-			if f == null: break
-			if f.run and f.pull: button(MOUSE_BUTTON_LEFT, false)
-			elif not f.run and not f.pull and f.ten < 0.5: button(MOUSE_BUTTON_LEFT)
-			await step()
-		button(MOUSE_BUTTON_LEFT, false)
-		await secs(1.5)
-		if Play.count("fish"): break
-		say("it got away")
-	want(Play.count("fish") > 0, "a fish")
+	for go in 9:      # the perch, what comes by chance, and the pike he turns
+		if not await fish_one(): say("it got away")
+		if Gamli.stage() == "soup": break
+	want(Play.count("fish") > 0 and Gamli.stage() == "soup", "the perch and the small pike")
+	await secs(12.0)
+	Fish.stop()
+	await tp(853.0, 700.0, Gamli.FIRE.x, Gamli.FIRE.y)
+	await secs(40.0)      # he goes up to his fire
+	await _speak("Gamli")
+	want(Play.S.held.has("l_soup") and Gamli.stage() == "done", "the soup, and how it is made")
 
 func _old() -> void:
 	await _hour(10.0)

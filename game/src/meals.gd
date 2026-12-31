@@ -52,7 +52,7 @@ const RECIPES := [
 	{"it": "roastBoar", "c": {"boarMeat": 1, "berries": 4}, "key": "boarMeat"}, {"it": "roastVenison", "c": {"venison": 1, "berries": 4}, "key": "venison"},      # Robin, 2026-12-30: "4 berries 1 meat"
 	{"it": "berryDrink", "c": {"berries": 4}, "key": "berries"},
 	{"it": "grilledFish", "c": {"fish": 1}, "key": "fish"}, {"it": "cookedMeat", "c": {"meat": 1, "berries": 4}, "key": "meat"},
-	{"it": "fishSoup", "c": {"fish": 2, "berries": 2}, "key": "l_fish"}, {"it": "smokedFish", "c": {"fish": 3, "wood": 2, "salt": 1}, "key": "d_smokedFish"},
+	{"it": "fishSoup", "c": {"fish": 2, "berries": 2}, "key": "l_soup"}, {"it": "smokedFish", "c": {"fish": 3, "wood": 2, "salt": 1}, "key": "d_smokedFish"},
 	{"it": "boarStew", "c": {"boarMeat": 1, "mushroom": 1, "berries": 2, "salt": 1}, "key": "d_boarStew"}, {"it": "venisonBerries", "c": {"venison": 1, "berries": 4, "salt": 1}, "key": "d_venisonBerries"},
 	{"it": "angelicaBroth", "c": {"angelica": 2, "mushroom": 1}, "key": "d_angelicaBroth"}, {"it": "leafRoast", "c": {"venison": 1, "angelica": 2}, "key": "d_leafRoast"},
 	{"it": "roseTea", "c": {"roseroot": 1, "berries": 3}, "key": "d_roseTea"}, {"it": "healingDrink", "c": {"roseroot": 2, "berries": 2}, "key": "roseroot"},
@@ -113,6 +113,7 @@ static func read(S: Dictionary) -> void:
 	if not S.get("seen", {}).has("meals"):      # Gamli taught to smoke fish then; now it is in Saltvik's pot
 		S.get_or_add("seen", {}).meals = 1
 		if S.get("held", {}).has("l_fish"): S.held.d_smokedFish = 1
+	if S.get("held", {}).has("l_fish") and not S.get("fishing", {}).has("lesson"): S.held.l_soup = 1      # the soup came with the word on hazel then; now it is a lesson of its own (Gamli)
 	for k: String in S.buffs.keys():
 		if not FOOD.has(k) or S.buffs[k].has("run") and k == "berries": continue
 		var was: Dictionary = S.buffs[k]

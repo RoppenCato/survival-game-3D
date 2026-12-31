@@ -25,7 +25,8 @@ const LEADS := {
 	"quest.sail": [["swapped:loomParts", "jorunn"], ["held:flax", "isle:3"], [null, "home"]],
 	"quest.sail-out": [[null, "out"]],
 	"quest.elm-bow": [["held:elmWood", "isle:4"]],
-	"quest.fish": [["talk:gamli:lesson", "gamli"]],
+	"quest.fish": [[null, "gamli"]],
+	"quest.gudrun": [["talk:nanna:gudrun", "nanna"], ["talk:ketil:gudrun", "ketil"], ["caught:gudrun", "reeds"], ["talk:gamli:hook", "gamli"], [null, "ketil"]],
 	"quest.saltvik": [[null, "jorunn"]],
 	"quest.old-man": [[null, "isle:3"]],
 	"quest.south": [[null, "at:steinborg"]],
@@ -174,6 +175,7 @@ static func _spot(w: String) -> Dictionary:
 			var l: Dictionary = Ch1._land(int(a))
 			return _ring(l.cx, l.cz, minf(l.r * 0.8, WIDE.isle))
 		"way": return _way(a)
+		"reeds": return _ring(Gudrun.HOME.x, Gudrun.HOME.y, 16.0) if Waters.at_home() else _way("home")
 		"look": return _ring(Ch1.LOOKOUT.x, Ch1.LOOKOUT.y) if Waters.at_home() else _way("home")
 		"at": return _at(a)
 		"cave", "altar", "house":

@@ -29,6 +29,7 @@ Python script, so a change is a number changed and the script run again. Paths b
 | his better clothes | `wardrobe.py` (its own `PEOPLE_CACHE`: `rig` once, `part`, `join`; the head of the file says how) | nothing, it has no movements |
 | armour, helms and what else came with chapter 2, for him and for all men | `armoury.py` (the same way; `docs/state/arms.md`) | nothing |
 | people | `people.py` with `PEOPLE_CACHE=<work>/parts`: `rig` once, `part <mesh ..>` (several Blenders at once), `join <out.glb> [mesh ..]` | graft, below |
+| children (2026-12-31): no figure of their own but people's, its bones made to a child's measure in the game (`game/src/young.gd`) | their heads as people's: `people.py part head_girl_1 head_girl_1_hair` ... (`child_` in `people_faces.py`: `girl_1`, `girl_2`, `boy_1`, `boy_2`) | graft; then `python tools/sculpt/young_wear.py`: a girl's plain gown, bare feet and shins |
 | Arnor | `arnor.py -- <work>/arnor.glb` | `moves_people.py arnor` (after `people`: his gaits are theirs) |
 | deer, boar (`beasts.py -- deer ..`), wolf, bear (`beasts1.py -- wolf ..`) | starts from the 2D studio's `.blend` for deer and boar: `C:/dev/SG/Art Director/work/`, only read | `moves_beasts.py <beast> from=<work> out=game/models` |
 | cow, sheep, goat, hen | `beasts2.py -- cow <work>/cow.glb` | the same |
@@ -177,6 +178,9 @@ halts for a moment at each round.
 - **An apron or a cloak needs 13 mm over the gown**, whose pleats are 10 mm deep: at 4 mm they cut through.
 - **What lies over the shoulders is shaped with the arms down** (`tools/sculpt/drape.py`): the bodies are built with their arms out, and a cloak cut over them stood up in ears when they fell. `cloak()` lets its
   net hang over a body with the arms down until it is still, then puts each point back to where its bones expect it. The chains of the people's cloak are `WOOL` in `man.py`, those of the hero's capes `CAPE`.
+
+- **What people have in their hands, on their heads and on their backs (`life_*`, 2026-12-31; `tools/sculpt/life_things.py`):** sixty-odd plain things, most of 100 to 900 triangles, for `docs/state/figures.md`, "What people do". One or several anew: `sh tools/sculpt/one.sh life_things <work> life_cap_1,life_cap_2`, then `--import` once.
+  Each is made as it is held: nought in the fist, the haft along y, the working end up; a hat has nought where the head begins (1.575 m up on one of 1.80 m) and is laid on the hair by `skull(t, v, grow)`.
 
 ## The town of stone and timber (`city_*`)
 

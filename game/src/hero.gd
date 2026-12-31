@@ -149,6 +149,7 @@ func start(_things: Things, at_: Vector3) -> void:
 	for n: String in ["R", "L", "arm"]: fig.place(n)
 	body = Body.new(fig)
 	fig.body = body
+	body.steps = Body.Footwork.new(body)
 	fig.over = true
 	sling = Sling.new(fig)
 	hang = Hang.new(fig)
@@ -403,6 +404,9 @@ func tick(dt: float) -> void:
 		return
 	var fwd := (1.0 if I.k.w or I.auto else 0.0) - (1.0 if I.k.s else 0.0)
 	var side := (1.0 if I.k.d else 0.0) - (1.0 if I.k.a else 0.0)
+	if Fish.takes():      # they lead the fish
+		fwd = 0.0
+		side = 0.0
 	var eye: float = Main.it.view.yaw
 	var face: bool = facing or is_("face") or turn_to != null and not one.is_empty()
 	var rooted: bool = is_("root") or down
@@ -876,8 +880,13 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	var U := fig.up
 	# one clock for the steps of walk, jog and run, so that one passes into the other on the same foot; from a stand it begins with a push
 	var gc := GO.has(lo)
+	var foot: float = body.steps.sense(dt, self, lo, rl) if body.steps else NAN      # he has just set off, stopped or turned about
+	if body.steps:
+		kl = body.steps.sooner(kl)
+		if up == lo: ku = kl
 	if gc:
 		if not going: gait = 0.45 if r < 0.0 else gait if not dash.is_empty() else 0.30
+		if not is_nan(foot): gait = foot
 		gait = fposmod(gait + rl * dt / fig.span(lo), 1.0)
 		going = true
 	elif dash.is_empty(): going = false
@@ -906,6 +915,7 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	L.advance(dt)
 	U.advance(dt)
 	fig.sample()
+	if body.steps: body.steps.over(dt, fig)
 	_hush = toward(_hush, 1.0 if _under_it and gc and up == lo and not tracked else 0.0, 11.0, dt)
 	if _hush > 0.01: Man.quiet(fig, 0.42 * _hush)      # his elbows would go through the shield on his back: only as his arms swing with his steps, never while they do something else (until 2026-12-30 he let the drawn bow sink a foot as he went)
 	_pose(dt, o, acts, tracked, hopping, rest, F, I, lo, up)

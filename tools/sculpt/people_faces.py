@@ -173,4 +173,25 @@ FOLK.update({
     # Asa, a weaver, the eldest but for Hallveig: hollow-cheeked, grey at the temples, kind
     'asa': woman_(51, FADED, WL(20.8), dict(FAIR_S, skin='#dca888'), lambda h, c, l: scarf(h, l, c, .5, ('#8d8478', '#bdb3a4', '#ded6c8'), (14, 12), 30.5, .55), iris='#5f7a5a', jw=.77, jr=.72, chin=.70, cb=1.18, sunk=.50, nb=.80, nl=.15, nz=-.42, hump=.2, eo=.52, et=.02, hood=.35, bag=.6, lf=.85, mc=.08, browth=.66, browup=.20, browin=.85, neck=.78, age=.8, lip='#a8655a'),
 })
+# ---------------------------------------------------------------- the children's (src/young.gd): a round skull over a small face, eyes large and low in it, a nose hardly begun, no neck to speak of
+KID = dict(FEM, jw=.80, jr=1.02, chin=1.05, cb=.80, cx=1.00, ck=.50, br=.05, nb=.68, nl=-1.25, nz=.42, hump=-.1, lf=1.15, lw=.78, mc=.22, eo=.92, es=1.26, et=-.10, neck=.86, browth=.42, browup=.70, browin=.95, rosy=.30, lash=False, soft=14, lip='#c06a5c', tris=2600)
+def low_face(L, k=.86):
+    """a child's face is short: what lies under the eyes drawn up toward them"""
+    for g in L:
+        z = g.p[:, 2]; g.p[:, 2] = np.where(z < 13, 13 - (13 - np.maximum(z, -1)) * k + np.minimum(z + 1, 0) * 1.0, z)
+def rested(h):
+    """none of the shade round a grown one's eyes, but for the line of the lids"""
+    k = h.face; x, y, z = np.abs(k.p[:, 0]), k.p[:, 1], k.p[:, 2]; eo = h.a['eo']; near = np.exp(-((x - 3.6) / 3.0) ** 2 - ((z - 12.9) / 2.6) ** 2) * ss(-4, -7, y); lid = ss(1.75, 1.25, np.abs(z - 12.84) / eo) * ss(2.6, 2.1, np.abs(x - 3.65))
+    light = hx(h.a['skin']) * .97; k.c = lerp(k.c, np.maximum(k.c, light), np.clip(near * 1.25 * (1 - lid), 0, .85)[:, None])
+def child_(seed, cols, line, skin, hair, more=None, **k):
+    def f(): h = Head(seed, **{**KID, **dict(brow=brows(cols, 1.0), line=line), **skin, **k}); rested(h); hair(h, cols, line); more and more(h); low_face(h.L); return out_h(h, [chestskin(h.a['skin'], .10)])
+    return f
+def bowl(ln=5.0, thick=1.7, fringe=5): return lambda h, c, line: (h.hair(c, (0, .30, .20), lambda a, Z: thick + .3 * ss(20, 25, Z), line, 1100, 8.5, 1.0), nape(h, 11, ln, 0, 1.35, .3, .6), [h.strand([h.on(u * .9, .55, thick + .3), h.on(u * 1.0, .85, thick + .4), h.on(u * 1.02, 1.12, 1.1), h.on(u * 1.0, 1.24 + .03 * math.sin(u * 9), .7)], [.5, 1.3, 1.25, .25], [.2, .4, .3, .06], lambda p: p - C0, 6) for u in np.linspace(-.8, .8, fringe)])
+def tousled(): return lambda h, c, line: (h.hair(c, (0, .75, -.30), lambda a, Z: 1.5 + .5 * ss(20, 25, Z), line, 1100, 7.0, 1.3), combed(h, 9, 1.02, 2.6, 0, None, .8), nape(h, 11, 5.5, 0, 1.3, .7, .8), [h.strand([h.on(t, .85, 1.5), h.on(t + .1, 1.02, 2.0), h.on(t + .22, 1.18, 1.0)], [.6, .8, .08], [.25, .3, .05], lambda p: p - C0, 5) for t in (-.55, -.1, .30)])
+FOLK.update({
+    'girl_1': child_(61, SUN, WL(20.2), PALE_S, lambda h, c, l: (parted(h, l, c, 1.2, .8, 8), plaits(h, 1.35, 19, 13, '#a5392f'), loose(h, .8)), lambda h: freckles(h, 24, '#b0683f'), iris='#5b93b0'),
+    'girl_2': child_(62, CHEST, WL(20.0), FAIR_S, lambda h, c, l: (h.hair(c, (0, .80, -.62), lambda a, Z: 1.4, l, 1300, 8, .9, part=.8, edge=.3), nape(h, 13, 12.0, 0, 1.55, .5, 1.0), combed(h, 9, 1.02, 2.0), loose(h, .8)), iris='#6a5236', ck=.60),
+    'boy_1': child_(63, SANDY, manline(19.8, 11, 6), WIND_S, tousled(), lambda h: freckles(h, 30, '#8e5132'), iris='#5f8a9a', jw=.84, jr=1.06),
+    'boy_2': child_(64, UMBER, manline(19.6, 11, 6.5), FAIR_S, bowl(), iris='#6f8450', jw=.83, chin=1.10, eo=.86),
+})
 for n_, f_ in FOLK.items(): M['head_' + n_] = f_

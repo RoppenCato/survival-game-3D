@@ -9,6 +9,7 @@ const HOME := [
 	["lampW", 0, Vector3(1, 0, 6.5), Vector3(1.75, 1.75, 4)],
 	# along the west side, under the eaves
 	["stackA", 0, Vector3(-7, 0, -3), Vector3(-4, 0.6, -3)], ["stackA", 0, Vector3(-7, 0, -1), Vector3(-4, 0.6, -1)], ["stackB", 0, Vector3(-7, 0, 1), Vector3(-4, 0.6, 1)], ["casks", 0, Vector3(-7, 0, 3), Vector3(-4, 0.4, 3)],
+	["pikeW", 0, Vector3(-7, 0, -2), Vector3(-4, 1.9, -2)],
 	# and the east
 	["woodbine", 0, Vector3(7, 0, 3), Vector3(4, 1.2, 3)], ["hops", 0, Vector3(7, 0, -3), Vector3(4, 1.2, -3)], ["benchB", 0, Vector3(7, 0, 1), Vector3(4, 0.3, 1)], ["rackW", 0, Vector3(7, 0, 1), Vector3(4, 1.75, 1)], ["boxA", 0, Vector3(7, 0, -1), Vector3(4, 0.8, -1)],
 	# within

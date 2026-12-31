@@ -96,8 +96,6 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 		else: h.reach.R = HIGH if fast else LOW
 	if own and arm and not (h.is_("root") and not o.has("track")):
 		h.reach.L = SIDEHURT if h.is_("hurt") else SIDESTOOP if h.stoops else SIDELOW if I.sneak_on and h.ground else SIDEW if hopping else _by_hip(h) if dashing else SIDERUN if fast or not h.ground else SIDEW if h.speed > 0.4 else SIDE
-	var f: Variant = Fish.hands()
-	if f: h.reach = {"R": f.R, "L": f.L}
 	if h.torch_on and own and not (not o.is_empty() and not h.is_("hurt") and k == "torch"): h.reach["L" if brand else "R"] = (BRAND_L_LOW if h.stoops else BRAND_L_RUN if fast else BRAND_L) if brand else BRAND_R_LOW if h.stoops else BRAND_R_RUN if fast else BRAND_R
 	if own and not dashing and not I.build and aware and k != "bow" and not I.sneak_on and h.speed <= 0.4:
 		h.stance = Greats.ready(k) if k in Arms.TWO else Strokes.without(Strokes.POSE.readyBare, "RL") if not h.in_hand.has("R") else Strokes.POSE.ready if arm else Strokes.without(Strokes.POSE.readyBare, "L") if brand else Strokes.POSE.readyBare

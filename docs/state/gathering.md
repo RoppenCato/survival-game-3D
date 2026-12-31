@@ -17,6 +17,6 @@ Angus, GD, 2026-12-28. Code: `game/src/gather.gd` (`Gather`), `fish.gd` (`Fish`)
   stone, a small rock 2 or 3, a boulder up to 14 (`Quarry.SIZES`, mine). Cracks run from where the pick bit, longer with every blow; then it goes to pieces that tumble. What does not break (the mountain and its cliffs,
   a cairn, a carved stone, a grave) rings under the pick and throws a spark. Test: `bot=quarry_test`.
 - **Growing back:** a tree after 4 days, a rock after 5, small things by the next morning.
-- **Fishing** (`Fish`): cast, wait for the dip, press; then hold to pull and let go when the line is tight. The interface reads `Fish.gauge()`.
+- **Fishing** has a file of its own since 2026-12-31: `docs/state/fishing.md`.
 
 Tested: by script and pictures at 3440 by 1440 (a birch, a spruce), and a pine felled in play takes 2.4 s and gives all its wood after 8 s. Not judged by Robin: how it feels in the hand.

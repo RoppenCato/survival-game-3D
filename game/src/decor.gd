@@ -10,7 +10,7 @@ enum {SIDE, WALL, OVER, TABLE, FLOOR, SOIL}      ## at a joint, a door, a window
 const TILES := {
 	"prop": {"n": "Leaning prop", "of": [["prop", 0, SIDE], ["prop", 1, SIDE], ["prop", 2, SIDE]], "needs": "outside"},
 	"hood": {"n": "Over a door", "of": [["hood", 0, SIDE], ["hood", 1, SIDE], ["hood", 2, SIDE], ["hood", 3, SIDE], ["frame", 0, SIDE]], "needs": "opening"},
-	"hung": {"n": "Hung on a wall", "of": [["hung", 0, WALL], ["hung", 1, WALL], ["hung", 2, WALL], ["hung", 3, WALL], ["rackW", 0, WALL], ["wreath", 0, WALL]], "needs": "a_wall"},
+	"hung": {"n": "Hung on a wall", "of": [["hung", 0, WALL], ["hung", 1, WALL], ["hung", 2, WALL], ["hung", 3, WALL], ["rackW", 0, WALL], ["wreath", 0, WALL], ["pikeW", 0, WALL]], "needs": "a_wall"},
 	"weave": {"n": "Hanging, banner", "of": [["weave", 0, WALL], ["clothB", 0, WALL], ["clothC", 0, WALL], ["bannerA", 0, WALL], ["bannerB", 0, WALL], ["poleA", 0, SOIL], ["poleB", 0, SOIL]], "needs": "a_wall"},
 	"shelfP": {"n": "Shelf, pegs", "of": [["shelfP", 0, WALL], ["shelfB", 0, WALL], ["toolsW", 0, WALL], ["pegs", 0, WALL], ["dishA", 0, TABLE], ["dishB", 0, TABLE]], "needs": "a_wall"},
 	"lampW": {"n": "Lamp", "of": [["lampW", 0, WALL], ["bowlW", 0, WALL], ["copperLamp", 0, WALL], ["lampO", 0, OVER], ["bowlO", 0, OVER], ["lampT", 0, TABLE], ["lampT", 0, FLOOR], ["lampP", 0, SOIL]], "needs": "wall_or_beam"},
@@ -28,6 +28,7 @@ const TILES := {
 const FORMS := {
 	"rackW": {"n": "Weapon rack", "on": "wall", "of": [["decoRack"]], "rect": [-0.74, -0.54, 1.66, 0.95], "deep": 0.15, "c": {"wood": 3, "flint": 1}, "need": ["flint"]},
 	"wreath": {"n": "Wreath", "on": "wall", "of": [["decoWreath"]], "rect": [-0.30, -0.30, 0.60, 0.66], "deep": 0.14, "c": {"fiber": 2}, "stuff": "straw"},
+	"pikeW": {"n": "Long Gudrun's head", "on": "wall", "of": [["gudrunHead"]], "rect": [-0.14, -0.25, 0.28, 0.44], "deep": 0.45, "c": {"gudrunHead": 1}, "need": ["gudrunHead"]},
 	"pegs": {"n": "Pegs for a thing", "on": "wall", "of": [["decoPegs"]], "rect": [-0.60, -0.24, 1.20, 0.46], "deep": 0.16, "c": {"wood": 1}},
 	"weave": {"n": "Long hanging", "on": "wall", "of": [["decoWeave"]], "rect": [-1.48, -0.40, 2.96, 0.80], "deep": 0.07, "c": {"flax": 4, "berries": 1}, "need": ["flax"], "stuff": "straw"},
 	"clothB": {"n": "Hanging, horses", "on": "wall", "of": [["wallHanging_2", 0, 0.325, 0]], "rect": [-1.40, -0.43, 2.80, 0.86], "deep": 0.08, "c": {"flax": 4, "berries": 1}, "need": ["flax"], "stuff": "straw"},
