@@ -618,3 +618,186 @@ func _well(y: float, s: int) -> void:
 	for z: int in [-1, 1]: P("floor", -s, y, z)
 	for i in 4: P("floorS", s * 0.5, y, -1.5 + i)
 	P("floorS", s * 1.5, y, 1.5 * s)
+
+## Round timbers laid side by side on the ground: they cannot be stacked, a beam lies 0.3 under its line and its line may be 0.32 over the ground.
+func logs_by(x: float, z: float, turn := 0.0, n := 3) -> void:
+	for i in n: P("beam", x + sin(turn) * 0.3 * i, ground(x + sin(turn) * 0.3 * i, z + cos(turn) * 0.3 * i) + 0.30, z + cos(turn) * 0.3 * i, turn)
+
+## A bed for herbs two metres long, edged with timbers let into the ground; its earth is painted first.
+func bed_of(x: float, z: float, turn := 0.0, wide := 0.5) -> void:
+	var side := Vector3(sin(turn), 0, cos(turn)) * wide
+	for s: int in [-1, 1]: P("beam", x + side.x * s, ground(x + side.x * s, z + side.z * s) + 0.30, z + side.z * s, turn)
+	var on := Vector3(cos(turn), 0, -sin(turn))
+	path("moss", 0.6, [[x - on.x * 0.5, z - on.z * 0.5], [x + on.x * 0.5, z + on.z * 0.5]])
+
+## 7. A smithy: the forge open to the south under posts, stone at its back and beside the fire, a raised roof over the hole the smoke goes out by; the smith's own room of clay beside it, a lean-to for charcoal at the other end; before it beaten earth,
+## the furnace and the charcoal clamp behind a low stone wall, a garden on the room's side.
+func _smithy() -> void:
+	flat(0.0, 10.0, 0.08)
+	var g := -0.08
+	path("earth", 2.6, [[-5, -1.4], [-1, -1.4], [-1, 1.6], [-5, 1.6], [-5, 5], [2, 5]])
+	path("earth", 2.2, [[-7, 4.4], [-10, 3.6], [-9.8, -0.8], [-7, -1], [-7.4, 2.6]])
+	path("earth", 1.7, [[6.4, 2.4], [6.4, -2.4]])
+	floors("floor", 0, 4, -3, 3)
+	for x: int in [-5, -3, -1]: P("stoneT", x, 0, -3)
+	for x: int in [1, 3]: P("daub", x, 0, -3, 0.0, 0)
+	for z: int in [-2, 0]: P("stoneT", -6, 0, z, H)
+	P("stoneT", 0, 0, -2, H)
+	P("door", 0, 0, 0, H, 0)
+	P("stoneT", 0, 0, 2, H)
+	P("window", 1, 0, 3, 0.0, 1)
+	P("door", 3, 0, 3, 0.0, 1)
+	P("daub", 4, 0, -2, H, 0)
+	P("window", 4, 0, 0, H, 1)
+	P("daub", 4, 0, 2, H, 1)
+	posts([[-6, 3], [-4, 3], [-2, 3], [0, 3], [-6, 1], [4, 3], [4, -3]])
+	P("stoneW", -5, g, 3)
+	for x in range(-5, 4, 2): P("beam", x, W, 3)
+	P("beam", -6, W, 2, H)
+	for x: int in [-4, -2, 0]: for z: int in [-2, 0, 2]: P("beam", x, W, z, H)
+	for x: int in [-4, -2, 0]: for z: int in [-1, 1]: P("post", x, W, z)
+	for x in range(-5, 4, 2):
+		for s: int in [-1, 1]: P("roofT", x, W, 2 * s, 0.0 if s > 0 else PI)
+		if x in [-5, 1, 3]: P("roofT", x, W + 2, 0, 0.0)
+	for x: int in [-3, -1]:
+		for s: int in [-1, 1]:
+			P("beam", x, W * 2, s)
+			P("roofS", x, W * 2, 0.5 * s, 0.0 if s > 0 else PI)
+	for x: int in [-6, 4]:
+		for s: int in [-1, 1]: P("gable", x, W, 2 * s, -H * s)
+		P("wall", x, W, 0, H, 2)
+	# the lean-to for charcoal
+	for z: int in [-2, 0]: P("roofL", -7, W - 1, z, -H)
+	for z: int in [-3, -1, 1]: P("postS", -8, 0.24, z)
+	for z: int in [-2, 0]: P("beam", -8, W - 1, z, H)
+	P("half", -7, g, -3, 0.0, 1)
+	P("hood", 3, 0, 3, 0.0, 2)
+	P("hung", 4, 1.75, -2, H, 3)
+	for x: int in [-5, -1]: P("hung", x, 1.75, -3, 0.0, 0)
+	P("found", 3, -0.04, 4)
+	# the forge
+	P("smithHearth", -4.3, g, -2.2)
+	P("anvil", -3.4, g, -0.5, 0.5)
+	P("bench", -1.0, g, -2.35)
+	P("barrel", -5.4, g, -0.7)
+	P("barrel", -2.4, g, -2.5, 1.0)
+	P("seat", -1.2, g, 1.2, 0.4)
+	P("chest", -0.45, g, -1.0, -H)
+	P("torch", -2.2, g, 2.5)
+	# the smith's room
+	P("bed", 1.3, 0, -2.3)
+	P("chest", 3.4, 0, -2.5)
+	P("table", 3.3, 0, 0.2, H)
+	P("seat", 2.6, 0, 0.2, H)
+	P("rug", 1.6, 0, 0.3)
+	P("copperLamp", 3.92, 1.9, 1.6, -H)
+	P("barrel", 0.5, 0, 2.4)
+	# out of doors
+	P("furnace", -10.6, ground(-10.6, 3.6), 3.6, 0.6)
+	P("charClamp", -10.4, ground(-10.4, -0.4), -0.6)
+	for x: int in [-9, -11]: P("stoneW", x, g, -3)
+	for z: int in [-2, 0, 2]: P("stoneW", -12, g, z, H)
+	logs_by(-7.0, -2.5, 0.0, 4)
+	P("barrel", -7.5, g, 0.4)
+	P("barrel", -8.7, ground(-8.7, 2.0), 2.0, 0.7)
+	P("seat", 1.0, ground(1, 3.6), 3.6)
+	P("barrel", 0.15, ground(0.1, 3.7), 3.7)
+	for x: int in [5, 7]: P("wattle", x, g, 3)
+	for z: int in [2, 0, -2]: P("wattle", 8, g, z, H)
+	for x: int in [5, 7]: P("wattle", x, g, -3)
+	for z: float in [1.9, 0.0, -1.9]: bed_of(6.6, z)
+	path("earth", 1.2, [[2, 5], [2, 9], [0, 14], [0, 24]])
+	P("lampP", 3.6, ground(3.6, 7.4), 7.4, 2.4)
+	eyes = {"a": [Vector3(-9.5, 1.7, 10.5), Vector3(-2.0, 2.1, -0.4)], "b": [Vector3(10.5, 1.7, 9.5), Vector3(0.6, 2.2, 0)], "c": [Vector3(8, 110.5, 13), Vector3(-2, 0.4, 0)], "d": [Vector3(-0.7, 101.7, 2.4), Vector3(-4.2, 1.1, -1.8)], "e": [Vector3(-7, 1.7, 13), Vector3(-1.2, 2.0, 0)]}
+	man = Vector3(-3.2, 0, 1.0)
+	walk = [Vector3(-3, 0, 8), Vector3(-3, 0, 2), Vector3(-1.4, 0, 0), Vector3(1, 0, 0), Vector3(3, 0, 1.6), Vector3(3, 0, 5), Vector3(-7, 0, 5), Vector3(-7, 0, 2), Vector3(-5.6, 0, 1.9)]
+
+## 8. A house on a steep slope, its gable to the valley: its floor level on posts, a cellar of stone under it, laths under the deck; the back of stone against the hill, logs along the sides, clay toward the view, a dairy of clay grown on; a low roof over it all,
+## a deck before it and a gallery down the west side, from there a stair down to the path. Below it terraces held by low walls, with beds.
+func _slope() -> void:
+	flat(-4.0, -47.0, 0.0)
+	O.y = Land.height(O.x, O.z - 4.0) + 0.12
+	var F := "floorP"
+	floors(F, -3, 3, -4, 4)
+	floors(F, -3, 3, 4, 6)
+	floors(F, -5, -3, -4, 6)
+	floors(F, 3, 5, -4, 0)
+	for x: int in [-2, 0, 2]: P("stoneT", x, 0, -4)
+	P("logs", 3, 0, 3, H, 0)
+	P("window", 3, 0, 1, H, 0)
+	P("door", 3, 0, -1, H, 0)
+	P("logs", 3, 0, -3, H, 0)
+	for z: int in [3, -3]: P("logs", -3, 0, z, H, 0)
+	P("window", -3, 0, 1, H, 0)
+	P("door", -3, 0, -1, H, 0)
+	for x: int in [-2, 2]: P("window", x, 0, 4, 0.0, 1)
+	P("door", 0, 0, 4, 0.0, 0)
+	# the dairy
+	P("stoneT", 4, 0, -4)
+	P("daub", 5, 0, -3, H, 0)
+	P("daub", 5, 0, -1, H, 1)
+	P("window", 4, 0, 0, 0.0, 1)
+	for z in range(-3, 6, 2):
+		for s: int in [-1, 1]: P("roofL", 2 * s, W, z, H * s)
+		P("roofL", 0, W + 1, z, H)
+		P("roofL", -4, W - 1, z, -H)
+	for z: int in [-3, -1]: P("roofL", 4, W - 1, z, H)
+	for z: int in [-4, 4]:
+		for s: int in [-1, 1]: P("gableL", 2 * s, W, z, 0.0 if s > 0 else PI)
+		P("half", 0, W, z, 0.0, 1)
+	posts([[-3, 6], [3, 6], [-1, 6], [1, 6]])
+	for z: int in [-4, -2, 0, 2, 4, 6]: P("postS", -5, 0.3, z)
+	for x: int in [-2, 0, 2]: P("beam", x, W, 6)
+	for z in range(-3, 6, 2): P("beam", -5, W - 1, z, H)
+	for s: int in [-1, 1]: P("beam", 3 * s, W, 5, H)
+	# under the floor: the cellar, open to the valley under the deck
+	var low := ground(0, 4) + 0.1
+	for x: int in [-2, 2]: P("stoneT", x, low, 4)
+	P("door", 0, low, 4, 0.0, 1)
+	for z: int in [1, 3]: P("skirtS", 3, 0, z, H)
+	P("skirtS", 4, 0, 0)
+	for z: int in [-3, -1]: P("skirtS", 5, 0, z, H)
+	for z: int in [1, 3, 5]: P("skirt", -5, 0, z, -H, 3)
+	P("skirt", -4, 0, 6, 0.0, 3)
+	P("skirt", 3, 0, 5, H, 3)
+	for x: int in [-2, 0, 2]: P("rail", x, 0, 6, 0.0, 1)
+	P("rail", -4, 0, 6, 0.0, 1)
+	P("rail", 3, 0, 5, H, 1)
+	for z: int in [5, 3, 1, -3]: P("rail", -5, 0, z, H, 1)
+	P("stair", -6.2, -W, -1, H)
+	push(3, 0, 1, 2)
+	P("hood", 3, 0, 1, H, 1)
+	P("hung", 3, 1.75, 3, H, 2)
+	P("hung", 5, 1.5, -3, H, 3)
+	P("hung", 0, W + 0.9, 4, 0.0, 1)
+	for z: int in [-3, 3]: P("hung", -3, 1.75, z, -H, 0)
+	# the terraces
+	path("earth", 1.5, [[-9.0, -1], [-9.6, 3], [-7.6, 7.2], [-3, 7.6], [2, 7.6]])
+	path("earth", 1.2, [[-7.6, 7.2], [-8.6, 11], [-5, 15], [0, 18], [2, 27]])
+	path("earth", 1.5, [[-2, 10.2], [5, 10.2]])
+	for x: int in [-2, 0, 2, 4, 6]: P("stoneW", x, ground(x, 9) - 0.25, 9)
+	for x: int in [-4, -2, 0, 2, 4, 6]: P("stoneW", x, ground(x, 12) - 0.25, 12)
+	for x: float in [-1.6, 1.4, 4.4]: bed_of(x, 10.5)
+	for z: int in [10, 12, 14]: P("wattle", 7.5, ground(7.5, z), z, H)
+	P("lampP", -6.2, ground(-6.2, 8.6), 8.6, 0.8)
+	P("lampP", -8.4, ground(-8.4, 0.4), 0.6, 1.8)
+	P("chest", 1.9, ground(1.9, 7.2) , 7.2)
+	P("barrel", 3.0, ground(3.0, 7.2), 7.2)
+	P("seat", 1.6, 0, 4.7)
+	P("barrel", -2.4, 0, 4.7)
+	P("barrel", -4.4, 0, -3.3)
+	# within
+	P("hearth", 0, 0, -1.4)
+	P("bed", 1.8, 0, -3.3)
+	P("bed", -1.6, 0, -3.3)
+	P("table", 1.6, 0, 2.6)
+	P("seat", 1.6, 0, 1.8)
+	P("rug", -0.6, 0, 1.4, 0.3)
+	P("loom", -2.5, 0, 2.7, H)
+	P("copperLamp", 1.0, 1.9, 3.92, PI)
+	P("chest", 2.6, 0, -2.2, -H)
+	P("table", 4.3, 0, -3.2)
+	P("barrel", 4.5, 0, -0.6)
+	eyes = {"a": [Vector3(10.5, 1.7, 16.5), Vector3(-0.3, 0.0, 1)], "b": [Vector3(-14, 1.7, 12), Vector3(-1.4, 0.3, 1)], "c": [Vector3(12, 107, 17), Vector3(-0.5, -1.5, 2)], "d": [Vector3(2.4, 101.7, -2.4), Vector3(-0.8, 1.0, 3)], "e": [Vector3(3, 1.7, 21), Vector3(-0.6, 0.2, 0)]}
+	man = Vector3(0.6, 0, 7.4)
+	walk = [Vector3(-9, -4, 3), Vector3(-9, -W, -1), Vector3(-6.2, -1.4, -1), Vector3(-4, 0, -1), Vector3(-1.6, 0, -1), Vector3(1.6, 0, -0.2), Vector3(4, 0, -1.4), Vector3(1.6, 0, -0.2), Vector3(0, 0, 2.6), Vector3(0, 0, 5), Vector3(-4, 0, 5), Vector3(-4, 0, 1)]

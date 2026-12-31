@@ -1,6 +1,6 @@
 extends "res://tests/tries_plans.gd"
 ## The ten builds stood up and looked at: from two sides at eye height, from above, from inside, all at eleven, and of an evening with their lights.
-##   GODOT="--fixed-fps 60" W=3440 H=1440 T=110 sh tools/run.sh ground=build bot=tries_look only=hut,long out=C:/folder most=100 [see=a,b,c,d,e] [near=name:eye x,y,z,to x,y,z/...]
+##   GODOT="--fixed-fps 60" W=3440 H=1440 T=110 sh tools/run.sh ground=build bot=tries_look only=hut,long out=C:/folder most=100 [see=a,b,c,d,e,f] [near=name:eye x,y,z,to x,y,z/...]
 
 func play() -> void:
 	main.building(false)
@@ -20,10 +20,13 @@ func play() -> void:
 				await shot("%d_%s_%s" % [n, name_, w.get_slice(":", 0)], Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]))
 			continue
 		for e: String in str(main.args.get("see", "a,b,c,d,e")).split(","):
-			Yard.hour = 19.6 if e == "e" else 11.0
-			if e == "e": await secs(4.0)
-			if e in ["a", "e"]: await tp(O.x + man.x, O.z + man.z, O.x + man.x * 0.4, O.z)
-			else: h().place(O + (eyes[e][0] as Vector3) * Vector3(4, 0, 4) + Vector3(0, 0, 14), 0.0)
+			Yard.hour = 19.6 if e == "e" else 21.0 if e == "f" else 11.0      # f: the evening picture once more, at nine
+			if e in ["e", "f"]: await secs(4.0)
+			if not eyes.has(e): eyes[e] = eyes.e
+			if e in ["a", "e", "f"]: await tp(O.x + man.x, O.z + man.z, O.x + man.x * 0.4, O.z)
+			else:      # out of the picture: thirty metres behind the eye
+				var back := ((eyes[e][0] - eyes[e][1]) as Vector3) * Vector3(1, 0, 1)
+				h().place(Vector3(O.x + eyes[e][0].x, 0, O.z + eyes[e][0].z) + back.normalized() * 30.0, 0.0)
 			await shot("%d_%s_%s" % [n, name_, e], eyes[e][0], eyes[e][1])
 		Yard.hour = 11.0
 
