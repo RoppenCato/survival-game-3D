@@ -125,6 +125,9 @@ func rests(s: Stick, e: float, i: int, S: Array[Stick], cells: Dictionary) -> bo
 	if s.p.k == "floorP" and absf(s.X.basis.x.y) > 0.9: return true      # its posts: the card makes them as long as they have to be
 	if Opening.knows(s.p.k) and absf(s.X.basis.x.y) > 0.9 and s.half.x < 0.45: return true      # a shutter
 	if s.X.origin.y < Build.ground_at(s.X.origin.x, s.X.origin.z) + LOW and s.p.K.deck: return true
+	if s.p.K0.cut != null and s.p.K.fam in ["W", "P"]:      # what stands up over the slope that cut it is not drawn
+		var l := s.p.X.affine_inverse() * (s.X * Vector3(e * s.half.x, 0, 0))
+		if l.y > s.p.K0.cut.high(l.x) - 0.02: return true
 	if s.p.K.askew and s.p.K.deck and Build._top(s.p, s.X * Vector3(e * (s.half.x - 0.05), 0, 0), 0.0, 0.0) < -1e8: return true      # the card cuts it off along a round wall
 	var up := s.half.y * absf(s.X.basis.y.y) + s.half.z * absf(s.X.basis.z.y) + 0.02
 	for d: float in [0.02, 0.0, -0.08, -0.16, -NEAR_END]:
