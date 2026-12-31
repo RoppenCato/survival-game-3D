@@ -148,27 +148,38 @@ func _panes() -> void:
 			var r: Variant = Houses.room_at(inside.x, inside.z)
 			if r == null or r.get("lot") and r.lot.get("ruin"): continue
 			at.append(t)
-			var s := source(t * Vector3(0, 1.15, 2.1), 1.0, 9.0, OIL, 0.0)
-			s.under = false
-			s.pane = true
+			before_window(t)
 	for f: Dictionary in Data.home().get("lit", []):        # and those of the houses that are one shape: {x, y, z: its middle, a, w, h}
 		var b := Basis(Vector3.UP, f.a).scaled_local(Vector3(f.w / 0.94, f.h / 0.78, 1.0))
 		at.append(Transform3D(b, Vector3(f.x, f.y, f.z) - b * Vector3(0, 1.61, -0.02)))
+	add_child(window_panes(at))
+
+## Windows that shine at night, seen from outside; and the light that falls out of one on the ground before it (hearths.gd has them for what he builds).
+static func window_panes(at: Array[Transform3D]) -> MultiMeshInstance3D:
 	var q := QuadMesh.new()
 	q.size = Vector2(0.94, 0.78)
 	q.center_offset = Vector3(0, 1.61, -0.02)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = q
-	mm.instance_count = at.size()
-	for i in at.size(): mm.set_instance_transform(i, at[i])
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/pane.gdshader")
 	n.material_override = m
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(n)
+	lay_panes(n, at)
+	return n
+
+static func lay_panes(n: MultiMeshInstance3D, at: Array[Transform3D]) -> void:
+	n.multimesh.instance_count = at.size()
+	for i in at.size(): n.multimesh.set_instance_transform(i, at[i])
+
+static func before_window(t: Transform3D) -> Source:
+	var s := source(t * Vector3(0, 1.15, 2.1), 1.0, 9.0, OIL, 0.0)
+	s.under = false
+	s.pane = true
+	return s
 
 ## The hearths and torches he has laid himself, looked through again when something has been built or taken.
 func _his() -> void:

@@ -802,7 +802,7 @@ static func may_build(k: String) -> bool:
 		"pier": return held.has("l_ship") or held.has("timber")
 		"elmW", "floorE", "elmBench", "elmTable": return held.has("elmWood")
 		"bearRug": return held.has("bearPelt")
-		"rug": return held.has("wolfPelt")
+		"rug": return held.has("flax") or held.has("wolfPelt")
 		"charClamp", "furnace", "smithHearth", "anvil": return Smithy.may()
 		"copperLamp": return Play.S.did.has("gave:bell:grima")
 		"bedC": return Feats.won("base")

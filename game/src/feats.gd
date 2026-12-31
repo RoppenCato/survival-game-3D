@@ -108,7 +108,7 @@ const NEAR := 14.0               ## so far from the bed all of it stands
 const ROUND := 9.0               ## and so near are its walls
 const RAYS := 48
 const SHUT := 47                 ## so many of the ways out from the bed end at a wall: a chink is a home still, a length left open is not
-const LIT := ["torch", "copperLamp", "lampP"]
+static var LIT: Array = ["torch"] + Decor.LIGHTS
 
 static var _home := {}
 static var _home_at := -1

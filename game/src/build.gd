@@ -15,10 +15,11 @@ const FAMILY := {"wall": "W", "daub": "W", "logs": "W", "stoneT": "W", "half": "
 	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "rakeL": "K", "stair": "S", "skirt": "U", "skirtS": "U", "prop": "N", "hood": "N", "hung": "N"}
 const ALIKE := {"W": 2, "E": 2, "B": 2, "I": 2, "F": 4, "f": 4, "P": 8}
 const STONE := ["skirtS", "found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim3", "altarO"]
-const BEDS := ["bed", "bedC"]                              ## what he can sleep in
+const BEDS := ["bed", "bedC", "benchW", "benchB"]          ## what he can sleep in
 const STRAW := ["bed", "rug", "bearRug"]      ## what his feet and the mallet hear
 const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
+const EDGE := 0.35             ## nor so far beside these: a bit of the ground's picture is half a metre wide, and blades lean
 const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "seat", "elmBench"]      ## a thing may stand on these
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW", "prop", "hood", "hung"]   ## the eye goes over and through these
 ## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
@@ -28,7 +29,7 @@ const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, 
 	"skirtS": {"like": "beam", "n": "Stone foot", "s": [[-1, 0, 0], [1, 0, 0]], "m": [], "b": [[0, -0.6, 0, 1, 0.55, 0.25]], "loss": 0.5, "c": {"stone": 2}, "vars": 2, "after": "skirt", "r": 1.6},
 	# what stands and hangs on the face of a wall (faces.gd)
 	"prop": {"like": "beam", "n": "Leaning prop", "s": [[0, 0, 0]], "m": [], "b": [[0, 1.15, 0.7, 0.1, 1.2, 0.1]], "loss": 0.5, "c": {"wood": 3}, "vars": 3, "after": "gableL", "r": 2.6},
-	"hood": {"like": "beam", "n": "Small roof", "s": [[0, 0, 0]], "m": [], "b": [[0, 2.23, 0.5, 0.86, 0.1, 0.55]], "loss": 0.5, "c": {"wood": 3}, "vars": 3, "after": "prop", "r": 2.9},
+	"hood": {"like": "beam", "n": "Small roof", "s": [[0, 0, 0]], "m": [], "b": [[0, 2.23, 0.5, 0.86, 0.1, 0.55]], "loss": 0.5, "c": {"wood": 3}, "vars": 4, "after": "prop", "r": 2.9},
 	"hung": {"like": "beam", "n": "Hung on a wall", "s": [[0, 0, 0]], "m": [], "b": [[0, 0, 0.1, 0.44, 0.44, 0.07]], "loss": 0.5, "c": {"wood": 2, "leather": 1}, "vars": 4, "after": "hood", "r": 1.1},
 	"yardP": {"like": "pier", "n": "Yard on a pier", "c": {"timber": 2, "wood": 6, "rope": 1}, "vars": 1, "after": "slip"},      ## the head of a pier where ships are built (src/shipyard.gd)
 	"rakeL": {"like": "rake", "n": "Gable beam", "s": [[-1, 0, 0], [1, 1, 0], [0, 0.5, 0]], "vars": 3, "after": "rake"},      ## the same for a low roof: he has one of them in hand, the roof says which (timbers.gd)
@@ -108,6 +109,8 @@ class Piece:
 	var K0: Kind                     ## a wall: the kind it is where it is not pushed out or in,
 	var out := 0                     ## how far it is pushed along its own z, in steps of Dress.STEP,
 	var bay: Dress.Bay               ## and how it is closed then (dress.gd)
+	var base: Fit.Cut                ## a wall or a post cut by a roof laid over it since: what it was before
+	var inward := false              ## a door whose leaf would shut the porch before it: it opens into the room (Fit.swings_in)
 	var dressed := 0                 ## what was last drawn round it, as a number
 	var x := 0.0
 	var y := 0.0
@@ -143,6 +146,9 @@ class Piece:
 	var lean_crest := false
 	var trim: Array[RID] = []
 	var deep := PackedFloat32Array() ## how far down each of its posts goes; 0: another floor's post stands there
+	var foot := 0.0                  ## a stair: how much farther down than its own rise it goes (treads.gd),
+	var far := 0.0                   ## and how much farther out
+	var holds := ""                  ## what of his hangs on it: pegs (decor.gd)
 	var d := {}                      ## how the others know it: {id, k, x, y, z, a, open, h}
 
 	## Where its body stands: on its line of the grid, or aside from it.
@@ -189,8 +195,18 @@ static func _read_kinds() -> void:
 		q.merge(OURS[k], true)
 		LIST.insert(LIST.find(OURS[k].after) + 1, k)
 		KIND[k] = _kind(k, q, int(q.vars))
+	var more := Decor.kinds()      # the decorations (decor.gd)
+	for k: String in more:
+		var q: Dictionary = src[more[k].like].duplicate()
+		q.erase("d")
+		q.merge(more[k], true)
+		LIST.append(k)
+		KIND[k] = _kind(k, q, int(q.vars))
 	Timbers.set_up(KIND)
 	KIND.found.legs = COURSES + 0.32
+	KIND.roofS.vars = 4      # two of thatch, two of turf (Looks.PAIRS)
+	KIND.rug.n = "Woven rug"      # and no wolf goes into it since 2026-12-31
+	KIND.rug.c = {"flax": 8, "berries": 2}
 	KIND.slip.legs = Shipyard.LEGS + 1.0      # it stands on posts of its own (Shipyard.legs)
 
 static func _kind(k: String, q: Dictionary, vars: int) -> Kind:
@@ -221,7 +237,7 @@ static func _kind(k: String, q: Dictionary, vars: int) -> Kind:
 	K.legs = q.get("legs", 0.32)
 	K.r = q.get("r", 0.0)
 	K.up = q.get("up", 0.0)
-	K.fam = FAMILY.get(k, "")
+	K.fam = FAMILY.get(k, q.get("fam", ""))
 	K.alike = ALIKE.get(K.fam, 1)
 	K.corner = 1 if K.fam == "H" else 2 if K.fam == "V" else 0
 	K.fine = q.has("fine")
@@ -230,7 +246,7 @@ static func _kind(k: String, q: Dictionary, vars: int) -> Kind:
 	K.fire = q.get("fire", 0.0)
 	K.fire_at = q.get("at", 0.12)
 	K.fire_out = q.get("out", 0.0)
-	K.stuff = "stone" if k in STONE else "straw" if k in STRAW or k.begins_with("roof") or k.begins_with("ridge") else "wood"
+	K.stuff = "stone" if k in STONE else "straw" if k in STRAW or k.begins_with("roof") or k.begins_with("ridge") else q.get("stuff", "wood")
 	K.vars = vars
 	_line(K)
 	return K
@@ -253,22 +269,23 @@ static func _line(K: Kind) -> void:
 ## Every piece of a kind is one of a few: which, its place says, so that the ghost shows the one that will stand there.
 static func which(K: Kind, x: float, y: float, z: float) -> int:
 	if K.vars < 2: return 0
+	var n: int = Looks.PAIRS.get(K.k, K.vars)
 	var s := sin(roundf(x * 4.0) * 12.99 + roundf(z * 4.0) * 78.23 + roundf(y * 4.0) * 37.7) * 43758.5
-	return int((s - floorf(s)) * K.vars)
+	return int((s - floorf(s)) * n)
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Skirts.shape(k, v) if Skirts.knows(k) else Faces.shape(k, v) if Faces.knows(k) else Fit.on_posts(v) if k == "floorP" else Shades.mesh(shape_name(k, v))
+	return Joinery.shape(k, v) if Joinery.knows(k) else Timbers.shape(k, v) if Timbers.knows(k) else Skirts.shape(k, v) if Skirts.knows(k) else Faces.shape(k, v) if Faces.knows(k) else Decor.shape(k, v) if Decor.knows(k) else Fit.on_posts(v) if k == "floorP" else Shades.mesh(shape_name(k, v))
 
 ## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
 static func mesh_of(p: Piece) -> ArrayMesh:
-	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else shape_of(p.k, p.v)
+	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else Timbers.mesh_of(p) if Timbers.knows(p.k) else Skirts.mesh_of(p) if Skirts.knows(p.k) else Faces.mesh_of(p) if Faces.knows(p.k) else Treads.mesh_of(p) if Treads.knows(p.k) else Fit.gable_shape(p.K.cut) if p.K.fam == "G" and p.K.cut != null else shape_of(p.k, p.v)
 
 ## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
 static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and not Timbers.knows(k) and not Skirts.knows(k) and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0)
 
 ## A piece of our own that is a thing by itself (the anvil) has that thing's shape.
 static func shape_name(k: String, v := 0) -> String:
-	return OF_YARD[k] if OF_YARD.has(k) else "gableA%d" % v if k == "gable" else "gableLA0" if k == "gableL" else KIND[k].thing if OURS.has(k) and OURS[k].has("thing") else "piece.%s.%d" % [k, v]
+	return OF_YARD[k] if OF_YARD.has(k) else Decor.FORMS[k].of[0][0] if Decor.knows(k) else "gableA%d" % v if k == "gable" else "gableLA0" if k == "gableL" else KIND[k].thing if OURS.has(k) and OURS[k].has("thing") else "piece.%s.%d" % [k, v]
 
 # ---------------------------------------------------------------- where things are
 
@@ -299,6 +316,30 @@ static func _out_of(d: Dictionary, p: Piece) -> void:
 		d[c].erase(p)
 		if d[c].is_empty(): d.erase(c)
 
+## What is walked on is looked for near a piece's middle: a stair that goes far down is known at its foot as well.
+static func _deck_in(p: Piece) -> void:
+	_into(_decks, p)
+	p.far = Treads.far(p)
+	if p.far > 0.3: _foot_in(p)
+
+static func _foot_in(p: Piece) -> void:
+	var w := Treads.foot_at(p)
+	var c := _cell(w.x, w.z)
+	if c == _cell(p.x, p.z): return
+	if not _decks.has(c):
+		var l: Array[Piece] = []
+		_decks[c] = l
+	_decks[c].append(p)
+
+static func _deck_out(p: Piece) -> void:
+	_out_of(_decks, p)
+	if p.far <= 0.3: return
+	var w := Treads.foot_at(p)
+	var c := _cell(w.x, w.z)
+	if not _decks.has(c): return
+	_decks[c].erase(p)
+	if _decks[c].is_empty(): _decks.erase(c)
+
 ## A piece not yet laid, with its axes worked out: a ghost to be tried, or one about to stand.
 static func make(k: String, x: float, y: float, z: float, a: float, cut: Fit.Cut = null) -> Piece:
 	var p := Piece.new()
@@ -312,7 +353,8 @@ static func make(k: String, x: float, y: float, z: float, a: float, cut: Fit.Cut
 	p.at = Vector3(x, y, z)
 	p.X = Transform3D(Basis(Vector3.UP, a), p.at)
 	p.inv = p.X.affine_inverse()
-	_fit_boxes(p)
+	if Treads.knows(k): Treads.settle(p)
+	else: _fit_boxes(p)
 	return p
 
 static func _fit_boxes(p: Piece) -> void:
@@ -386,13 +428,17 @@ static func _on_rock(p: Piece) -> Bed.Lump:
 	return null
 
 ## The top of a table, a chest or a barrel of his there: another thing may stand on it. -1e9: none. It is no higher than y.
+const TOPS := {"table": 0.76, "bench": 0.83, "butch": 0.85}      ## what lies on these lies lower than their highest corner
+
+static func top_of(p: Piece) -> float: return TOPS.get(p.k, p.K.box_half[0].y * 2.0)
+
 static func shelf(x: float, z: float, y := 1e9, but: Piece = null) -> float:
 	var m := -1e9
 	for p in near(x, z, 1.5):
 		if p == but or not p.k in SHELVES: continue
 		var h := p.K.box_half[0]
 		var l := p.inv * Vector3(x, p.y, z)
-		if absf(l.x) < h.x and absf(l.z) < h.z and p.y + h.y * 2.0 < y: m = maxf(m, p.y + h.y * 2.0)
+		if absf(l.x) < h.x and absf(l.z) < h.z and p.y + top_of(p) < y: m = maxf(m, p.y + top_of(p))
 	return m
 
 ## What holds a piece not yet laid: 100 on the ground, less through every piece on the way, nought: nothing.
@@ -407,7 +453,7 @@ static func hold(p: Piece) -> float:
 
 ## Whether a thing stands on a floor, or on a table.
 static func _on_deck(p: Piece) -> bool:
-	return absf(deck(p.x, p.z, p.y + 0.05) - p.y) < 0.2 or absf(shelf(p.x, p.z, p.y + 0.15, p) - p.y) < 0.15
+	return absf(deck(p.x, p.z, p.y + 0.05) - p.y) < 0.2 or absf(shelf(p.x, p.z, p.y + 0.18, p) - p.y) < 0.18
 
 ## A piece more: what stands on it may be held more firmly than before.
 static func _spread(from: Piece) -> void:
@@ -467,9 +513,9 @@ static func hung_on(gone: Piece) -> Array[Piece]:
 	while i < line.size():
 		for q in line[i].t:
 			if held.has(q): continue
-			held[q] = 100.0 if q.rests else 0.0
+			held[q] = 100.0 if q.rests or Treads.knows(q.k) and Treads.lands(q, gone) else 0.0
 			line.append(q)
-			if q.rests: firm.append(q)
+			if held[q] > 0.0: firm.append(q)
 		i += 1
 	i = 0
 	while i < firm.size():
@@ -511,7 +557,7 @@ static func _bring_down(down: Array[Piece]) -> void:
 		if p.K.deck or p.k in SHELVES: _things_near(p.at)
 
 static var MIDDLE := PackedVector3Array([Vector3.ZERO])
-const FLAT := ["rug", "bearRug"]
+const FLAT := ["rug", "bearRug", "mat"]
 const UNDER := ["seat", "elmBench"]      ## these are pushed in under a table
 const OVER := ["leanTo"]                 ## and other things stand under this
 
@@ -522,7 +568,7 @@ static func in_thing(p: Piece) -> Piece:
 		if q == p or q.K.thing == "" and q.K.fam != "W" or q.k in FLAT or absf(q.y - p.y) > 2.6: continue
 		if (p.k in OVER) != (q.k in OVER) and q.K.thing != "": continue
 		if (p.k in UNDER) != (q.k in UNDER) and q.K.thing != "" and (p.k.ends_with("able") or q.k.ends_with("able")): continue
-		if q.K.r + p.K.r < _flat_off(q, p): continue
+		if q.K.r + p.K.r < _flat_off(q, p) or q.k in SHELVES and p.y > q.y + top_of(q) - 0.05 or p.k in SHELVES and q.y > p.y + top_of(p) - 0.05: continue      # it stands on it
 		if q.K.thing == "":
 			if _share(p, q) > 7: return q
 		elif maxi(_share(p, q), _share(q, p)) > 5: return q
@@ -600,6 +646,11 @@ static func fill(only := Callable()) -> int:
 ## Lays a piece; null when nothing would hold it.
 static func place(k: String, x: float, y: float, z: float, a := 0.0, open := 0, cut: Fit.Cut = null, v := -1, out := 0) -> Piece:
 	if not KIND.has(k): return null
+	if cut != null and KIND[k].fam == "G":
+		var q := Fit.by_its_foot(cut)
+		x += cos(a) * q[0]
+		z -= sin(a) * q[0]
+		cut = q[1]
 	var p := make(k, x, y, z, a, cut)
 	p.out = out
 	p.v = v
@@ -645,12 +696,12 @@ static func _put(p: Piece) -> void:
 	pieces.append(p.d)
 	_by_id[p.id] = p
 	_into(_cells, p)
-	if p.K.deck: _into(_decks, p)
+	if p.K.deck: _deck_in(p)
 	if p.K.fam == "R" and p.K.cut != null and p.K.corner == 0: _lean(p)
 	Snap.add(p)
 	_down_to_earth(p)
 	_solid(p)
-	if p.k in ON_GROUND:
+	if p.k in ON_GROUND or p.k in Decor.LIES:
 		_ground_new = true
 		_bare.append(p.at)
 	if p.K.fam == "U": _cover_next = true
@@ -659,6 +710,8 @@ static func _put(p: Piece) -> void:
 	if _reading: return
 	p.ends = _ends(p)
 	_draw(p)
+	_go_under(p)
+	_give_way(p)
 	_round(p)
 	if p.K.thing == "": _spread(p)
 
@@ -670,15 +723,18 @@ static func _drop(p: Piece) -> void:
 	pieces.remove_at(i)
 	_by_id.erase(p.id)
 	_out_of(_cells, p)
-	if p.K.deck: _out_of(_decks, p)
+	if p.K.deck: _deck_out(p)
 	Snap.remove(p)
 	if p.slot >= 0: frame[p.slot].by = null
 	for q in p.t: q.t.erase(p)
 	if p.k == "hood": Faces.turn_leaf(p)
 	_unsolid(p)
 	_undraw(p)
-	if not _all_go: _round(p)
-	if p.k in ON_GROUND:
+	if not _all_go:
+		_go_under(p)
+		_give_way(p)
+		_round(p)
+	if p.k in ON_GROUND or p.k in Decor.LIES:
 		_ground_new = true
 		_bare.append(p.at)
 	if p.K.fam == "U": _cover_next = true
@@ -750,13 +806,15 @@ static func row(p: Piece) -> Array:
 	var K := p.K0 if p.out else p.K
 	o.append(K.cut.row() if K.cut != null else 0)
 	o.append(p.v if p.K.fam != "B" else p.v + ROUND)
-	if p.out: o.append(p.out)
+	if p.out or p.holds != "": o.append(p.out)
+	if p.holds != "": o.append(p.holds)
 	return o
 
 const ROUND := 10      ## added to how a beam lies, in a save: one from before they were round says nothing of it
 
 static func _read(r: Array) -> Piece:
 	var p := make(r[0], r[1], r[2], r[3], r[4], Fit.read(r[6]) if r.size() > 6 and r[6] is Array else null)
+	if r.size() > 9 and p.k == "pegs" and Play.ITEM.has(r[9]): p.holds = r[9]
 	p.open = int(r[5]) if r.size() > 5 else 0
 	if r.size() > 7: p.v = int(r[7]) - (ROUND if p.K.fam == "B" else 0)
 	if r.size() > 8 and Dress.can(p.k): p.out = clampi(int(r[8]), -Dress.MOST, Dress.MOST)
@@ -821,10 +879,12 @@ static func load_saved(a: Array) -> void:
 	_reading = false
 	Looks.agree(old)
 	Timbers.settle(beams)
+	for p in parts: if Treads.knows(p.k): _foot_anew(p)      # what it stands on is there now
 	for p in parts:
 		if p.K.fam == "U": _hang_anew(p)      # the floors under it stand now, and the stairs before it
 		p.ends = _ends(p)
 	for p in parts: if not p.rid.is_valid(): _draw(p)
+	for p in parts: if p.K.leaf: _doors_by(p)
 	for p in parts: if p.k == "floorP" or p.K.fam in ["R", "r"]: _round_there(p)
 	for p in parts: if p.out: _dress(p)
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
@@ -875,8 +935,19 @@ static func _solid(p: Piece) -> void:
 static func _leaf_end(p: Piece) -> Vector3:
 	return Vector3(-0.5, 0, 0.98 * _leaf_side(p)) if p.open else Vector3(0.52, 0, 0)
 
-## Which way a door opens: out, or in where a small roof hangs before it.
-static func _leaf_side(p: Piece) -> float: return -1.0 if Faces.over(p) else 1.0
+## Which way a door opens: out, or in where a small roof hangs before it or the porch there is narrow.
+static func _leaf_side(p: Piece) -> float: return -1.0 if p.inward or Faces.over(p) else 1.0
+
+## The doors by a piece just laid or taken: which way there is room for their leaves now.
+static func _doors_by(p: Piece) -> void:
+	for q in near(p.x, p.z, 3.4):
+		if not q.K.leaf or of(q) == null: continue
+		var was := q.inward
+		q.inward = Fit.swings_in(q, near(q.x, q.z, 3.4))
+		if q.inward == was: continue
+		_unsolid(q)
+		_solid(q)
+		if q.rid.is_valid(): _pose(q)
 
 static func _unsolid(p: Piece) -> void:
 	Perch.forget(p)
@@ -900,7 +971,7 @@ static func built(x: float, z: float, y: float) -> float:
 			var c = _decks.get(Vector2i(i, j))
 			if c == null: continue
 			for p: Piece in c:
-				if absf(p.x - x) > 2.3 or absf(p.z - z) > 2.3 or p.y > y + 0.5: continue
+				if absf(p.x - x) > 2.3 + p.far or absf(p.z - z) > 2.3 + p.far or p.y > y + 0.5 + p.foot: continue
 				var h := _top(p, at, 0.04, 0.03) if p.eaves <= 0 else _over_the_edge(p, at)
 				if h > m and h <= y + 0.5: m = h
 	return m
@@ -949,7 +1020,7 @@ static func ceiling(x: float, z: float, y: float) -> float:
 			var c = _decks.get(Vector2i(i, j))
 			if c == null: continue
 			for p: Piece in c:
-				if absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6: continue
+				if absf(p.x - x) > 1.6 + p.far or absf(p.z - z) > 1.6 + p.far: continue
 				var h := _top(p, at, 0.0, 0.0) - 0.15
 				if h > y + 0.9 and h < m: m = h
 	return m
@@ -965,7 +1036,7 @@ static func bars(x: float, z: float, y: float) -> Piece:
 			var c = _decks.get(Vector2i(i, j))
 			if c == null: continue
 			for p: Piece in c:
-				if absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6: continue
+				if absf(p.x - x) > 1.6 + p.far or absf(p.z - z) > 1.6 + p.far: continue
 				var h := _top(p, at, 0.0, 0.0)
 				if h > y + 0.5 and h - 0.15 < y + 1.6: return p
 	return null
@@ -973,13 +1044,13 @@ static func bars(x: float, z: float, y: float) -> Piece:
 ## Whether no grass stands there: a floor, a hearth or a rug lies on the ground.
 static func covers(x: float, z: float) -> bool:
 	for p in near(x, z, 1.6):
-		if p.bay != null and p.bay.sill and p.y - Land.height(x, z) < 0.7:      # what a wall pushed out has made of floor
+		if p.bay != null and p.bay.sill and p.y - Land.height(x, z) < 0.7:      # what a wall pushed out has made of floor, and so far round it as a blade leans in
 			var q := p.inv * Vector3(x, p.y, z)
-			if absf(q.x - p.K.ox) < p.K.dx + 0.1 and q.z > p.K.dz0 - 0.1 and q.z < p.K.dz1 + 0.1: return true
-		if not p.k in NO_GRASS or absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6 or p.y - Land.height(x, z) > 0.7: continue
+			if absf(q.x - p.K.ox) < p.K.dx + EDGE and q.z > p.K.dz0 - EDGE and q.z < p.K.dz1 + EDGE: return true
+		if not p.k in NO_GRASS and not p.k in Decor.LIES or absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6 or p.y - Land.height(x, z) > 0.7: continue
 		var l := p.bi[0] * Vector3(x, p.y, z)
 		var b := p.K.box_half[0]
-		if absf(l.x) < b.x + 0.12 and absf(l.z) < b.z + 0.12: return true
+		if absf(l.x) < b.x + EDGE and absf(l.z) < b.z + EDGE: return true
 	return Lying.covers(x, z) or Beasts.covers(x, z)
 
 ## The ground there is looked at again: something was laid on it or taken off it.
@@ -989,7 +1060,7 @@ static func look_again(at: Vector3) -> void: _bare.append(at)
 static func within(x: float, y: float, z: float, r := 0.12) -> bool:
 	var at := Vector3(x, y, z)
 	for p in near(x, z, 3.0):
-		if p.K.thing != "" or p.k in OPEN_WORK: continue
+		if p.K.thing != "" or p.k in OPEN_WORK or Decor.knows(p.k): continue
 		var far := p.K.r + r
 		if p.at.distance_squared_to(at) < far * far and _by(p, at, r): return true
 	return false
@@ -1000,7 +1071,7 @@ static func sight(o: Vector3, d: Vector3, far: float, r := 0.12) -> float:
 	var e := o + d * far
 	var mid := (o + e) / 2.0
 	for p in near(mid.x, mid.z, maxf(absf(e.x - o.x), absf(e.z - o.z)) / 2.0 + 3.0):
-		if p.K.thing != "" or p.k in OPEN_WORK: continue
+		if p.K.thing != "" or p.k in OPEN_WORK or Decor.knows(p.k): continue
 		var t := ray(p, o, d, 0.0, hit, r)
 		if t < hit: hit = t
 	return hit
@@ -1042,7 +1113,7 @@ static func touch(p: Piece, o: Vector3, d: Vector3, most: float) -> float:
 	var t := _touch(p.mesh, p.face() * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k), o, d, most)
 	if p.K.corner == 3: t = minf(t, _touch(p.mesh, p.X * Fit.other_half(p.K), p.K.cut, false, o, d, most))
 	if p.leaf_rid.is_valid(): t = minf(t, _touch(shape_of("leaf"), _leaf_at(p), null, false, o, d, most))
-	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id), p.X * Fit.crest(p.K), null, false, o, d, most))
+	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id, Looks.turf(p.k, p.v)), p.X * Fit.crest(p.K), null, false, o, d, most))
 	if p.k == "found": for i in p.more.size(): t = minf(t, _touch(shape_of(p.k, (p.v + i + 1) % p.K.vars), p.X.translated(Vector3(0, -1.0 - i, 0)), null, false, o, d, most))
 	if p.k == "floorP": t = minf(t, ray(p, o, d, 0.0, most, 0.0))
 	if p.bay != null: for q: Array in p.lean.more: t = minf(t, _touch(q[0], p.X * (q[1] as Transform3D), null, false, o, d, most))
@@ -1074,7 +1145,7 @@ static func fires(_l = null) -> Array:
 	var o := []
 	for p in _burning:
 		var w := p.X * Vector3(0, 0, p.K.fire_out)
-		o.append({"id": fire_id(p), "x": w.x, "y": w.y, "z": w.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k == "hearth", "lamp": p.k == "lampP"})
+		o.append({"id": fire_id(p), "x": w.x, "y": w.y, "z": w.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k == "hearth", "lamp": p.k in Decor.LANTERNS})
 	return o
 
 static var _burning: Array[Piece] = []
@@ -1093,7 +1164,9 @@ static func _draw(p: Piece) -> void:
 	if it == null: return
 	p.mesh = Shipyard.shape(p) if p.k == "slip" else mesh_of(p)      # the slipway follows the slope of the shore, on posts where it falls away; the lean-to stands upright
 	p.rid = _instance(p.mesh, to_cut(p.k, p.K.cut) or p.k == "floorP")
-	if p.k == "lampP": RenderingServer.instance_geometry_set_material_override(p.rid, Things.it.mats.lit.get_rid())      # its horn shines of an evening
+	var own := Decor.mat(p.k)      # its horn shines of an evening, its cloth moves in the wind
+	if own != null: RenderingServer.instance_geometry_set_material_override(p.rid, own.get_rid())
+	if p.k in Decor.BOWLS: RenderingServer.instance_geometry_set_cast_shadows_setting(p.rid, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 	if p.K.leaf: p.leaf_rid = _instance(shape_of("leaf"))
 	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
 	p.eaves = -1
@@ -1196,8 +1269,12 @@ static func _eaves(p: Piece) -> void:
 	for i in 1 + int(p.K.corner == 3):
 		var r := p.rid if i == 0 else p.more[0]
 		var v := p.lean.half if i else p.lean.own
-		RenderingServer.instance_geometry_set_material_override(r, (_mat_cut if v != Vector4.ZERO or to_cut(p.k, p.K.cut) else _mat).get_rid())
+		RenderingServer.instance_geometry_set_material_override(r, (_mat_cut if v != Vector4.ZERO or e & Eaves.WALLED or to_cut(p.k, p.K.cut) else _mat).get_rid())
 		RenderingServer.instance_geometry_set_shader_parameter(r, "lean", v)
+		if p.K.fam == "R" and p.K.corner == 0:
+			var box := p.K.cut.box() if p.K.cut != null else Eaves.NO_CUT
+			if e & Eaves.WALLED: box.z = p.K.s[2].z + 0.01
+			RenderingServer.instance_geometry_set_shader_parameter(r, "cutBox", box)
 	for q: Array in p.lean.more:
 		var r := _instance(q[0], q[2] != Vector4.ZERO or q[3] != Eaves.NO_CUT)
 		if q[2] != Vector4.ZERO: RenderingServer.instance_geometry_set_shader_parameter(r, "lean", q[2])
@@ -1287,7 +1364,84 @@ static func push(one: Variant, by: int) -> String:
 	_pose(p)
 	return ""
 
+## A roof laid over walls and posts that stand there already: they end under it, as they do when they are laid under one; and are as they were when it is taken again (Fit.beneath).
+static func _go_under(p: Piece) -> void:
+	if not p.K.fam in ["R", "r", "H", "V"]: return
+	var gone := of(p) == null
+	for q in near(p.x, p.z, 3.2):
+		if q == p or q.slot >= 0 or q.K.fam != "W" and q.K.fam != "P" or gone and q.base == null or q.y + float(KIND[q.k].w[0][3]) < p.y + 0.05: continue
+		var now := q.K0.cut if q.K0.cut != null else Fit.Cut.new()
+		var was := q.base if q.base != null else now
+		var c := Fit.beneath(q, was, near(q.x, q.z, 3.2))
+		if c.same(now): continue
+		q.base = null if c.same(was) else was
+		_fit_anew(q, null if c.whole() else c)
+
+## A wall or a window laid into a gable that fills the half of a hall: the gable ends beside it, and fills the place again when it is taken.
+static func _give_way(p: Piece) -> void:
+	if p.K.fam != "W": return
+	var gone := of(p) == null
+	for q in near(p.x, p.z, 4.4):
+		if q.K.fam != "G" or (q.base == null if gone else q.K0.cut == null) or absf(sin(q.a - p.a)) > 0.05 or absf((q.inv * p.at).z) > 0.12: continue
+		var c := Fit.at(KIND[q.k], q.at, q.a, near(q.x, q.z, 4.4))
+		if c == Fit.NO: continue
+		var now := q.K0.cut if q.K0.cut != null else Fit.Cut.new()
+		var then := c if c != null else Fit.Cut.new()
+		if then.same(now): continue
+		if q.base == null: q.base = now
+		elif q.base.same(then): q.base = null
+		_fit_anew(q, c)
+
+## One that stands, with another room for it: its corners, its body, what holds on to it and what is drawn are anew.
+static func _fit_anew(q: Piece, c: Fit.Cut) -> void:
+	Snap.remove(q)
+	_unsolid(q)
+	if q.K.deck: _deck_out(q)
+	for o in q.t: o.t.erase(q)
+	q.t = []
+	q.K0 = Fit.kind(q.k, c) if c != null else KIND[q.k]
+	_aside(q)
+	if q.K.deck: _deck_in(q)
+	Snap.add(q)
+	_solid(q)
+	for o in near(q.x, q.z, q.K.r + 3.2):
+		if o != q and o.K.thing == "" and touches(q, o):
+			q.t.append(o)
+			o.t.append(q)
+	if not q.rid.is_valid(): return
+	var was := q.pop
+	q.dressed = 0
+	q.ends = _ends(q)
+	_undraw(q)
+	_draw(q)
+	q.pop = was
+
+## A stair, when a floor has been laid or taken where its foot is: how far down it goes now, what it touches and what holds it.
+static func _foot_anew(q: Piece) -> void:
+	if absf(Treads.foot(q) - q.foot) < 0.01: return
+	Snap.remove(q)
+	_unsolid(q)
+	_deck_out(q)
+	for o in q.t: o.t.erase(q)
+	q.t = []
+	Treads.settle(q)
+	_deck_in(q)
+	Snap.add(q)
+	_solid(q)
+	for o in near(q.x, q.z, q.K.r + 3.2):
+		if o != q and o.K.thing == "" and touches(q, o):
+			q.t.append(o)
+			o.t.append(q)
+	q.rests = rests_on_ground(q)
+	q.h = maxf(1.0, hold(q))
+	q.d.h = q.h
+	if not q.rid.is_valid(): return
+	q.mesh = mesh_of(q)
+	RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
+
 static func _round_there(p: Piece) -> void:
+	if p.K.deck and p.K.fam in ["F", "f"]:
+		for q in near(p.x, p.z, 4.5): if Treads.knows(q.k) and q != p and of(q) != null: _foot_anew(q)
 	if p.k == "floorP" or p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "B":
 		for q in near(p.x, p.z, 3.2):
 			if q.k != "floorP" or q == p: continue
@@ -1313,6 +1467,7 @@ static func _round_there(p: Piece) -> void:
 			if q == p: continue
 			if Timbers.knows(q.k): _lie_anew(q)
 			elif q.K.fam == "U" and p.K.fam in ["U", "F", "f", "S"]: _hang_anew(q)
+	_doors_by(p)
 
 ## A round timber, when something beside it has been laid or taken: how it ends and how long it is now.
 static func _lie_anew(q: Piece) -> void:
@@ -1353,7 +1508,7 @@ static func _close(p: Piece) -> void:
 		if q.id > p.id and q.K.fam in ["R", "r"] and q.K.corner == 0 and K.corner == 0 and cos(q.a - p.a) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02: on = true
 	if on == p.crest.is_valid(): return
 	if on:
-		p.crest = _instance(Fit.crest_shape(K, p.id))
+		p.crest = _instance(Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v)))
 		_pose(p)
 	else:
 		RenderingServer.free_rid(p.crest)
@@ -1409,6 +1564,8 @@ static func start(main: Node3D = null) -> void:
 	if KIND.is_empty(): _read_kinds()
 	TheirGround.start()
 	Perch.start()
+	Hearths.start()
+	Trodden.start()
 	version += 1
 	parts = []
 	pieces = []
@@ -1433,15 +1590,16 @@ static func start(main: Node3D = null) -> void:
 	_mat_cut = Data.shader("thing", "cull_disabled", ["CUT", "FADE", "GRAIN .25", "INK 1."])
 	it.ghost = Ghosts.new()
 	it.add_child(it.ghost)
-	_warm = []
+	_warm = Decor.names()      # the last to be read: the pieces of a house come first
 	_coming = ""
 	_come = null
 	for k in LIST:
-		if not OURS.has(k) and not Timbers.knows(k): for v in KIND[k].vars: _warm.append("%s.%s.%d" % ["joined" if Joinery.knows(k) else "piece", k, v])
+		if not OURS.has(k) and not Timbers.knows(k) and not Decor.knows(k): for v in KIND[k].vars: _warm.append("joined.%s.%d" % [k, v] if Joinery.knows(k) else shape_name(k, v))
 	_warm.append("piece.leaf.0")
 	for i in 3: _warm.append_array(["roundA%d" % i, "roundB%d" % i])
 	_warm.append_array(Skirts.names())
 	_warm.append_array(Dress.NAMES)
+	_warm.append_array(Hearths.NAMES)
 
 func _exit_tree() -> void:
 	TheirGround.start()
@@ -1471,7 +1629,7 @@ static func _trim() -> void:
 					l.shade[k] = 255
 					l.bare[k] = true
 				elif l.bare.has(k):
-					l.shade[k] = l.shade_own[k]
+					l.shade[k] = Trodden.short(l, k)
 					l.bare.erase(k)
 	_bare = []
 	for l in some: l.at.update(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
@@ -1506,6 +1664,8 @@ static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
 		_ask_rocks()
 	if it: it.ghost.tick(dt)
 	Perch.tick(dt)
+	Hearths.tick(dt)      # what a fire brings with it,
+	Trodden.tick(dt)      # and the ground round the house
 	if not _warm.is_empty(): warm()
 
 ## A rock he built on has been broken: what stood on nothing else comes down.

@@ -329,6 +329,7 @@ def copperlamp(b, d):
     # wick and flame
     b += tube([(0, Y, -.274), (.002, Y, -.258)], [.0042, .0036], 5, 2, col=hx('#241a14')); f = lathe([(.001, -.262), (.010, -.254), (.0135, -.243), (.010, -.226), (.004, -.210), (.001, -.200)], pick(10, 5), lambda a, z, i: lerp(hx('#ffe6a0'), hx('#ff9a34'), ss(-.248, -.206, z)[:, None]), o); f.w[:] = .95; b.shine(f)
     lit(d, FLAME, 1.0, 6, True)
+# the copper lamp the game has is decor.py's since 2026-12-31 (this one read as eastern): do not lay it over that
 piece('copperLamp', lambda b: (copperlamp(b, thing_('copperLamp')), dry(b.wood)), ground=None, vox=.008)
 
 

@@ -12,6 +12,8 @@ To the ideas below: "Yeah its important we have it rather "simple" and dont caus
 3. **A wall pushed out or in** (`dress.gd`): Shift and the wheel, 30 or 60 cm, in the hand or where it stands. Cheeks, sill, a lid under the eaves or a small roof of boards at a gable, knees where it stands out in the air, and corners where two meet, close by themselves. No piece of its own.
 4. **On the wall's face** (`faces.gd`), three pieces: a leaning prop, a small roof over a door or window, and one for what hangs there (shield, antlers, net, fish).
 
+5. **The decorations** (2026-12-31, `decor.gd`): a category of their own, fourteen tiles, with the three of point 4 the first of them, and with the carved frame, the box under a window and the stacked firewood that waited below. `docs/state/building.md`.
+
 ## Kept for later, not decided
 
-A carved band and a carved frame round a door; shutters and a shelf under a window; stacked firewood. Half a square deep (1.4 m): a porch, a gallery with posts and rail, a lean-to whose roof goes on from the main one (the porch and the lean-to had Robin's yes on 2026-10-26 for the 2D game, `building-review.md`). A second skirt of roof, a smoke louvre, crossed gable boards.
+A carved band round a house; shutters. Half a square deep (1.4 m): a porch, a gallery with posts and rail, a lean-to whose roof goes on from the main one (the porch and the lean-to had Robin's yes on 2026-10-26 for the 2D game, `building-review.md`). A second skirt of roof, a smoke louvre, crossed gable boards.

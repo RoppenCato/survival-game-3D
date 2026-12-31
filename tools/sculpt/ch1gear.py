@@ -120,7 +120,7 @@ def shield(design, seed):
     L.append(lathe([(RD, .0295), (RD * .5, .0295), (.001, .0295)], 28, '#2a1f18')); L += [board((-RD * .88, 0, .008), (RD * .88, 0, .008), .036, .022, (0, 0, 1), '#7c5a3c', 4, 7), lathe([(.066, .0205), (.066, .013), (.052, .013), (.052, .0205)], 18, '#2a2320')] + [peg((x, 0, .0), -Z_, .0065, .004, '#6c7076') for x in (-.30, -.17, .17, .30)]; return L
 RED, CREAM, BLUE, YEL, BLK = hx('#a5372a'), hx('#e4d8bd'), hx('#2f5d7c'), hx('#d79f35'), hx('#2c2a2b')
 def quarters(X, Y, i): return np.where((((X > 0) ^ (Y > 0)))[..., None], RED, CREAM)
-def ringed(X, Y, i): return BLUE + 0 * X[..., None]
+def parted(X, Y, i): return np.where((X * .94 + Y * .34 > 0)[..., None], BLUE, CREAM)      # blue and bare white, parted from rim to rim: a beast round the boss read as a star, a mark of a house of trade
 def halves(X, Y, i): return np.where(((i // 2) % 2 == 0), 1, 0) * YEL + np.where((i // 2) % 2 == 0, 0, 1) * BLK + 0 * X[..., None]
 def painted(P, w, c, z=.0385):
     """a painted figure's line, laid on the planks"""
@@ -129,7 +129,7 @@ def serpent():       # one beast biting toward its own tail, round the boss
     q = [(math.cos(a) * r, math.sin(a) * r) for a, r in zip(np.linspace(-.3, 5.35, 34), .215 + .042 * np.sin(np.linspace(-.3, 5.35, 34) * 5))]; hd = V(q[-1][0], q[-1][1]); d = nrm2(hd - V(*q[-2])); n = V(-d[1], d[0]); return [painted(q, [.004, .013, .020, .023, .023, .021, .019], CREAM), painted([hd - d * .012, hd + d * .035, hd + d * .085], [.024, .033, .012], CREAM), painted([hd + d * .045 - n * .012, hd + d * .10 - n * .040, hd + d * .125 - n * .030], [.012, .009, .003], CREAM), painted([hd - n * -.020, hd - d * .030 + n * .052, hd - d * .060 + n * .050], [.010, .007, .002], CREAM), painted([hd + d * .030 + n * .008, hd + d * .042 + n * .008], [.0065, .0065], BLUE * .5, .0395)]
 def nrm2(v): return v / (np.linalg.norm(v) + 1e-9)
 def ring(r, w, c0, c1=None, part=None): t = np.linspace(0, 6.2832, 41); s = painted([(math.cos(a) * r, math.sin(a) * r) for a in t], [w, w], c0); return s
-add('roundShield_1', lambda: shield(quarters, 61) + [ring(.140, .012, BLK)], far='again'); add('roundShield_2', lambda: shield(ringed, 62) + serpent() + [ring(.345, .021, CREAM)], far='again'); add('roundShield_3', lambda: shield(halves, 63) + [ring(.355, .016, RED), ring(.150, .013, RED)], far='again')
+add('roundShield_1', lambda: shield(quarters, 61) + [ring(.140, .012, BLK)], far='again'); add('roundShield_2', lambda: shield(parted, 62) + [painted([(-.34 * .415, .94 * .415), (-.34 * .16, .94 * .16)], [.011, .011], BLK), painted([(.34 * .16, -.94 * .16), (.34 * .415, -.94 * .415)], [.011, .011], BLK), ring(.150, .014, RED)], far='again'); add('roundShield_3', lambda: shield(halves, 63) + [ring(.355, .016, RED), ring(.150, .013, RED)], far='again')
 # --- goods: on the ground, z 0
 def tuft(p, d, up, L, w, c0, c1, lift=.25, seg=2):
     d = unit(d - up * (d @ up)); s = lock([p, p + d * L * .5 + up * L * lift, p + d * L + up * L * lift * .4], [w * .8, w, w * .1], [w * .45, w * .4, w * .05], up, seg, .2, 3); u = np.clip(np.linalg.norm(s.p - p, axis=1) / L, 0, 1); s.c = np.clip(lerp(c0, c1, (u ** 1.2)[:, None]), 0, 1); s.w = np.zeros(len(s.p)); return s
