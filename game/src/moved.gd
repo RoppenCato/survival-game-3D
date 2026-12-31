@@ -8,6 +8,7 @@ class_name Moved
 static var rows: Array = []              ## what he has in hand: [[its number, its row as a save has it]], the piece itself first, then what goes along with it
 static var along: Array = []             ## how that is drawn: [its shape, its place from the piece]
 static var v := 0                        ## which of its kind's looks
+static var stood := {}                   ## what is another while it is gone, by its number: its row as it was. (A wall or a post that a roof had cut is whole again without it.) The save has it so, and so it is again when the piece is back.
 static var _from := Transform3D.IDENTITY
 static var _keys: Array = []             ## under which names the others keep what is theirs: a chest what lies in it, a hearth what hangs over it, a bed that he slept there last
 static var _before := {}                 ## what he had in hand before
@@ -17,6 +18,7 @@ static func on() -> bool: return not rows.is_empty()
 static func start() -> void:
 	rows = []
 	along = []
+	stood = {}
 	_keys = []
 	_before = {}
 	Decor.only = []
@@ -55,8 +57,11 @@ static func take_up(p: Build.Piece) -> void:
 	Looks.like(p)
 	Decor.only = [p.k, maxi(p.v, 0)] if Decor.has(Builder.k) else []
 	if p.K.thing != "" and not p.k in Decor.FILLS: Builder.turned = p.a      # what fills a wall turns to it by itself
+	var was := {}
+	for q in L: for t in Build.near(q.x, q.z, 4.4): if not t in L: was[t] = Build.row(t)
 	L.reverse()
 	for q in L: Build.take(q)
+	for t: Build.Piece in was: if Build.row(t) != was[t]: stood[t.id] = was[t]
 
 ## The ghost has the look of what he took up.
 static func dress(g: Snap.Ghost) -> void:
@@ -66,6 +71,7 @@ static func dress(g: Snap.Ghost) -> void:
 static func _let_go() -> void:
 	rows = []
 	along = []
+	stood = {}
 	_keys = []
 	Decor.only = []
 	Builder._anew()
@@ -81,8 +87,10 @@ static func put_back() -> void:
 	if not on(): return
 	var L := rows
 	var K := _keys
+	var S := stood
 	_let_go()
 	_back(L, K)
+	Build.as_it_was(S)
 
 static func _back(L: Array, K: Array) -> void:
 	Build.put_back(L)
@@ -108,6 +116,7 @@ static func set_down(g: Snap.Ghost) -> String:
 			r[7] = g.v + (Build.ROUND if Timbers.knows(g.k) and Build.KIND[g.k].fam == "B" else 0)
 			if r.size() > 8: r[8] = g.out
 			elif g.out: r.append(g.out)
+			if r.size() > 10: r.resize(10)      # what it was under another roof is nothing here
 		var p: Build.Piece = Build.stand(was[i][0], r) if i == 0 or _has_room(r) else null
 		if p == null:
 			laid.reverse()
@@ -115,9 +124,10 @@ static func set_down(g: Snap.Ghost) -> String:
 			rows = was
 			return "Nothing would hold it there" if i == 0 else "No room there for what is on it"
 		laid.append(p)
+	var by := stood
 	_let_go()
 	for i in laid.size(): _follow(keys[i], laid[i])
-	Builder._note({"moved": was, "keys": laid.map(_key), "was": keys})
+	Builder._note({"moved": was, "keys": laid.map(_key), "was": keys, "stood": by})
 	return ""
 
 ## Whether what goes along has its place there as well.
@@ -149,6 +159,7 @@ static func undo(d: Dictionary) -> bool:
 	gone.reverse()
 	for q in gone: Build.take(q)
 	_back(L, was)
+	Build.as_it_was(d.stood)
 	return true
 
 static func _key(p: Build.Piece) -> String:

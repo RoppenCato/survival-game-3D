@@ -44,7 +44,7 @@ static var _still := 0.0                 ## how long the ghost has stood in one 
 static var _spot := ""
 static var _form := ""
 static var _kept := -1.0
-static var _deeds: Array = []            ## what he did last, for Z: {"laid": the piece's number}, {"gone": [[its number, its row as a save has it]]}, {"pushed": .., "was": ..} or {"moved": the same as gone}, forty of them
+static var _deeds: Array = []            ## what he did last, for Z: {"laid": the piece's number}, {"gone": [[its number, its row as a save has it]], "cut": what others had cut (Build.cut_by_others)}, {"pushed": .., "was": ..} or {"moved": the same as gone}, forty of them
 static var _pen: Variant = null          ## where the brush was
 static var _save_in := -1.0
 static var _quiet := 0.0                 ## until then a press is nothing: he has just set something down
@@ -79,6 +79,8 @@ static func start(_into: Node = null) -> void:
 	_clock = 0.0
 	_quiet = 0.0
 	_notched = -9.0
+	looks = []
+	_looked = ""
 	Snap.lift = 0.0
 	Snap.level = null
 	Points.auto()
@@ -109,6 +111,9 @@ static func label(q: String) -> String:
 	var n: String = Decor.TILES[q].n if Decor.has(q) else Build.KIND[q].n
 	if q != k or not on or ghost == null or is_open and Decor.has(q): return n
 	if Decor.has(q): n = Decor.name_of(ghost.k, ghost.v)
+	elif not is_open and looks and looks[1][0][0] == q:      # as the look he has there: a battlement, an arrow slit
+		var e: Array = looks[1][looks[0]]
+		n = Looks.name_of(e[0], e[1], e[2])
 	if Moved.along: n += ", and what is on it"
 	if Decor.has(q) and ghost.mode != Decor.FLOOR: return n
 	if Snap.level != null and Snap.levels(Build.KIND[q]): n += ", %.1f m up" % maxf(0.0, ghost.y - Snap.heights(ghost).x + 0.05)
@@ -377,7 +382,7 @@ static func back() -> Dictionary:
 ## In words: "Plank wall, and 3 more with it".
 static func goes() -> String:
 	if _eyed == null or Build.of(_eyed) == null: return "Look at what is to go"
-	return _eyed.K.n + (", and %d more with it" % with.size() if with.size() else "")
+	return (Looks.name_of(_eyed.k, _eyed.v, _eyed.skin) if Looks.has(_eyed.k) else _eyed.K.n) + (", and %d more with it" % with.size() if with.size() else "")
 
 const NOTCH := 0.1         ## with Ctrl held a piece goes up or down so much for each notch of the wheel; twice as much when the notches come fast
 
@@ -404,7 +409,7 @@ static func _wheel(s: float, ctrl := false, alt := false, shift := false) -> voi
 	if ctrl or alt and not Looks.has(k):
 		_raise(-s)
 		return
-	if Looks.has(k) and ghost.held and Points.pick < 0 and turned == null and not alt:
+	if to_looks() and not alt:
 		Looks.turn(ghost, int(s))
 		_wait = 1
 		Snd.say("swish", 0.12, 1.8)
@@ -412,6 +417,20 @@ static func _wheel(s: float, ctrl := false, alt := false, shift := false) -> voi
 	turned = ghost.a + s * (PI / 4.0 if ghost.held and Points.pick < 0 else PI / 8.0)
 	_wait = 1
 	Snd.say("swish", 0.12, 1.8)
+
+## Whether the wheel goes through the looks of the piece in his hand: beside what stands, as long as he has not turned it himself and does not hold it by a point of its own. Else it turns it.
+static func to_looks() -> bool: return Looks.has(k) and ghost != null and ghost.held and Points.pick < 0 and turned == null
+
+static var looks: Array = []        ## the looks there are for it where he looks (Looks.row), and whether the wheel goes through them there: [which it has, all of them, whether]; for the row over the bar
+static var _looked := ""
+
+static func _see_looks(him: Vector3, spot: String) -> void:
+	var to := "%s %d %d %d %s %d %s" % [spot, ghost.v, ghost.inward, ghost.out, to_looks(), Build.version, (him - ghost.at()).dot(Vector3(sin(ghost.a), 0, cos(ghost.a))) >= 0.0]
+	if to == _looked: return
+	_looked = to
+	var L := Looks.row(ghost, him) + [to_looks()]
+	if L != looks: UI.dirty()
+	looks = L
 
 static var out := 0          ## how far the wall in his hand is pushed, away from him (dress.gd)
 
@@ -509,6 +528,7 @@ static func aim(dt: float) -> void:
 		var form_ := "%s %d %d %d" % [ghost.k, ghost.v, ghost.mode, ghost.kinds.size()]
 		if form_ != _form: UI.dirty()
 		_form = form_
+	elif Looks.has(k): _see_looks(h.p, spot)
 	_still = _still + dt if spot == _spot else 0.0
 	_spot = spot
 	Build.show_ghost(ghost, state, sight)
@@ -688,8 +708,9 @@ static func take_away(p: Build.Piece = null, noted := true) -> void:
 		if not Play.room(q): return
 	_empty(p)
 	var stood := Build.parts.duplicate()
+	var cut := Build.cut_by_others() if noted else {}
 	Build.take(p)
-	if noted: _note({"gone": stood.filter(func(q: Build.Piece) -> bool: return Build.of(q) == null).map(func(q: Build.Piece) -> Array: return [q.id, Build.row(q)])})
+	if noted: _note({"gone": stood.filter(func(q: Build.Piece) -> bool: return Build.of(q) == null).map(func(q: Build.Piece) -> Array: return [q.id, Build.row(q)]), "cut": cut})
 	for q in c: Play.give(q, c[q])
 	if p.K.stuff in ["stone", "straw"]: knock(p.k, 1.0, true)
 	else: Snd.say("unlay", 1.0, 0.94 + randf() * 0.12)
@@ -756,7 +777,7 @@ static func undo() -> void:
 		var c := {}
 		for q: Array in d.gone:
 			if Build.falling(q[0]): continue      # it has not come down yet: he has had nothing back for it
-			if q[1].size() > 9: q[1].resize(9)      # nor does what hung on it, which he has, come back with it
+			if q[1].size() > 9: q[1][9] = ""      # nor does what hung on it, which he has, come back with it
 			var one := price(q[1][0], 0, int(q[1][7]))
 			for it_: String in one: c[it_] = c.get(it_, 0) + one[it_]
 		if not Play.can(c):
@@ -765,6 +786,7 @@ static func undo() -> void:
 		Play.pay(c)
 		_deeds.pop_back()
 		Build.put_back(d.gone)
+		Build.as_it_was(d.cut)
 		knock(d.gone[0][1][0], 1.0)
 		ghost = null
 		_dirty()
@@ -774,7 +796,7 @@ static func undo() -> void:
 static func wipe() -> void:
 	Moved.put_back()
 	if Build.parts.is_empty(): return
-	_note({"gone": Build.parts.map(func(q: Build.Piece) -> Array: return [q.id, Build.row(q)])})
+	_note({"gone": Build.parts.map(func(q: Build.Piece) -> Array: return [q.id, Build.row(q)]), "cut": Build.cut_by_others()})
 	Build.clear()
 	ghost = null
 	UI.dirty()

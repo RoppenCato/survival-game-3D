@@ -1,4 +1,5 @@
 /* A piece of building cut to fit (src/fit.gd): only what lies between cutBox.x and .y aside and .z and .w along is there, and under the two slopes y = x + y*x and z + w*x of cutTop.
+   For the strip of a roof past its gable that comes down on a lower roof (cutTop.w under -500) it is what lies under that roof that is not there: under y = x + y*x + z*z, between two places along its slope that w holds both of (Eaves._along).
    reach: how far down each of the four posts of a floor on posts goes, 0: none there, -1: as they are made. */
 instance uniform vec4 cutBox = vec4(-99.,99.,-99.,99.);
 instance uniform vec4 cutTop = vec4(99.,0.,99.,0.);
@@ -20,4 +21,6 @@ vec3 cutPost(vec3 v,float post){
     if(d<=0.) v=vec3(0.,-.1,0.); else if(d<1.2){ if(v.y<-.14) v.y=-.14+(v.y+.14)*max(d-.14,.0)/1.06; } else v.y=max(v.y,-.90)+min(v.y+.90,0.)*(d-.90)/.30; }
   return v; }
 bool cutOff(){ if(cutSide.x<98.||cutSide.z>-98.){ float z=vO.z; if(lean.x>0.) z+=.36*leanTo(z-lean.x+1.); if(vO.x>cutSide.x+cutSide.y*z||vO.x<cutSide.z+cutSide.w*z) return true; }
-  return vO.x<cutBox.x||vO.x>cutBox.y||vO.z<cutBox.z||vO.z>cutBox.w||vO.y>cutTop.x+cutTop.y*vO.x||vO.y>cutTop.z+cutTop.w*vO.x; }
+  if(vO.x<cutBox.x||vO.x>cutBox.y||vO.z<cutBox.z||vO.z>cutBox.w) return true;
+  if(cutTop.w<-500.){ vec3 v=leanOut(vO); float t=cutTop.w+4096., i=floor(t/8.+.5); return vO.z>t-8.*i&&vO.z<i/8.-4.&&v.y<cutTop.x+cutTop.y*v.x+cutTop.z*v.z; }
+  return vO.y>cutTop.x+cutTop.y*vO.x||vO.y>cutTop.z+cutTop.w*vO.x; }

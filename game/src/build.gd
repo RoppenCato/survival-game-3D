@@ -148,6 +148,7 @@ class Piece:
 	var past := Vector4.ZERO         ## how far he can stand past its edges there,
 	var lean := Eaves.Look.new()     ## and what the card draws of it
 	var lean_crest := false
+	var unders: Array[Vector4] = []      ## the lower roofs its ends come down on (Eaves.unders)
 	var trim: Array[RID] = []
 	var deep := PackedFloat32Array() ## how far down each of its posts goes; 0: another floor's post stands there
 	var foot := 0.0                  ## a stair: how much farther down than its own rise it goes (treads.gd),
@@ -831,10 +832,10 @@ static func door(x: float, y: float, z: float) -> Variant:
 
 # ---------------------------------------------------------------- saved and read again
 
-## What he has taken up and not yet set down is in it, where it stood (moved.gd).
+## What he has taken up and not yet set down is in it, where it stood, and what stood round it is as it was then (moved.gd).
 static func save() -> Array:
 	if not Moved.on(): return parts.map(row)
-	var L := parts.map(func(p: Piece) -> Array: return [p.id, row(p)]) + Moved.rows.duplicate(true)      # (who saves may lay the rows over)
+	var L := parts.map(func(p: Piece) -> Array: return [p.id, Moved.stood[p.id].duplicate(true) if Moved.stood.has(p.id) else row(p)]) + Moved.rows.duplicate(true)      # (who saves may lay the rows over)
 	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return L.map(func(q: Array) -> Array: return q[1])
 
@@ -844,8 +845,9 @@ static func row(p: Piece) -> Array:
 	var K := p.K0 if p.out else p.K
 	o.append(K.cut.row() if K.cut != null else 0)
 	o.append(p.v if p.K.fam != "B" else p.v + ROUND)
-	if p.out or p.holds != "": o.append(p.out)
-	if p.holds != "": o.append(p.holds)
+	if p.out or p.holds != "" or p.base != null: o.append(p.out)
+	if p.holds != "" or p.base != null: o.append(p.holds)
+	if p.base != null: o.append(p.base.row())      # what it was before the roof over it came: whole again when that goes (a save from before 2026-12-31 has none, and there it stays as it is)
 	return o
 
 const ROUND := 10      ## added to how a beam lies, in a save: one from before they were round says nothing of it
@@ -856,6 +858,7 @@ static func _read(r: Array) -> Piece:
 	p.open = int(r[5]) if r.size() > 5 else 0
 	if r.size() > 7: p.v = int(r[7]) - (ROUND if p.K.fam == "B" else 0)
 	if r.size() > 8 and Dress.can(p.k): p.out = clampi(int(r[8]), -Dress.MOST, Dress.MOST)
+	if r.size() > 10 and r[10] is Array: p.base = Fit.read(r[10])
 	return p
 
 ## Whether a piece is on its way down.
@@ -900,6 +903,25 @@ static func put_back(L: Array) -> void:
 			going = true
 		if left.is_empty(): break
 
+## What a roof or a wall beside it has cut, by its number: its row. Asked before a piece is taken: only these change with it.
+static func cut_by_others() -> Dictionary:
+	var o := {}
+	for p in parts: if p.base != null: o[p.id] = row(p)
+	return o
+
+## What stood round a piece that is back has the room it had, by its number: its row then. (Which of two roofs cut a post hangs on the order they were laid in, so it is not worked out again.)
+static func as_it_was(rows: Dictionary) -> void:
+	for id: int in rows:
+		var q: Piece = _by_id.get(id)
+		var r: Array = rows[id]
+		if q == null: continue
+		var now := row(q)
+		if [now[6], now.slice(10)] == [r[6], r.slice(10)]: continue
+		var o := _read(r)
+		q.base = o.base
+		_fit_anew(q, Fit.read(r[6]) if r[6] is Array else null)
+		_round(q)
+
 ## Arnor's roof as it is saved once all of it lies.
 static func arnors_roof() -> Array:
 	var o := []
@@ -935,10 +957,12 @@ static func load_saved(a: Array) -> void:
 		if p.K.fam == "U": _hang_anew(p)      # the floors under it stand now, and the stairs before it
 		p.ends = _ends(p)
 	for p in parts: if not p.rid.is_valid(): _draw(p)
-	for p in parts: if p.K.leaf: _doors_by(p)
+	for p in parts: if p.K.leaf: _door_anew(p)
 	for p in parts: if p.k == "floorP" or p.K.fam in ["R", "r"]: _round_there(p)
 	for p in parts: if p.out: _dress(p)
+	Eaves.at_once(true)
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
+	Eaves.at_once(false)
 	for p in parts: if p.K.fam == "W": _dress(p)
 	for p in parts: if p.K.fam == "N": Faces.anew(p)      # the walls it hangs on and the eaves over them stand now
 	for p in parts: p.h = 100.0 if p.rests else 0.0
@@ -993,14 +1017,16 @@ static func _leaf_side(p: Piece) -> float: return -1.0 if p.inward or Faces.over
 
 ## The doors by a piece just laid or taken: which way there is room for their leaves now.
 static func _doors_by(p: Piece) -> void:
-	for q in near(p.x, p.z, 3.4):
-		if not q.K.leaf or q.k == "gate" or of(q) == null: continue
-		var was := q.inward
-		q.inward = Fit.swings_in(q, near(q.x, q.z, 3.4))
-		if q.inward == was: continue
-		_unsolid(q)
-		_solid(q)
-		if q.rid.is_valid(): _pose(q)
+	for q in near(p.x, p.z, 3.4): if q.K.leaf and of(q) != null and (q == p or Fit.in_the_way(q, p)): _door_anew(q)
+
+static func _door_anew(q: Piece) -> void:
+	if q.k == "gate": return      # its leaves always open inward
+	var was := q.inward
+	q.inward = Fit.swings_in(q, near(q.x, q.z, 3.4))
+	if q.inward == was: return
+	_unsolid(q)
+	_solid(q)
+	if q.rid.is_valid(): _pose(q)
 
 static func _unsolid(p: Piece) -> void:
 	Perch.forget(p)
@@ -1310,6 +1336,7 @@ static func _lean(p: Piece) -> void:
 		_unsolid(q)
 		_undraw(q)
 		q.K = Fit.kind(q.k, c)
+		q.K0 = q.K
 		_fit_boxes(q)
 		Snap.add(q)
 		_solid(q)
@@ -1318,13 +1345,16 @@ static func _lean(p: Piece) -> void:
 ## How a roof ends, whenever something beside it is laid or taken: where it leans out, what hangs and stands there (eaves.gd).
 static func _eaves(p: Piece) -> void:
 	if it == null or not p.rid.is_valid(): return
-	var e := Eaves.ends(p, near(p.x, p.z, 3.6))
+	var R := near(p.x, p.z, 3.6)
+	var e := Eaves.ends_of(p)
 	var crest := p.crest.is_valid()
-	if e == p.eaves and crest == p.lean_crest: return
+	var under := Eaves.unders(p, e, R)
+	if e == p.eaves and crest == p.lean_crest and under == p.unders: return
 	p.eaves = e
+	p.unders = under
 	p.lean_crest = crest
 	p.past = Eaves.reach(e)
-	p.lean = Eaves.look(p, e, crest)
+	p.lean = Eaves.look(p, e, crest, under)
 	for r in p.trim: RenderingServer.free_rid(r)
 	p.trim = []
 	for i in 1 + int(p.K.corner == 3):
@@ -1340,6 +1370,7 @@ static func _eaves(p: Piece) -> void:
 		var r := _instance(q[0], q[2] != Vector4.ZERO or q[3] != Eaves.NO_CUT)
 		if q[2] != Vector4.ZERO: RenderingServer.instance_geometry_set_shader_parameter(r, "lean", q[2])
 		if q[3] != Eaves.NO_CUT: RenderingServer.instance_geometry_set_shader_parameter(r, "cutBox", q[3])
+		if q.size() > 4 and q[4] != Eaves.WHOLE: RenderingServer.instance_geometry_set_shader_parameter(r, "cutTop", q[4])
 		p.trim.append(r)
 	_pose(p)
 
@@ -1351,9 +1382,12 @@ static func _round(p: Piece) -> void:
 		_round_there(q)
 		_dress(q)
 	_round_there(p)
+	_doors_by(p)
 	var R := near(p.x, p.z, 3.6)
 	for q in R: if q.out and q.K.fam == "W": _dress(q)      # how a pushed wall is closed, before the eaves over it
+	Eaves.at_once(true)
 	for q in R: if Eaves.knows(q.K) and Eaves.sees(q, p): _eaves(q)
+	Eaves.at_once(false)
 	for q in R: if q.K.fam == "W": _dress(q)
 	if p.K.fam == "W": for s: float in [-1.0, 1.0]: for q in Dress.row(p, s): if not q in R: _dress(q)      # the posts of a long side
 	Faces.refresh(p)      # last: it asks how far a wall stands out, and where its posts are
@@ -1481,6 +1515,7 @@ static func _fit_anew(q: Piece, c: Fit.Cut) -> void:
 	if not q.rid.is_valid(): return
 	var was := q.pop
 	q.dressed = 0
+	q.lie = PackedFloat32Array()      # a round post is as long as it is now
 	q.ends = _ends(q)
 	_undraw(q)
 	_draw(q)
@@ -1537,7 +1572,6 @@ static func _round_there(p: Piece) -> void:
 			if q == p: continue
 			if Timbers.knows(q.k): _lie_anew(q)
 			elif q.K.fam == "U" and p.K.fam in ["U", "F", "f", "S"]: _hang_anew(q)
-	_doors_by(p)
 
 ## A round timber, when something beside it has been laid or taken: how it ends and how long it is now.
 static func _lie_anew(q: Piece) -> void:
