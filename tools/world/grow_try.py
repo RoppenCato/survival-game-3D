@@ -1,7 +1,7 @@
 """grow.village tried on many numbers (Howard, for Angus, GD): one made water a number, on it a farm, a hamlet, a village and a large village, each on an island of its own, and one line on how it came out.
     python tools/world/grow_try.py 1 10 [C:/folder/seen from above] [size,size]        ; sh tools/run.sh water=new_try1 go=1 ...        (game/data/new*/ is not in git)
 Every door has to be reached on foot from the middle: grow.reached() walks there as a man goes, 0.7 m broad, round walls, fences, trunks and all that stands in the way. Ends with 1 if one of them cannot be."""
-import sys, time, contextlib, io
+import os, sys, time, contextlib, io
 from water import *
 import grow
 
@@ -38,6 +38,7 @@ def ground(i, size):
     return float(i.x[::n, ::n][j]), float(i.z[::n, ::n][j])
 
 
+if SHOW: os.makedirs(SHOW, exist_ok=True)
 bad = 0
 for seed in range(A, A + B):
     t, r, quiet = time.time(), np.random.default_rng(seed * 131 + 7), io.StringIO()

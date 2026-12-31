@@ -774,7 +774,10 @@ class Yards:
         else:
             s.said.append('a garden without a bed'); return None
         s.isle.paint('earth', Box(*m, W - .9, D - .7, float(np.degrees(a))), 1.2, .55)
-        for n, p, t in beds: s.thing(n, *p, t)
+        for n, p, t in beds:
+            b = s.isle.box(n)
+            s.isle.paint('earth', Box(*p, b[1] - b[0] + .2, b[3] - b[2] + .2, float(np.degrees(t))), .5, .95)      # from far off the land is drawn coarser and comes up through a bed here and there: earth through earth
+            s.thing(n, *p, t)
         s.fence(kind, L, [(*g, 1.5)], not wall, least=1)
         s.stands(*m, W, D, a, .1)
         s.way |= (s.close(np.array([g, g + (g - m) * .35])) < .6)
@@ -925,6 +928,7 @@ class Yards:
             m = (q.x, q.z) + np.array(spun(u * .5, (q.d if long == q.w else q.w) / 2 + .7, a))
             s.isle.paint('earth', Box(*m, long * .72, 1.5, float(np.degrees(a))), 1.4, .62)
         for k, x, z, a, W, D in s.laid:
+            if k == 'bed': s.isle.paint('earth', Box(x, z, W - .1, D - .1, float(np.degrees(a))), .5, .9)
             if k in ('bench', 'flowers', 'garden', 'tree', 'skeps', 'bed', 'cloths', 'log', 'wallbed', 'wash', 'tools', 'heart', 'small'): continue
             how = .85 if k in ('chop', 'vats', 'trough', 'hens', 'dung', 'coal', 'grind', 'sty') else .5
             s.isle.paint('earth', Box(x, z, W + .5, D + .7, float(np.degrees(a))), 1.3, how)
