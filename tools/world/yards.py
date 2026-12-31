@@ -1051,13 +1051,28 @@ Isle.there, Isle.box, Isle.by_sea, Isle.worn, Isle.panel, Isle._panel = _there, 
 Isle.mow = _mow
 
 
+def bed(w, isle, n, x, z, a, place=None):
+    """One of the town's garden beds, laid along the slope and lifted by what the ground bulges under it: level on a slope, half of it was under the earth."""
+    import south_kit as kit
+    kit.piece(w, isle, n, x, z, isle.y(x, z), a, place)
+    i = len(w.rows[n]) - 1
+    isle._lie(n, i, x, z, a)
+    r, b = w.rows[n][i], isle.box(n)
+    up = np.array(r[3:6]) / np.linalg.norm(r[3:6])
+    over = []
+    for u in np.linspace(b[0], b[1], 5):
+        for v in np.linspace(b[2], b[3], 5):
+            e = np.array(spun(u, v, a))
+            over.append(isle.y(x + e[0], z + e[1]) - r[10] + (up[0] * e[0] + up[2] * e[1]) / up[1])
+    r[10] += float(np.clip(max(over), 0, .1))
+
+
 def setter(p):
     """How a thing is set down: what home water has goes the way of all things (Isle.put); the city's own pieces bring what stops one with them (south_kit.piece)."""
     import south_kit as kit
     def piece(s, n, x, z, a, place):
-        bed = n.startswith('city_plot')
-        kit.piece(s.w, s, n, x, z, s.y(x, z) if bed else sum(s._foot(n, x, z, a, 1.)), a, place)      # no corner of it over the ground
-        if bed: s._lie(n, len(s.w.rows[n]) - 1, x, z, a)
+        if n.startswith('city_plot'): return bed(s.w, s, n, x, z, a, place)
+        kit.piece(s.w, s, n, x, z, sum(s._foot(n, x, z, a, 1.)), a, place)      # no corner of it over the ground
     if not hasattr(Isle, '_piece'): Isle._piece = piece
     def put(n, x, z, turn=0., size=1.):
         l = p.isle
@@ -1271,6 +1286,7 @@ def home(info, w, lands, only=None):
         if p['name'] in OPEN: p['stock'] = OPEN[p['name']]['stock']
         def put(n, x, z, turn=0., size=1.):
             a = float(np.radians(turn))
+            if n.startswith('city_plot'): return bed(W, isle, n, x, z, a)
             if n.startswith('city_'): return kit.piece(W, isle, n, x, z, sum(isle._foot(n, x, z, a, 1.)), a)
             isle._set(n, x, z, a, size, None, None, None, n == 'kitchenPlot', {})
         roads = [(np.array(q['pts'])[:, :2], .3) for q in ()]
