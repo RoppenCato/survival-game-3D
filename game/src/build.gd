@@ -115,6 +115,7 @@ class Piece:
 	var base: Fit.Cut                ## a wall or a post cut by a roof laid over it since: what it was before
 	var inward := false              ## a door whose leaf would shut the porch before it: it opens into the room (Fit.swings_in)
 	var dressed := 0                 ## what was last drawn round it, as a number
+	var looks_out := true            ## a floor by a stair: something of its edge has nothing beside it, or it has not been asked yet (Dress.wells)
 	var x := 0.0
 	var y := 0.0
 	var z := 0.0
@@ -1474,9 +1475,9 @@ static func _dress(p: Piece) -> void:
 	_pose(p)
 
 ## The beam across the ends of an upper floor's joists where nothing else is.
-static func _joists(p: Piece) -> void:
+static func _joists(p: Piece, far := false) -> void:
 	if it == null or not p.rid.is_valid(): return
-	var e := Dress.edges(p, near(p.x, p.z, 2.6))
+	var e := p.dressed & 3 if far and p.dressed >= 0 else Dress.edges(p, near(p.x, p.z, 2.6))      # far: what was laid is out of reach of its own edges
 	var F := Dress.wells(p)
 	if F: e |= (hash(F) & 0xffffff) << 2
 	if e == maxi(p.dressed, 0) and (p.trim.size() > 0) == (e > 0): return
@@ -1499,8 +1500,8 @@ static func _trims_by(p: Piece, R: Array[Piece]) -> void:
 	for q in R if S.is_empty() else L:
 		if not q.k in Dress.JOISTS or q.rests and q.k != "floorP": continue
 		if absf(q.y - top) < 0.3 and not _apart(p, q, 2.6): _joists(q)
-		elif absf(q.y - top) < 0.3 or p.K.fam == "W" and absf(q.y - p.y) < 0.3: for s in S: if absf(s.y + WALL - q.y) < 0.15 and absf(s.x - q.x) + absf(s.z - q.z) < 9.0:
-			_joists(q)
+		elif (q.looks_out or p in S or not _apart(p, q, 2.6)) and (absf(q.y - top) < 0.3 or p.K.fam == "W" and absf(q.y - p.y) < 0.3): for s in S: if absf(s.y + WALL - q.y) < 0.15 and absf(s.x - q.x) + absf(s.z - q.z) < 9.0:
+			_joists(q, _apart(p, q, 2.6))
 			break
 
 ## A gable gets the boards he wants for it: 1 carved, -1 plain, 0 what it has by itself. What it has by itself is not kept, so that it goes on by the house.

@@ -443,6 +443,7 @@ const WELL := 4.6          ## and no wider than this is an opening
 ## what has a floor or a wall again on its other side; the edge of a porch that a stair goes up to is none.
 static func wells(p: Build.Piece) -> Array:
 	var o := []
+	p.looks_out = true
 	var S: Array[Build.Piece] = []
 	var near := Build.near(p.x, p.z, 6.5)
 	for q in near: if absf(q.y + Build.WALL - p.y) < 0.15 and Treads.knows(q.k): S.append(q)
@@ -454,6 +455,7 @@ static func wells(p: Build.Piece) -> Array:
 		match q.K.fam:
 			"F", "f": if absf(up) < 0.12: R.append(q)
 			"W": if absf(up) < 0.12 or absf(up + q.K0.s[2].y) < 0.25: R.append(q)
+	p.looks_out = false
 	for i in 4:
 		var X := p.X * _side(p.K, i)
 		var half := p.K.dx if i < 2 else absf(p.K.dz1 - p.K.dz0) / 2.0
@@ -461,7 +463,7 @@ static func wells(p: Build.Piece) -> Array:
 		var stairs := false
 		for q in S:
 			var c := Y * q.at
-			stairs = stairs or c.z > 0.4 and c.z < WELL + 1.5 and absf(c.x) < half + 2.9
+			stairs = stairs or c.z > -2.7 and c.z < WELL + 1.5 and absf(c.x) < half + 2.9
 		if not stairs: continue
 		var by: Array[Build.Piece] = []      # who can be there at all
 		for q in R:
@@ -481,6 +483,7 @@ static func wells(p: Build.Piece) -> Array:
 				break
 			last = x
 		if from > 90.0: continue
+		p.looks_out = true
 		if to > 90.0: to = half
 		if to - from < 0.25: continue
 		var mid := (from + to) / 2.0
