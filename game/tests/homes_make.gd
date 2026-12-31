@@ -15,6 +15,7 @@ const H := PI / 2.0
 const W := 2.8
 var O := Vector3.ZERO
 var plan: Kinds
+var _was := {}
 
 func play() -> void:
 	main.building(false)
@@ -28,6 +29,9 @@ func play() -> void:
 			say("!! no such house: " + q[0])
 			continue
 		plan.id = q[0]
+		if main.args.has("plans"):
+			otherwise()
+			continue
 		await lay()
 		if main.args.has("bake"):
 			bake()
@@ -38,6 +42,24 @@ func play() -> void:
 		for m: Node in _shown: m.queue_free()
 		_shown = []
 	if main.args.get("bake", "") == "write": written(only == "")
+
+## plans=1: only says which houses would stand otherwise within than they are written, so that no more than those are built again.
+func otherwise() -> void:
+	if not _was: _was = JSON.parse_string(FileAccess.get_file_as_string("res://../assets/models/home_buildings.json"))
+	var there: Array = _was.get("homes_" + plan.id, {}).get("things", [])
+	var n := 0
+	var L := []
+	for i in maxi(there.size(), plan.things.size()):
+		if i >= there.size() or i >= plan.things.size() or there[i][0] != plan.things[i][0] or absf(there[i][1] - plan.things[i][1]) + absf(there[i][3] - plan.things[i][3]) > 0.01:
+			n += 1
+			if i < plan.things.size() and L.size() < 8: L.append("%s %.1f,%.1f" % [plan.things[i][0], plan.things[i][1], plan.things[i][3]])
+	if main.args.plans == "floor" and plan._wide:
+		var there_ := plan._comes(plan._shut)
+		for j in plan._shut.size() / plan._wide:
+			var row := ""
+			for i in plan._wide: row += "o" if j * plan._wide + i == plan._from else "." if there_[j * plan._wide + i] else "-" if not plan._shut[j * plan._wide + i] else "w"
+			say("   %6.1f %s" % [plan._mid(j * plan._wide).y, row])
+	say("%s: %d of %d things stand otherwise%s" % [plan.id, n, plan.things.size(), "  (" + "; ".join(L) + ")" if n else ""])
 
 # ---------------------------------------------------------------- laid
 
@@ -458,13 +480,13 @@ func write() -> void:
 		var at := X.origin
 		if p.K.fam == "W":
 			for w: Array in p.K.w:
-				for z: float in ([w[5]] if w[5] == w[6] else [w[5], w[6]]):
+				for z: float in ([w[5]] if w[5] == w[6] else [w[5], w[6]]):      # one that stands on the ground goes on into it; what lies over a door or a window does not, or it bars the way at the height of his chest
 					var x0: float = maxf(w[0], p.K.cut.x0) if p.K.cut else w[0]
 					var x1: float = minf(w[1], p.K.cut.x1) if p.K.cut else w[1]
 					if x1 <= x0: continue
 					var a := X * Vector3(x0, 0, z)
 					var c := X * Vector3(x1, 0, z)
-					o.walls.append([_r(a.x), _r(a.z), _r(c.x), _r(c.z), w[4], _r(at.y + w[3]), _r(at.y + w[2] - (1.0 if at.y < 1.0 else 0.0))])
+					o.walls.append([_r(a.x), _r(a.z), _r(c.x), _r(c.z), w[4], _r(at.y + w[3]), _r(at.y + w[2] - (1.0 if at.y < 1.0 and w[2] < 0.5 else 0.0))])
 			if p.k == "door":
 				var f := Transform3D(Basis.IDENTITY, -O) * Build._leaf_at(p)
 				o.doors.append({"at": [_r(at.x), _r(at.y), _r(at.z)], "yaw": _r(p.a), "leaf": "home_leaf", "hinge": [_r(f.origin.x), _r(f.origin.y), _r(f.origin.z)], "tint": [_r(tint(p, "leaf").x), _r(tint(p, "leaf").y), _r(tint(p, "leaf").z)], "main": Vector2(at.x - plan.door.x, at.z - plan.door.z).length() < 0.3 and at.y < 1.0})

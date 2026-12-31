@@ -50,7 +50,7 @@ func runs() -> Array[Run]:
 				var u0 := 1e9
 				var u1 := -1e9
 				for k in int((q[1] - q[0]).length() / 0.1) + 1:
-					var p: Vector2 = from + way * 0.1 * k - q[2] * 0.05
+					var p: Vector2 = from + way * 0.1 * k - q[2] * 0.2      # the rooms are drawn in by the thickness of a wall, and lie so far apart where they are open to one another
 					if s.has_point(p):
 						u0 = minf(u0, 0.1 * k)
 						u1 = maxf(u1, 0.1 * k)
@@ -101,14 +101,86 @@ func begin() -> void:
 		var n := Vector2(g[2], g[3])
 		taken.append(_box(Vector2(g[0], g[1]) + n * 0.8, n, 1.5, 1.7))
 	for q: Vector2 in stand: taken.append(Rect2(q - Vector2(0.24, 0.24), Vector2(0.48, 0.48)))
+	_still()
+
+const STEP := 0.2
+const ROUND := 0.52               ## a man, and half a square of the net he finds his way by (src/net.gd): where so much is free on both sides, he gets through however the squares fall
+var _shut := PackedByteArray()    ## the squares of the floor his middle cannot be over
+var _hold := Rect2()
+var _wide := 0
+var _from := -1
+
+## Where he can go within before anything stands there: clear of the walls and the posts.
+func _still() -> void:
+	_hold = free_rooms()[0]
+	for q in free_rooms(): _hold = _hold.merge(q)
+	_wide = ceili(_hold.size.x / STEP)
+	_shut = PackedByteArray()
+	_shut.resize(_wide * ceili(_hold.size.y / STEP))
+	_shut.fill(1)
+	for q in free_rooms():
+		for k in _shut.size(): if q.grow(0.13).has_point(_mid(k)): _shut[k] = 0      # rooms that open into one another meet
+	for q: Array in P:
+		if q[2] > 1.0 or not Build.KIND.has(q[0]) or Build.KIND[q[0]].fam != "W": continue
+		var u := Vector2(cos(q[4]), -sin(q[4]))
+		var m := Vector2(q[1], q[3])
+		for e: Array in [[-1.0, -0.45], [0.45, 1.0]] if q[0] == "door" else [[-1.0, 1.0]]: _close(_shut, [m + u * e[0], m + u * e[1], 0.09])
+	for q: Vector2 in stand: _close(_shut, [q, q, 0.16])
+	for q: Array in solids: _close(_shut, [Vector2(q[0], q[1]), Vector2(q[0], q[1]), q[2]])
+	var g: Array = gaps[0]
+	var into := Vector2(g[0] + g[2] * 0.75, g[1] + g[3] * 0.75)
+	_from = floori((into.y - _hold.position.y) / STEP) * _wide + floori((into.x - _hold.position.x) / STEP)
+
+func _mid(k: int) -> Vector2: return _hold.position + Vector2(k % _wide + 0.5, k / _wide + 0.5) * STEP
+
+func _close(on: PackedByteArray, q: Array) -> PackedByteArray:
+	var far: float = q[2] + ROUND
+	var B := Rect2(q[0], Vector2.ZERO).expand(q[1]).grow(far)
+	for j in range(maxi(0, floori((B.position.y - _hold.position.y) / STEP)), mini(on.size() / _wide, ceili((B.end.y - _hold.position.y) / STEP))):
+		for i in range(maxi(0, floori((B.position.x - _hold.position.x) / STEP)), mini(_wide, ceili((B.end.x - _hold.position.x) / STEP))):
+			var c := _mid(j * _wide + i)
+			if c.distance_to(Geometry2D.get_closest_point_to_segment(c, q[0], q[1])) < far: on[j * _wide + i] = 1
+	return on
+
+## Every square one comes to from the door.
+func _comes(on: PackedByteArray) -> PackedByteArray:
+	var there := PackedByteArray()
+	there.resize(on.size())
+	if _from < 0 or _from >= on.size(): return there
+	there[_from] = 1
+	var todo := PackedInt32Array([_from])
+	while todo.size():
+		var k := todo[todo.size() - 1]
+		todo.remove_at(todo.size() - 1)
+		for q: int in [k - 1 if k % _wide else -1, k + 1 if k % _wide < _wide - 1 else -1, k - _wide, k + _wide]:
+			if q >= 0 and q < on.size() and there[q] == 0 and on[q] == 0:
+				there[q] = 1
+				todo.append(q)
+	return there
+
+## Whether one still comes from the door to all that one came to before, but for the place it takes itself, and to the side of every bed. `more`: the bed that is asked about.
+func _leaves_way(stop: Array, more := []) -> bool:
+	var then := _comes(_close(_shut.duplicate(), stop))
+	var lost := 0
+	var was := _comes(_shut)
+	for k in was.size():
+		if was[k] and not then[k] and _mid(k).distance_to(Geometry2D.get_closest_point_to_segment(_mid(k), stop[0], stop[1])) > stop[2] + ROUND + 0.25: lost += 1
+	if lost > 12: return false
+	for b: Array in beds + more:
+		var by := false
+		for k in then.size():
+			if then[k] and _mid(k).distance_to(Vector2(b[0], b[2])) < 1.55:
+				by = true
+				break
+		if not by: return false
+	return true
 
 ## Against a wall, where `wish` (a place, a way in: how much it is worth) is met best. up: over the floor. True: it stands.
 func by_wall(n: String, wish := Callable(), up := 0.0, size := 1.0, high := 0.0) -> bool:
 	var g: Array = GOODS[n]
 	var broad: float = g[0] * size
 	var deep: float = g[1] * size
-	var best := -1e9
-	var where := []
+	var all := []
 	for r in runs():
 		if r.long() < broad or r.high < high: continue
 		var way := (r.b - r.a).normalized()
@@ -123,10 +195,15 @@ func by_wall(n: String, wish := Callable(), up := 0.0, size := 1.0, high := 0.0)
 				var v := rnd.randf() * 0.5
 				if wish.is_valid(): v += wish.call(foot, r.n)
 				if u < broad / 2.0 + 0.1 or u > r.long() - broad / 2.0 - 0.1: v += 0.35      # into a corner, rather than a foot from it
-				if v > best:
-					best = v
-					where = [foot, r.n, box]
+				all.append([v, foot, r.n, box])
 			u += 0.12
+	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+	var where := []
+	for q: Array in all:
+		var c: Vector2 = q[1] + q[2] * (g[2] * size + 0.03)
+		if up <= 0.4 and g[3] != null and not _leaves_way(_stop(c, q[2], g, broad, size), [[c.x, 0.0, c.y]] if n == "bedV" else []): continue
+		where = q.slice(1)
+		break
 	if where.is_empty(): return false
 	var p: Vector2 = where[0] + where[1] * (g[2] * size + 0.03)
 	var a := atan2(where[1].x, where[1].y)
@@ -141,15 +218,20 @@ func by_wall(n: String, wish := Callable(), up := 0.0, size := 1.0, high := 0.0)
 
 func _stops(p: Vector2, n: Vector2, g: Array, broad: float, size: float, up: float) -> void:
 	if g[3] == null: return
+	var q := _stop(p, n, g, broad, size)
+	if up <= 0.4: _close(_shut, q)
+	if q[0] != q[1]: bars.append([q[0].x, q[0].y, q[1].x, q[1].y, q[2], base + up + g[3][1] * size])
+	else: solids.append([p.x, p.y, q[2], base + up + g[3][1] * size])
+
+## What of it stops a man: from where to where, and half how thick.
+func _stop(p: Vector2, n: Vector2, g: Array, broad: float, size: float) -> Array:
 	var r: float = g[3][0] * size
-	var way := Vector2(n.y, -n.x)
-	if broad > r * 2.6: bars.append([p.x - way.x * (broad / 2.0 - r), p.y - way.y * (broad / 2.0 - r), p.x + way.x * (broad / 2.0 - r), p.y + way.y * (broad / 2.0 - r), r, base + up + g[3][1] * size])
-	else: solids.append([p.x, p.y, r, base + up + g[3][1] * size])
+	var way := Vector2(n.y, -n.x) * (broad / 2.0 - r) if broad > r * 2.6 else Vector2.ZERO
+	return [p - way, p + way, r]
 
 ## In the middle of the floor: where `wish` is met best. broad, deep: what it takes of the floor.
 func amid(n: String, broad: float, deep: float, wish: Callable, turns := [0.0, H], keep := true) -> Variant:
-	var best := -1e9
-	var where: Variant = null
+	var all := []
 	for r in free_rooms():
 		var x := r.position.x + 0.3
 		while x < r.end.x:
@@ -159,11 +241,21 @@ func amid(n: String, broad: float, deep: float, wish: Callable, turns := [0.0, H
 					var box := _box(Vector2(x, z), Vector2(sin(a), cos(a)), broad, deep)
 					if _fits(box):
 						var v: float = wish.call(Vector2(x, z), Vector2(sin(a), cos(a))) + rnd.randf() * 0.4
-						if v > best:
-							best = v
-							where = [Vector2(x, z), a, box]
+						all.append([v, Vector2(x, z), a, box])
 				z += 0.2
 			x += 0.2
+	all.sort_custom(func(x_: Array, y: Array) -> bool: return x_[0] > y[0])
+	var where: Variant = null
+	for q: Array in all:
+		if GOODS.has(n) and GOODS[n][3] != null:
+			var stop := _stop(q[1], Vector2(sin(q[2]), cos(q[2])), GOODS[n], broad, 1.0)
+			if n == "elmTable":      # with those who sit round it
+				var c: Vector2 = q[1]
+				var half := deep / 2.0 - 0.07
+				stop = [c + (stop[0] - c).normalized() * (broad / 2.0 - half), c + (stop[1] - c).normalized() * (broad / 2.0 - half), half]
+			if not _leaves_way(stop): continue
+		where = q.slice(1)
+		break
 	if where == null: return null
 	if n != "": thing(n, where[0].x, where[0].y, where[1])
 	if keep: taken.append(where[2])
@@ -176,6 +268,7 @@ func hearth(x: float, z: float, ridge: float) -> void:
 	fires.append([x, base, z])
 	shafts.append([x, base, z, ridge - 0.4])
 	solids.append([x, z, 0.38, base + 0.45])
+	_close(_shut, [Vector2(x, z), Vector2(x, z), 0.38])
 	taken.append(Rect2(x - 1.0, z - 0.9, 2.0, 1.8))
 
 func lamp(x: float, z: float, y: float) -> void:

@@ -152,7 +152,7 @@ def ways_clear(w, kit):
                     way.append((sum(1 for m, j, o in near if (m, j) != (n, i) and abs(o[9] - at) < a + box(m, o)[0] - .1 and abs(o[11] - zz) < b + box(m, o)[1] - .1), abs(at - r[9]), at, zz))
                 _, _, at, zz = min(way)
                 for p in h['solids']:
-                    if len(p) > 6 and p[5] == n and int(p[6]) == i: p[0], p[1] = p[0] + at - r[9], p[1] + zz - r[11]
+                    if (p[5] == n and int(p[6]) == i) if len(p) > 6 else abs(p[0] - r[9]) + abs(p[1] - r[11]) < .12: p[0], p[1] = p[0] + at - r[9], p[1] + zz - r[11]
                 print(f'  {n} stood before the door of {name} at {x:.0f}, {z:.0f}: {at - r[9]:+.1f} m along the wall')
                 r[9], r[11] = at, zz
 

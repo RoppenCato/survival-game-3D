@@ -50,8 +50,9 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 		for i in range(1, w - 1):
 			var k := j * w + i
 			if maxf(absf(y[k + 1] - y[k - 1]), absf(y[k + w] - y[k - w])) > 1.0: free[k] = 0
+	walls = walls.filter(func(q: Array) -> bool: return q[6] < _stood(q, y, Land.high_on(l, q[0], q[1])) + 1.6)      # what is overhead, the wall over a door or a gable, stands in nobody's way, and must not be taken for one a step inside it
 	for q: Array in walls:
-		if q[6] < _stood(q, y, Land.high_on(l, q[0], q[1])) + 1.6: _bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30, q[4] > 1.0)
+		_bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30, q[4] > 1.0)
 	for q: Array in solids: _bar(Vector2(q[0], q[1]), Vector2(q[0], q[1]), q[2] + 0.30)
 	for s: Dictionary in slabs:
 		if s.get("bench") and s.has("a"): _bench(s)
