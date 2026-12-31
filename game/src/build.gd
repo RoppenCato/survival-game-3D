@@ -937,7 +937,9 @@ static func load_saved(a: Array) -> void:
 	for p in parts: if p.K.leaf: _door_anew(p)
 	for p in parts: if p.k == "floorP" or p.K.fam in ["R", "r"]: _round_there(p)
 	for p in parts: if p.out: _dress(p)
+	Eaves.at_once(true)
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
+	Eaves.at_once(false)
 	for p in parts: if p.K.fam == "W": _dress(p)
 	for p in parts: if p.K.fam == "N": Faces.anew(p)      # the walls it hangs on and the eaves over them stand now
 	for p in parts: p.h = 100.0 if p.rests else 0.0
@@ -1316,7 +1318,7 @@ static func _lean(p: Piece) -> void:
 static func _eaves(p: Piece) -> void:
 	if it == null or not p.rid.is_valid(): return
 	var R := near(p.x, p.z, 3.6)
-	var e := Eaves.ends(p, R)
+	var e := Eaves.ends_of(p)
 	var crest := p.crest.is_valid()
 	var under := Eaves.unders(p, e, R)
 	if e == p.eaves and crest == p.lean_crest and under == p.unders: return
@@ -1355,7 +1357,9 @@ static func _round(p: Piece) -> void:
 	_doors_by(p)
 	var R := near(p.x, p.z, 3.6)
 	for q in R: if q.out and q.K.fam == "W": _dress(q)      # how a pushed wall is closed, before the eaves over it
+	Eaves.at_once(true)
 	for q in R: if Eaves.knows(q.K) and Eaves.sees(q, p): _eaves(q)
+	Eaves.at_once(false)
 	for q in R: if q.K.fam == "W": _dress(q)
 	if p.K.fam == "W": for s: float in [-1.0, 1.0]: for q in Dress.row(p, s): if not q in R: _dress(q)      # the posts of a long side
 	Faces.refresh(p)      # last: it asks how far a wall stands out, and where its posts are

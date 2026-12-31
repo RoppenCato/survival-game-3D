@@ -21,6 +21,19 @@ static func sees(p: Build.Piece, q: Build.Piece) -> bool:
 	if (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z) > r * r or q.y > p.y + 3.4: return false
 	return q.y + (0.6 if q.K.fam in ["F", "f"] else 3.4) > p.y - 1.2
 
+## How a piece that stands ends. While all round one place are asked after each other (Build._round, a save being read) each is worked out once: _known is empty when that begins and gone when it is over.
+static var _known: Dictionary = {}
+static var _keeps := false
+static func ends_of(p: Build.Piece) -> int:
+	if _keeps and _known.has(p): return _known[p]
+	var e := ends(p, Build.near(p.x, p.z, 3.6))
+	if _keeps: _known[p] = e
+	return e
+
+static func at_once(yes: bool) -> void:
+	_keeps = yes
+	_known.clear()
+
 ## How a piece ends, seen among those round it.
 static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 	if p.slot >= 0: return 0      # Arnor's house has its own
@@ -159,7 +172,7 @@ static func _corner_over(p: Build.Piece, edge: float, w: float, all: Array[Build
 		var l := q.inv * at
 		var side := l.x - q.K.ox
 		if l.z - q.K.s[0].z < 0.05 or l.z - q.K.s[0].z > 0.45 or absf(side) < q.K.dx + 0.05 or absf(side) > q.K.dx + 0.45: continue
-		var its := ends(q, Build.near(q.x, q.z, 3.6))
+		var its := ends_of(q)
 		if its & LOW and its & (RIGHT if side > 0.0 else LEFT): return true
 	return false
 
