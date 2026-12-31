@@ -671,6 +671,25 @@ func _boards() -> void:
 	want(JSON.stringify(Build.save()).length() < text.length(), "what it has by itself is not kept in the save")
 	Build.clear()
 
+## How many of the beams across joists' ends come out on the other side of a wall.
+func _through_walls() -> int:
+	var o := 0
+	for p in Build.parts:
+		if not p.k in Dress.JOISTS: continue
+		for q: Array in p.lean.more:
+			var F: Transform3D = p.X * (q[1] as Transform3D)
+			var mid := p.X * Vector3((p.K.s[0].x + p.K.s[3].x) / 2.0, 0, (p.K.s[0].z + p.K.s[3].z) / 2.0)
+			for x: float in [-1.0, 1.0]:
+				var e := F * Vector3(x, 0, 0)
+				for w in Build.near(e.x, e.z, 2.0):
+					if w.K.fam != "W" or w.y > p.y - 0.1 or w.y + w.K.s[2].y < p.y - 0.3: continue
+					var a := w.inv * e
+					var b := w.inv * mid
+					if a.z * b.z < 0.0 and absf(a.z) > 0.3 and absf(lerpf(a.x, b.x, a.z / (a.z - b.z))) < 1.0:
+						o += 1
+						break
+	return o
+
 func _ends() -> void:
 	var braces := Fit.on_posts(0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
 	var wrong := 0
@@ -696,6 +715,7 @@ func _ends() -> void:
 	want(beside != null and beside.trim.size() > 0, "a beam goes across the ends of the joists at the well of a stair")
 	var far := the("floor", -3, W, -1)
 	want(far != null and far.trim.size() == 0, "and none where another floor or the wall bears them")
+	want(_through_walls() == 0, "and none of them goes out through a wall")
 	var torch := the("torch", -1, W, 1)
 	want(torch != null and torch.mesh.get_aabb().position.y > -Fit.BOARDS - 0.001, "nothing of a torch hangs through the floor it stands on: %.2f" % (torch.mesh.get_aabb().position.y if torch else 9.0))
 	var stones := Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "stoneT")
@@ -729,6 +749,11 @@ func _ends() -> void:
 	stand_all()
 	var at := func(z: float) -> bool: return Eaves.through(Build.KIND.prowP, Transform3D(Basis.IDENTITY, Vector3(O.x + 2.1, Build.ground_at(O.x + 2.1, O.z + z), O.z + z)))
 	want(at.call(10.2) and not at.call(11.4), "a ship's post is not set up through a roof, and is half a metre on")
+	# the round towers of a castle: a floor that is cut askew ends where the wall is
+	build("castle")
+	stand_all()
+	await step(4)
+	want(_through_walls() == 0, "no beam at the joists' ends comes out through a tower's wall (%d)" % _through_walls())
 	Build.clear()
 
 ## The mended places looked at at full size:  part=look out=C:/folder W=3440 H=1440

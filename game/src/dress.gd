@@ -364,11 +364,13 @@ static func edges(p: Build.Piece, R: Array[Build.Piece]) -> int:
 	for i in 2:
 		var z := maxf(K.dz0, K.dz1) if i == 0 else minf(K.dz0, K.dz1)
 		var n := 1.0 if i == 0 else -1.0
-		var m := p.X * Vector3(K.ox, 0, z)
+		var u := _edge(K, z)
+		if u.y - u.x < 0.3: continue
+		var m := p.X * Vector3((u.x + u.y) / 2.0, 0, z)
 		if Build.ground_at(m.x, m.z) > p.y - HANGS: continue
 		var open := false
-		for x: float in [-0.8, 0.0, 0.8]:
-			var e := p.X * Vector3(K.ox + x * K.dx, 0, z)
+		for x: float in [0.1, 0.5, 0.9]:
+			var e := p.X * Vector3(lerpf(u.x, u.y, x), 0, z)
 			var on := e + p.X.basis.z * n * 0.15
 			var held := false
 			for q in R:
@@ -390,8 +392,17 @@ static func edges(p: Build.Piece, R: Array[Build.Piece]) -> int:
 static func trimmers(p: Build.Piece, e: int) -> Eaves.Look:
 	var L := Eaves.Look.new()
 	var z := Vector2(maxf(p.K.dz0, p.K.dz1) - 0.06, minf(p.K.dz0, p.K.dz1) + 0.06)
-	for i in 2: if e & (1 << i): _add(L, Shades.mesh("bayHead"), Transform3D(Basis.from_scale(Vector3(p.K.dx, 1, 1)), Vector3(p.K.ox, -0.127, z[i])))
+	for i in 2:
+		if not e & (1 << i): continue
+		var u := _edge(p.K, z[i])
+		_add(L, Shades.mesh("bayHead"), Transform3D(Basis.from_scale(Vector3((u.y - u.x) / 2.0, 1, 1)), Vector3((u.x + u.y) / 2.0, -0.127, z[i])))
 	return L
+
+## From where to where a floor's edge goes at its end z: in a round tower the walls cut it short (Askew).
+static func _edge(K: Build.Kind, z: float) -> Vector2:
+	var u := Vector2(K.ox - K.dx, K.ox + K.dx)
+	if K.askew: u = Vector2(maxf(u.x, K.cut.sides.z + K.cut.sides.w * z), minf(u.y, K.cut.sides.x + K.cut.sides.y * z))
+	return u
 
 ## The walls in its row from its end on, as many as there are.
 static func row(p: Build.Piece, side: float) -> Array[Build.Piece]:
