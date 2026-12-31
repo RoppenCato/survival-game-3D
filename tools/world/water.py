@@ -192,6 +192,7 @@ class Water:
         """about: what the water is like, in the words of waters.gd's IS (weather, light, beasts, wind, region, next ...); what is not said is as there."""
         s.id, s.about, s.t = id, about, time.time()
         s.rng = np.random.default_rng(seed)
+        s.sown, s.by_rule = [0, 0], 0                      # how many things to gather have their number; by_rule: 1 while what was laid by rule is set down (Isle._late), whose numbers begin further up
         s.seed = seed * 1000
         s.stock = Stock()
         s.isles, s.places, s.rows = [], [], {}
@@ -222,13 +223,15 @@ class Water:
 
     # ---- one thing
 
-    def thing(s, n, x, y, z, a=0., size=1., solid=None, tint=None, isle=None):
-        """Sets down one thing as it stands in home water, or bare as it was made if there is none there; gives its number."""
+    def thing(s, n, x, y, z, a=0., size=1., solid=None, tint=None, isle=None, ghost=False):
+        """Sets down one thing as it stands in home water, or bare as it was made if there is none there; gives its number. ghost: draws and counts as if it stood there, and sets nothing down, so that whatever comes after stands where it stood."""
         if n not in s.stock.shapes: raise SystemExit(f'there is no shape called {n}')
-        L = s.rows.setdefault(n, [])
-        i = len(L)
         src = s.stock.kinds.get(n)
         o = src[int(s.rng.integers(len(src)))] if src else None
+        if o and 'grow' in o: s.sown[s.by_rule] += 1
+        if ghost: return -1
+        L = s.rows.setdefault(n, [])
+        i = len(L)
         e = np.linalg.norm(o['row'][:9].reshape(3, 3), axis=1) * size if o else (size, size, size)      # its own proportions
         x, y, z = float(x), float(y), float(z)
         L.append(np.array(yaw_row(a, *e) + [x, y, z] + list(tint or (o['row'][12:15] if o else (1, 1, 1))) + [0.], float))
@@ -240,7 +243,7 @@ class Water:
             s.solids.append([round(x + u * size, 3), round(z + v * size, 3), round(q[2] * size, 3), round(y + q[3] * size, 3), -99. if q[4] < -90 else round(y + q[4] * size, 3), n, float(i)])
         if o and 'grow' in o:
             l = isle.i if isle else 0
-            d = {'id': float(l * 100000 + len(s.grow) + 1), 'l': float(l), 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3), 'q': [n, float(i)], **o['grow']}
+            d = {'id': float(l * 100000 + 60000 * s.by_rule + s.sown[s.by_rule]), 'l': float(l), 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3), 'q': [n, float(i)], **o['grow']}
             if 'r' in d: d['r'] = round(d['r'] * size, 3)
             if 'alt' in o:
                 m, e, dy = o['alt']
@@ -264,7 +267,7 @@ class Water:
     def save(s, show=None):
         """Lays out all that was asked for and writes it. show: a path without its ending, for a picture of each island from above."""
         os.makedirs(os.path.join(TO, s.id), exist_ok=True)
-        for f in ('_finish', '_stand', '_paint'):
+        for f in ('_finish', '_stand', '_late', '_paint'):
             for l in s.isles: getattr(l, f)()
         for p in s.places: p._people()
         for f in getattr(s, 'last', []): f(s)      # what a water changes when all of it stands
@@ -351,6 +354,7 @@ class Isle:
         s.n = 0                                  # so many shapings: each has noise of its own
         s.lakes, s.rivers, s.roads, s.lots, s.todo, s.fences, s.fields, s.plots = [], [], [], [], [], [], [], []
         s.woods, s.wilds, s.open_, s.paints, s.terraces, s.info = [], [], [], [], [], {}
+        s.late, s.ghosts, s.settled = [], [], None      # what stands last, and what gives way to it (_late)
 
     # ---- the land
 
@@ -624,12 +628,36 @@ class Isle:
 
     def _stand(s):
         for q in s.lots: s._house(*q)
-        for q in s.todo: getattr(s, '_' + q[0])(*q[1:])
+        gone = {id(q) for q in s.ghosts}
+        for q in s.todo:
+            if id(q) in gone: s.w.thing(q[1], 0., 0., 0., ghost=True)
+            else: getattr(s, '_' + q[0])(*q[1:])
         for q in s.fences: s._fence(*q)
         for where, y, face in s.terraces: s._face(where, y, buildings.FACES[face])
         for P, wide, kind, worn in s.roads:
             if kind == 'planks': s._boards(P, wide)
         s._grow()
+
+    def by_rule(s, lay, clear=()):
+        """Has lay() set out what it will (yards.py) as something that stands last, when all islands have their wild: it takes no number from the water's stream, so nothing outside it moves, however often its rules change.
+        Where it stands, and in the shapes of clear, the wild sets nothing down."""
+        todo, busy, s.todo = s.todo, s.busy.copy(), []
+        out = lay()
+        s.late += s.todo
+        m = s.busy & ~busy
+        for q in s.todo:
+            if q[0] == 'panel': m |= near_line(s.x, s.z, np.array([q[2], q[3]]), 3.)[0] < .9
+            elif q[0] == 'piece': m |= np.hypot(s.x - q[2], s.z - q[3]) < max(np.abs(s.w.stock.box(q[1])[:4])) + .3
+        for w in clear: m |= deep_in(s.x, s.z, w, 6.) > 0
+        s.settled = m if s.settled is None else s.settled | m
+        s.todo, s.busy = todo, busy
+        return out
+
+    def _late(s):
+        w = s.w
+        was, w.rng, w.by_rule = w.rng, np.random.default_rng(s.sd + 77), 1
+        for q in s.late: getattr(s, '_' + q[0])(*q[1:])
+        w.rng, w.by_rule = was, 0
 
     def _set(s, n, x, z, a, size, y, solid, place, lean, more):
         w = s.w
@@ -1016,6 +1044,9 @@ class Isle:
             y -= .47
         elif n.startswith(('rock', 'boulder', 'cairn')): y += off + low
         else: y += off + max(-.25, low * .6)
+        if s.settled is not None and s.settled[int(round((z - s.z0) / s.step)), int(round((x - s.x0) / s.step))]:
+            w.thing(n, x, y, z, a, size, isle=s, ghost=True)
+            return
         k = w.thing(n, x, y, z, a, size, isle=s)
         if n.startswith(('fallenTree', 'driftwood', 'kelpHeap', 'branch', 'looseStone', 'flint', 'mushrooms')): s._lie(n, k, x, z, a)
         s.put_.append((n, x, z, size))

@@ -28,11 +28,18 @@ The houses are a kit of their own (`tools/world/homes*.py`). This is everything 
 - **Never** in a doorway, on a way, on a slope over 0.42, in a field or the hops, by an altar, a fire, a well, a bed already dug, or where somebody sits or works already.
 
 **Home water** keeps all that stood there. Nothing is set down outside the ground its villages used already, so that what the player has built beside them stays clear: that ground was written down once, before there were yards (`assets/world/their_ground.json.gz`, made by `game/tests/ground_kept.gd`; it must not be taken again of a world with yards). From which number on a thing is one of the yards' stands in `home.json` under `yards`: the made waters, which learn from home how things stand (`water.py`, `Stock`), skip them, and `settle.gd` leaves the plants at the walls.
+Checked against the data before there were yards: 865 new things, all of them on that ground, none gone, doors, fires and rooms the same. What the game counts as the village's ground (`their_ground.gd`: 1.8 m round each thing, and what is narrow between two) still reaches a little further at its edge: 41 m2 at Brynjasmark, six of them where the player has built (x 300 to 420), each 1 m out; there he cannot set a new piece down, what stands stays.
 
-**The small things modelled for it** (`tools/sculpt/yard_small.py`, brought in by `sh tools/sculpt/one.sh yard_small <folder>`): `doorStones_1`, `_2`, `stepStones_1`, `_2`, `logWay_1`, `_2` (a way over wet ground), `wallBed_1` to `_4`, `toolsWall_1`, `_2`, `washLine_1`, `_2`, `treeBench_1`, `wayPost_1`, `_2` (for the way in; not set out yet). The step stones and the log way neither.
+**In a made water the yards stand last and move nothing else** (`Isle.by_rule`, `Isle._late` in `water.py`). All islands of a water draw from one stream of numbers, so a bench more in Humleby strewed every bush, rock and fence of the south anew, the raided places' cover too.
+Now what is laid by rule is set down when all islands have their wild, with numbers of its own; the wild draws as it always did, and only what would stand in a yard is left out. What the old farmyards set out there still draws its numbers and sets nothing (`Isle.ghosts`). Some reeds and flowers along the ponds come out otherwise (`rivers.py` picks them from what stands in the water's lists).
+Anything else set out by rule in a made water (a town, a castle's yard) should go the same way: `isle.by_rule(lay, clear)`.
+
+**What can be gathered keeps its number** when a water is laid anew (`tools/world/keep.py`, the last step of `water.sh`): a save knows a felled tree by its number alone. What stands where one of its kind stood has that one's number, what is new gets one nothing had.
+
+**The small things modelled for it** (`tools/sculpt/yard_small.py`, brought in by `sh tools/sculpt/one.sh yard_small <folder>`): `doorStones_1`, `_2`, `stepStones_1`, `_2`, `logWay_1`, `_2` (a way over wet ground), `wallBed_1` to `_4`, `toolsWall_1`, `_2`, `washLine_1`, `_2`, `treeBench_1`, `wayPost_1`, `_2` (for the way in). The posts, the step stones and the log way are not set out yet.
 
 ## Looking and testing
 
 - `sh tools/looks.sh home|country C:/folder` the same views each time; `make.py` and `south.py` print for each village how many yards it has and what is in them, and what they could not do.
 - `W=2400 H=1350 sh tools/run.sh bot=thing_look out=C:/folder name=sheet of=well,cart` shapes side by side.
-- After a change: `sh tools/world/world.sh`, `sh tools/world/water.sh south`, then `bot=world` and `bot=footing n=25` in both waters, and `bot=their_ground`.
+- After a change: `sh tools/world/world.sh`, `sh tools/world/water.sh south`, then `bot=footing n=25` in both waters, `bot=their_ground`, and `bot=world` in both. **The south's `bot=world` needs time:** `LIGHT=1 T=900 sh tools/run.sh water=south bot=world most=880`; with the usual minute it is ended in the city, before the villages' turn, without a word of it (no line `BOT:` at the end).

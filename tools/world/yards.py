@@ -763,7 +763,9 @@ def dress(p, seed=None, south=True):
     here = lambda x, z: x0 < x < x1 and z0 < z < z1
     roads = [(P[:, :2][::2], wide) for P, wide, kind, w in l.roads if any(here(*q[:2]) for q in P[::4])]
     taken, keep = [], []
-    for q in l.todo:
+    gone = {id(q) for q in l.ghosts}
+    for q in l.todo + l.late:
+        if id(q) in gone: continue
         if q[0] == 'set' and here(q[2], q[3]) and not q[1].startswith(SOFT):
             b = l.box(q[1])
             if q[1].startswith(TREE): taken.append((q[2], q[3], 1., 1., 0.))
@@ -783,8 +785,8 @@ def dress(p, seed=None, south=True):
         return m
     others = [q for q in l.lots if q[5] is not p and here(q[1], q[2])]
     for B, x, z, y, a, _, _ in others: taken.append((x, z, B['w'], B['d'], a, 1.))
-    Y = Yards(l, setter(p), lots, p.focus, roads, taken, keep, may, l.w.seed + 31 * p.i if seed is None else seed, south).all()
-    for q in lots: l.clear(Box(q.x, q.z, q.w + 13, q.d + 13, float(np.degrees(q.a))), True)      # no boulder of the wild in anybody's yard, and no wood
+    lay = lambda: Yards(l, setter(p), lots, p.focus, roads, taken, keep, may, l.w.seed + 31 * p.i if seed is None else seed, south).all()
+    Y = l.by_rule(lay, [Box(q.x, q.z, q.w + 13, q.d + 13, float(np.degrees(q.a))) for q in lots])      # no boulder of the wild in anybody's yard, and no wood
     Y.told(p.name)
     return Y
 
@@ -795,6 +797,7 @@ class HomeWater(Water):
     """Home water as water.py's tools know a water: what is set down goes into base.World."""
     def __init__(s, info, w, lands):
         s.world, s.id, s.seed, s.rng = w, 'home', 1000, np.random.default_rng(1231)
+        s.sown, s.by_rule = [0, 0], 0
         n = list(w.rows)
         A = np.vstack([np.array(w.rows[k]).reshape(-1, 16) for k in n])
         k = np.cumsum([0] + [len(w.rows[q]) for q in n])

@@ -105,16 +105,15 @@ def houses(p, line, kinds, side, back=(3., 7.), gap=(5., 13.), start=2., turn=9.
     return out
 
 
-def farmyard(p, lots, much=.8, dry=False):
-    """Round each house what such people have: wood, a bed of leeks, tubs, a bench in the sun. dry: draws its numbers and sets nothing out, where yards.dress does all of it later, so that what is laid after this stands as it stood."""
-    ak = p.isle
+def farmyard(p, lots, much=.8, gone=False):
+    """Round each house what such people have: wood, a bed of leeks, tubs, a bench in the sun. gone: yards.dress lays all of it later and better, so these only keep their numbers (Isle.ghosts), and whatever is laid after them stands as it stood."""
+    ak, n0 = p.isle, len(p.isle.todo)
     for q in lots:
         B = q[0]
         w2, d2 = B['w'] / 2, B['d'] / 2
         def put(n, u, v, t=0., s=1., r=1.):
             m = spun(u, v, q[4])
             x, z = q[1] + m[0], q[2] + m[1]
-            if dry: return
             if not ak.busy[ak._win(x, z, r)].any() and ak.y(x, z) > .8 and all(np.hypot(x - o[2], z - o[3]) > r + .8 for o in ak.todo if o[0] == 'set'): beside(p, q, n, u, v, t, s)
         if rng.random() < much: put('woodpile', w2 + .7, rng.uniform(-d2 + 1, d2 - 1), 90)
         if rng.random() < much: put(any_('barrel', 'brineTub', 'sackPile'), any_(-1, 1) * (w2 - .7), d2 + .7)
@@ -124,6 +123,7 @@ def farmyard(p, lots, much=.8, dry=False):
         if rng.random() < .3: put('beeSkeps', -w2 - 1.2, -d2 - 1.6, 180)
         if rng.random() < .4: put('flowerBed_1', any_(-1, 1) * w2 * .5, d2 + .8)
         if rng.random() < .5: put(any_('elm_1', 'oak_1', 'birch_1', 'elm_3'), any_(-1, 1) * (w2 + 4.5), -d2 - 2.5, float(rng.uniform(0, 360)), float(rng.uniform(.75, 1.05)), 2.4)
+    if gone: ak.ghosts += ak.todo[n0:]
 
 
 def villages(w, ak, R):
@@ -133,7 +133,7 @@ def villages(w, ak, R):
     L += houses(H, [(-274, 238), (-318, 243), (-344, 243)], [('city_narrow_1', {'name': 'esbern'}), ('byre', {}), ('city_poor_1', {})], 1, start=2)
     L += houses(H, [(-362, 239), (-384, 230), (-410, 208)], [('city_broad_2', {}), ('store', {})], -1, start=1)
     L += houses(H, [(-362, 239), (-384, 230), (-410, 208)], [('city_poor_2', {}), ('city_narrow_4', {})], 1, start=1)
-    farmyard(H, L, dry=True)
+    farmyard(H, L, gone=True)
     H.put('well', -311, 236.5, 200).put('stall_1', -330, 238.6, 180)
     for x, z, a, wd, dp, k in ((-292, 208, 8, 30, 20, 'plough'), (-300, 268, -8, 26, 18, 'plough'), (-392, 262, 30, 30, 20, 'plough'), (-404, 168, 40, 34, 24, 'hay'), (-380, 190, 32, 24, 16, 'plough')): ak.field(x, z, wd, dp, k, a)
     hops(ak, -331, 268, 4); hops(ak, -280, 254, -6, 3)
@@ -143,7 +143,7 @@ def villages(w, ak, R):
     E.hearth(300, 239)
     L = houses(E, [(262, 244), (305, 248), (352, 232), (372, 220)], [('city_narrow_3', {'name': 'wynfled'}), ('longhouse', {'name': 'oswy', 'like': 2}), ('city_poor_1', {}), ('city_broad_2', {'name': 'gyrid', 'what': 'weaver'})], -1, start=3)
     L += houses(E, [(262, 244), (290, 248), (330, 241), (372, 220)], [('city_broad_1', {'name': 'dunstan'}), ('byre', {}), ('city_narrow_4', {}), ('store', {}), ('city_poor_2', {})], 1, start=6)
-    farmyard(E, L, dry=True)
+    farmyard(E, L, gone=True)
     E.put('well', 314, 240, 150).put('cart', 292, 252.5, 100).put('stall_2', 309, 234, 0)
     for x, z, t, r, n in ((282, 208, 6, 5, 4), (338, 200, -14, 5, 5), (352, 264, 20, 5, 4), (262, 276, -10, 4, 4)): orchard(ak, x, z, t, r, n)
     for x, z, a, wd, dp, k in ((262, 218, 0, 18, 16, 'plough'), (396, 238, 40, 30, 20, 'hay'), (440, 170, 50, 26, 18, 'plough')): ak.field(x, z, wd, dp, k, a)
@@ -153,7 +153,7 @@ def villages(w, ak, R):
     S.hearth(-261, 186, seats=5)
     L = houses(S, [(-258, 222), (-253, 200), (-252, 184), (-254, 172)], [('city_poor_2', {'name': 'bo', 'what': 'fisher'}), ('city_narrow_2', {'name': 'asfrid', 'what': 'fisher'})], 1, start=6, back=(5, 8))
     L += houses(S, [(-258, 222), (-253, 200), (-252, 184), (-254, 172)], [('city_narrow_4', {'name': 'mildrith', 'what': 'weaver'}), ('city_poor_1', {'name': 'vagn', 'what': 'fisher'})], -1, start=5, back=(3, 5))
-    farmyard(S, L, .6, True)
+    farmyard(S, L, .6, gone=True)
     shore(ak, S, -254, 172, 'boathouse', 1)
     for x, z, n, t in ((-268, 176, 'fishRack', 80), (-272, 180, 'fishRack', 80), (-243, 175, 'netRack', 5), (-239, 178, 'netRack', 175), (-247, 178, 'brineTub', 0)): S.put(n, x, z, t)
 
@@ -161,7 +161,7 @@ def villages(w, ak, R):
     T.hearth(217, 196, seats=5)
     L = houses(T, [(219, 226), (222, 212), (226, 192), (226, 178)], [('city_narrow_1', {'name': 'ethelfled', 'what': 'farmer'}), ('city_poor_1', {'name': 'tue', 'what': 'fisher'})], 1, start=4, back=(6, 9))
     L += houses(T, [(219, 226), (222, 212), (226, 192), (226, 178)], [('city_broad_1', {'name': 'rane', 'what': 'smith'}), ('store', {})], -1, start=4, back=(3, 5))
-    farmyard(T, L, .6, True)
+    farmyard(T, L, .6, gone=True)
     shore(ak, T, 226, 178, 'boathouse', -1)
     # where they burn tar: ash in trodden earth, the kettle over the embers
     ak.paint('earth', (205.5, 188.6, 4.4), 1.6).paint('ash', (206, 187.6, 1.3), 1.1).paint('ash', (203, 190, 1.0), .9).clear((205.5, 188.6, 5.2), True)

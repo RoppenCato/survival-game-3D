@@ -98,10 +98,6 @@ country.growth(ak)
 for q in farms: farmyards.dress(q)                                          # what lies round the houses of the countryside, by rule and seed
 isles = {k: island(k, r) for k, r in (('skarvey', 'hamlet'), ('lammey', 'farm'), ('kirkey', 'farm'), ('havrey', 'village'), ('vestrey', 'town'))}
 later = [f for f in (getattr(raids, k)(w, i) for k, i in isles.items()) if f]      # what is built of the walls' pieces when the ground lies as it will
-for p in w.places:                                                     # out on the islands no boulder of the wild lies before anybody's door
-    if p.isle is not ak:
-        for q in farmyards.of_place(p):
-            for x, z, a in q.doors: p.isle.clear((float(x + np.sin(a) * 1.6), float(z + np.cos(a) * 1.6), 3.), True)
 
 grid = np.meshgrid(np.arange(city.BOX[0], city.BOX[2], .5), np.arange(city.BOX[1], city.BOX[3], .5))
 room = {r: blur(free * 1., max(1, r * 2)) for r in (.7, .8, 1., 1.2, 1.4, 1.6)}
