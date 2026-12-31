@@ -12,7 +12,7 @@ enum {THATCH, BOARDS, GABLE, TURF}               ## a small roof
 enum {SHIELD, ANTLERS, NET, FISH}                ## what hangs
 const NAME := ["Round shield", "Antlers", "Net hung to dry", "Fish hung to dry"]
 const HOODS := ["Small roof of thatch", "Small roof of boards", "Small gable", "Small roof of turf"]
-const COST := [{"wood": 2, "leather": 1}, {"antler": 1, "wood": 1}, {"fiber": 4}, {"fish": 2, "wood": 1}]
+const COST := [{"wood": 2, "leather": 1}, {"antler": 1, "wood": 1}, {"fiber": 3}, {"fish": 1, "wood": 1}]
 const SIZE: Array[Rect2] = [Rect2(-0.44, -0.44, 0.88, 0.94), Rect2(-0.46, -0.30, 0.92, 0.94), Rect2(-0.76, -0.62, 1.52, 1.08), Rect2(-0.70, -0.32, 1.40, 0.62)]      ## how much of the wall it takes, from its middle
 const DEEP := [0.13, 0.32, 0.12, 0.18]           ## and how far it stands out
 const HOOD := Rect2(-0.86, 1.62, 1.72, 1.0)

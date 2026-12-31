@@ -45,9 +45,9 @@ const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, 
 	# what the achievements give (src/feats.gd)
 	"bedC": {"like": "bed", "n": "Carved bed", "thing": "bedC", "c": {"wood": 12, "fiber": 10, "leather": 3}, "vars": 1, "after": "bed", "b": [[0, 0.32, 0, 1.06, 0.32, 0.62], [0, 1.2, 0, 1.06, 0.56, 0.12]],
 		"w": [[-1.02, -1.02, 0, 1.6, 0.10, -0.5, 0.5], [1.02, 1.02, 0, 1.6, 0.10, -0.5, 0.5], [-0.75, 0.75, 0, 0.62, 0.52]], "r": 1.45},
-	"prowP": {"like": "bench", "n": "Ship's post", "thing": "dragonPost", "c": {"wood": 10}, "vars": 1, "after": "stoneW", "b": [[0, 1.4, 0, 0.16, 1.4, 0.16], [0, 2.7, 0.28, 0.14, 0.25, 0.32]], "w": [[0, 0, 0, 2.8, 0.20]], "r": 1.7},
+	"prowP": {"like": "bench", "n": "Ship's post", "thing": "dragonPost", "c": {"wood": 6}, "vars": 1, "after": "stoneW", "b": [[0, 1.4, 0, 0.16, 1.4, 0.16], [0, 2.7, 0.28, 0.14, 0.25, 0.32]], "w": [[0, 0, 0, 2.8, 0.20]], "r": 1.7},
 	"highS": {"like": "seat", "n": "High seat", "thing": "highSeat", "c": {"wood": 14, "leather": 3, "wolfPelt": 1}, "vars": 1, "after": "elmBench", "b": [[0, 0.5, 0.07, 0.50, 0.5, 0.44], [0, 1.5, -0.25, 0.50, 0.46, 0.10]], "w": [[-0.30, 0.30, 0, 1.9, 0.30]], "r": 1.2},
-	"lampP": {"like": "torch", "n": "Lantern on a post", "thing": "lampPost", "c": {"wood": 4, "leather": 2}, "vars": 1, "after": "pier", "b": [[0, 1.1, 0, 0.12, 1.1, 0.12]], "w": [[0, 0, 0, 2.2, 0.10]], "r": 1.4, "fire": 0.10, "at": 1.63, "out": 0.40}}
+	"lampP": {"like": "torch", "n": "Lantern on a post", "thing": "lampPost", "c": {"wood": 3, "leather": 1}, "vars": 1, "after": "pier", "b": [[0, 1.1, 0, 0.12, 1.1, 0.12]], "w": [[0, 0, 0, 2.2, 0.10]], "r": 1.4, "fire": 0.10, "at": 1.63, "out": 0.40}}
 const OF_YARD := {"slip": "yardSlip", "yardP": "yardHead", "copperLamp": "copperLamp"}      ## these have their shape under another name
 const HUNG := ["copperLamp"]      ## these hang on a wall, their +z out from it (Snap._on_the_wall), and come down with it
 const DEEP := 5.0          ## the longest its posts can be
@@ -201,7 +201,7 @@ static func _read_kinds() -> void:
 	KIND.found.legs = COURSES + 0.32
 	KIND.roofS.vars = 4      # two of thatch, two of turf (Looks.PAIRS)
 	KIND.rug.n = "Woven rug"      # and no wolf goes into it since 2026-12-31
-	KIND.rug.c = {"flax": 8, "berries": 2}
+	KIND.rug.c = {"flax": 5, "berries": 1}
 	KIND.slip.legs = Shipyard.LEGS + 1.0      # it stands on posts of its own (Shipyard.legs)
 
 static func _kind(k: String, q: Dictionary, vars: int) -> Kind:
