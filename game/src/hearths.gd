@@ -1,0 +1,346 @@
+class_name Hearths
+## What a fire brings with it in a house he has built, with no piece more on the board and nothing to choose (Robin, 2026-12-30: "It would be nice if the roofs automatically helped lean out a bit and to give it more depth and volume"):
+## a small raised roof over the ridge above it, where the smoke goes out; a bed of flat stones and clay under it where it stands on boards, one long hearth where several stand in a row; and of an evening the light in the windows of the room it
+## is in, as the villages' houses have it. The bed and the smoke hole are drawn as a part of the fire (Build.Piece.trim, as a roof's eaves are), so they go when it goes. Nothing of it is saved and nothing of it is in his way:
+## all is reckoned anew when anything has been laid or taken, a little of it each frame. The shapes are tools/sculpt/hearths.py.
+
+const HOT := ["hearth"]
+const REACH := 4.3          ## fires so near each other in a row have one bed,
+const ASIDE := 0.35         ## if none stands farther than this from its line
+const SIDE := 0.81          ## from the middle of a bed to its edge
+const HOLE := 0.95          ## a smoke hole's middle stands so far from the ridge's end
+const OFF := 1.7            ## a fire so far from under the ridge still smokes out through it
+const HIGHEST := 9.5        ## and no higher than this over it
+const NAMES := ["smokeHole", "hearthOne", "hearthEnd", "hearthMid0", "hearthMid1"]
+
+static var _seen := -1
+static var _wait := 0.0
+static var _rows: Array = []             ## rows of fires still to be looked at,
+static var _holes: Array[Vector3] = []   ## and where there is a smoke hole already
+static var _dark := false                ## the windows are to be looked at
+
+static func start() -> void:
+	_seen = -1
+	_rows = []
+	_lights = []
+	_dark = false
+	panes = null
+	lit = []
+	_shine = []
+
+static func tick(dt: float) -> void:
+	if Build.it == null: return
+	if _seen != Build.version:
+		_seen = Build.version
+		_rows = in_rows(Build._burning.filter(func(p: Build.Piece) -> bool: return p.k in HOT))
+		_holes = []
+		_lights = []
+		_dark = true
+		_wait = 0.3
+	if _rows:
+		if _rows[0].any(func(p: Build.Piece) -> bool: return p.pop >= 0.0): return      # once it has sprung into its place
+		_look(_rows.pop_front())
+		return
+	_wait -= dt
+	if _wait > 0.0: return
+	if _dark:
+		_dark = false
+		_gather()
+	elif _lights: _flood()
+	elif _to_light:
+		_to_light = false
+		_hang()
+	elif _shine and _lamps_of != Lights.it: _give_light()
+
+## All of it at once, for tests and pictures.
+static func now() -> void:
+	for p in Build.parts: p.pop = -1.0
+	_seen = -1
+	for i in 400:
+		tick(1.0)
+		if _rows.is_empty() and not _dark and _lights.is_empty() and not _to_light: break
+
+# ---------------------------------------------------------------- fires in a row
+
+static func _on(p: Build.Piece) -> Vector3: return p.X * Vector3(0, 0, p.K.fire_out)
+
+## The fires as they stand: those in a line within reach of each other together, from one end to the other.
+static func in_rows(F: Array) -> Array:
+	var R := F.map(func(p: Build.Piece) -> Array: return [p])
+	var pairs := []
+	for i in F.size():
+		for j in i:
+			var d := _on(F[i]).distance_to(_on(F[j]))
+			if d < REACH and d > 0.7 and absf(F[i].y - F[j].y) < 0.12: pairs.append([d, j, i])
+	pairs.sort()
+	for q: Array in pairs:
+		var a: Build.Piece = F[q[1]]
+		var b: Build.Piece = F[q[2]]
+		var A: Array = []
+		var B: Array = []
+		for r: Array in R:
+			if a in r: A = r
+			if b in r: B = r
+		if is_same(A, B) or not (a == A[0] or a == A[-1]) or not (b == B[0] or b == B[-1]) or not _clear(a, b): continue
+		if a == A[0]: A.reverse()
+		if b == B[-1]: B.reverse()
+		var both := A + B
+		var from := _on(both[0])
+		var along := (_on(both[-1]) - from).normalized()
+		if both.any(func(p: Build.Piece) -> bool: return (_on(p) - from).cross(along).length() > ASIDE): continue
+		R = R.filter(func(r: Array) -> bool: return not is_same(r, A) and not is_same(r, B))
+		R.append(both)
+	return R
+
+## Nothing stands between two fires, neither a wall nor a table.
+static func _clear(a: Build.Piece, b: Build.Piece) -> bool:
+	var o := _on(a) + Vector3(0, 0.25, 0)
+	var e := _on(b) + Vector3(0, 0.25, 0)
+	var d := (e - o).normalized()
+	var mid := (o + e) / 2.0
+	for q in Build.near(mid.x, mid.z, REACH):
+		if q == a or q == b or q.k in Build.FLAT or q.K.fam in ["F", "f"] or q.k in HOT: continue
+		if Build.ray(q, o, d, 0.4, o.distance_to(e) - 0.4, 0.3) < 1e8: return false
+	return true
+
+static func _look(row: Array) -> void:
+	if not row.all(func(p: Build.Piece) -> bool: return p.rid.is_valid()): return
+	var by: Build.Piece = row[0]
+	for p: Build.Piece in row: if p.id < by.id: by = p      # the first of them has it all
+	var L := {}
+	for p: Build.Piece in row: L[p] = Eaves.Look.new()
+	if row.size() > 1 and row.all(_on_boards) and _long(row, L[by]): pass
+	else: for p: Build.Piece in row: if _on_boards(p): _one(p, L[p])
+	var smoke := _smoke_holes(row, L[by], by)
+	for p: Build.Piece in row: _show(p, L[p], smoke if p == by else [])
+
+static func _show(p: Build.Piece, L: Eaves.Look, smoke: Array) -> void:
+	var say := hash(L.more.map(func(q: Array) -> Array: return [q[0].get_instance_id(), q[1]]))
+	if say == p.dressed and p.trim.size() == L.more.size(): return
+	p.dressed = say
+	p.lean = L
+	for r in p.trim: RenderingServer.free_rid(r)
+	p.trim = []
+	for q: Array in L.more: p.trim.append(Build._instance(q[0]))
+	for c in p.flame.get_children(): c.queue_free()
+	for at: Vector3 in smoke:
+		var m := Flame.smoke(0.6 * (0.65 if float(Waters.it.get("snow", 0.0)) > 0.5 else 1.0))      # as over the villages' roofs (Village._smokes)
+		m.position = at - p.flame.position
+		m.visibility_range_end = 320.0
+		p.flame.add_child(m)
+	Build._pose(p)
+
+static func _add(L: Eaves.Look, p: Build.Piece, m: Mesh, X: Transform3D) -> void: L.more.append([m, p.X.affine_inverse() * X, Vector4.ZERO, Eaves.NO_CUT])
+
+# ---------------------------------------------------------------- the bed under it
+
+## The floor of boards it stands on, or null.
+static func _boards(at: Vector3) -> Build.Piece:
+	for q in Build.near(at.x, at.z, 1.6):
+		if q.K.fam in ["F", "f"] and q.K.stuff == "wood" and absf(Build._top(q, at, 0.02, 0.02) - at.y) < 0.1: return q
+	return null
+
+static func _on_boards(p: Build.Piece) -> bool: return _boards(_on(p)) != null
+
+## How large a bed there is room for: 1 the whole of it, nought none: not through a wall, nor out over the floor's edge.
+static func _room(at: Vector3, along: Vector3) -> float:
+	var s := 1.0
+	for q in Build.near(at.x, at.z, 2.6):
+		if q.K.fam != "W" or absf(q.y - at.y) > 1.4: continue
+		var l := q.face().affine_inverse() * at
+		if absf(l.x - q.K0.ox) < 1.0 + SIDE: s = minf(s, (absf(l.z) - 0.10) / SIDE)
+	if s < 0.76: return 0.0      # its own ring of stones needs as much
+	var aside := along.cross(Vector3.UP)
+	for k: float in [s, 0.76]:
+		if k > s: continue
+		var r := SIDE * k - 0.12
+		if [along + aside, along - aside, -along + aside, -along - aside].all(func(d: Vector3) -> bool: return absf(Build.built(at.x + d.x * r, at.z + d.z * r, at.y + 0.1) - at.y) < 0.12): return k
+	return 0.0
+
+## Under one fire: square, and square with the boards.
+static func _one(p: Build.Piece, L: Eaves.Look) -> void:
+	var at := _on(p)
+	var a := _boards(at).a + (p.id % 4) * PI / 2.0
+	var s := _room(at, Vector3(cos(a), 0, -sin(a)))
+	if s > 0.0: _add(L, p, Shades.mesh("hearthOne"), Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(Vector3(s, 1, s)), at))
+
+## Under several: its two ends, and between them as much as it takes.
+static func _long(row: Array, L: Eaves.Look) -> bool:
+	var a := _on(row[0])
+	var b := _on(row[-1])
+	b.y = a.y
+	var long := a.distance_to(b)
+	var x := (b - a) / long
+	var n := maxi(1, roundi(long))
+	var s := 1.0
+	for i in n + 1: s = minf(s, _room(a.lerp(b, float(i) / n), x))
+	if s <= 0.0: return false
+	var by: Build.Piece = row.reduce(func(m: Build.Piece, p: Build.Piece) -> Build.Piece: return p if p.id < m.id else m)
+	var X := Basis(x, Vector3.UP, x.cross(Vector3.UP))
+	var turn := Basis(Vector3.UP, PI)
+	_add(L, by, Shades.mesh("hearthEnd"), Transform3D(X * Basis.from_scale(Vector3(s, 1, s)), a))
+	_add(L, by, Shades.mesh("hearthEnd"), Transform3D(X * turn * Basis.from_scale(Vector3(s, 1, s)), b))
+	for i in n: _add(L, by, Shades.mesh("hearthMid%d" % (i % 2)), Transform3D(X * (turn if i % 4 > 1 else Basis.IDENTITY) * Basis.from_scale(Vector3(long / n, 1, s)), a.lerp(b, (i + 0.5) / n)))
+	return true
+
+# ---------------------------------------------------------------- where the smoke goes out
+
+## A ridge as it runs over a place: where its slopes meet, which way, from where to where along it, and whether it is of sod. {} : there is none, a floor lies between, or it is too short for one (a tower's, a porch's).
+static func ridge_over(at: Vector3) -> Dictionary:
+	var over := Build.ceiling(at.x, at.z, at.y + 0.3)
+	if over > 1e8: return {}
+	var best: Build.Piece = null
+	var o := Vector3.ZERO
+	var m := OFF
+	for q in Build.near(at.x, at.z, 3.4):
+		if not _tops(q): continue
+		var t := _top_of(q)
+		var l := at - t
+		var x := q.X.basis.x
+		var off := absf(l.dot(q.X.basis.z))
+		if off >= m or absf(l.dot(x)) > q.K.dx + 0.05 or t.y - at.y > HIGHEST or over < t.y - off * 1.05 - 0.9: continue
+		m = off
+		best = q
+		o = t
+	if best == null: return {}
+	var x := best.X.basis.x
+	var z := best.X.basis.z
+	var runs: Array[Vector2] = []
+	var sod := false
+	for q in Build.near(o.x, o.z, 7.0):
+		if not _tops(q):
+			sod = sod or q.k.begins_with("roofT") and best.K.fam == "I" and absf((q.at - o).dot(z)) < 1.3 and absf(q.y + q.K.s[2].y - o.y) < 0.4
+			continue
+		var l := _top_of(q) - o
+		if absf(l.y) > 0.15 or absf(l.dot(z)) > 0.15 or absf(q.X.basis.x.dot(x)) < 0.98: continue
+		runs.append(Vector2(l.dot(x) - q.K.dx, l.dot(x) + q.K.dx))
+	var from := -best.K.dx
+	var to := best.K.dx
+	for i in runs.size():
+		for r in runs:
+			if r.x < to + 0.1 and r.y > to: to = r.y
+			if r.y > from - 0.1 and r.x < from: from = r.x
+	return {} if to - from < 2.0 * HOLE + 0.4 else {"at": o, "x": x, "from": from, "to": to, "sod": sod or best.k.begins_with("roofT")}
+
+## Two slopes meet over that one: it bears the thatch that closes them, or is a ridge he has laid himself.
+static func _tops(q: Build.Piece) -> bool: return q.crest.is_valid() or q.K.fam == "I"
+
+static func _top_of(q: Build.Piece) -> Vector3: return q.at if q.K.fam == "I" else q.X * Fit.crest(q.K).origin
+
+## Over a row of fires one in the middle, over a long one several. Gives where the smoke comes out.
+static func _smoke_holes(row: Array, L: Eaves.Look, by: Build.Piece) -> Array:
+	var out := []
+	var a := _on(row[0])
+	var b := _on(row[-1])
+	var n := maxi(1, roundi(a.distance_to(b) / 4.5))
+	for i in n:
+		var at := a.lerp(b, (i + 0.5) / n)
+		var r := ridge_over(at)
+		if r.is_empty(): continue
+		var o: Vector3 = r.at + r.x * clampf((at - r.at).dot(r.x), r.from + HOLE, r.to - HOLE)
+		if _holes.any(func(h: Vector3) -> bool: return h.distance_to(o) < 2.0): continue
+		_holes.append(o)
+		_add(L, by, Shades.in_sod("smokeHole") if r.sod else Shades.mesh("smokeHole"), Transform3D(Basis(r.x, Vector3.UP, r.x.cross(Vector3.UP)), o))
+		out.append(o + Vector3(0, 0.75, 0))
+	return out
+
+# ---------------------------------------------------------------- the light in the windows
+
+const CELL := 0.5
+const N := 52                 ## so many squares a side round a light: it is seen in windows up to 13 m off
+const AIR := 1                ## a roof is over that square,
+const WALL := 2               ## a wall goes through it,
+const LIT := 4                ## and the light comes there
+
+static var panes: MultiMeshInstance3D      ## his windows that shine; the pane itself comes with the dusk and goes with the morning by its shader, as the villages' do
+static var lit: Array[Transform3D] = []    ## where they are, each looking out
+static var _lights: Array = []             ## lights whose room is still to be looked through: where, on what floor
+static var _windows: Array = []            ## [the piece, bits: on which side of it is light]
+static var _done: Array = []
+static var _to_light := false
+static var _shine: Array[Lights.Source] = []
+static var _lamps_of: Lights
+
+static func _gather() -> void:
+	_windows = []
+	_done = []
+	_to_light = true
+	for p in Build.parts: if p.k == "window" and p.slot < 0 and (p.K0.cut == null or p.K0.cut.x1 - p.K0.cut.x0 > 1.9): _windows.append([p, 0])      # a narrow one has no opening (joinery.gd)
+	if _windows.is_empty(): return
+	for p in Build._burning:
+		var at := _on(p)
+		if Build.ceiling(at.x, at.z, p.y + 0.2) > 1e8: continue
+		if _windows.any(func(w: Array) -> bool: return Vector2(w[0].x - at.x, w[0].z - at.z).length() < N * CELL * 0.5): _lights.append(Vector3(at.x, Build.floor_at(at.x, at.z, p.y + 0.1), at.z))
+
+## From one light through all of its room: under the roof, no farther than the walls (a door counts as shut, one sees over a half wall), and into which windows it comes.
+static func _flood() -> void:
+	var at: Vector3 = _lights.pop_back()
+	for d: Array in _done:      # another light of the same room has been there
+		if absf(d[0].y - at.y) < 0.4 and Vector2(d[0].x - at.x, d[0].z - at.z).length() < 5.0 and d[1][_square(d[0], at)] & LIT: return
+	var c := PackedByteArray()
+	c.resize(N * N)
+	var o := Vector2(at.x, at.z) / CELL - Vector2(N, N) / 2.0
+	for q in Build.near(at.x, at.z, N * CELL * 0.5):
+		var K := q.K
+		if K.deck and q.y > at.y + 1.2 and K.fam != "S":
+			var u := q.X.basis.x * 0.25 / CELL
+			var w := q.X.basis.z * 0.25 / CELL
+			var e := q.X * Vector3(K.ox - K.dx, 0, K.dz0 if K.dz0 < K.dz1 else K.dz1) / CELL
+			for i in int(K.dx * 8.0) + 1:
+				for j in int(absf(K.dz1 - K.dz0) * 4.0) + 1:
+					var x := int(e.x + u.x * i + w.x * j - o.x)
+					var z := int(e.z + u.z * i + w.z * j - o.y)
+					if x > 0 and z > 0 and x < N - 1 and z < N - 1: c[z * N + x] |= AIR
+		elif K.fam == "W" and q.k != "half" and q.y < at.y + 1.1 and q.y + K.s[2].y > at.y + 1.3:
+			var F := q.face()
+			var e := F * Vector3(q.K0.s[0].x, 0, 0) / CELL
+			var u := (F * Vector3(q.K0.s[1].x, 0, 0) / CELL - e) / 16.0
+			for i in 17:
+				var x := int(e.x + u.x * i - o.x)
+				var z := int(e.z + u.z * i - o.y)
+				if x > 0 and z > 0 and x < N - 1 and z < N - 1: c[z * N + x] |= WALL
+	var first := N / 2 * N + N / 2
+	var go := PackedInt32Array([first])
+	c[first] = AIR | LIT
+	while go.size():
+		var i := go[-1]
+		go.resize(go.size() - 1)
+		for k: int in [i - 1, i + 1, i - N, i + N]:
+			if c[k] != AIR: continue
+			c[k] |= LIT
+			go.append(k)
+	_done.append([at, c])
+	for w: Array in _windows:
+		var p: Build.Piece = w[0]
+		if p.y < at.y - 1.0 or p.y > at.y + 7.0 or absf(p.x - at.x) > N * CELL * 0.5 - 1.5 or absf(p.z - at.z) > N * CELL * 0.5 - 1.5: continue
+		for s in 2:
+			if w[1] & (1 << s): continue
+			for far: float in [0.6, 0.9, 1.2]:
+				var i := p.face() * Vector3(0, 0, far if s else -far)
+				if not c[_square(at, i)] & LIT: continue
+				if p.y < at.y + 1.7 or Build.ceiling(i.x, i.z, at.y + 0.3) > p.y + 1.6: w[1] |= 1 << s      # one high up in a hall that is open to the roof
+				break
+
+static func _square(from: Vector3, at: Vector3) -> int:
+	var x := clampi(int(at.x / CELL - from.x / CELL + N / 2.0), 0, N - 1)
+	return clampi(int(at.z / CELL - from.z / CELL + N / 2.0), 0, N - 1) * N + x
+
+## The panes that shine, each looking out from the light, and its light on the ground before it.
+static func _hang() -> void:
+	var at: Array[Transform3D] = []
+	for w: Array in _windows: if w[1] in [1, 2]: at.append(w[0].face() * Transform3D(Basis(Vector3.UP, PI if w[1] == 2 else 0.0), Vector3.ZERO))      # light on both sides of it: it is between two rooms
+	if at == lit and (at.is_empty() or panes != null): return
+	lit = at
+	if panes == null:
+		panes = Lights.window_panes(lit)
+		Build.it.add_child(panes)
+	else: Lights.lay_panes(panes, lit)
+	panes.visible = lit.size() > 0
+	_give_light()
+
+static func _give_light() -> void:
+	for s in _shine: Lights.drop(s)
+	_shine = []
+	_lamps_of = Lights.it
+	if Lights.it == null: return
+	for t in lit: _shine.append(Lights.before_window(t))

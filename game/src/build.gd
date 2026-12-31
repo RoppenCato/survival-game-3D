@@ -19,6 +19,7 @@ const BEDS := ["bed", "bedC"]                              ## what he can sleep 
 const STRAW := ["bed", "rug", "bearRug"]      ## what his feet and the mallet hear
 const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
+const EDGE := 0.35             ## nor so far beside these: a bit of the ground's picture is half a metre wide, and blades lean
 const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "seat", "elmBench"]      ## a thing may stand on these
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW", "prop", "hood", "hung"]   ## the eye goes over and through these
 ## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
@@ -975,11 +976,11 @@ static func covers(x: float, z: float) -> bool:
 	for p in near(x, z, 1.6):
 		if p.bay != null and p.bay.sill and p.y - Land.height(x, z) < 0.7:      # what a wall pushed out has made of floor
 			var q := p.inv * Vector3(x, p.y, z)
-			if absf(q.x - p.K.ox) < p.K.dx + 0.1 and q.z > p.K.dz0 - 0.1 and q.z < p.K.dz1 + 0.1: return true
+			if absf(q.x - p.K.ox) < p.K.dx + EDGE and q.z > p.K.dz0 - EDGE and q.z < p.K.dz1 + EDGE: return true
 		if not p.k in NO_GRASS or absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6 or p.y - Land.height(x, z) > 0.7: continue
 		var l := p.bi[0] * Vector3(x, p.y, z)
 		var b := p.K.box_half[0]
-		if absf(l.x) < b.x + 0.12 and absf(l.z) < b.z + 0.12: return true
+		if absf(l.x) < b.x + EDGE and absf(l.z) < b.z + EDGE: return true
 	return Lying.covers(x, z) or Beasts.covers(x, z)
 
 ## The ground there is looked at again: something was laid on it or taken off it.
@@ -1409,6 +1410,8 @@ static func start(main: Node3D = null) -> void:
 	if KIND.is_empty(): _read_kinds()
 	TheirGround.start()
 	Perch.start()
+	Hearths.start()
+	Trodden.start()
 	version += 1
 	parts = []
 	pieces = []
@@ -1442,6 +1445,7 @@ static func start(main: Node3D = null) -> void:
 	for i in 3: _warm.append_array(["roundA%d" % i, "roundB%d" % i])
 	_warm.append_array(Skirts.names())
 	_warm.append_array(Dress.NAMES)
+	_warm.append_array(Hearths.NAMES)
 
 func _exit_tree() -> void:
 	TheirGround.start()
@@ -1471,7 +1475,7 @@ static func _trim() -> void:
 					l.shade[k] = 255
 					l.bare[k] = true
 				elif l.bare.has(k):
-					l.shade[k] = l.shade_own[k]
+					l.shade[k] = Trodden.short(l, k)
 					l.bare.erase(k)
 	_bare = []
 	for l in some: l.at.update(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
@@ -1506,6 +1510,8 @@ static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
 		_ask_rocks()
 	if it: it.ghost.tick(dt)
 	Perch.tick(dt)
+	Hearths.tick(dt)      # what a fire brings with it,
+	Trodden.tick(dt)      # and the ground round the house
 	if not _warm.is_empty(): warm()
 
 ## A rock he built on has been broken: what stood on nothing else comes down.

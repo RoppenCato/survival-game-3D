@@ -428,23 +428,7 @@ static func crest(K: Build.Kind) -> Transform3D:
 
 static func crest_shape(K: Build.Kind, id: int) -> ArrayMesh:
 	var n := "piece.ridgeL.0" if _pitch(K.k) < 1.0 else "piece.ridge.%d" % (id % 2)
-	return _in_turf(n) if K.k.begins_with("roofT") else Shades.mesh(n)
-
-## The same of sod, for a roof of turf: what is straw in it is grass, the poles stay as they are.
-static var _sods := {}
-static func _in_turf(n: String) -> ArrayMesh:
-	if _sods.has(n): return _sods[n]
-	var a := Shades.mesh(n).surface_get_arrays(0)
-	var c: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
-	for i in range(0, c.size(), 4):
-		if c[i] > c[i + 1] * 1.27: continue      # wood is redder than straw
-		var q := Shades.as_sod(c[i], c[i + 1])
-		for j in 3: c[i + j] = mini(255, roundi(q[j]))
-	a[Mesh.ARRAY_CUSTOM0] = c
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
-	_sods[n] = m
-	return m
+	return Shades.in_sod(n) if K.k.begins_with("roofT") else Shades.mesh(n)
 
 ## A floor with its posts under it, put together from the shapes there are: the floor, two girts, four posts with a brace each. The posts are marked (the colour's alpha), so that the card can make
 ## each as long as it has to be.

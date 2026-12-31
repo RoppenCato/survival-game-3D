@@ -3,10 +3,10 @@ class_name Shades
 ## the boards or the clay between them, the carving, the logs and the stones each have a shade of their own, so that a house reads as roof, frame, wall and foot from afar. Nothing to choose and no piece more: the wood is as it is made, its shade is what is laid over it.
 ## Every group is moved as a whole from its mean (WAS) to the shade it is to have, so that the grain, the light plank beside the dark one and the inked edges stay.
 
-const WAS := {"straw": "907648", "sod": "6f7a3c", "timber": "6a5239", "frame": "665039", "plank": "84684a", "clay": "b8a077", "log": "84674a", "end": "b1966e", "carve": "8c6d48", "foot": "7c6246", "case": "6e563c", "door": "84694a", "shutter": "84694a", "elm": "7e5e41", "moss": "55602f", "eave": "907648", "board": "8b704b", "stone": "5a5148", "floor": "927551", "stones": "7a7468"}
+const WAS := {"straw": "907648", "sod": "6f7a3c", "timber": "6a5239", "frame": "665039", "plank": "84684a", "clay": "b8a077", "log": "84674a", "end": "b1966e", "carve": "8c6d48", "foot": "7c6246", "case": "6e563c", "door": "84694a", "shutter": "84694a", "elm": "7e5e41", "moss": "55602f", "eave": "907648", "within": "907648", "board": "8b704b", "stone": "5a5148", "floor": "927551", "stones": "7a7468"}
 
-## timber: the round posts and beams; frame: the studs, rails and braces in a wall; case: what frames a door or a window; door and shutter: their leaves; elm: the boards of the elm wall; moss: between the logs; eave: the cut edge and the underside of the thatch; carve: wheels and plaits; board: the wind-boards; end: where a log is sawn off; stones: along a wall's foot (dress.gd); foot: the panels under a floor.
-const IS := {"straw": "c69d70", "eave": "c78264", "sod": "8a893e", "timber": "3a2a1e", "frame": "3f2e22", "case": "714e37", "plank": "947960", "elm": "8a644e", "clay": "e6c4a0", "log": "826650", "end": "b69872", "moss": "5c4f3f", "door": "74291b", "shutter": "836249", "board": "683626", "carve": "ac8a58", "foot": "715b49", "stone": "8a847b", "stones": "9a928a", "floor": "927551"}
+## timber: the round posts and beams; frame: the studs, rails and braces in a wall; case: what frames a door or a window; door and shutter: their leaves; elm: the boards of the elm wall; moss: between the logs; eave: the cut edge of the thatch; within: its underside, over his head; carve: wheels and plaits; board: the wind-boards; end: where a log is sawn off; stones: along a wall's foot (dress.gd); foot: the panels under a floor.
+const IS := {"straw": "c69d70", "eave": "c78264", "within": "bd8a5e", "sod": "8a893e", "timber": "3a2a1e", "frame": "3f2e22", "case": "714e37", "plank": "947960", "elm": "8a644e", "clay": "e6c4a0", "log": "826650", "end": "b69872", "moss": "5c4f3f", "door": "74291b", "shutter": "836249", "board": "683626", "carve": "ac8a58", "foot": "715b49", "stone": "8a847b", "stones": "9a928a", "floor": "927551"}
 ## Out of six sets (2026-12-30): three judges who were not told which was which put the old one last or near it, and asked for the same mixture; three others put that mixture first, all of them.
 ## A further step the same way the day after ("Yeah this looks so much better", Robin): three judges of whole houses saw one brown, so the shades are pulled apart. Boards paler and greyer, the frame as if tarred, straw light and warm, clay warm in the shade too, the door the strongest colour there is, turf yellower
 ## than the meadow. Chosen among six strengths by day and at evening; stronger ones looked like a later age's black and white.
@@ -55,6 +55,7 @@ static func _of_shape(n: String) -> String:
 	if n.contains("leaf"): return "door"
 	if n.begins_with("propStone"): return "stone"      # what is on a wall's face (faces.gd)
 	if n.begins_with("hung") or n.begins_with("roundShield"): return ""
+	if n.begins_with("hearth"): return "stones"
 	return "timber"
 
 ## A shape of the building pieces in its shade.
@@ -76,12 +77,22 @@ static func _keep(key: String, src: ArrayMesh, a: Array, c: PackedByteArray) -> 
 	_made[key] = m
 	return m
 
-## What is straw in a ridge, as light or dark in sod: for the top of a turf roof (fit.gd).
-static func as_sod(r: int, g: int) -> Vector3:
+## A shape in its shade with sod where it has straw: what lies over the top of a turf roof (fit.gd, hearths.gd).
+static func in_sod(n: String) -> ArrayMesh:
+	if _made.has(n + ".sod"): return _made[n + ".sod"]
+	var src := Data.mesh(n)
 	if _to.is_empty(): _begin()
-	var a := Color(WAS.straw)
-	var b := Color(WAS.sod)
-	return Vector3(b.r8, b.g8, b.b8) * _to.sod * (r / _to.straw.x + g / _to.straw.y) / (a.r8 + a.g8)
+	var a := src.surface_get_arrays(0)
+	var was: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
+	var c := _over(n, src, a)
+	var straw := Color(WAS.straw)
+	var sod := Color(WAS.sod)
+	var full: Vector3 = Vector3(sod.r8, sod.g8, sod.b8) * _to.sod / (straw.r8 + straw.g8)
+	for i in range(0, c.size(), 4):
+		if was[i] > was[i + 1] * 1.27: continue      # wood is redder than straw
+		var q := full * (was[i] + was[i + 1])
+		for j in 3: c[i + j] = mini(255, roundi(q[j]))
+	return _keep(n + ".sod", src, a, c)
 
 ## The same reckoned beside the game (up to 11 ms for a roof): asked again until it says yes.
 static var _job := -1
@@ -120,14 +131,16 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 			if CALM.has(g): _calm(c, _run(int(P[i * 10]), int(P[i * 10 + 1])), g)
 			elif f != Vector3.ONE: _some(c, int(P[i * 10]), int(P[i * 10 + 1]), f)
 		return c
-	if n.begins_with("piece.roof") or n.begins_with("piece.ridge") or n.begins_with("hoodA"):
+	if n.begins_with("piece.roof") or n.begins_with("piece.ridge") or n.begins_with("hoodA") or n == "smokeHole":
 		var straw: Vector3 = _to.straw
 		var sod: Vector3 = _to.sod
 		var wood: Vector3 = _to.timber
 		var eave: Vector3 = _to.eave
+		var within: Vector3 = _to.within
 		var up: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		for i in range(0, c.size(), 4):
-			var f := wood if c[i] > c[i + 1] * 1.27 else sod if c[i] < c[i + 1] * 1.04 else straw if up[i / 4].y > 0.3 else eave
+			var N := up[i / 4]
+			var f := wood if c[i] > c[i + 1] * 1.27 else sod if c[i] < c[i + 1] * 1.04 else straw if N.y > 0.3 else within if N.y < -0.2 and N.x + N.z < -0.1 else eave
 			c[i] = mini(255, roundi(c[i] * f.x))
 			c[i + 1] = mini(255, roundi(c[i + 1] * f.y))
 			c[i + 2] = mini(255, roundi(c[i + 2] * f.z))
