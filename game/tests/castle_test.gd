@@ -1,7 +1,7 @@
 extends Bot
 ## What he builds in stone, and windows, doors and the gate that take on the wall they stand in (Robin, 2026-12-31: "Do a big update on castle looks and castle towns"): each in each kind of wall, changed when the walls change, chosen with the wheel, saved and read;
 ## storeys of stone; the breastwork's gaps; the gate opened with E and gone through.
-##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,arrows,gate,odd]
+##   T=110 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=castle_test most=100 [part=skins,wheel,saves,storeys,meets,bends,arrows,gate,hand,odd]
 
 const WALLS := [["wall", 0, ""], ["daub", 0, "daub.0"], ["daub", 1, "daub.1"], ["elmW", 0, "elmW.0"], ["logs", 0, "logs.0"], ["logBig", 0, "logBig.0"], ["stoneT", 0, "stone"], ["stoneT", 3, "lime"]]
 
@@ -12,7 +12,7 @@ func lay(k: String, x: float, y := 0.0, z := 0.0, a := 0.0, v := -1) -> Build.Pi
 func play() -> void:
 	c = Grounds.spot(0.0, 26.0)
 	await tp(c.x + 9.0, c.z + 9.0, c.x, c.z)
-	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,arrows,gate,odd")).split(","):
+	for q: String in str(main.args.get("part", "skins,wheel,saves,storeys,meets,bends,arrows,gate,hand,odd")).split(","):
 		Build.clear()
 		Looks.chosen = {}
 		await call("_" + q)
@@ -283,6 +283,50 @@ func _gate() -> void:
 	Build.take(g)
 	await secs(2.0)
 	want(Build.parts.size() == 1, "taken away")
+
+func see(to: Vector3) -> void:
+	for i in 14:
+		var d := (to - main.cam.global_position).normalized()
+		var w := -main.cam.global_basis.z
+		main.view.yaw += angle_difference(atan2(w.x, w.z), atan2(d.x, d.z))
+		main.view.pitch = clampf(main.view.pitch + asin(w.y) - asin(d.y), -1.2, 1.3)
+		await step()
+	await step(8)
+
+## The gate, a breastwork on it and a slit laid by looking and pressing.
+func _hand() -> void:
+	for q: Array in [["stoneT", "stone"], ["wall", ""]]:
+		Build.clear()
+		for x in 2: lay(q[0], -1.0 - 2.0 * x, 0, 0, 0.0, 0)
+		await tp(c.x + 2.0, c.z + 5.0, c.x + 2.0, c.z)
+		main.building(true, "gate")
+		await see(c + Vector3(1.8, 0.3, 0.2))
+		var g: Variant = Builder.ghost
+		if not want(g != null and Builder.state != "bad", "a gate in his hand beside a wall of %s: %s" % [q[0], Builder.state]): continue
+		want(Vector3(g.x, 0, g.z).distance_to(Vector3(c.x + 2.0, 0, c.z)) < 0.05 and absf(sin(g.a)) < 0.01, "it comes on in the wall's line: %s" % [Vector3(g.x, g.y, g.z) - c])
+		var n := Build.parts.size()
+		click()
+		await secs(0.4)
+		if want(Build.parts.size() == n + 1 and Build.parts[-1].k == "gate" and Build.parts[-1].skin == q[1], "laid, and of its wall"): pass
+		if q[0] != "stoneT": continue
+		main.building(true, "stoneT")
+		await see(c + Vector3(4.9, 0.4, 0.0))
+		n = Build.parts.size()
+		click()
+		await secs(0.4)
+		want(Build.parts.size() == n + 1 and Build.parts[-1].at.distance_to(c + Vector3(5, 0, 0)) < 0.15, "and the wall goes on past it")
+		main.building(true, "stoneW")
+		Looks.chosen = {"stoneW": [3, 0]}
+		await tp(c.x + 1.0, c.z + 7.0, c.x + 1.0, c.z)
+		await see(c + Vector3(1.0, 2.9, 0.0))
+		n = Build.parts.size()
+		click()
+		await secs(0.4)
+		var b: Build.Piece = Build.parts[-1]
+		want(Build.parts.size() == n + 1 and b.k == "stoneW" and absf(b.y - c.y - 2.8) < 0.06 and Masonry.gaps(b.k, b.v) and Build.parts[2].K.box_half.size() == 3, "a breastwork with gaps on it, its head gone: %s" % [b.at - c])
+		main.building(false)
+		Looks.chosen = {}
+	main.building(false)
 
 ## A hundred things laid and taken by chance: what each window is set in is what it would be if all were read anew.
 func _odd() -> void:
