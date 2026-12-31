@@ -9,6 +9,9 @@ const REACH := 4.3          ## fires so near each other in a row have one bed,
 const ASIDE := 0.35         ## if none stands farther than this from its line
 const SIDE := 0.81          ## from the middle of a bed to its edge
 const HOLE := 0.95          ## a smoke hole's middle stands so far from the ridge's end
+const WIDE := 6.0           ## over a house no wider than this a smoke hole is of the smaller size:
+const SMALL := 0.75         ## three quarters, and so much higher up, or its opening would lie in the thatch
+const HIGHER := 0.125
 const OFF := 1.7            ## a fire so far from under the ridge still smokes out through it
 const HIGHEST := 9.5        ## and no higher than this over it
 const NAMES := ["smokeHole", "hearthOne", "hearthEnd", "hearthMid0", "hearthMid1"]
@@ -220,7 +223,26 @@ static func ridge_over(at: Vector3) -> Dictionary:
 		for r in runs:
 			if r.x < to + 0.1 and r.y > to: to = r.y
 			if r.y > from - 0.1 and r.x < from: from = r.x
-	return {} if to - from < 2.0 * HOLE + 0.4 else {"at": o, "x": x, "from": from, "to": to, "sod": sod or best.k.begins_with("roofT")}
+	return {} if to - from < 2.0 * HOLE + 0.4 else {"at": o, "x": x, "from": from, "to": to, "sod": sod or best.k.begins_with("roofT"), "wide": _wide(o, z)}
+
+## How wide the house is under a ridge: from foot to foot of its two slopes, each followed down from piece to piece. z: across it.
+static func _wide(o: Vector3, z: Vector3) -> float:
+	var sum := 0.0
+	var R := Build.near(o.x, o.z, 9.0).filter(func(q: Build.Piece) -> bool: return q.K.fam in ["R", "r"] and absf((q.at - o).dot(z.cross(Vector3.UP))) < q.K.dx + 0.1)
+	for s: float in [-1.0, 1.0]:
+		var edge := Vector2(0.0, o.y)      # how far out it has come, and how high up it is there
+		for i in 8:
+			var on := edge
+			for q: Build.Piece in R:
+				var top := q.X * q.K.s[2]
+				var foot := q.X * q.K.s[0]
+				var a := (top - o).dot(z) * s
+				var b := (foot - o).dot(z) * s
+				if absf(a - edge.x) < 0.5 and absf(top.y - edge.y) < 0.8 and b > on.x + 0.2: on = Vector2(b, foot.y)
+			if on == edge: break
+			edge = on
+		sum += edge.x
+	return sum
 
 ## Two slopes meet over that one: it bears the thatch that closes them, or is a ridge he has laid himself.
 static func _tops(q: Build.Piece) -> bool: return q.crest.is_valid() or q.K.fam == "I"
@@ -238,10 +260,12 @@ static func _smoke_holes(row: Array, L: Eaves.Look, by: Build.Piece) -> Array:
 		var r := ridge_over(at)
 		if r.is_empty(): continue
 		var o: Vector3 = r.at + r.x * clampf((at - r.at).dot(r.x), r.from + HOLE, r.to - HOLE)
+		var k := SMALL if r.wide < WIDE + 0.3 else 1.0
+		var up := HIGHER if k < 1.0 else 0.0
 		if _holes.any(func(h: Vector3) -> bool: return h.distance_to(o) < 2.0): continue
 		_holes.append(o)
-		_add(L, by, Shades.in_sod("smokeHole") if r.sod else Shades.mesh("smokeHole"), Transform3D(Basis(r.x, Vector3.UP, r.x.cross(Vector3.UP)), o))
-		out.append(o + Vector3(0, 0.75, 0))
+		_add(L, by, Shades.in_sod("smokeHole") if r.sod else Shades.mesh("smokeHole"), Transform3D(Basis(r.x, Vector3.UP, r.x.cross(Vector3.UP)) * Basis.from_scale(Vector3.ONE * k), o + Vector3(0, up, 0)))
+		out.append(o + Vector3(0, 0.75 * k + up, 0))
 	return out
 
 # ---------------------------------------------------------------- the light in the windows

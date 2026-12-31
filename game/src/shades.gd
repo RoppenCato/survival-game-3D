@@ -6,9 +6,9 @@ class_name Shades
 const WAS := {"straw": "907648", "sod": "6f7a3c", "timber": "6a5239", "frame": "665039", "plank": "84684a", "clay": "b8a077", "log": "84674a", "end": "b1966e", "carve": "8c6d48", "foot": "7c6246", "case": "6e563c", "door": "84694a", "shutter": "84694a", "elm": "7e5e41", "moss": "55602f", "eave": "907648", "within": "907648", "board": "8b704b", "stone": "5a5148", "floor": "927551", "stones": "7a7468"}
 
 ## timber: the round posts and beams; frame: the studs, rails and braces in a wall; case: what frames a door or a window; door and shutter: their leaves; elm: the boards of the elm wall; moss: between the logs; eave: the cut edge of the thatch; within: its underside, over his head; carve: wheels and plaits; board: the wind-boards; end: where a log is sawn off; stones: along a wall's foot (dress.gd); foot: the panels under a floor.
-const IS := {"straw": "c69d70", "eave": "c78264", "within": "bd8a5e", "sod": "8a893e", "timber": "3a2a1e", "frame": "3f2e22", "case": "714e37", "plank": "947960", "elm": "8a644e", "clay": "e6c4a0", "log": "826650", "end": "b69872", "moss": "5c4f3f", "door": "74291b", "shutter": "836249", "board": "683626", "carve": "ac8a58", "foot": "715b49", "stone": "8a847b", "stones": "9a928a", "floor": "927551"}
+const IS := {"straw": "c69d70", "eave": "c78264", "within": "bd8a5e", "sod": "8a893e", "timber": "3a2a1e", "frame": "3f2e22", "case": "714e37", "plank": "947960", "elm": "8a644e", "clay": "e6c4a0", "log": "826650", "end": "b69872", "moss": "5c4f3f", "door": "62322b", "shutter": "836249", "board": "683626", "carve": "ac8a58", "foot": "715b49", "stone": "8a847b", "stones": "9a928a", "floor": "927551"}
 ## Out of six sets (2026-12-30): three judges who were not told which was which put the old one last or near it, and asked for the same mixture; three others put that mixture first, all of them.
-## A further step the same way the day after ("Yeah this looks so much better", Robin): three judges of whole houses saw one brown, so the shades are pulled apart. Boards paler and greyer, the frame as if tarred, straw light and warm, clay warm in the shade too, the door the strongest colour there is, turf yellower
+## A further step the same way the day after ("Yeah this looks so much better", Robin): three judges of whole houses saw one brown, so the shades are pulled apart. Boards paler and greyer, the frame as if tarred, straw light and warm, clay warm in the shade too, the door a madder red, the strongest colour there is, turf yellower
 ## than the meadow. Chosen among six strengths by day and at evening; stronger ones looked like a later age's black and white.
 
 ## How much of a board's own difference from its fellows stays, and how much of the grain in it. Moss: only the grain.
@@ -22,6 +22,10 @@ static func _begin() -> void:
 		var a := Color(WAS[g])
 		var b := Color(IS[g])
 		_to[g] = Vector3(b.r / a.r, b.g / a.g, b.b / a.b)
+
+## A corner's fourth number, for the card (thing.gdshaderinc): thatch, which keeps its warmth by night, and what lies dry under a roof of its own.
+const THATCH := 232
+const DRY := 250
 
 const OF_ROLE := {Joinery.POST: "timber", Joinery.TONGUE: "frame", Joinery.PEG: "end", Joinery.SPAN: "frame", Joinery.OUTER: "frame", Joinery.PLANK: "plank", Joinery.BATTEN: "plank", Joinery.STUD: "frame", Joinery.BAY: "frame", Joinery.BRACE: "frame",
 	Joinery.WHEEL: "carve", Joinery.POINT: "carve", Joinery.PLAIT: "carve", Joinery.LINE: "carve", Joinery.STUB: "log", Joinery.LONG: "log", Joinery.CLAMP: "stone", Joinery.BOARD: "floor", Joinery.JOIST: "timber", Joinery.PATCH: "clay", Joinery.HOLE: "log"}
@@ -92,6 +96,7 @@ static func in_sod(n: String) -> ArrayMesh:
 		if was[i] > was[i + 1] * 1.27: continue      # wood is redder than straw
 		var q := full * (was[i] + was[i + 1])
 		for j in 3: c[i + j] = mini(255, roundi(q[j]))
+		if c[i + 3] == THATCH: c[i + 3] = 0
 	return _keep(n + ".sod", src, a, c)
 
 ## The same reckoned beside the game (up to 11 ms for a roof): asked again until it says yes.
@@ -144,6 +149,8 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 			c[i] = mini(255, roundi(c[i] * f.x))
 			c[i + 1] = mini(255, roundi(c[i + 1] * f.y))
 			c[i + 2] = mini(255, roundi(c[i + 2] * f.z))
+			if f == straw or f == eave or f == within: c[i + 3] = THATCH
+		if n == "smokeHole": _dry(c, a[Mesh.ARRAY_VERTEX])
 		return c
 	if n.begins_with("hoodB") or n.begins_with("hoodC"):      # a small roof of boards: only what is carved is as the wind boards are
 		var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -161,6 +168,10 @@ static func _over(n: String, src: ArrayMesh, a: Array) -> PackedByteArray:
 			var u := smoothstep(150.0, 185.0, pale[i]) * 0.30 + 1.0
 			for j in 3: c[i + j] = mini(255, roundi(c[i + j] * u))
 	return c
+
+## Under the small roof of a smoke hole, where the smoke comes out: all there is up to its straw, but for the outer side of its boards and posts.
+static func _dry(c: PackedByteArray, V: PackedVector3Array) -> void:
+	for i in V.size(): if V[i].y > 0.40 and V[i].y < 0.74 and absf(V[i].z) < 0.36 and absf(V[i].x) < 0.57: c[i * 4 + 3] = DRY
 
 ## What is brown in it goes one way, what is pale the other, and the moss its own.
 static func _two(c: PackedByteArray, a: int, b: int, brown: Vector3, pale: Vector3) -> void:

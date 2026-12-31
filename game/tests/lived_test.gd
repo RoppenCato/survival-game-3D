@@ -34,6 +34,10 @@ func drawn(n: String) -> int:
 	for p in Build.parts: if p.k == "hearth": for q: Array in p.lean.more: c += int(q[0] == m)
 	return c
 
+func size_of_hole() -> float:
+	for p in Build.parts: for q: Array in p.lean.more: if q[0] == Shades.mesh("smokeHole"): return (q[1] as Transform3D).basis.x.length()
+	return 0.0
+
 func smokes() -> int:
 	var c := 0
 	for p in Build.parts: if p.flame and p.k == "hearth": for n in p.flame.get_children(): c += int(not n.is_queued_for_deletion())
@@ -112,6 +116,7 @@ func _t_smoke() -> void:
 	ok(smokes() == 1, "and it smokes: %d" % smokes())
 	var ridge := Hearths.ridge_over(Hearths._on(f))
 	ok(not ridge.is_empty() and absf(ridge.at.y - O.y - W - 2.0) < 0.6, "on the ridge")
+	ok(absf(ridge.wide - 4.0) < 0.6 and absf(size_of_hole() - Hearths.SMALL) < 0.01, "a house %.1f m wide has the smaller one: %.2f" % [ridge.wide, size_of_hole()])
 	var r := at_(1, W, 0, "R")
 	Build.take(r)
 	settled()
@@ -122,6 +127,12 @@ func _t_smoke() -> void:
 	Build.take(f)
 	settled()
 	ok(drawn("smokeHole") == 0 and smokes() == 0, "the fire taken: gone")
+	Build.clear()
+	_log()
+	f = fire(0, 0)
+	settled()
+	ridge = Hearths.ridge_over(Hearths._on(f))
+	ok(absf(ridge.wide - 8.0) < 0.6 and absf(size_of_hole() - 1.0) < 0.01, "one %.1f m wide the whole one: %.2f" % [ridge.wide, size_of_hole()])
 	# of sod
 	Build.clear()
 	floors("floorP", -2, 2, -3, 3)
