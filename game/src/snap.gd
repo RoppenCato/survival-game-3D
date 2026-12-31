@@ -735,6 +735,7 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 					elif off < 0.35 + q.K.box_half[0].z: p.good += 0.05      # its side goes into a wall of stone
 					else: side = true
 				elif absf(sin(q.a - p.a)) < 0.1 and _flat(q.at, f.X * Vector3(0, 0, -1)) < 0.9: p.good += 0.3
+				elif absf(sin(2.0 * (q.a - p.a))) > 0.3 and Build._by(q, f.X * Vector3(0, 2.67, -1.0), 0.05): p.good += 0.6      # a wall that stands aslant, as in a round tower, would stop him two steps under the floor
 			if side: p.good -= 0.2
 			else:      # up through the middle of the opening left for it
 				var head := corner_at(f.X * Vector3(0, 2.8, -1.2))

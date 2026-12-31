@@ -1,6 +1,6 @@
 # Ten builds on the building ground (Neil, 2026-12-31)
 
-Robin: "Try building diffrerent builds and find bugs to fix." Ten builds, of all the kinds of pieces there are. **All ten stand**: hut, longhouse, loft, farm round a corner, hall with cross gables, watch tower; then, after the judges' word on those six (`builds-judged.md`), smithy, house on a slope, keep and cottage. Nothing in the game was changed for this.
+Robin: "Try building diffrerent builds and find bugs to fix." Ten builds, of all the kinds of pieces there are. **All ten stand**: hut, longhouse, loft, farm round a corner, hall with cross gables, watch tower; then, after the judges' word on those six (`builds-judged.md`), smithy, house on a slope, keep and cottage. Nothing in the game was changed for this. Built again the same day with all that has been added since: "The second round", below.
 
 | What | Command (`only=hut,long,loft,farm,cross,tower,smithy,slope,keep,cottage`; since 2026-12-31 `castle` too, below) |
 | --- | --- |
@@ -43,6 +43,46 @@ What was right: nothing fell of itself in any of the six; all were read from a s
 20. Small: a railing near the eaves goes up through the slope, uncut; the high edge of a free lean-to is a flat yellow cut.
 
 What was right: nothing fell; all four were read from a save as they stood; stairs that go down into the ground stop nobody (0 of 40 at 0.2 to 1.6 m). He came through all of it but one leg on the slope's gallery (an open door shuts it, below). A timber storey pushed out over stone, the hoarding with its row of shields, stone and laths under the house on the slope, the raised roof over the forge and trodden earth at the doors all look good with the pieces there are.
+
+## The second round: the ten again, dressed (2026-12-31)
+
+Built again after everything above was mended, as a player who has found decorations (G), the wheel and Shift and the wheel. **Each house has one idea one is to remember**; the loft and the tower, the judges' two weakest, are new from the ground. The ideas are mine.
+
+| House | Its idea |
+| --- | --- |
+| Hut | Fish: racks of it on the beach, casks and a net at the porch, a lantern over the water |
+| Longhouse | Its long sides bow out like a ship's (walls pushed 2, 2, 1, 0 notches); a shield in every bay, a leaning post at every joint |
+| Loft (new) | What the farm lives on hangs and lies dry under a storey that stands a metre out on every side; a gallery under the great gable, one roof of turf |
+| Farm | The yard is a room: a gateway of two horse-head posts, a rail fence, kitchen garden, washing on the line |
+| Hall with cross gables | One walks up to it between ship and raven on poles and white stones |
+| Tower (new) | A light by the sea: round, limed, three storeys, on it a room of boards with a window to every side and a fire in it |
+| Smithy | The smith's things hang where he reaches them; charcoal, casks and wood each in their place |
+| House on a slope | A garden in terraces, flowers down the gallery, lanterns under the deck |
+| Keep | White over grey: the keep limed, the walls round it bare; banners high up |
+| Cottage | Flowers |
+
+### Faults met on the way
+
+21. (Mended, `joinery.gd`.) **The top log of a wall of great logs came up 3 cm through the floor laid on it.** Great logs, a floor over them, look at the floor from above.
+22. (Mended, `faces.gd`, `_top`.) **On a wall cut by a slope nothing could be hung higher than its low corner, if it was laid by one who stood inside.** Two walls of boards in a gable, laid from the room; hold a banner at them: "no room". Laid from outdoors it went. The upper edge was read off one corner, which was the low one when the wall was turned.
+23. (Mended, `build.gd`, `load_saved`.) **A stair in a round tower held less after a save was read** (50 of 100 instead of 70, and what hangs on it less as well): a window found its breadth only after what touches it had been noted. Nothing fell of it in the ten.
+24. (Mended, `snap.gd`.) **In a round tower a stair was offered with its head in the slanting wall**; he stuck 0.6 m under the next floor. Lay a stair in the storey over the ground of a tower of eight sides, go up. Now the place in the middle of the opening comes from nearly everywhere in the room, once he has turned it the way he wants it; which way it is to rise the game still guesses wrong as often as right.
+25. **A pointed roof has no smoke hole.** A fire in the tower's top room burns under straw and no smoke comes out. Four slopes to a point, a hearth under them.
+26. **A bay pushed out at the corner of a log house** shows two rows of log ends beside a pale post. Push the last wall of great logs before a corner by one. I left it out.
+27. **Windows glow hardly at all at 19.6**, clearly from 21. The judges look at 19.6.
+28. **"No room for it there"** is all he is told, whether a hanging goes past the wall's end, a post in the room stands before it or a beam's end is in the way.
+
+### What was asked, and how it went
+
+`tries_test`: all ten and the castle are laid whole, a save gives back every piece as it stood, nothing falls, he comes to every place. Daylight comes in at one place in the cross hall and one in the smithy, a single look each; in the keep and the castle through the open towers and stairs.
+
+`tries_hand`, every piece but what hangs on walls (that is laid by its place, or by looking where it hangs under something):
+
+| | First look | Another | With the wheel | Never in five |
+| --- | --- | --- | --- | --- |
+@@HAND@@
+
+@@NEVER@@
 
 ## What a player wants and cannot do, or does in too many steps
 
