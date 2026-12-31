@@ -92,6 +92,7 @@ static func _between(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece
 			var u0 := minf(A.x, B.x)
 			var u1 := maxf(A.x, B.x)
 			if u1 <= lo + 0.04 or u0 >= hi - 0.04: continue
+			if q.K.fam == "G" and (B.x - hi if B.x > A.x else lo - B.x) > LEAST: continue      # the gable gives way, and ends beside it (Build._give_way)
 			if u0 - lo > hi - u1: hi = u0
 			else: lo = u1
 		elif own: continue
@@ -161,7 +162,7 @@ static func _fill(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece]) 
 	for i in L.size(): for l in L: if l.y > head - 0.1 and l.x < head: head = l.x
 	if head > 0.05 or foot - head < 2.05 or foot - head > WIDEST + 0.05: return true
 	for q in R:
-		if not q.K.fam in ["W", "G"] or absf(sin(q.a - X.basis.get_euler().y)) > 0.05: continue
+		if not q.K.fam in ["W", "G"] or absf(sin(q.a - X.basis.get_euler().y)) > 0.05 or q.K.fam == "G" and q.at.distance_squared_to(X.origin) < 0.001: continue
 		var A := X.affine_inverse() * (q.X * q.K.s[0])
 		var B := X.affine_inverse() * (q.X * q.K.s[1])
 		if absf(A.z) > 0.12: continue
@@ -416,24 +417,25 @@ static func _roof(K: Build.Kind, X: Transform3D, a: float, c: Cut, R: Array[Buil
 const LEAF := 1.05         ## so far a door that stands open reaches,
 const PASSES := 1.15       ## and so much more he needs to come by it (mine)
 
-## Whether a door's leaf goes in and not out: where a rail, a wall or the edge of a floor before it leaves no way past it, and there is more room inside.
+## Whether a door's leaf goes in and not out: where a rail, a wall or the edge of a floor before it leaves no way past it and there is more room inside, or something stands where it would go. A table farther
+## in than the leaf reaches is nothing to it: he goes round that.
 static func swings_in(p: Build.Piece, R: Array[Build.Piece]) -> bool:
-	var out := _free(p, 1.0, R)
-	if out > LEAF + PASSES: return false
-	var in_ := _free(p, -1.0, R)
-	return in_ > LEAF and in_ > out + 0.2
+	var walls := R.filter(func(q: Build.Piece) -> bool: return q.K.thing == "")
+	var out := _free(p, 1.0, walls)
+	var shut := out < LEAF + PASSES and _free(p, -1.0, walls) > out + 0.2
+	return (shut or _free(p, 1.0, R, LEAF) < LEAF) and _free(p, -1.0, R, LEAF) >= LEAF
 
-## How far one can go straight out from a door on one side of it before something stands in the way or it goes down, 2.4 m at the most.
-static func _free(p: Build.Piece, side: float, R: Array[Build.Piece]) -> float:
+## How far one can go straight out from a door on one side of it before something stands in the way or it goes down, so far at the most.
+static func _free(p: Build.Piece, side: float, R: Array[Build.Piece], most := 2.4) -> float:
 	var F := p.face()
 	var z := 0.3
-	while z < 2.4:
+	while z < most:
 		for x: float in [-0.4, 0.0, 0.4]:
 			var w := F * Vector3(x, 0.0, z * side)
 			for q in R: if q != p and not q.K.fam in ["U", "F", "f", "R", "r", "H", "V", "I"] and (Build._by(q, w + Vector3(0, 0.45, 0), 0.05) or Build._by(q, w + Vector3(0, 1.2, 0), 0.05)): return z
 			if maxf(Build.ground_at(w.x, w.z), Build.deck(w.x, w.z, w.y + 0.1)) < w.y - 0.7: return z
 		z += 0.1
-	return z
+	return most
 
 # ---------------------------------------------------------------- the kind of piece it is then
 
@@ -535,6 +537,15 @@ static func _cut_gable(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 		_box(K, Vector3((a + b) / 2.0, t / 2.0, 0), Vector3((b - a) / 2.0, t / 2.0, thick))
 		K.w.append([a, b, 0.0, t, 0.09, 0.0, 0.0])
 	K.line_b = Vector3(-0.5, c.high(-0.5) / 2.0, 0)
+
+## The same gable known by its low end, wherever under the slope he looked for it: [how far along itself that is, its cut from there].
+static func by_its_foot(c: Cut) -> Array:
+	var d := c.x1 - 1.0
+	var q := c.twin()
+	q.x0 -= d
+	q.x1 -= d
+	q.top.x += q.top.y * d
+	return [d, q]
 
 ## What such a gable is made of: the walls there are, side by side and over each other, their posts over the posts of the walls below; the slope is the card's to cut.
 static var _gables := {}
