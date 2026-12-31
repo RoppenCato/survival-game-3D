@@ -69,11 +69,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T86 | **Old Aslak's extras**: nineteen, each one colour or one shape, two to four times what they cost before. | Keep until you have looked in his store with a full bag. |
 | T87 | **The rivers.** Laid anew from spring to sea; beside what you asked: a spring and a beck above Torstensdal's pond, a path on to Dagnysnes, a rowing boat and a fisher at the footbridge, water in the south's two dry hollows, more birches by the banks. | Keep. |
 | T88 | **Panels under a floor**: 1 wood each with four looks on the wheel (boards, slabs, wattle, laths), and a dry stone foot for 2 stone. They stop him and beasts, but not under a floor lower than 50 cm. | Keep. The stone foot suits your own hall best, I think. |
-| T89 | **Roofs that lean out** half a metre past the gable and 36 cm past the wall, with red carved boards and horns at the gable. Every house gets them, also those that stand. | Keep. The horns and the red are the loudest part: if a plain barn should be plainer, the wheel on a roof could take them off. |
-| T90 | **What comes free on a wall**: stones along its foot, a flat stone before a door, round posts on a side of four walls or more. | Keep. They cost nothing and bear nothing. |
 | T91 | **Shift and the wheel push a wall** 30 or 60 cm out or in; it closes itself. Free of cost. Shift alone no longer lays a wall freely (X does). | Keep, if Shift feels right under your hand. |
-| T92 | **The shades of what you build.** Darker frames, warm brown boards, a calmer straw, deep red doors, red ochre at the gables. The villages' own houses have their old colours. | Keep. If you like it, the villages get the same next. |
-| T93 | **The three pieces for a wall's face** and what they cost: leaning prop 3 wood; small roof over a door or window 3 wood; hung on a wall a shield (2 wood, 1 leather), antlers (1 antler, 1 wood), a net (4 fiber) or fish (2 fish, 1 wood). | Keep. |
 
 **To decide**
 

@@ -8,7 +8,7 @@ city) A="water=south"; V="sea:up,0,470,10:4,180,20;quay:up,-40,374,1.9:10,362,5;
 castle) A="water=south"; V="from_town:up,20,112,2:10,40,16;gate:up,58,44,1.9:30,42,8;yard:up,24,50,1.9:4,22,8;hall:up,4,66,2:4,30,7;keep:up,-6,46,2:14,20,10;over:up,70,110,60:4,40,8;west:up,-70,150,30:0,40,12;far:up,-250,300,25:0,60,40";;
 country) A="water=south"; V="hum_over:up,-300,290,20:-330,236,2;hum_in:up,-302,240,1.8:-335,236,3;eple_over:up,330,292,20:304,240,2;eple_in:up,322,244,1.8:290,240,3;sild:up,-240,226,6:-256,190,3;tarw:up,212,230,6:228,192,3";;
 raids) A="water=south"; V="vest_over:$(python tools/world/spot.py south Vesterborg 0 70 34):$(python tools/world/spot.py south Vesterborg 0 0 2);vest_in:$(python tools/world/spot.py south Vesterborg 0 22 1.9):$(python tools/world/spot.py south Vesterborg 0 -10 4);havre_over:up,800,-190,22:800,-245,2;havre_in:up,812,-222,1.9:796,-250,3;skarvik:up,-540,-478,14:-562,-520,2;alder:up,-770,420,14:-806,378,2;kirk:up,770,520,14:738,494,3;torg:up,500,-80,14:466,-106,3";;
-north) A="water=north"; V="skug_over:$(python tools/world/spot.py north 0 0 70 30):$(python tools/world/spot.py north 0 0 0 3);skug_in:$(python tools/world/spot.py north 0 0 24 2):$(python tools/world/spot.py north 0 0 0 3)";;
+north) A="water=north"; V="over:up,60,60,32:0,-45,4;shore:up,20,50,3:0,-30,8;landing:up,8,-2,1.9:0,-34,7;lane3:up,20,-58,1.9:-14,-59,3;east:up,92,-14,2:66,-30,3;west:up,-70,-20,3:-30,-36,5";;
 esac
 AT=$(echo "$V" | tr ';' '\n' | sed "s/^\([a-z0-9_]*\):/\1:$H:/" | tr '\n' ';' | sed 's/;$//')
 W=${W:-3440} H=${HH:-1440} T=${T:-280} L=600 sh tools/run.sh $A bot=eyes out="$O" at="$AT" most=${MOST:-260} "$@"
