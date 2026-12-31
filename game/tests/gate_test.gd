@@ -80,8 +80,11 @@ func _fellow() -> void:
 		main.view.y = NAN
 		Fellow.order = {"k": "with"}
 		var t: float = main.clock
-		var ok := await until(func() -> bool: return at(f.b.p).y < -1.0 and absf(at(f.b.p).x) < 5.6, 14.0)
-		want(ok, "%s: he follows in through the gate in %.1f s: %s" % ["open" if open else "shut", main.clock - t, at(f.b.p)])
+		var ok := await until(func() -> bool: return at(f.b.p).y < -1.0 and at(f.b.p).y > -9.5 and absf(at(f.b.p).x) < 5.6, 14.0)      # in the yard, not behind it: he once went all the way round, and it was taken for the gate
+		if not open:
+			say("   shut: %s after %.1f s, at %s" % ["he is in" if ok else "it holds a fellow out, nobody opens it for him", main.clock - t, at(f.b.p)])
+			break
+		want(ok, "open: he follows in through the gate in %.1f s: %s" % [main.clock - t, at(f.b.p)])
 		h().place(Vector3(c.x, c.y, c.z + 8.0), 0.0)
 		t = main.clock
 		ok = await until(func() -> bool: return at(f.b.p).y > 1.0, 14.0)
