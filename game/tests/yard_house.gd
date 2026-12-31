@@ -276,6 +276,15 @@ func raise(plan: Array, begun: Build.Piece = null) -> void:
 				tries += 1
 				how += 1
 				if right(q): break
+				if str(main.args.get("why", "")) == "2" and seen == "": why(X, K, q[4])
+				if main.args.has("wheel"):      # it lies the other way than it offers itself: he turns the wheel
+					for n in 7 if K.alike == 1 else 4:
+						await notch()
+						if str(main.args.get("why", "")) == "2": say("       a notch: %s" % told())
+						if right(q): break
+					if right(q): break
+					tap(KEY_R)
+					await step(4)
 				if seen == "": seen = "from %s: %s" % [(s - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.1), told()]
 			if right(q): break
 		if right(q):
@@ -290,16 +299,41 @@ func raise(plan: Array, begun: Build.Piece = null) -> void:
 		else:
 			none += 1
 			if main.args.has("why"):
-				var o: Vector3 = main.cam.global_position
-				var d: Vector3 = -main.cam.global_basis.z
-				var g := Builder.ghost
-				for w: Array in [["meant", X.origin, q[4]], ["took", g.at(), g.a]]:
-					var pl := Snap._new_place(K, w[1], w[2])
-					Snap._weigh(K, pl)
-					say("     %s: off %.2f, for it %.2f, held %.0f, taken %s, he looks %.1f m" % [w[0], Snap._off(K, o, d, Builder.sight.t, Builder.sight.t, pl), pl.good, pl.h, pl.taken, Builder.sight.t])
+				why(X, K, q[4])
+				if str(main.args.why) == "2": places()
 			say("   never: %s at %s turned %.2f (%d looks); first %s" % [q[0], (X.origin - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01), q[4], how, seen])
 			var c := Fit.at(K, X.origin, q[4], Build.near(q[1], q[3], 3.2))      # cut as his would be, or the next ones find no room
 			if Build.place(q[0], q[1], q[2], q[3], q[4], 0, null if c == Fit.NO else c) == null: say("!! nor does it stand by its number")
+
+var notches := 0
+
+## One notch of the wheel: an eighth of a turn.
+func notch() -> void:
+	for on in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_WHEEL_UP
+		e.pressed = on
+		e.alt_pressed = Looks.has(Builder.k)      # what has looks of its own goes through them without
+		get_viewport().push_input(e, true)
+	notches += 1
+	await step(4)
+
+## Why he is offered that place and not the one he means.
+func why(X: Transform3D, K: Build.Kind, a: float) -> void:
+	var o: Vector3 = main.cam.global_position
+	var d: Vector3 = -main.cam.global_basis.z
+	var g := Builder.ghost
+	if g == null: return
+	for w: Array in [["meant", X.origin, a], ["took", g.at(), g.a]]:
+		var pl := Snap._new_place(K, w[1], w[2])
+		Snap._weigh(K, pl)
+		say("     %s: %s turned %.2f, off %.2f, for it %.2f, held %.0f, taken %s, he looks %.1f m" % [w[0], ((w[1] as Vector3) - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01), w[2], Snap._off(K, o, d, Builder.sight.t, Builder.sight.t, pl), pl.good, pl.h, pl.taken, Builder.sight.t])
+
+## The places his last look went over, the nearest first, each with how far off it is and what speaks for it.
+func places(n := 8) -> void:
+	var L := Snap._pool.values().filter(func(p: Snap.Place) -> bool: return p.seen == Snap._look_no)
+	L.sort_custom(func(x: Snap.Place, y: Snap.Place) -> bool: return x.e < y.e)
+	for p: Snap.Place in L.slice(0, n): say("       %s turned %.2f: %.2f, of it %.2f for the place, taken %s" % [(p.at - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01), p.a, p.e, p.good, p.taken])
 
 ## A house round a corner, its roof with outer and inner corners: of thatch, and of turf. What corners a house can have.
 func _ell(turf := false) -> void:

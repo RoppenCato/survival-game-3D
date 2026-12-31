@@ -1063,7 +1063,9 @@ func _castle() -> void:
 		var i := 3 if s < 0 else 5      # the side to the yard
 		for n in 3 if s < 0 else 2: _round("stoneT", cx, 11.0, W * n, {i: ["door", 0]} if n < 2 else {i: ["window", 0], (i + 2) % 8: ["window", 0], (i + 4) % 8: ["window", 0], (i + 6) % 8: ["window", 0]})
 		for n in 3:
-			for x: int in [-1, 0, 1]: for z: int in [-1, 0, 1]:
+			for t: Array in [[0, 1], [-1, 1], [1, 1], [0, 0], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1]]:      # from the wall that lies along it
+				var x: int = t[0]
+				var z: int = t[1]
 				if n == 0 or x != 0 or z != 0: P("found" if n == 0 else "floor", cx + 2 * x, W * n, m + 2 * z)      # the way up is in the middle
 		for n in 2: P("stair", cx, W * n, m + 0.2)
 	_round("roof", -11.0 - S8, 11.0, W * 3, {}, -1, R8 - 1.0)

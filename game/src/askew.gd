@@ -76,10 +76,11 @@ static func weigh(K: Build.Kind, f: Build.Piece, R: Array[Build.Piece]) -> float
 					var q: Build.Piece = L[0][0]
 					var i := 0 if (q.X * q.K.s[0]).distance_squared_to(f.X * K.s[j]) < 0.01 else 1
 					for w: Array in on(q, 1 - i, R): if absf(w[2] - L[0][2]) < 0.1: o -= 0.25      # as the two before it
-				elif meet.size() > 1:      # from a corner of the round that is closed already, into the room or out of it
+				elif meet.size() > 1:      # from a corner of the round that is closed already: hardly into the room, and out of it only where he plainly looks there (a curtain wall goes on from a tower)
 					var odd_ := false
 					for q: Build.Piece in meet: for r: Build.Piece in meet: if absf(sin(2.0 * (q.a - r.a))) > 0.3: odd_ = true
-					if odd_: o += 0.35
+					var far := f.X * K.s[1 - j]
+					if odd_: o += 0.35 if meet.all(func(q: Build.Piece) -> bool: return (q.inv * far).z * inner(q, R).y > 0.02) else 0.10
 		"F", "f":
 			for q in R:      # never two that lie askew over each other, and rather none beside each other
 				if not q.K.fam in ["F", "f"] or absf(q.y - f.y) > 0.12 or absf(sin(2.0 * (q.a - f.a))) < 0.1 or Snap._flat(q.at, f.at) > 2.7: continue
