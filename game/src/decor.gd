@@ -45,8 +45,8 @@ const FORMS := {
 	"hops": {"n": "Hops", "on": "middle", "of": [["decoHops"]], "rect": [-0.84, 0.0, 1.68, 2.50], "deep": 0.32, "c": {"fiber": 4, "wood": 2}, "stuff": "straw"},
 	"woodbine": {"n": "Honeysuckle", "on": "middle", "of": [["decoWoodbine"]], "rect": [-0.84, 0.0, 1.68, 2.38], "deep": 0.32, "c": {"fiber": 4, "wood": 2}, "stuff": "straw"},
 	"lampO": {"n": "Hanging lantern", "on": "under", "of": [["decoLampO"]], "wide": 0.13, "tall": 0.56, "cord": true, "c": {"wood": 2, "leather": 1, "fiber": 1}, "fire": 0.09, "at": -0.51},
-	"bowlO": {"n": "Hanging oil bowl", "on": "under", "of": [["iLamp"]], "wide": 0.13, "tall": 1.08, "cord": true, "c": {"stone": 2, "fiber": 2}, "fire": 0.14, "at": -1.03, "stuff": "stone"},
-	"onions": {"n": "Onions and dried fish", "on": "under", "of": [["iFood_2", -0.045]], "wide": 0.58, "tall": 0.73, "c": {"fiber": 3, "wood": 1}, "stuff": "straw"},
+	"bowlO": {"n": "Hanging oil bowl", "on": "under", "of": [["iLamp", 0, 0, 0, 0, 0.75]], "wide": 0.13, "tall": 0.81, "cord": true, "c": {"stone": 2, "fiber": 2}, "fire": 0.13, "at": -0.77, "stuff": "stone"},
+	"onions": {"n": "Onions and dried fish", "on": "under", "of": [["iFood_2", -0.04, 0, 0, 0, 0.92]], "wide": 0.54, "tall": 0.67, "c": {"fiber": 3, "wood": 1}, "stuff": "straw"},
 	"herbsO": {"n": "Herbs to dry", "on": "under", "of": [["hHerb_1", -0.42, -0.17, 0], ["hHerb_2", -0.14, -0.17, 0, 0.8], ["hHerb_3", 0.14, -0.17, 0, 2.0], ["hHerb_1", 0.42, -0.17, 0, 2.9]], "wide": 0.50, "tall": 0.58, "c": {"fiber": 4}, "stuff": "straw"},
 	"hams": {"n": "Hams and sausages", "on": "under", "of": [["iFood_1", -0.045]], "wide": 0.58, "tall": 0.59, "c": {"boarMeat": 2, "wood": 1}, "need": ["boarMeat"]},
 	"potO": {"n": "Pot on a chain", "on": "under", "of": [["decoPot"]], "wide": 0.19, "tall": 0.80, "c": {"stone": 3, "fiber": 2}, "stuff": "stone"},
@@ -78,11 +78,12 @@ const FORMS := {
 	"runeS": {"n": "Small rune stone", "of": [["runestone_1", 0, 0, 0, 0, 0.62]], "size": [0.36, 1.12, 0.22], "w": [[-0.18, 0.18, 0, 1.1, 0.14]], "c": {"stone": 8}, "stuff": "stone"},
 	"poleA": {"n": "Raven on a pole", "of": [["decoPoleA"]], "size": [0.20, 4.10, 0.20], "w": [[0, 0, 0, 3.6, 0.10]], "c": {"wood": 4, "sailcloth": 1, "berries": 2}, "need": ["sailcloth"]},
 	"poleB": {"n": "Ship on a pole", "of": [["decoPoleB"]], "size": [0.20, 4.10, 0.20], "w": [[0, 0, 0, 3.6, 0.10]], "c": {"wood": 4, "sailcloth": 1, "berries": 2}, "need": ["sailcloth"]},
-	"whites": {"n": "White stones", "like": "fence", "fam": "E", "s": [[-1, 0, 0], [1, 0, 0]], "b": [[0, 0.09, 0, 1, 0.10, 0.13]], "loss": 60.0, "r": 1.2, "vars": 2, "of": [["decoWhites0"]], "c": {"stone": 3}, "stuff": "stone"}}
+	"whites": {"n": "White stones", "vars": 2, "of": [["decoWhites0"]], "size": [1.0, 0.19, 0.13], "c": {"stone": 3}, "stuff": "stone"}}
 
 const MAT := {"lampW": "lit", "lampO": "lit", "lampT": "lit", "lampP": "lit", "copperLamp": "lit", "poleA": "cloth", "poleB": "cloth", "wash": "cloth", "juniper": "bush"}      ## these are drawn with another of the things' materials: panes that shine, cloth in the wind, needles
 const LANTERNS := ["lampP", "lampW", "lampO", "lampT"]      ## a flame behind horn: it throws a still light, far
 const LIGHTS := ["copperLamp", "lampP", "lampW", "bowlW", "lampO", "bowlO", "lampT"]
+const BOWLS := ["copperLamp", "bowlW", "bowlO"]      ## an open flame between its chains: what holds it throws no shadow of its own, which would fill the room
 const FILLS := ["stackA", "stackB", "benchW", "benchB"]      ## these fill the wall between two posts: they stand in its middle, or half a wall on
 const LIES := ["mat", "bedA", "stackA", "stackB", "benchW", "benchB", "casks", "sacks", "tools", "herbs", "kale", "plot", "tubA", "tubB"]      ## no grass comes up through these
 const SAME := ["prop", "hood"]            ## one of these looks as the last laid beside it, until he turns the wheel
@@ -138,7 +139,6 @@ static func kinds() -> Dictionary:
 			q.b = [[0, s[1] / 2.0, 0, s[0], s[1] / 2.0, s[2]]]
 			q.r = Vector3(s[0], s[1], s[2]).length()
 		elif side: q.b = [[0, 0, 0.1, 0.3, 0.3, 0.1]]
-		if F.has("fam"): q.thing = ""
 		o[k] = q
 	return o
 
@@ -246,7 +246,7 @@ static func aim(tile: String, at: Snap.Sight, o: Vector3, d: Vector3, him: Vecto
 			_why = "It needs the ground"
 			L = of(tile, SOIL)
 		var e := _pick(tile, FLOOR, L, q)
-		return _as(_laid(e[0], on, o, d, him, a, free, was, row), FLOOR, L)
+		return _as(_laid(e[0], on, d, him, a, free), FLOOR, L)
 	# nothing it could hang on or stand against
 	side = of(tile, SIDE)
 	var L := side if side else of(tile, WALL) if of(tile, WALL) else of(tile, OVER)
@@ -287,13 +287,14 @@ static func _bare(x: float, z: float) -> bool:
 	return Build.deck(x, z, g + 0.3) < g + 0.02
 
 ## A thing on the floor or the ground.
-static func _laid(k: String, at: Snap.Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Snap.Ghost, row: Build.Piece) -> Snap.Ghost:
+static func _laid(k: String, at: Snap.Sight, d: Vector3, him: Vector3, a: Variant, free: bool) -> Snap.Ghost:
 	var K: Build.Kind = Build.KIND[k]
-	var g := Snap._in_the_open(K, at, d, him, a, free) if K.thing != "" else Snap._aim(k, at, o, d, him, a, free, was, row)
-	if K.thing == "": g.v = Build.which(K, g.x, g.y, g.z)
-	else:
-		if k in FILLS and not free: _along(K, g)
-		if absf(Snap.lift) > 0.005: Snap._to_height(g, g.y + Snap.lift)
+	var g := Snap._in_the_open(K, at, d, him, a, free)
+	if not free:
+		if k in FILLS: _along(K, g)
+		if k == "whites": _end_to_end(K, g, a == null)
+	if K.vars > 1: g.v = Build.which(K, g.x, g.y, g.z)
+	if absf(Snap.lift) > 0.005: Snap._to_height(g, g.y + Snap.lift)
 	var soil: bool = TILES[tile_of(k)].of.any(func(e: Array) -> bool: return e[0] == k and e[2] == SOIL)
 	if _why == "" and soil and not _open_ground(K, g): _why = "It needs the ground"
 	if _why == "" and in_doorway(K, g): _why = "It would stand in the doorway"
@@ -315,6 +316,29 @@ static func _along(K: Build.Kind, g: Snap.Ghost) -> void:
 		g.held = true
 		return
 
+## A row of stones goes on where another ends, straight on unless he has turned it.
+static func _end_to_end(K: Build.Kind, g: Snap.Ghost, straight: bool) -> void:
+	var best := 0.75
+	var to := Vector3.ZERO
+	var a := g.a
+	for p in Build.near(g.x, g.z, 3.0):
+		if p.k != g.k or absf(p.y - g.y) > 1.2: continue
+		var turn_ := p.a + roundf((g.a - p.a) / PI) * PI if straight and absf(sin(g.a - p.a)) < 0.45 else g.a
+		for s: float in [-1.0, 1.0]:
+			for t: float in [-1.0, 1.0]:
+				var end := p.X * Vector3(s * K.box_half[0].x, 0, 0)
+				var mine := g.at() + Basis(Vector3.UP, turn_) * Vector3(t * K.box_half[0].x, 0, 0)
+				var e := Vector2(end.x - mine.x, end.z - mine.z).length()
+				if e >= best: continue
+				best = e
+				to = g.at() + end - mine
+				a = turn_
+	if best > 0.74: return
+	g.x = to.x
+	g.z = to.z
+	g.a = wrapf(a, -PI, PI)
+	g.y = maxf(Build.ground_at(g.x, g.z), Build.deck(g.x, g.z, g.y + 0.3))
+
 ## No floor lies where what grows is to stand.
 static func _open_ground(K: Build.Kind, g: Snap.Ghost) -> bool:
 	var h := K.box_half[0] * 0.8
@@ -326,7 +350,7 @@ static func _open_ground(K: Build.Kind, g: Snap.Ghost) -> bool:
 
 ## A thing that would stop him before a door or behind it.
 static func in_doorway(K: Build.Kind, g: Snap.Ghost) -> bool:
-	if K.w.is_empty() or K.thing == "": return false
+	if K.w.is_empty(): return false
 	var h := K.box_half[0]
 	var b := Basis(Vector3.UP, g.a)
 	for q in Build.near(g.x, g.z, K.r + 1.4):
@@ -345,10 +369,10 @@ static func _on_table(k: String, q: Build.Piece, at: Snap.Sight, him: Vector3, a
 	if a == null and b.z > b.x: turn_ += PI / 2.0
 	var c := absf(cos(turn_ - q.a))
 	var s := absf(sin(turn_ - q.a))
-	var room := Vector2(b.x - h.x * c - h.z * s, b.z - h.x * s - h.z * c) + Vector2.ONE * 0.05
+	var room := Vector2(b.x - h.x * c - h.z * s, b.z - h.x * s - h.z * c) 
 	var l := q.inv * Vector3(at.x, at.y, at.z)
-	var g := Snap._ghost(k, q.X * Vector3(clampf(l.x, -maxf(room.x, 0.0), maxf(room.x, 0.0)), b.y * 2.0, clampf(l.z, -maxf(room.y, 0.0), maxf(room.y, 0.0))), wrapf(turn_, -PI, PI), 0.0)
-	if minf(room.x, room.y) < -0.03: _why = "No room for it there"
+	var g := Snap._ghost(k, q.X * Vector3(clampf(l.x, -maxf(room.x, 0.0), maxf(room.x, 0.0)), Build.top_of(q), clampf(l.z, -maxf(room.y, 0.0), maxf(room.y, 0.0))), wrapf(turn_, -PI, PI), 0.0)
+	if minf(room.x, room.y) < -0.08: _why = "No room for it there"
 	else:
 		g.h = 60.0
 		g.held = true
@@ -358,7 +382,7 @@ static func _on_table(k: String, q: Build.Piece, at: Snap.Sight, him: Vector3, a
 # ---------------------------------------------------------------- under a beam, a floor or a roof
 
 const FOOT := 2.05         ## a lamp's cord is as long as brings its foot down to this over the floor,
-const HEADROOM := 1.75     ## and nothing hangs lower than this,
+const HEADROOM := 1.6     ## and nothing hangs lower than this,
 const LAMP_ROOM := 1.5     ## but what is no wider than a lamp
 const CORD := 1.6          ## the longest cord
 
@@ -369,30 +393,41 @@ static func _overhead(tile: String, L: Array, q: Build.Piece, at: Snap.Sight, hi
 	var g := Snap._ghost(e[0], Vector3(at.x, at.y, at.z), a if a != null else q.a, 0.0)
 	g.v = e[1]
 	g.held = true
-	for step: float in [Faces.GRID, 0.01]:
-		var w := q.X * Vector3(roundf(l.x / step) * step, 0.0, 0.0 if q.K.fam == "B" else roundf(l.z / step) * step)
-		var y := underside(q, w.x, w.z, at.y)
-		if y > 1e8: continue
-		g.x = w.x
-		g.y = snappedf(y, 0.001)
-		g.z = w.z
-		break
+	var first := ""
+	for off: float in [0.0, -0.25, 0.25, -0.5, 0.5]:      # what is in its way there leaves room a little farther along
+		for step: float in [Faces.GRID, 0.01]:
+			var w := q.X * Vector3(roundf(l.x / step) * step, 0.0, 0.0 if q.K.fam == "B" else roundf(l.z / step) * step) + Vector3(cos(g.a), 0, -sin(g.a)) * off
+			var y := underside(q, w.x, w.z, at.y)
+			if y > 1e8: continue
+			g.x = w.x
+			g.y = snappedf(y, 0.001)
+			g.z = w.z
+			break
+		_why = _room_there(g, q, him)
+		if _why == "":
+			g.h = maxf(1.0, q.h - 0.5)
+			return g
+		if off == 0.0: first = _why
+	g.taken = first == TAKEN
+	_why = "" if g.taken else first
+	return g
+
+const TAKEN := "Something hangs there already"
+
+## Why it cannot hang there; "": it can.
+static func _room_there(g: Snap.Ghost, q: Build.Piece, him: Vector3) -> String:
 	var F: Dictionary = FORMS[g.k]
 	var X := Transform3D(Basis(Vector3.UP, g.a), g.at())
 	if room_under(g.at(), him.y) - F.tall < (HEADROOM if F.wide > 0.2 else LAMP_ROOM):
-		_why = "Too low there"
-		return g
+		return "Too low there"
 	for p in Build.near(g.x, g.z, 3.4):
 		if how(p.k) == "under":
-			if absf(p.y - g.y) < 1.2 and _too_near(X, F.wide, p):
-				g.taken = true
-				return g
+			if absf(p.y - g.y) < 1.2 and _too_near(X, F.wide, p): return TAKEN
 			continue
 		if p == q or p.K.fam in ["N", "K"]: continue
 		for x: float in ([0.0] if F.wide < 0.2 else [-F.wide, 0.0, F.wide]):
-			for y: float in [0.25, F.tall]: if Build._by(p, X * Vector3(x, -y, 0), 0.03): _why = "Something stands in the way"
-	if _why == "": g.h = maxf(1.0, q.h - 0.5)
-	return g
+			for y: float in [0.25, F.tall]: if Build._by(p, X * Vector3(x, -y, 0), 0.03): return "Something stands in the way"
+	return ""
 
 ## Two things that hang would hang in each other: each is a bar so long, and a hand or two thick.
 static func _too_near(X: Transform3D, wide: float, p: Build.Piece) -> bool:
@@ -444,8 +479,30 @@ static func shape(k: String, v := 0, holds := "", long := 0.0) -> ArrayMesh:
 	return _made[key]
 
 static func mesh_of(p: Build.Piece) -> ArrayMesh:
+	if p.k == "whites": return _row_on(p)
 	if p.k == "frame": return shape(p.k, int(p.deep[1]) if p.deep.size() > 1 else 0)
 	return shape(p.k, p.v, Goods.shape(p.holds) if p.holds != "" else "", p.deep[0] if how(p.k) == "under" and p.deep.size() else 0.0)
+
+## A row of stones each of which lies on the ground there is.
+static func _row_on(p: Build.Piece) -> ArrayMesh:
+	var h := PackedFloat32Array()
+	for i in 5:
+		var w := p.X * Vector3((i - 2) * 0.5, 0, 0)
+		h.append(clampf(snappedf(maxf(Build.ground_at(w.x, w.z), Build.deck(w.x, w.z, p.y + 0.3)) - p.y, 0.02), -0.6, 0.6))
+	if not Array(h).any(func(q: float) -> bool: return absf(q) > 0.03): return shape(p.k, p.v)
+	var key := "%s %d %s" % [p.k, p.v, h]
+	if _made.has(key): return _made[key]
+	if _made.size() > 90: _made.erase(_made.keys()[0])
+	var a := shape(p.k, p.v).surface_get_arrays(0)
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in V.size():
+		var t := clampf((V[i].x + 1.0) * 2.0, 0.0, 3.999)
+		V[i].y += lerpf(h[int(t)], h[int(t) + 1], fposmod(t, 1.0))
+	a[Mesh.ARRAY_VERTEX] = V
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	_made[key] = m
+	return m
 
 ## Another material than the pieces' own, or null.
 static func mat(k: String) -> Material: return Things.it.mats[MAT[k]] if MAT.has(k) and Things.it != null else null
@@ -476,6 +533,7 @@ static func hangs_up(it: Variant) -> bool:
 
 ## What E does by the pegs: what he has in his hand goes up (his shield, if his hand is empty), and comes down again.
 static func what(add: Callable, p: Vector3) -> void:
+	if not Play.S.has("slots"): return
 	for q in Build.near(p.x, p.z, REACH):
 		if q.k != "pegs" or absf(q.y - 1.3 - p.y) > 1.6: continue
 		var far := Vector2(q.x - p.x, q.z - p.z).length()

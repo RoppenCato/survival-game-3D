@@ -97,15 +97,14 @@ def bannerA(pen, W=.74, H=1.62):
     edges(pen, W, H, OCHRE); band(pen, -W / 2 + .05, W / 2 - .05, .07, .10, BONE); points_(pen, W - .14, .115, .06, 7, BONE); raven(pen, 0, .62, .52, '#2f2a2a', BONE); band(pen, -W / 2 + .05, W / 2 - .05, 1.02, 1.05, BONE)
     for i in range(3): x = (i - 1) * .19; pen([(x, 1.10), (x + .07, 1.20), (x, 1.30), (x - .07, 1.20)], OCHRE); pen([(x, 1.145), (x + .038, 1.20), (x, 1.255), (x - .038, 1.20)], '#2f2a2a', 1)
     band(pen, -W / 2 + .05, W / 2 - .05, 1.35, 1.38, BONE)
-def wheel(pen, x, y, r, c, c2):
-    """the whirling wheel of the oldest picture stones"""
-    pen(strokepoly([(x + r * math.cos(t), y + r * math.sin(t)) for t in np.linspace(0, 6.2, 26)], r * .16), c)
-    for i in range(6): a = i * 1.0472; pen(strokepoly([(x + r * .92 * u * math.cos(a + u * 1.1), y + r * .92 * u * math.sin(a + u * 1.1)) for u in np.linspace(.10, 1, 6)], [r * q for q in (.05, .10, .14, .16, .14, .09)]), c, 1)
-    pen([(x + r * .16 * math.cos(t), y + r * .16 * math.sin(t)) for t in np.linspace(0, 6.283, 9)[:-1]], c2, 2)
+def fishmotif(pen, x, y, l, c, c2, d=1):
+    """a plain fish, as cut on bone and stone"""
+    q = lambda a, b: (x + d * a * l, y + b * l); up = [q(.5 - i / 7 * .82, -.150 * math.sin(math.pi * (i / 7) ** .8) - .012) for i in range(8)]; low = [q(-.32 + i / 7 * .82, .150 * math.sin(math.pi * (1 - i / 7) ** .8) + .012) for i in range(8)]
+    pen((up + low)[::d], c); pen([q(-.27, -.02), q(-.50, -.16), q(-.44, 0), q(-.50, .16), q(-.27, .02)][::d], c); pen([(x + d * .33 * l + .026 * l * math.cos(t), y - .02 * l + .026 * l * math.sin(t)) for t in np.linspace(0, 6.283, 8)[:-1]], c2, 1); pen(strokepoly([q(.20, -.085), q(.165, 0), q(.20, .085)], .018 * l), c2, 1)
 def bannerB(pen, W=.74, H=1.62):
     edges(pen, W, H, BONE); band(pen, -W / 2 + .05, W / 2 - .05, .07, .10, OCHRE); points_(pen, W - .14, .115, .06, 7, OCHRE); shipmotif(pen, 0, .76, .56, '#c49a5c', RED, BONE)
     for k in range(2): pen(strokepoly([(x, .86 + k * .055 + .016 * math.sin(x * 26 + k)) for x in np.linspace(-.27, .27, 15)], .017), BONE, 1)
-    band(pen, -W / 2 + .05, W / 2 - .05, 1.02, 1.05, OCHRE); wheel(pen, 0, 1.215, .125, OCHRE, BONE); [pen([(s_ * .235 + .036 * math.cos(t), 1.215 + .036 * math.sin(t)) for t in np.linspace(0, 6.283, 9)[:-1]], OCHRE) for s_ in (-1, 1)]; band(pen, -W / 2 + .05, W / 2 - .05, 1.38, 1.41, OCHRE)
+    band(pen, -W / 2 + .05, W / 2 - .05, 1.02, 1.05, OCHRE); fishmotif(pen, .03, 1.145, .30, OCHRE, '#2c3f54'); fishmotif(pen, -.03, 1.285, .30, OCHRE, '#2c3f54', -1); band(pen, -W / 2 + .05, W / 2 - .05, 1.38, 1.41, OCHRE)
 for n_, c_, d_, s_ in (('decoBannerA', '#8e3527', bannerA, 3), ('decoBannerB', '#3f5870', bannerB, 7)):
     if want(n_):
         W, H = .74, 1.62; L = cloth(W, H, c_, d_, s_) + rod(W) + fringe(lambda t: V((t - .5) * W, -.046, -.030 - H), 26, .085, BONE if s_ == 3 else OCHRE, (0, -.05, -1), s_, .0055)

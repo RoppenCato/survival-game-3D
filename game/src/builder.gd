@@ -377,7 +377,7 @@ static func _wheel(s: float, ctrl := false, alt := false, shift := false) -> voi
 	if shift and _push(int(-s)): return
 	if Decor.has(k):      # the wheel goes through what there is of it for that place, Alt and the wheel turn what stands or lies, Ctrl and the wheel raise it
 		if ctrl:
-			if ghost.mode in [Decor.TABLE, Decor.FLOOR]: _raise(-s)
+			if ghost.mode == Decor.FLOOR: _raise(-s)
 			return
 		if alt or not Decor.turn(k, ghost, int(s)):
 			if not Decor.turns_round(ghost): return

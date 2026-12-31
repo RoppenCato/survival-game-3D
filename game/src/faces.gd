@@ -11,6 +11,7 @@ enum {PLAIN, TIED, FORKED}                       ## a prop: alone, with a cross-
 enum {THATCH, BOARDS, GABLE, TURF}               ## a small roof
 enum {SHIELD, ANTLERS, NET, FISH}                ## what hangs
 const NAME := ["Round shield", "Antlers", "Net hung to dry", "Fish hung to dry"]
+const HOODS := ["Small roof of thatch", "Small roof of boards", "Small gable", "Small roof of turf"]
 const COST := [{"wood": 2, "leather": 1}, {"antler": 1, "wood": 1}, {"fiber": 4}, {"fish": 2, "wood": 1}]
 const SIZE: Array[Rect2] = [Rect2(-0.44, -0.44, 0.88, 0.94), Rect2(-0.46, -0.30, 0.92, 0.94), Rect2(-0.76, -0.62, 1.52, 1.08), Rect2(-0.70, -0.32, 1.40, 0.62)]      ## how much of the wall it takes, from its middle
 const DEEP := [0.13, 0.32, 0.12, 0.18]           ## and how far it stands out
@@ -56,7 +57,7 @@ static func carved(n: String, at: Vector3) -> bool:
 
 static func cost(v: int) -> Dictionary: return COST[clampi(v, 0, 3)]
 
-static func name_of(k: String, v: int) -> String: return NAME[clampi(v, 0, 3)] if k == "hung" else Build.KIND[k].n
+static func name_of(k: String, v: int) -> String: return NAME[clampi(v, 0, 3)] if k == "hung" else HOODS[clampi(v, 0, 3)] if k == "hood" else Build.KIND[k].n
 
 ## The look a new one takes: a prop and a small roof as the last laid beside it.
 static func which(k: String, R: Array[Build.Piece], but: Build.Piece = null) -> int:

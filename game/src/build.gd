@@ -200,6 +200,8 @@ static func _read_kinds() -> void:
 	Timbers.set_up(KIND)
 	KIND.found.legs = COURSES + 0.32
 	KIND.roofS.vars = 4      # two of thatch, two of turf (Looks.PAIRS)
+	KIND.rug.n = "Woven rug"      # and no wolf goes into it since 2026-12-31
+	KIND.rug.c = {"flax": 8, "berries": 2}
 	KIND.slip.legs = Shipyard.LEGS + 1.0      # it stands on posts of its own (Shipyard.legs)
 
 static func _kind(k: String, q: Dictionary, vars: int) -> Kind:
@@ -396,13 +398,17 @@ static func _on_rock(p: Piece) -> Bed.Lump:
 	return null
 
 ## The top of a table, a chest or a barrel of his there: another thing may stand on it. -1e9: none. It is no higher than y.
+const TOPS := {"table": 0.76, "bench": 0.83, "butch": 0.85}      ## what lies on these lies lower than their highest corner
+
+static func top_of(p: Piece) -> float: return TOPS.get(p.k, p.K.box_half[0].y * 2.0)
+
 static func shelf(x: float, z: float, y := 1e9, but: Piece = null) -> float:
 	var m := -1e9
 	for p in near(x, z, 1.5):
 		if p == but or not p.k in SHELVES: continue
 		var h := p.K.box_half[0]
 		var l := p.inv * Vector3(x, p.y, z)
-		if absf(l.x) < h.x and absf(l.z) < h.z and p.y + h.y * 2.0 < y: m = maxf(m, p.y + h.y * 2.0)
+		if absf(l.x) < h.x and absf(l.z) < h.z and p.y + top_of(p) < y: m = maxf(m, p.y + top_of(p))
 	return m
 
 ## What holds a piece not yet laid: 100 on the ground, less through every piece on the way, nought: nothing.
@@ -417,7 +423,7 @@ static func hold(p: Piece) -> float:
 
 ## Whether a thing stands on a floor, or on a table.
 static func _on_deck(p: Piece) -> bool:
-	return absf(deck(p.x, p.z, p.y + 0.05) - p.y) < 0.2 or absf(shelf(p.x, p.z, p.y + 0.15, p) - p.y) < 0.15
+	return absf(deck(p.x, p.z, p.y + 0.05) - p.y) < 0.2 or absf(shelf(p.x, p.z, p.y + 0.18, p) - p.y) < 0.18
 
 ## A piece more: what stands on it may be held more firmly than before.
 static func _spread(from: Piece) -> void:
@@ -532,7 +538,7 @@ static func in_thing(p: Piece) -> Piece:
 		if q == p or q.K.thing == "" and q.K.fam != "W" or q.k in FLAT or absf(q.y - p.y) > 2.6: continue
 		if (p.k in OVER) != (q.k in OVER) and q.K.thing != "": continue
 		if (p.k in UNDER) != (q.k in UNDER) and q.K.thing != "" and (p.k.ends_with("able") or q.k.ends_with("able")): continue
-		if q.K.r + p.K.r < _flat_off(q, p): continue
+		if q.K.r + p.K.r < _flat_off(q, p) or q.k in SHELVES and p.y > q.y + top_of(q) - 0.05 or p.k in SHELVES and q.y > p.y + top_of(p) - 0.05: continue      # it stands on it
 		if q.K.thing == "":
 			if _share(p, q) > 7: return q
 		elif maxi(_share(p, q), _share(q, p)) > 5: return q
@@ -1107,6 +1113,7 @@ static func _draw(p: Piece) -> void:
 	p.rid = _instance(p.mesh, to_cut(p.k, p.K.cut) or p.k == "floorP")
 	var own := Decor.mat(p.k)      # its horn shines of an evening, its cloth moves in the wind
 	if own != null: RenderingServer.instance_geometry_set_material_override(p.rid, own.get_rid())
+	if p.k in Decor.BOWLS: RenderingServer.instance_geometry_set_cast_shadows_setting(p.rid, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 	if p.K.leaf: p.leaf_rid = _instance(shape_of("leaf"))
 	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
 	p.eaves = -1
