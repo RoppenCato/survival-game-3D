@@ -1,9 +1,9 @@
 extends "res://tests/panels_test.gd"
 ## What he lays at the foot of a wall himself (skirts.gd; Robin, 2026-12-31: "It should be done by the player with "panel"-options"), with the keys and the mouse as he would: round a house on flat ground and on a slope, every look the wheel
 ## has there, the stone before the door by itself, the corners, a wall pushed out, what falls, what goes along with G, the price, the save, and what stood in a save from before.
-##   T=290 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=foot_test most=270 [part=none,round,wheel,held,corner,before,push,fall,along,price,save]
+##   T=290 LIGHT=1 GODOT="--fixed-fps 60 --headless" sh tools/run.sh ground=build bot=foot_test most=270 [part=none,round,wheel,held,corner,before,push,fall,along,price,walk,save]
 
-const FEET := ["none", "round", "wheel", "held", "corner", "before", "push", "fall", "along", "price", "save"]
+const FEET := ["none", "round", "wheel", "held", "corner", "before", "push", "fall", "along", "price", "walk", "save"]
 
 func play() -> void:
 	for part: String in str(main.args.get("part", ",".join(FEET))).split(","):
@@ -273,6 +273,43 @@ func _do_price() -> void:
 		want(Skirts.cost(f[0], f[1]) == {f[2]: f[3]}, "%s: %s" % [Skirts.name_of(f[0], f[1]), Skirts.cost(f[0], f[1])])
 	want(Decor.tile_of("skirtS") == "skirt" and Decor.tile_of("skirt") == "skirt", "all of it is one tile")
 	want(Builder.GROUPS.any(func(g: Array) -> bool: return "skirt" in g[1]) and not Builder.GROUPS.any(func(g: Array) -> bool: return "skirtS" in g[1]), "and one on the board")
+
+## He goes in and out over the stone before the door, over a row of stones up to the wall, and stands before what covers.
+func _do_walk() -> void:
+	await house("flat", "plank", 0.02)
+	foot(5)
+	var q: Array = feet().filter(func(r: Array) -> bool: return r[2].k == "door")[0]
+	Build.swing((q[2] as Build.Piece).d)
+	await secs(0.7)
+	var held := []
+	for a: int in [0, 20, -20]:
+		for s: int in [1, -1]:
+			var way := Vector3(sin(q[1] + PI + deg_to_rad(a)), 0, cos(q[1] + PI + deg_to_rad(a))) * s
+			if not await _goes(q[0] - way * 1.5, way, 2.4): held.append([a, s])
+	want(held.is_empty(), "in and out over the doorstep, straight and aslant; held: %s" % [held])
+	for n: int in [5, 0, 4]:
+		for p in panels(): Build.take(p)
+		foot(n)
+		var w: Array = feet().filter(func(r: Array) -> bool: return r[2].k == "wall")[0]
+		var out := Vector3(sin(w[1]), 0, cos(w[1]))
+		await _goes(w[0] + out * 2.0, -out, 5.0, 1.2)
+		var off: float = (h().p - (w[0] as Vector3)).dot(out)
+		var front: float = Build.near(w[0].x, w[0].z, 1.0).filter(func(p: Build.Piece) -> bool: return p.K.fam == "U" and p.at.distance_to(w[0]) < 0.1)[0].deep[5]
+		say("   %s: he stands %.2f before the wall's line, it %.2f" % [Skirts.NAMES[n], off, front])
+		want(off > 0.2 and off < 0.9 and (n == 5 or off > front), "and before the wall he stands")
+
+func _goes(from_: Vector3, way: Vector3, far: float, most := 1.5) -> bool:
+	h().place(Vector3(from_.x, Build.ground_at(from_.x, from_.z), from_.z), atan2(way.x, way.z))
+	main.view.y = NAN
+	await step(2)
+	var to := from_ + way * (far + 1.0)
+	key(KEY_W)
+	var ok: bool = await until(func() -> bool:
+		look(to.x, to.z)
+		return (h().p - from_).dot(way) > far, most)
+	key(KEY_W, false)
+	await step(3)
+	return ok
 
 ## A save keeps all of it, and one from before has its panels as they were.
 func _do_save() -> void:

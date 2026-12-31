@@ -418,7 +418,7 @@ func _by_hand() -> void:
 
 func _posts_at() -> Array:
 	var o := []
-	for q in Build.parts: if q.K.fam == "W" and q.lean != null: for e: Array in q.lean.more: if e[0] == Shades.mesh("wallPost"): o.append(q.X * (e[1] as Transform3D))
+	for q in Build.parts: if q.K.fam == "W" and q.lean != null: for e: Array in q.lean.more: if Dress.is_post(e[0]): o.append(q.X * (e[1] as Transform3D))
 	return o
 
 func _clashes() -> int:

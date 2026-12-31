@@ -36,7 +36,7 @@ static var _known := {}
 func _name(m: Mesh) -> String:
 	if _known.is_empty():
 		for n in ["footRow0", "footRow1", "footRow2", "footStep", "wallPost", "bayRoof3", "bayRoof6", "bayRim3", "bayRim6", "bayLid3", "bayLid6", "baySill3", "baySill6", "bayKnee3", "bayKnee6", "bayHead"]: _known[Shades.mesh(n)] = n.rstrip("0123456789")
-	return _known.get(m, "bayCheek")
+	return "wallPost" if Dress.is_post(m) else _known.get(m, "bayCheek")
 
 ## Pushes one out (1) or in (-1), as seen from the middle of the house.
 func push(p: Build.Piece, out: int) -> String:
