@@ -21,6 +21,7 @@ static func start() -> void:
 	_made = -1
 	_wait = 0.0
 	spots = {}
+	_opened = []
 
 static func on() -> bool: return not Grounds.on() and int(Play.S.get("hird_home", 0)) == 1 and Waters.at_home()
 
@@ -49,6 +50,7 @@ static func leave() -> void:
 
 static func tick(dt: float) -> void:
 	if not on(): return
+	_doors(dt)
 	_wait -= dt
 	if _wait > 0.0: return
 	_wait = 0.5
@@ -80,6 +82,44 @@ static func tick(dt: float) -> void:
 		var o := _spot(id)
 		var f := Fellow.come(id, o.at.x, o.at.y)
 		f.b.yaw = atan2(o.face.x - o.at.x, o.face.y - o.at.y)
+
+# ---------------------------------------------------------------- his doors and gates: they open one on their way and shut it behind them, as he would (their ways go through both, and a shut one stopped them)
+
+static var _opened: Array = []     ## [the piece, how long nobody has stood in it]
+static var _blink := 0.0
+
+static func _doors(dt: float) -> void:
+	_blink -= dt
+	if _blink > 0.0: return
+	_blink = 0.1
+	var L := Fellow.crew.filter(func(f: Fellow) -> bool: return is_instance_valid(f.b) and f.mood != "down")
+	for f: Fellow in L:
+		if Fellow.order.k == "home" and spots.has(f.id) and f.here().distance_to(spots[f.id].at) < 1.4: continue      # he is where he meant to be
+		var on_ := Vector3(sin(f.b.yaw), 0, cos(f.b.yaw))
+		for p in Build.near(f.b.p.x, f.b.p.z, 3.4):
+			if not p.K.leaf or p.open: continue
+			var l := p.inv * f.b.p
+			var way := p.inv.basis * on_
+			if absf(l.y) > 1.2 or absf(l.z) > 1.4 or absf(l.x) > (1.8 if p.k == "gate" else 0.9) or absf(way.z) < 0.5 or way.z * l.z > 0.0: continue
+			_swing(p)
+			_opened.append([p, 0.0])
+			break
+	var h: Vector3 = Main.it.hero.p
+	for i in range(_opened.size() - 1, -1, -1):
+		var p: Build.Piece = _opened[i][0]
+		if not p.open or not Build.parts.has(p):      # he has shut it himself, or taken it down
+			_opened.remove_at(i)
+			continue
+		var by := func(at: Vector3) -> bool: return (Gate.far(p, at) if p.k == "gate" else p.at.distance_to(at)) < 1.9
+		_opened[i][1] = 0.0 if by.call(h) or L.any(func(f: Fellow) -> bool: return by.call(f.b.p)) or Beasts.list.any(func(b: Foe) -> bool: return b.team == 0 and b.p.distance_to(p.X * Vector3(clampf((p.inv * b.p).x, -1.3, 1.3), 0, 0)) < 1.0) else _opened[i][1] + 0.1
+		if _opened[i][1] < 0.6: continue
+		_swing(p)
+		_opened.remove_at(i)
+
+static func _swing(p: Build.Piece) -> void:
+	Build.swing(p)
+	var far := p.at.distance_to(Main.it.hero.p)
+	if far < 24.0: Snd.say("creak", 0.55 * (1.0 - far / 24.0))
 
 static func _ground(s: Vector2) -> Array:
 	var box := Rect2(s, Vector2.ZERO).grow(Ch1.GROUND + 24.0)
