@@ -220,6 +220,13 @@ static func _lay_out(k: String, name_: String, src: ArrayMesh, box: Vector4, sid
 					s.x = h
 					o.x = mid
 				if role == BRACE and s.x < 0.55: gone = true
+				if role == BAY and k == "daub" and hi.x - lo.x > 0.5 and hi.y - lo.y < 0.3:      # a rail goes on into the post, whosever it is: it ended 4 cm short of it (three judges, 2026-12-31)
+					var a := lo.x * s.x + o.x
+					var b := hi.x * s.x + o.x
+					if at < 0.0 or w < TWO_BAYS: a = x0 + 0.03
+					if at > 0.0: b = x1 - 0.03
+					s.x = (b - a) / (hi.x - lo.x)
+					o.x = a - lo.x * s.x
 			HOLE, LINE:
 				s.x = h
 				o.x = mid

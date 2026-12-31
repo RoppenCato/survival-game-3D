@@ -1000,7 +1000,7 @@ static func load_saved(a: Array) -> void:
 	for p in parts: if Eaves.knows(p.K): _eaves(p)
 	Eaves.at_once(false)
 	for p in parts: if p.K.fam == "W": _dress(p)
-	for p in parts: if p.k in Dress.JOISTS and not p.rests: _joists(p)
+	for p in parts: if p.k in Dress.JOISTS and (not p.rests or p.k == "floorP"): _joists(p)
 	for p in parts: if p.K.fam == "N": Faces.anew(p)      # the walls it hangs on and the eaves over them stand now
 	for p in parts: p.h = 100.0 if p.rests else 0.0
 	for p in parts:
@@ -1477,18 +1477,23 @@ static func _dress(p: Piece) -> void:
 static func _joists(p: Piece) -> void:
 	if it == null or not p.rid.is_valid(): return
 	var e := Dress.edges(p, near(p.x, p.z, 2.6))
+	var F := Dress.wells(p)
+	if F: e |= (hash(F) & 0xffffff) << 2
 	if e == maxi(p.dressed, 0) and (p.trim.size() > 0) == (e > 0): return
 	p.dressed = e
-	p.lean = Dress.trimmers(p, e)
+	p.lean = Dress.trimmers(p, e, F)
 	for r in p.trim: RenderingServer.free_rid(r)
 	p.trim = []
 	for q: Array in p.lean.more: p.trim.append(_instance(q[0]))
 	_pose(p)
 
 static func _trims_by(p: Piece, R: Array[Piece]) -> void:
-	if not p.K.fam in ["F", "f", "W", "B"]: return
-	var top := p.y + (p.K0.s[2].y if p.K.fam == "W" else 0.0)
-	for q in R: if q.k in Dress.JOISTS and not q.rests and absf(q.y - top) < 0.3 and not _apart(p, q, 2.6): _joists(q)
+	if not p.K.fam in ["F", "f", "W", "B", "S"]: return
+	var top := p.y + (p.K0.s[2].y if p.K.fam == "W" else WALL if p.K.fam == "S" else 0.0)
+	var L := near(p.x, p.z, 6.5)
+	var wide := p.K.fam != "B" and (Treads.knows(p.k) or L.any(func(q: Piece) -> bool: return Treads.knows(q.k)))      # a stair's opening is seen from all round it (Dress.wells)
+	for q in L if wide else R:
+		if q.k in Dress.JOISTS and (not q.rests or q.k == "floorP") and (absf(q.y - top) < 0.3 or p.K.fam == "W" and absf(q.y - p.y) < 0.3) and (wide or not _apart(p, q, 2.6)): _joists(q)
 
 ## A gable gets the boards he wants for it: 1 carved, -1 plain, 0 what it has by itself. What it has by itself is not kept, so that it goes on by the house.
 static func board(L: Array[Piece], to: int) -> void:

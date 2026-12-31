@@ -186,7 +186,7 @@ func _t_smoke() -> void:
 	for q: Array in [[-1, 1, -H], [1, 1, 0.0], [1, -1, H], [-1, -1, PI]]: put("roofO", q[0], W, q[1], q[2])
 	fire(0, 0)
 	settled()
-	ok(drawn("smokeHole") == 0, "none where four slopes meet in a point")
+	ok(drawn("smokeHole") == 0 and drawn("smokeHat") == 1 and smokes() == 1, "where four slopes meet in a point it has a hat instead")
 	Build.clear()
 	room("wall", -2, 2, -3, 3)
 	floors("floorP", -2, 2, -3, 3)

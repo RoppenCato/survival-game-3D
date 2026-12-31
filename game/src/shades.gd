@@ -57,7 +57,7 @@ static func _of_shape(n: String) -> String:
 	if n.trim_prefix("piece.").get_slice(".", 0) in OWN: return ""
 	if n.begins_with("piece.post") or n.begins_with("piece.beam") or n.begins_with("piece.rake") or n.begins_with("eave") or n.begins_with("log") or n in ["wallPost", "bayHead", "bayEdge", "bayKnee3", "bayKnee6"]: return "timber"
 	if n.begins_with("foot"): return "stones"
-	if n.begins_with("bayRim"): return "case"
+	if n.begins_with("bayRim") or n == "wellRim": return "case"
 	if n.begins_with("bay"): return "plank"
 	if n.begins_with("piece.floor"): return "floor"
 	if n.begins_with("piece.found"): return "stone"

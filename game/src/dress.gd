@@ -11,7 +11,7 @@ const OUTSIDE := 0.085     ## half a wall's thickness
 const RUN := 4             ## a side of so many walls in a row has posts
 const DOOR := 2.32         ## a door needs so much height
 
-const NAMES := ["footRow0", "footRow1", "footRow2", "footStep", "wallPost", "bayCheek3", "bayCheek6", "bayRoof3", "bayRoof6", "bayRim3", "bayRim6", "bayLid3", "bayLid6", "baySill3", "baySill6", "bayKnee3", "bayKnee6", "bayHead"]
+const NAMES := ["footRow0", "footRow1", "footRow2", "footStep", "wallPost", "bayCheek3", "bayCheek6", "bayRoof3", "bayRoof6", "bayRim3", "bayRim6", "bayLid3", "bayLid6", "baySill3", "baySill6", "bayKnee3", "bayKnee6", "bayHead", "wellRim"]
 
 static func can(k: String) -> bool: return k in CAN
 
@@ -304,7 +304,9 @@ static func _close(L: Eaves.Look, p: Build.Piece, b: Bay) -> void:
 			_add(L, _to_corner("bayRoof" + n, F.basis.x.x, l, r, x0, x1, b), F * up)
 			for i in 2:
 				if b.right if i else b.left: _add(L, Shades.mesh("bayRim" + n), Transform3D(Basis.IDENTITY, Vector3(x1 + 0.012 if i else x0 - 0.012, 0, 0)) * up)
-		if b.steep > 0.0: _add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, b.high - 0.07, b.deep)))
+		if b.steep > 0.0:
+			_add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, b.high - 0.07, b.deep)))
+			for y: float in [0.09, 0.21]: _add(L, Shades.mesh("bayHead"), Transform3D(Basis.from_scale(Vector3((x1 - x0) / 2.0, 1, 1)), Vector3((x0 + x1) / 2.0, tall - y, 0)))      # the wall's plate goes on across the opening: what lies over it, and a beam's end, rests on that
 		elif not b.roof: for y: float in [0.07, 0.19]: _add(L, Shades.mesh("bayHead"), F * Transform3D(Basis.IDENTITY, Vector3(0, tall - y, 0)))      # set back: what is over it keeps its line, down to a round beam there
 	if b.sill: _add(L, Shades.mesh("baySill" + n), F * T)
 	if b.knees: for x: float in [-0.72, 0.72]: _add(L, Shades.mesh("bayKnee" + n), Transform3D(Basis.IDENTITY, F * Vector3(x, 0, 0)) * T)
@@ -389,7 +391,7 @@ static func _foot(L: Eaves.Look, p: Build.Piece, b: Bay, R: Array[Build.Piece]) 
 	var w := (x1 - x0) / 2.0
 	_add(L, Shades.mesh("footRow%d" % (p.id % 3)), T * Transform3D(Basis(Vector3(w, (yb - ya) / 2.0, 0), Vector3.UP, Vector3.BACK), Vector3(0, (ya + yb) / 2.0, 0)))
 
-const JOISTS := ["floor", "floorS", "floorE", "floorBig"]
+const JOISTS := ["floor", "floorS", "floorE", "floorBig", "floorP"]
 const HANGS := 0.8         ## so high over the ground is the edge of a floor seen from under it
 
 ## Where the joists of an upper floor end in the open, at the well of a stair or on the line a wall was pushed away from, a beam goes across their ends (three judges, 2026-12-31: "ceiling joists cut off by a stair"): 1 its near edge (+z), 2 the far one.
@@ -424,14 +426,81 @@ static func edges(p: Build.Piece, R: Array[Build.Piece]) -> int:
 		if open: o |= 1 << i
 	return o
 
-static func trimmers(p: Build.Piece, e: int) -> Eaves.Look:
+static func trimmers(p: Build.Piece, e: int, F: Array = []) -> Eaves.Look:
 	var L := Eaves.Look.new()
+	for q: Array in F: _add(L, Shades.mesh("wellRim"), _side(p.K, q[0]) * Transform3D(Basis.from_scale(Vector3((q[2] - q[1]) / 2.0, 1, 1)), Vector3((q[1] + q[2]) / 2.0, 0.003 * (q[0] / 2), 0)))
 	var z := Vector2(maxf(p.K.dz0, p.K.dz1) - 0.06, minf(p.K.dz0, p.K.dz1) + 0.06)
 	for i in 2:
 		if not e & (1 << i): continue
 		var u := _edge(p.K, z[i])
 		_add(L, Shades.mesh("bayHead"), Transform3D(Basis.from_scale(Vector3((u.y - u.x) / 2.0, 1, 1)), Vector3((u.x + u.y) / 2.0, -0.127, z[i])))
 	return L
+
+const RIM := 0.13          ## so broad is the plank over the ends of the boards round a stair's opening
+const WELL := 4.6          ## and no wider than this is an opening
+
+## The edges of a floor that look into a stair's opening, which get a frame of planks by themselves (three judges, 2026-12-31: "Floorboards end in splinters round a hole"): [which side of it, from, to along that]. An opening is what a stair comes up through and
+## what has a floor or a wall again on its other side; the edge of a porch that a stair goes up to is none.
+static func wells(p: Build.Piece) -> Array:
+	var o := []
+	var S: Array[Build.Piece] = []
+	var R := Build.near(p.x, p.z, 6.5)
+	for q in R: if Treads.knows(q.k) and absf(q.y + Build.WALL - p.y) < 0.15: S.append(q)
+	if S.is_empty(): return o
+	R = R.filter(func(q: Build.Piece) -> bool: return q.K.fam in ["F", "f"] and absf(q.y - p.y) < 0.12 or q.K.fam == "W" and (absf(q.y - p.y) < 0.12 or absf(q.y + q.K0.s[2].y - p.y) < 0.25))
+	for i in 4:
+		var T := _side(p.K, i)
+		var half := p.K.dx if i < 2 else absf(p.K.dz1 - p.K.dz0) / 2.0
+		var from := 99.0
+		var to := 99.0
+		var stairs := false
+		var n := roundi(half * 20.0)
+		for j in n + 1:      # past its last one what is found is closed
+			var x := -half + 0.05 + j * 0.1
+			var open := false
+			if j < n and Build._top(p, p.X * (T * Vector3(x, 0, -0.06)), 0.0, 0.0) > -1e8 and not _closed(p.X * (T * Vector3(x, 0, 0.12)), p, R):
+				var far := 0.0
+				for k in range(1, int(WELL / 0.2)):
+					if _closed(p.X * (T * Vector3(x, 0, 0.12 + k * 0.2)), p, R):
+						far = 0.12 + k * 0.2
+						break
+				open = far > 0.0
+				if open and not stairs: for k in range(0, int(far / 0.4) + 1):
+					var w := p.X * (T * Vector3(x, 0, 0.12 + k * 0.4))
+					if S.any(func(q: Build.Piece) -> bool:
+						var l := q.inv * w
+						return absf(l.x) < 1.0 and absf(l.z) < 2.6): stairs = true
+			if open and from > 90.0: from = x - 0.05
+			elif not open and from < 90.0:
+				to = x - 0.05
+				break
+		if from > 90.0 or to - from < 0.25 or not stairs: continue
+		for s: float in [-1.0, 1.0]:      # round the opening's corner, over the end of the one there
+			var e := from if s < 0.0 else to
+			if _closed(p.X * (T * Vector3(e + s * 0.08, 0, 0.12)), p, R, true) and _closed(p.X * (T * Vector3(e + s * 0.08, 0, -0.08)), p, R, true):
+				if s < 0.0: from -= RIM
+				else: to += RIM
+		o.append([i, snappedf(from, 0.01), snappedf(to, 0.01)])
+	return o
+
+## A side of a floor as it is seen from its middle: x along its edge, z out over it. 0 its near edge (+z), 1 the far one, 2 its left, 3 its right.
+static func _side(K: Build.Kind, i: int) -> Transform3D:
+	var mid := (K.dz0 + K.dz1) / 2.0
+	match i:
+		0: return Transform3D(Basis.IDENTITY, Vector3(K.ox, 0, maxf(K.dz0, K.dz1)))
+		1: return Transform3D(Basis(Vector3.UP, PI), Vector3(K.ox, 0, minf(K.dz0, K.dz1)))
+		2: return Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(K.ox - K.dx, 0, mid))
+	return Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(K.ox + K.dx, 0, mid))
+
+## A floor or a wall is there, at the height of that floor.
+static func _closed(w: Vector3, p: Build.Piece, R: Array[Build.Piece], floors := false) -> bool:
+	for q in R:
+		if q.K.fam == "W":
+			if floors: continue
+			var l := q.inv * w
+			if absf(l.z) < 0.16 and l.x > q.K0.s[0].x - 0.05 and l.x < q.K0.s[1].x + 0.05: return true
+		elif Build._top(q, w, 0.0, 0.0) > -1e8: return true
+	return false
 
 ## From where to where a floor's edge goes at its end z: in a round tower the walls cut it short (Askew).
 static func _edge(K: Build.Kind, z: float) -> Vector2:
