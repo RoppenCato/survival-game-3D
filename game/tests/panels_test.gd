@@ -48,6 +48,9 @@ func all_open() -> Array:
 	return o
 
 func take_hold(k: String) -> void:
+	if k == "skirtS":      # one tile with the others: the wheel brings it
+		k = "skirt"
+		Looks.chosen.skirt = [Skirts.LAID, 0]
 	if not main.hands.build: main.building(true, k)
 	Builder.choose(k)
 
@@ -155,12 +158,12 @@ func _do_hand() -> void:
 	var q: Array = todo[0]
 	stand_before(q)
 	await see(q[0] + Vector3(0, -0.4, 0))
-	var seen := [Builder.ghost.v]
-	for i in 4:
+	var seen := [Skirts.number(Builder.ghost.k, Builder.ghost.v)]
+	for i in 5:
 		await wheel(1)
-		seen.append(Builder.ghost.v)
-	want(seen == [0, 1, 2, 3, 0], "the wheel goes through its looks: %s" % [seen])
-	await wheel(2)
+		seen.append(Skirts.number(Builder.ghost.k, Builder.ghost.v))
+	want(seen in [[0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 0], [0, 1, 2, 3, 4, 6]], "the wheel goes through its looks: %s" % [seen])
+	await wheel(-3 if seen[-1] else 2)
 	click()
 	await step(6)
 	var p := Build.parts[-1]

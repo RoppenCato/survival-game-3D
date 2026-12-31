@@ -1,7 +1,7 @@
 extends "res://tests/beams_look.gd"
 ## What a wall has round it by itself, and walls pushed out and in (dress.gd; Robin, 2026-12-30: "creating buildings with depth"): the rules, and pictures.
 ##   T=100 L=300 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh ground=build bot=dress_test only=rules most=80
-## only=hands: with the wheel, Shift and the mouse, as he does it; only=cost his=C:/copy.json: what it costs in his own hall.
+## only=hands: with the wheel, Ctrl and Shift and the mouse, as he does it; only=cost his=C:/copy.json: what it costs in his own hall.
 ##   GODOT="--fixed-fps 60" W=1720 H=720 T=110 L=600 sh tools/run.sh ground=build bot=dress_test only=look out=C:/folder most=100
 
 var oks := 0
@@ -36,7 +36,7 @@ static var _known := {}
 func _name(m: Mesh) -> String:
 	if _known.is_empty():
 		for n in ["footRow0", "footRow1", "footRow2", "footStep", "wallPost", "bayRoof3", "bayRoof6", "bayRim3", "bayRim6", "bayLid3", "bayLid6", "baySill3", "baySill6", "bayKnee3", "bayKnee6", "bayHead"]: _known[Shades.mesh(n)] = n.rstrip("0123456789")
-	return _known.get(m, "bayCheek")
+	return "wallPost" if Dress.is_post(m) else _known.get(m, "bayCheek")
 
 ## Pushes one out (1) or in (-1), as seen from the middle of the house.
 func push(p: Build.Piece, out: int) -> String:
@@ -84,9 +84,14 @@ func _rules() -> void:
 	_log()
 	await step(4)
 	var side := wall_at(4, 0, -2)
-	ok(side.K.fam == "W" and names(side).has("footRow"), "a wall on the ground has stones at its foot")
+	ok(Build.parts.all(func(p: Build.Piece) -> bool: return names(p).all(func(n: String) -> bool: return not n.begins_with("foot"))), "no stone lies at the foot of what he builds that he has not laid")
+	Dress.by_rule = true      # as the villages' houses are made
+	for p in Build.parts: if p.K.fam == "W": Build._dress(p)
+	ok(side.K.fam == "W" and names(side).has("footRow"), "by rule a wall on the ground has stones at its foot")
 	ok(names(wall_at(1, 0, 5)).has("footStep") and not names(wall_at(1, 0, 5)).has("footRow"), "a door has a flat stone")
 	ok(not names(wall_at(1, W, 5)).has("footRow"), "a wall up in the gable has none")
+	Dress.by_rule = false
+	for p in Build.parts: if p.K.fam == "W": Build._dress(p)
 	var n := 0
 	for p in Build.parts: n += names(p).count("wallPost")
 	ok(n == 6, "a side of five walls has posts at two joints, one of four at its middle: %d in all" % n)
@@ -123,7 +128,7 @@ func _rules() -> void:
 	await step(2)
 	ok(names(wall_at(4, 0, 0)).count("bayCheek") == 2, "the neighbour gone, the cheek is back")
 	var stood := Build.parts.size()
-	ok(push(wall_at(4, 0, 0), -2) == "" and wall_at(4, 0, 0).out == 0 and names(wall_at(4, 0, 0)) == ["footRow"], "back on its line it is as it was: %s" % [names(wall_at(4, 0, 0))])
+	ok(push(wall_at(4, 0, 0), -2) == "" and wall_at(4, 0, 0).out == 0 and names(wall_at(4, 0, 0)) == [], "back on its line it is as it was: %s" % [names(wall_at(4, 0, 0))])
 	ok(Build.parts.size() == stood, "and all stands")
 	# a gable end, no eaves over it
 	push(wall_at(-3, 0, 5), 1)
@@ -163,6 +168,7 @@ func notch(up := true, shift := true) -> void:
 		e.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
 		e.pressed = on
 		e.shift_pressed = shift
+		e.ctrl_pressed = shift
 		get_viewport().push_input(e)
 	await step(4)
 	if shift: key(KEY_SHIFT, false)
@@ -187,7 +193,7 @@ func _hands() -> void:
 	ok(Builder.ghost.held and Builder.ghost.out == 0, "a window held by the floor's edge")
 	await notch()
 	await notch()
-	ok(Builder.out == 2 and Builder.ghost.held and Builder.state == "good", "two notches with Shift push it out, and it keeps its place: %s %s" % [Builder.out, Builder.why])
+	ok(Builder.out == 2 and Builder.ghost.held and Builder.state == "good", "two notches with Ctrl and Shift push it out, and it keeps its place: %s %s" % [Builder.out, Builder.why])
 	if main.args.has("out"): await pic("hand_out")
 	var p := await lay()
 	ok(p != null and absf(p.face().origin.z - (c.z - 1.0 - 0.6)) < 0.02, "laid, it stands out 60 cm")

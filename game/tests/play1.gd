@@ -192,6 +192,29 @@ func _blot() -> void:
 	await _hour(9.0)
 	await secs(4.0)
 	await pic("autumn", {"dist": 9.0, "pitch": 0.25})
+	await _to_the_butcher(a)
+
+## What was given is taken up from the stones again and cut up on the butcher's table (Robin, 2026-12-31).
+func _to_the_butcher(a: Variant) -> void:
+	await tp(a.x + 0.6, a.z + 1.9, a.x, a.z)
+	await secs(0.5)
+	await pic("lies_after", {"dist": 5.0, "pitch": 0.3})
+	if not want(await use("Take it up"), "the beast on the stones is his again: " + label()): return
+	await secs(0.55)
+	await pic("off_the_stones", {"dist": 4.5, "pitch": 0.25})
+	await secs(1.4)
+	want(Fight.carrying() != null and Offered._lie.is_empty() and Play.S.c1.lain.is_empty(), "on his shoulders, and nothing left on the stones")
+	await pic("on_him_again", {"dist": 5.0, "pitch": 0.25})
+	var t: Variant = Play.near(Things.tables + Play.pieces("butch"), 900.0)
+	if not want(t != null, "a butcher's table"): return
+	await tp(t.x + sin(t.a) * 1.6, t.z + cos(t.a) * 1.6, t.x, t.z)
+	await secs(0.4)
+	var had := Play.count("wolfPelt") + Play.count("leather") + Play.count("boarMeat") + Play.count("venison") + Play.count("wolfMeat")
+	want(await use("Lay it on the table"), "on the table: " + label())
+	await secs(1.6)
+	want(await use("Butcher it"), "cut up: " + label())
+	await secs(6.0)
+	want(Play.count("wolfPelt") + Play.count("leather") + Play.count("boarMeat") + Play.count("venison") + Play.count("wolfMeat") > had, "it gives what a beast gives")
 
 func _home() -> void:
 	await _hour(11.0)
@@ -288,6 +311,7 @@ func _altar() -> void:
 	Ch1.morning()
 	want(Play.S.season == "winter", "winter by morning")
 	await _hour(10.0)
+	await _to_the_butcher({"x": X, "z": Z})
 	for q: String in Runes.DEF: Play.S.runes[q] = 1
 	await secs(3.0)
 	await tp(X + 2.0, Z - 6.0, X, Z)

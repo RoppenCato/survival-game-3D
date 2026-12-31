@@ -132,6 +132,12 @@ static func settle(p: Build.Piece) -> void:
 		Build._fit_boxes(p)
 		return
 	var how := Decor.how(p.k)
+	if p.loose:      # laid freely: its back is where he set it, and no wall, no beam, no eaves has a say
+		p.deep = _prop_lies(p.X, 0.0, [] as Array[Build.Piece]) if p.k == "prop" else PackedFloat32Array([0.0, 0.0, 0.0]) if p.k == "hood" else PackedFloat32Array([0.0, _soil(p.X, 0.0)]) if how == "middle" else PackedFloat32Array([0.0, 0.0]) if how == "window" or how == "door" else PackedFloat32Array([0.0])
+		if p.k == "prop": p.deep.append(0.0)
+		p.K = kind(p.k, p.v, 0.0, p.deep)
+		Build._fit_boxes(p)
+		return
 	if how == "under":
 		p.deep = PackedFloat32Array([Decor.cord(p.k, p.at)])
 		p.K = kind(p.k, p.v, 0.0, p.deep)
@@ -165,6 +171,13 @@ static func settle(p: Build.Piece) -> void:
 				if how == "middle": p.deep.append(_soil(p.X, p.deep[0]))
 	p.K = kind(p.k, p.v, p.deep[0], p.deep)
 	Build._fit_boxes(p)
+
+## How far over its own place the part of it lies that he looks at when he lays it freely: a small roof hangs two metres over a door's sill, and what hangs under a beam reaches down from it.
+static func handle(k: String, v: int, down: bool) -> float:
+	var how := Decor.how(k)
+	if how == "under": return -Decor.FORMS[k].tall if down else 0.0
+	if k == "hood": return HOOD_TOP - 0.2
+	return rect(k, v).get_center().y if how == "window" else 0.0
 
 ## A round beam lies along the head of the wall there, before its face.
 static func _beam_over(X: Transform3D, o: float, R: Array[Build.Piece]) -> bool:
@@ -675,7 +688,7 @@ static func _fits(k: String, v: int, w: Vector3, a: float, P: Array, R: Array[Bu
 	for q in R:      # the round posts a long side has of itself
 		if q.K.fam != "W" or q.lean == null or absf(q.y - w.y) > 4.0: continue
 		for e: Array in q.lean.more:
-			if e[0] != Shades.mesh("wallPost"): continue
+			if not Dress.is_post(e[0]): continue
 			var post := q.X * (e[1] as Transform3D)
 			var l := X.basis.inverse() * (post.origin - w)
 			if post.basis.z.dot(X.basis.z) > 0.9 and absf(l.z) < 0.8 and l.x > r.position.x - POST and l.x < r.end.x + POST and r.position.y < l.y + Build.WALL and r.end.y > l.y:

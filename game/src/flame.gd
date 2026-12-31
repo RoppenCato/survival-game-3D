@@ -2,7 +2,7 @@ class_name Flame
 extends MeshInstance3D
 ## Fire as it is seen: a flame of a size, and the smoke of one. The light it throws is src/lights.gd's.
 
-const PUFFS := 46
+const PUFFS := 56
 
 static var _fire_mesh: ArrayMesh
 static var _smoke_mesh: ArrayMesh
@@ -25,14 +25,20 @@ static func smoke(much := 1.0, over_fire := false) -> MeshInstance3D:
 	m.set_instance_shader_parameter("much", much)
 	m.set_instance_shader_parameter("over_fire", 1.0 if over_fire else 0.0)
 	m.set_instance_shader_parameter("turn", randf())
-	m.custom_aabb = AABB(Vector3(-16, -1, -16), Vector3(32, 32, 32))
+	m.custom_aabb = AABB(Vector3(-34, -1, -34), Vector3(68, 48, 68))
 	return m
 
-## The colour of the smoke follows the sky's.
+## The colour of the smoke follows the sky's, and how much of it there is the hour.
 static func tick() -> void:
 	var c: Variant = Main.it.sky.now.get("smoke")
 	if c is Color: c *= lerpf(1.0, Waters.it.get("smoke", 1.0), Main.it.sky.now.night)      # over snow by night it is no lighter than the snow
 	if _smoke_mat and c is Color: _smoke_mat.set_shader_parameter("smoke_col", Vector3(c.r, c.g, c.b))
+	if _smoke_mat: _smoke_mat.set_shader_parameter("busy", _busy(float(Play.S.day.t) if Play.S.has("day") else 12.0))
+
+## How many of a village's hearths are kept up at an hour: most when the pots are on, in the morning and towards evening; fewest in the middle of the day and before dawn.
+static func _busy(t: float) -> float:
+	var at := func(h: float, wide: float) -> float: return exp(-pow(wrapf(t - h, -12.0, 12.0) / wide, 2.0))
+	return clampf(0.42 + 0.62 * at.call(7.5, 2.0) + 0.70 * at.call(18.5, 3.0), 0.0, 1.0)
 
 static func _instance(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()

@@ -190,6 +190,9 @@ func _picture() -> Control:
 		UI.dirty())
 	# Robin, 2026-12-30: "I also want there to be numbers when doing damage, so you can see how much damage you do"
 	UiPanel.chips(_line(g, "Damage numbers"), [["dealt", "What you deal"], ["both", "And what you take"], ["none", "None"]], func(): return C.numbers, func(x): C.numbers = x)
+	UiPanel.chips(_line(g, "Keys while building"), [[true, "Shown under the bar"], [false, "Put away"]], func(): return C.keys, func(x):
+		C.keys = x
+		UI.dirty())
 	UiPanel.chips(_line(g, "The bag"), [["right", "At the right, craft at the left"], ["left", "As before, at the left"]], func(): return C.bags, func(x): C.bags = x)
 	return v
 

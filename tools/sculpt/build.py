@@ -210,20 +210,30 @@ def under(run, seed, boards):
     return L
 def edge(x): return ss(1.0, .86, np.abs(x))      # nothing uneven where two roofs meet
 def level(x): return edge(x) * ss(.03, .11, np.abs(np.abs(x) - .5))      # nor where the half metre past a gable, the outer end of the same roof once more (eaves.gd), begins
-def thatch(run, seed, name):
-    q = roofp(run); r = np.random.RandomState(seed); E = LEN + .46; L = under(run, seed, False); nx = 46; X = np.linspace(-1, 1, nx); rows = run + 1; h0 = .215
-    lip = [E * (i + 1) / rows for i in range(rows)]; prev = None
+STRAW_ = .215      # how thick it lies
+def course(i, rows, E, seed):
+    """one course of a thatched slope: from where to where down it, how ragged its cut end is at x, and how high it lies and in what colour at a place (x, u), t of its own way down"""
+    h0 = STRAW_; lip = lambda k: E * (k + 1) / rows; last = i == rows - 1; u0 = -h0 if i == 0 else lip(i - 1) - .10
+    rag = lambda x: (.012 * (noise(x * 7 + seed, 3) - .5) * 2 if last else .060 * (noise(x * 6 + seed + i * 9, i) - .5) * 2 + .05 * (noise(x * 23 + seed, i) - .5) * 2) * edge(x)
+    high = lambda x, u, t: h0 + (.055 if last else .030) * t ** 1.5 - (.045 if i else 0) * (1 - t) ** 2 + (.030 * (noise(x * 3.3 + seed + i * 5, u * 2.1) - .5) + .014 * (noise(x * 13 + seed, u * 1.7) - .5)) * edge(x)
+    return u0, lip(i), rag, high, lambda x, u, t: straw_(noise(x * 27 + seed + i * 3, u * 1.3), noise(x * 2.4 + seed, u * 1.4 + i), t)
+def straw_(fine, bro, t): return lerp(np.broadcast_to(hx('#c6a55d'), fine.shape + (3,)), hx('#94773c'), ss(.35, .75, fine * .7 + bro * .4)[..., None] * .8) * (.88 + .16 * t)[..., None]
+def thatch(run, seed, name, clear=0.0):      # clear: so far from the hip, in metres, no crossed spars are set on it: there the hip has its own (hipthatch)
+    q = roofp(run); r = np.random.RandomState(seed); E = LEN + .46; L = under(run, seed, False); nx = 46; X = np.linspace(-1, 1, nx); rows = run + 1; h0 = STRAW_
     for i in range(rows):      # each course laid over the one below, thickest at its cut end
-        u0 = -h0 if i == 0 else lip[i - 1] - .10; u1 = lip[i]; u = np.linspace(0, 1, 6); x, t = np.meshgrid(X, u, indexing='ij'); rag = (.060 * (noise(X * 6 + seed + i * 9, i) - .5) * 2 + .05 * (noise(X * 23 + seed, i) - .5) * 2 if i < rows - 1 else .012 * (noise(X * 7 + seed, 3) - .5) * 2) * edge(X); uu = u0 + t * (u1 + rag[:, None] - u0); nn = h0 + (.030 if i < rows - 1 else .055) * t ** 1.5 - (.045 if i else 0) * (1 - t) ** 2 + (.030 * (noise(x * 3.3 + seed + i * 5, uu * 2.1) - .5) + .014 * (noise(x * 13 + seed, uu * 1.7) - .5)) * edge(x)
-        fine = noise(x * 27 + seed + i * 3, uu * 1.3); bro = noise(x * 2.4 + seed, uu * 1.4 + i); c = lerp(np.broadcast_to(hx('#c6a55d'), x.shape + (3,)), hx('#94773c'), ss(.35, .75, fine * .7 + bro * .4)[..., None] * .8) * (.88 + .16 * t)[..., None]; L.append(facing(skin(q(x, uu, nn), c), (0, -SA, CA)))
+        u0, u1, rag, high, shade = course(i, rows, E, seed); u = np.linspace(0, 1, 6); x, t = np.meshgrid(X, u, indexing='ij'); uu = u0 + t * (u1 + rag(X)[:, None] - u0); nn = high(x, uu, t); L.append(facing(skin(q(x, uu, nn), shade(x, uu, t)), (0, -SA, CA)))
         bot = .09 if i == rows - 1 else h0 - .035; z = np.linspace(0, 1, 4 if i == rows - 1 else 2); xx, s = np.meshgrid(X, z, indexing='ij'); eu = uu[:, -1:] - s * (.05 if i == rows - 1 else .02); en = nn[:, -1:] + (bot - nn[:, -1:]) * s; cc = hx('#c4a65f') * ((1.0 - .45 * s) * (.72 + .5 * noise(xx * 46, s * 3 + seed)))[..., None]; L.append(facing(skin(q(xx, eu, en), cc), (0, -CA, -SA)))
         k = 90 if i < rows - 1 else 60; xs = r.uniform(-.97, .97, k); ue = np.interp(xs, X, uu[:, -1]); ne = np.interp(xs, X, nn[:, -1]) - r.uniform(.005, .05 if i < rows - 1 else .15, k); L.append(straws(q(xs, ue - .05, ne), q(xs + r.normal(0, .02, k), ue + .05, ne - .004) - q(xs, ue, ne), np.tile(V(0, -SA, CA), (k, 1)), .13, .015, seed + i, ['#d3b56d', '#b89a55', '#9c7f43']))
         k = 60; xs = r.uniform(-.95, .95, k); us = r.uniform(.25, .85, k); us = u0 + us * (u1 - u0); L.append(straws(q(xs, us, h0 + .012 + .03 * ((us - u0) / (u1 - u0)) ** 1.5), q(xs * 0, us * 0 + 1, us * 0 + .05) - q(xs * 0, us * 0, us * 0), np.tile(V(0, -SA, CA), (k, 1)), .22, .013, seed + 50 + i, ['#d3b56d', '#b89a55', '#a98a4b']))
-        if i == rows - 1 or (i == 0 and rows > 2):      # hazel rods along it, pinned with crossed spars
-            for k, uo in enumerate((.30, .52)): g = u1 - uo; L.append(tube([q(a, g + .008 * math.sin(a * 9.4248) * 0, h0 + .052) for a in np.linspace(-1, 1, 9)], [.012], 5, 10, hx(HAZEL[k]) * 1.1))
-            for k in range(5): a = -1 + (k + .5) * .4; L += [tube([q(a - .11 * s, u1 - .53, h0 + .058), q(a, u1 - .41, h0 + .072), q(a + .11 * s, u1 - .29, h0 + .060)], [.0085], 4, 4, hx(HAZEL[(k + s) % 3])) for s in (-1, 1)]
+        if rodded(i, rows):      # hazel rods along it, pinned with crossed spars
+            for k, uo in enumerate(RODS): g = u1 - uo; L.append(tube([q(a, g + .008 * math.sin(a * 9.4248) * 0, h0 + .052) for a in np.linspace(-1, 1, 9)], [.012], 5, 10, hx(HAZEL[k]) * 1.1))
+            for k in range(5):
+                a = -1 + (k + .5) * .4
+                if (1 - a) * (CA * (u1 - .41) + SA * h0) / 2 >= clear: L += [tube([q(a - .11 * s, u1 - .53, h0 + .058), q(a, u1 - .41, h0 + .072), q(a + .11 * s, u1 - .29, h0 + .060)], [.0085], 4, 4, hx(HAZEL[(k + s) % 3])) for s in (-1, 1)]
     for sx in (-1, 1): u, s = np.meshgrid(np.linspace(-.12, E - .03, 6 * run), np.linspace(0, 1, 4), indexing='ij'); n = .09 + s * (h0 - .085); uu = np.where(u < 0, -n, u); L.append(facing(skin(q(np.full(u.shape, sx * .998), uu, n), hx('#ab8c49') * (.55 + .7 * noise(s * 9 + seed, u * 26))[..., None]), (sx, 0, 0)))
     return L if name is None else out(name, L, .034, .42, None)
+RODS = (.30, .52)      # so far above a course's cut end they lie,
+def rodded(i, rows): return i == rows - 1 or (i == 0 and rows > 2)      # and on which courses
 SOD = .275      # how thick it lies
 def sod(x, u, t, seed):
     """how high the sod lies at a place of the slope, and its colour there; t goes from the peak to the eaves, 0 to 1"""
@@ -261,17 +271,41 @@ def hipsod(run, seed):
     k = 230 * run; t = r.uniform(.12, .95, k); s = r.uniform(-1, 1, k); u = -SOD + t * (E - .06 + SOD); p, c = lay(u, t, s, -.045); keep = r.rand(k) < 1.6 * ss(.30, .75, noise(u * 3 + seed, s * 1.5)) + .16; k = keep.sum(); N = np.where(s[keep, None] >= 0, V(0, -SA, CA), V(SA, 0, CA))
     gc = np.array([hx(z) for z in ('#758a42', '#8a9450', '#5f7638', '#a09a58')])[r.randint(4, size=k)] * r.uniform(.8, 1.15, (k, 1)); g = cards(p[keep], np.stack([r.normal(0, .3, k), r.normal(0, .3, k), np.ones(k)], 1), N, r.uniform(.016, .030, k), r.uniform(.09, .17, k) * r.uniform(.8, 1.3, k), gc, 0, .1, 1.18)
     b = Skin(g.p.copy(), g.f[:, ::-1].copy()); b.c, b.w, b.n = g.c * .9, g.w, g.n; return L + [g, b]
-def hiproll(seed, off):
-    """what lies along the hip of a thatched roof: a roll of straw tied down"""
-    r = np.random.RandomState(seed); D = V(2, -2, -RISE); e = .22; P = lambda t, h: V(-1, 1, RISE) + D * t + V(0, 0, h); col = ['#c2a159', '#90743b', '#c9ab66']
-    def paint(q, A, p): k = noise(A * 5 + seed, q * 3); return lerp(np.broadcast_to(hx(col[0]), (len(k), 3)), hx(col[1]), (ss(.35, .75, k) * .8)[:, None]) * (.80 + .22 * np.sin(A).clip(-1, 1) * 0 + .25 * noise(A * 11, q * 5))[:, None]
-    R = .155; L = [tube([P(t, off) for t in np.linspace(-.05, 1 + e / 2, 8)], [R * .95, R, R * 1.03, R, R * .94], 14, 26, paint, lambda q, A: .07 * np.sin(A * 3 + q * 9) + .05 * np.sin(q * 41), cap=True)]
-    S = unit(V(1, 1, 0)); L += [cord([P(t, off) + S * .165 * math.cos(a) + V(0, 0, .165 * math.sin(a)) + unit(D) * .02 * math.sin(a * 2) for a in np.linspace(-.6, 3.75, 9)], .012) for t in np.linspace(.08, .96, 6)]
-    k = 70; t = 1 + e / 2; a = r.uniform(0, 6.283, k); q = np.sqrt(r.uniform(0, 1, k)) * .14; L.append(straws(np.stack([P(t - .02, off) + S * c * math.cos(b) + V(0, 0, c * math.sin(b)) for b, c in zip(a, q)]), np.tile(unit(D), (k, 1)) + r.normal(0, .10, (k, 3)), np.tile(V(0, 0, 1), (k, 1)), .13, .016, seed, ['#d3b56d', '#b89a55', '#9c7f43']))
+def hipthatch(run, seed):
+    """what lies along the hip of a thatched roof: the thatch itself, course by course, laid round over it. Each course goes on in the same straw from the one slope to the other, swells there by a hand's breadth and has its cut end
+    round the corner; the hazel rods go over it with it, and a pair of spars holds them on the hip. Row for row it goes with `thatch`, so that the eaves bend both alike (eaves.gd)"""
+    q = roofp(run); r = np.random.RandomState(seed + 9); E = LEN + .46; rows = run + 1; h0 = STRAW_; m = 17; T = np.linspace(0, 1, 6); S = np.linspace(-1, 1, m); L = []; NA, NB = V(0, -SA, CA), V(SA, 0, CA)
+    def at(u, n, w, s):      # the place so far down the slope, so high over it and w from the hip, on the one slope or the other
+        p = q(0 * u, u, n); p[..., 0] = -p[..., 1] - w; return np.where(s[..., None] >= 0, p, np.stack([-p[..., 1], -p[..., 0], p[..., 2]], -1))
+    for i in range(rows):
+        u0, u1, rag, high, shade = course(i, rows, E, seed); t, s = np.meshgrid(T, S, indexing='ij'); a = np.abs(s); u = u0 + t * (u1 - u0); f = np.maximum((CA * u + SA * h0) / 2, 1e-4); wide = np.minimum(HIP + .07 * (noise(u * 1.7 + i * 3, seed + np.sign(s) * 3) - .5), 1.9 * f); x = 1 - wide * a / f
+        mid = ss(1, .1, a); u = u + t * (rag(x) + (.045 + .05 * (noise(s * 5 + seed, i * 3) - .5)) * ss(1, .25, a)); n = high(x, u, t); w = (1 - x) * np.maximum((CA * u + SA * n) / 2, 0); foot = ss(1, .5, t) if i == rows - 1 else 1.0
+        n = n + mid * np.minimum(1, f / .30) * (.050 + .035 * foot + .020 * t ** 2 + .025 * (noise(u * 2.3 + seed, s * .8) - .5)) - .010 * a ** 8; P = at(u, n, w, s)
+        for _ in range(3): P[:, 1:-1] += ((P[:, :-2] + P[:, 2:]) / 2 - P[:, 1:-1]) / 2
+        d = P[-1] - P[-2]; P += (d / np.linalg.norm(d, axis=1, keepdims=True) * ((.05 if i < rows - 1 else .02) * (noise(S * 9 + seed * .7, i * 5) - .5) * 2 * ss(1, .8, np.abs(S)))[:, None])[None] * T[:, None, None] ** 3      # and ragged
+        own = straw_(noise(np.sign(s) * w * 34 + seed, u * 1.3 + i * 3), noise(np.sign(s) * w * 3 + seed, u * 1.4 + i), t); c = lerp(own, shade(x, u, t), ss(.45, .95, a)[..., None]); top = facing(skin(P, c), unit(V(1, -1, 1.4)))
+        k = ss(.45, .95, a).reshape(-1, 1); g = top.n * (1 - k) + np.where(s.reshape(-1, 1) >= 0, NA, NB) * k; top.n = g / np.linalg.norm(g, axis=1, keepdims=True); L.append(top)      # lit at its sides as the thatch it comes out of
+        last = i == rows - 1; h = np.linspace(0, 1, 4 if last else 3)[:, None]; I = at(u[-1:] - (.05 if last else .02), np.full((1, m), .09 if last else h0 - .035), w[-1:], s[-1:])[0]
+        for _ in range(3): I[1:-1] += ((I[:-2] + I[2:]) / 2 - I[1:-1]) / 2
+        cut = P[-1][None] * (1 - h[..., None]) + I[None] * h[..., None]; L.append(facing(skin(cut, hx('#c4a65f') * ((1.0 - .45 * h) * (.72 + .5 * noise(s[:1] * wide[-1:] * 46, h * 3 + seed)))[..., None]), unit(V(1, -1, -.6))))      # its cut end
+        G = top.n.reshape(P.shape); on = lambda A, tt, ss_: np.stack([np.interp(ss_, S, [np.interp(tt, T, A[:, j, d]) for j in range(m)]) for d in range(3)], -1)      # a place on it, or what stands straight up from it there
+        for k, lo, hi, long, wd in ((26 if last else 34, 1.0, 1.0, .13, .015), (22, .25, .85, .22, .013)):      # loose straws: at the cut end, and lying on it
+            z, y = r.uniform(-.92, .92, k), r.uniform(lo, hi, k); p = np.array([on(P, b, d) for b, d in zip(y, z)]); g = np.array([on(G, b, d) for b, d in zip(y, z)]); D = p - np.array([on(P, b - .2, d) for b, d in zip(y, z)]); D /= np.linalg.norm(D, axis=1, keepdims=True) + 1e-9
+            p = p - D * .05 - g * (r.uniform(.005, .12 if last else .05, k)[:, None] if lo == 1.0 else -.004); L.append(straws(p, D + r.normal(0, .03 if lo == 1.0 else .06, (k, 3)), g, long, wd, seed + i + int(lo * 40), ['#d3b56d', '#b89a55', '#9c7f43']))
+        if rodded(i, rows):
+            lie = lambda uo, d, over=0.0: on(P, (u1 - uo - u0) / (u1 - u0), d) + on(G, (u1 - uo - u0) / (u1 - u0), d) * (.012 + .016 * ss(.6, 1, abs(d)) + over)
+            L += [tube([lie(uo, d) for d in np.linspace(-1.04, 1.04, 11).clip(-1, 1)], [.012], 5, 14, hx(HAZEL[k]) * 1.1) for k, uo in enumerate(RODS)]
+            L += [tube([lie(.55, -.30 * b), lie(.48, -.2 * b, .010), lie(.41, 0, .014 + .004 * b), lie(.34, .2 * b, .010), lie(.27, .30 * b)], [.0095], 4, 6, hx(HAZEL[(1 + b) % 3])) for b in (-1, 1)]
+    return L
+HIP = .40      # so far from the hip, to either side, the thatch swells
+def opened(L):
+    """the two slopes of a hip without what lies under its own thatch"""
+    for s in L:
+        y, x = (s.p[:, 1], s.p[:, 0]) if s is L[0] else (-s.p[:, 0], -s.p[:, 1]); n = SA * (1 - y) + CA * (s.p[:, 2] - RISE); hid = (n > STRAW_ - .05) & (-y - x < .5 * np.minimum(HIP - .04, .95 * (1 - y))); s.f = s.f[~hid[s.f].all(1)]; k, s.f = np.unique(s.f, return_inverse=True); s.f = s.f.reshape(-1, 3); s.p, s.n, s.c, s.w = s.p[k], s.n[k], s.c[k], s.w[k]
     return L
 def corner(make, seed, way, name, rise=2):
-    pitch(rise, 2); turfy = make is turf; L = bent(turf(2, seed, None, .82) if turfy and way > 0 else make(2, seed, None), way)
-    if way > 0: L += (hipsod(2, seed) if turfy else hiproll(seed + 3, .25 / CA * (1 if rise == 2 else .92))) + [timber(V(-1.04, 1.04, RISE * 1.02 - .10), V(1.10, -1.10, -.05 * RISE - .10), .14, .13, (0, 0, 1), seg=8)]
+    pitch(rise, 2); turfy = make is turf; L = bent(make(2, seed, None, .82 if turfy else .30) if way > 0 else make(2, seed, None), way)
+    if way > 0: L = (L + hipsod(2, seed) if turfy else opened(L) + hipthatch(2, seed)) + [timber(V(-1.04, 1.04, RISE * 1.02 - .10), V(1.10, -1.10, -.05 * RISE - .10), .14, .13, (0, 0, 1), seg=8)]
     else: L.append(timber(V(-1, 1, RISE - .12), V(1.04, -1.04, -.12), .15, .14, (0, 0, 1), seg=8))
     out(name, L, .040, .45, None)
 if want('roof'):
@@ -300,6 +334,18 @@ def ridges(nm, vs):
         L += ran((-1, 0, -.03), (1, 0, -.03), .16, .15) + [tube([V(a, sd * .40, .10 if CA < .8 else .19) + 0 for a in np.linspace(-1, 1, 7)], [.014], 5, 8, hx(HAZEL[0]) * 1.1) for sd in (-1, 1)]
         for i in range(2 + v): a = -1 + (i + .5) * 2 / (2 + v); L += [log((a + sd * .035, -sd * .15, (.68 if CA < .8 else .62) + r.uniform(-.03, .05)), (a + sd * .035, sd * .56, (-.04 if CA < .8 else .12) - r.uniform(0, .05)), .034, .029, ['#8a6a46', '#7b5d3e'], None, 7, 4, .07, end=ENDW, knots=1) for sd in (-1, 1)] + [cord([(a - .06, -.05, .53), (a + .06, -.05, .50), (a + .06, .05, .53), (a - .06, .05, .50), (a - .06, -.05, .53)], .011)]
         out(nm + '_%d' % (v + 1), L, .034, .55, None)
+def ridgehip(name, seed=305):
+    """the end of a ridge where a hip begins: the thatch over the top goes on down round it, over the two hips and what lies between them, with its cut end and the rod that holds it. x out from the ridge's end, whose own arch it goes on from"""
+    r = np.random.RandomState(seed); steep = CA < .8; T = np.linspace(-1, 1, 33); A_ = np.linspace(0, 1, 9); t, a = np.meshgrid(T, A_, indexing='ij'); th = t * math.pi / 2; c, s = np.cos(th), np.sin(th); k = (np.abs(c) ** 5 + np.abs(s) ** 5) ** -.2; free = ss(1, .84, np.abs(t))      # its outline is a square with round corners, as the roof under it
+    rag = .05 * (noise(T * 7 + seed, 2) - .5) * 2 * free[:, 0]; d = a * (.62 + rag[:, None]); n = .36 - .055 * a ** 2 + (.030 * (noise(t * 5 + seed, a * 2) - .5) + .013 * (noise(t * 20, a * 2 + seed) - .5)) * free * ss(0, .3, a)
+    bend = .12; dd = np.sqrt(d * d + bend * bend) - bend; Y = CA * dd + SA * n * ss(0, .30, d); Z = CA * n - SA * dd + n * (1.358 - CA) * (1 - ss(0, .34, d)); Z = Z + (.115 if steep else .085) * np.sin(2 * np.abs(th)) ** 2 * ss(.15, 1, a)      # over what swells along the hips
+    P = np.stack([Y * k * c, Y * k * s, Z], 2); col = lerp(np.broadcast_to(hx('#c2a159'), P.shape), hx('#90743b'), ss(.35, .75, noise(t * 17 + seed, a * 2))[..., None] * .8) * (.92 + .14 * a)[..., None]; top = facing(skin(P, col), (0, 0, 1)); L = [top]; G = top.n.reshape(P.shape)
+    e = P[:, -1]; h = np.linspace(0, 1, 3)[None, :, None]; down = np.stack([-SA * c[:, 0], -SA * s[:, 0], np.full(len(T), -CA)], 1); L.append(facing(skin(e[:, None] + down[:, None] * .13 * h, hx('#a98945') * (.9 - .4 * h) * (.7 + .5 * noise(t[:, :1] * 30, h[..., 0] * 3))[..., None]), (1, 0, -.3)))
+    m = 44; z = r.uniform(-.95, .95, m); at = lambda X: np.stack([np.interp(z, T, X[:, i]) for i in range(3)], 1); g = at(P[:, -1] - P[:, -2]); g /= np.linalg.norm(g, axis=1, keepdims=True); L.append(straws(at(e) - g * .05 + at(down) * r.uniform(.005, .09, m)[:, None], g + r.normal(0, .05, (m, 3)), at(G[:, -1]), .10, .014, seed, ['#d3b56d', '#b89a55', '#9c7f43']))
+    hoop = []
+    for j in range(0, len(T), 2): i = np.interp(.40, Y[j], np.arange(9)); q, u = int(i), i % 1; p = P[j, q] * (1 - u) + P[j, q + 1] * u; hoop.append(p + G[j, q + 1] * .016 * free[j, 0] if 0 < j < len(T) - 1 else V(0, math.copysign(.40, T[j]), .10 if steep else .19))
+    L.append(tube(hoop, [.014], 5, 30, hx('#825f3e') * 1.1)); out(name, L, .034, .55, None)
+if want('ridgeO'): pitch(2, 2); ridgehip('piece.ridgeO.0'); pitch(1, 2); ridgehip('piece.ridgeLO.0')
 if want('ridge'): pitch(2, 2); ridges('bRidge', 2)
 if want('ridgeL'): pitch(1, 2); ridges('bRidgeL', 1)
 # ---- the rest

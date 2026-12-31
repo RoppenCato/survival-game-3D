@@ -358,11 +358,12 @@ func shift_wheel(n: int) -> void:
 			e.button_index = MOUSE_BUTTON_WHEEL_UP if n > 0 else MOUSE_BUTTON_WHEEL_DOWN
 			e.pressed = on
 			e.shift_pressed = true
+			e.ctrl_pressed = true
 			e.position = get_viewport().get_visible_rect().size / 2.0
 			get_viewport().push_input(e, true)
 		await step(4)
 
-## One wall as he does it: a window with a small roof, a shield beside it, a prop at a joint; Shift and the wheel, Z, a save.
+## One wall as he does it: a window with a small roof, a shield beside it, a prop at a joint; Ctrl and Shift and the wheel, Z, a save.
 func _by_hand() -> void:
 	Build.clear()
 	_stand("flat", 0.25)
@@ -393,7 +394,7 @@ func _by_hand() -> void:
 			await step(6)
 			var out := q.out * roundi(signf(q.X.basis.z.z))
 			var bad: Array = faces().filter(func(p: Build.Piece) -> bool: return floats(p) != "").map(func(p: Build.Piece) -> String: return p.k + ": " + floats(p))
-			want(out == n and bad.is_empty() and faces().size() == 3, "   %s, Shift and the wheel to %d: it stands at %d, its small roof, prop and shield with it %s" % [q.k, n, out, bad])
+			want(out == n and bad.is_empty() and faces().size() == 3, "   %s, Ctrl and Shift and the wheel to %d: it stands at %d, its small roof, prop and shield with it %s" % [q.k, n, out, bad])
 			if n == 2 or n == -1:
 				var rows_ := _rows()
 				var L: Array = JSON.parse_string(JSON.stringify(Build.save()))
@@ -418,7 +419,7 @@ func _by_hand() -> void:
 
 func _posts_at() -> Array:
 	var o := []
-	for q in Build.parts: if q.K.fam == "W" and q.lean != null: for e: Array in q.lean.more: if e[0] == Shades.mesh("wallPost"): o.append(q.X * (e[1] as Transform3D))
+	for q in Build.parts: if q.K.fam == "W" and q.lean != null: for e: Array in q.lean.more: if Dress.is_post(e[0]): o.append(q.X * (e[1] as Transform3D))
 	return o
 
 func _clashes() -> int:

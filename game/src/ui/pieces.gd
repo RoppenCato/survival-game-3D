@@ -23,7 +23,7 @@ static func ready() -> bool: return _inked != null
 ## Set up all of them and draw the sheet once.
 static func bake() -> void:
 	if ready() or Build.LIST.is_empty(): return
-	var kinds: Array = Build.LIST.filter(func(k): return Decor.tile_of(k) == k and not Decor.has(k) and Build.shape_of(k) != null).map(func(k): return [k, 0]) + Decor.forms()
+	var kinds: Array = Build.LIST.filter(func(k): return Decor.tile_of(k) == k and not Decor.has(k) and Build.shape_of(k) != null).map(func(k): return [k, 0]) + Skirts.FORMS.slice(1) + Decor.forms()
 	_cell = cell(104.0)
 	var two := sheet(ACROSS, ceili(kinds.size() / float(ACROSS)), _cell)
 	_sheet = two[0]
@@ -114,7 +114,7 @@ static func _seen(b: AABB, turn: Basis) -> AABB:
 ## A piece's picture about a point, w wide.
 static func put(c: CanvasItem, k: String, at: Vector2, w: float, tint := Color.WHITE) -> void:
 	if Builder.is_brush(k): _earth(c, k, at, w, tint)
-	else: _put(c, "%s %d" % Builder.form(k) if Decor.has(k) else k + " 0", at, w, tint)      # a decoration as he last chose it
+	else: _put(c, "%s %d" % Builder.form(k) if Decor.has(k) or k == Skirts.TILE else k + " 0", at, w, tint)      # a decoration, and a panel, as he last chose it
 
 static func _put(c: CanvasItem, form: String, at: Vector2, w: float, tint: Color) -> void:
 	if ready() and _at.has(form): _cut(c, _inked, _at[form], ACROSS, _cell, at, w, tint)
@@ -153,7 +153,8 @@ static func _look(c: CanvasItem, e: Array, at: Vector2, w: float, tint: Color) -
 ## Its shape, by itself.
 static func _of_look(e: Array) -> ArrayMesh:
 	if e[0] == "gate": return Gate.shape(e[2], e[1])
-	var p := Build.make(e[0], 0.0, 0.0, 0.0, 0.0)
+	if Skirts.knows(e[0]): return Skirts.shape(e[0], e[1])
+	var p := Build.make(e[0], 0.0, 0.0, 0.0, 0.0, Sorts.cut(e[4]) if e[4] else null)
 	p.v = e[1]
 	p.skin = e[2]
 	return Build.mesh_of(p)
@@ -187,7 +188,8 @@ const FORM := 44.0        ## from one form to the next
 static func row_up() -> bool:
 	if not Builder.on or Builder.is_open or Builder.wreck or not Builder.may(Builder.k): return false
 	if Decor.has(Builder.k): return not Moved.on() and Decor.known(Builder.k).size() > 1
-	return Looks.has(Builder.k) and Builder.looks.size() > 0 and Builder.looks[1].size() > 1 and Builder.looks[1][0][0] == Builder.k
+	if Builder.is_brush(Builder.k): return true
+	return Builder.looks.size() > 0 and Builder.looks[1].size() > 1
 
 ## So much higher stands what has its place right over the bar of six: over a piece's name, and over its forms.
 static func over() -> float: return (54.0 if Builder.on else 0.0) + (50.0 if row_up() else 0.0)
@@ -204,13 +206,19 @@ static func _forms(c: Control, mid: Vector2) -> void:
 		_pocket(c, at, goes)
 		_put(c, "%s %d" % L[i], at + Vector2(0, 1), FORM * 0.90, Color(1, 1, 1, 1.0 if goes else 0.28)))
 
-## The looks of the wall, the window, the gate in his hand as they would stand there and as he would see them from where he is; only those the wheel goes through there. The one it has is lit. Where the wheel turns the piece instead, all are faint and none is lit.
-static func _forms_of_wall(c: Control, mid: Vector2) -> void:
+## All there is of what he has in hand (sorts.gd), each as it would stand there and as he would see it from where he is. The one it is now is lit.
+static func _sorts(c: Control, mid: Vector2) -> void:
 	var L: Array = Builder.looks[1]
-	var goes: bool = Builder.looks[2]
-	_pockets(c, mid, L.size(), Builder.looks[0] if goes else -1, func(i: int, at: Vector2) -> void:
-		_pocket(c, at, goes)
-		if not _look(c, L[i], at + Vector2(0, 1), FORM * 0.92, Color(1, 1, 1, 1.0 if goes else 0.28)): _next_frame(c))
+	_pockets(c, mid, L.size(), Builder.looks[0], func(i: int, at: Vector2) -> void:
+		_pocket(c, at, true)
+		if not _look(c, L[i], at + Vector2(0, 1), FORM * 0.92, Color.WHITE): _next_frame(c))
+
+## The brushes for the ground.
+static func _brushes(c: Control, mid: Vector2) -> void:
+	var L := Sorts.of("earth")
+	_pockets(c, mid, L.size(), L.find(Builder.k), func(i: int, at: Vector2) -> void:
+		_pocket(c, at, true)
+		_earth(c, L[i], at + Vector2(0, 2), FORM * 0.92, Color.WHITE))
 
 ## Drawn once more in the next frame. (Deferred, it would come round again and again within this one, and the game would stand still meanwhile.)
 static func _next_frame(c: Control) -> void:
@@ -225,8 +233,32 @@ static func _pockets(c: Control, mid: Vector2, n: int, lit: int, one: Callable) 
 	for i in n: one.call(i, r.position + Vector2((i + 0.5) * FORM, FORM / 2.0))
 	if lit >= 0: UiLook.put(c, "pocket_now", r.position + Vector2((lit + 0.5) * FORM, FORM / 2.0), FORM / 58.0)
 
+const QUIET := 15         ## how large the letters of the quiet row are
+
+## The keys that do something for the piece in his hand, and nothing else, small under the bar of six (settings, "Keys while building"). X stands lit while the piece lies freely.
+static func _quiet(c: Control, size: Vector2) -> void:
+	if Builder.is_open or Builder.wreck: return
+	var L: Array = Builder.keys() if UI.choices.keys else [["X", "free", true]] if Builder.freely else []
+	if L.is_empty(): return
+	var wide := -26.0
+	for q: Array in L: wide += UiLook.wide(q[0], QUIET, UiLook.bold) + 7.0 + UiLook.wide(q[1], QUIET, UiLook.medium) + 26.0
+	var x := (size.x - wide) / 2.0
+	var y := size.y - 6.5
+	for q: Array in L:
+		var kw := UiLook.wide(q[0], QUIET, UiLook.bold)
+		var ww := UiLook.wide(q[1], QUIET, UiLook.medium)
+		if q[2]: UiLook.nine(c, "key", Rect2(x - 9.0, size.y - 24.5, kw + ww + 25.0, 23.5))
+		UiLook.write(c, q[0], Vector2(x, y), QUIET, UiLook.INK if q[2] else Color(UiLook.GOLD, 0.92), UiLook.bold, 0.0, 0.0 if q[2] else 2.6)
+		UiLook.write(c, q[1], Vector2(x + kw + 7.0, y), QUIET, UiLook.INK if q[2] else Color(UiLook.CREAM, 0.92), UiLook.bold if q[2] else UiLook.medium, 0.0, 0.0 if q[2] else 2.6)
+		x += kw + 7.0 + ww + 26.0
+
 static func belt_at(size: Vector2, i: int) -> Vector2:
-	return Vector2(size.x / 2.0 + (i - 2.5) * STEP, size.y - 27.0 - CELL / 2.0)
+	return Vector2(size.x / 2.0 + (i - 2.5) * STEP, size.y - (37.0 if UI.choices.keys else 27.0) - CELL / 2.0)
+
+## A piece's picture in a place of the bar: in the size he has it there.
+static func _belted(c: Control, k: String, part: int, at: Vector2, tint: Color) -> void:
+	if part == Sorts.WHOLE or Decor.has(k) or Builder.is_brush(k): put(c, k, at, CELL * 0.92, tint)
+	elif not _look(c, [k, 0, "", false, part], at, CELL * 0.92, tint): _next_frame(c)
 
 ## The six at his belt, the one in his hand marked, its name and price over them; the few keys beside them, small. A piece in his hand that is none of the six has a place of its own before them.
 static func belt(c: Control, size: Vector2, keys: bool) -> void:
@@ -238,19 +270,20 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 		var k: String = six[i]
 		var at := belt_at(size, i)
 		var may := Builder.may(k)
-		if may: put(c, k, at + Vector2(0, 2), CELL * 0.92, Color.WHITE if Play.can(Builder.price(k)) else Color(1, 1, 1, 0.45))
-		if k == Builder.k and may and not Builder.wreck and not Moved.on(): UiLook.put(c, "pocket_now", at, CELL / 58.0)
-		UiLook.write(c, str(i + 1), at + Vector2(-CELL / 2.0 + 5.5, -CELL / 2.0 + 15.0), 14, Color(UiLook.GOLD if k == Builder.k and not Builder.wreck else UiLook.DIM, 0.95), UiLook.bold, 0.0, 1.5)
+		var now: bool = i == Builder.slot and k == Builder.k and not Builder.wreck
+		if may: _belted(c, k, Builder.size_of(i), at + Vector2(0, 2), Color.WHITE if Play.can(Builder.price(k, 0, -1, Builder.size_of(i))) else Color(1, 1, 1, 0.45))
+		if now and may and not Moved.on(): UiLook.put(c, "pocket_now", at, CELL / 58.0)
+		UiLook.write(c, str(i + 1), at + Vector2(-CELL / 2.0 + 5.5, -CELL / 2.0 + 15.0), 14, Color(UiLook.GOLD if now else UiLook.DIM, 0.95), UiLook.bold, 0.0, 1.5)
 		var since: int = Time.get_ticks_msec() - int(Builder.fresh_in.get(i, -9999))
 		if since < 450:      # just put there
 			c.draw_rect(Rect2(at - Vector2(CELL, CELL) / 2.0, Vector2(CELL, CELL)).grow(-1.0), Color(UiLook.GOLD, 1.0 - since / 450.0), false, 3.0)
 			_next_frame(c)
-	if (Moved.on() or not Builder.k in six and Builder.may(Builder.k)) and not Builder.wreck:
+	if (Moved.on() or Builder.slot < 0 and Builder.may(Builder.k)) and not Builder.wreck:
 		var at := belt_at(size, 0) - Vector2(STEP + 30.0, 0)
 		var r := Rect2(at - Vector2(CELL, CELL) / 2.0, Vector2(CELL, CELL))
 		UiLook.nine(c, "shadow", r.grow(14.0), Color(1, 1, 1, 0.6))
 		UiLook.put(c, "pocket", at, CELL / UiLook.measure("pocket").x * 1.06)
-		put(c, Builder.k, at + Vector2(0, 2), CELL * 0.92, Color.WHITE if Play.can(Builder.price(Builder.k)) else Color(1, 1, 1, 0.45))
+		_belted(c, Builder.k, Builder.part, at + Vector2(0, 2), Color.WHITE if Play.can(Builder.price(Builder.k)) else Color(1, 1, 1, 0.45))
 		UiLook.put(c, "pocket_now", at, CELL / 58.0)
 	var y := plate.position.y - 20.0
 	var cost := Builder.back() if Builder.wreck else Builder.price(Builder.k)
@@ -260,25 +293,21 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	var x := size.x / 2.0 - (nw + pw) / 2.0
 	UiLook.write(c, name, Vector2(x, y + 7.0), 22, Color("ff9a7c") if Builder.wreck else UiLook.BRIGHT, UiLook.bold, 0.0, 2.6)
 	if cost: Hud.price(c, cost, Vector2(x + nw + 20.0 + (pw - 20.0) / 2.0, y), false, Builder.wreck)
+	var brush := Builder.is_brush(Builder.k)
 	if row_up():
 		if Decor.has(Builder.k): _forms(c, Vector2(size.x / 2.0, y - 44.0))
-		else: _forms_of_wall(c, Vector2(size.x / 2.0, y - 44.0))
+		elif brush: _brushes(c, Vector2(size.x / 2.0, y - 44.0))
+		else: _sorts(c, Vector2(size.x / 2.0, y - 44.0))
+	_quiet(c, size)
 	if not keys and not Builder.wreck: return
-	var brush := Builder.is_brush(Builder.k)
-	var rows := [["Right mouse", "Pieces"], ["Wheel", "Wider" if brush else "Turn"], ["Z", "Undo"], ["V", "The same"], ["F", "Take down"], ["B", "Done"]]
+	var rows := []
 	if Builder.wreck: rows = [["Left mouse", "Take it down"], ["Z", "Undo"], ["F", "Build again"], ["Right mouse", "Pieces"], ["B", "Done"]]
-	elif Moved.on(): rows = [["Left mouse", "Set it down"], ["Wheel", "Another look" if Builder.to_looks() else "Turn"], ["G", "Put it back"]]
-	elif Builder.is_open: rows = [["Left mouse", "Take it"], ["1 to 6", "Put it there"], ["Right mouse", "Shut"]]
-	elif not brush:      # what the wheel does first, all of it together; the rows stay in their places, and only the word at the wheel changes with where he looks
-		var decor := Decor.has(Builder.k)
-		rows = [["Wheel", "Another kind" if decor else "Another look" if Builder.to_looks() else "Turn"]]
-		if decor or Looks.has(Builder.k) and not Skirts.knows(Builder.k): rows.append(["Alt + wheel", "Turn"])
-		rows.append(["Ctrl + wheel", "Higher, lower"])
-		if Dress.can(Builder.k): rows.append(["Shift + wheel", "Out, in"])
-		elif Eaves.knows(Build.KIND[Builder.k]): rows.append(["Shift + wheel", "Gable boards"])
-		rows.append_array([["Right mouse", "Pieces"], ["V", "The same"], ["Z", "Undo"], ["F", "Take down"], ["G", "Move"]])
-		if not decor: rows.append(["Q", "Next point"])
-		rows.append_array([["X", "Free"], ["B", "Done"]])
+	elif Moved.on(): rows = [["Left mouse", "Set it down"], ["G", "Put it back"]]
+	elif Builder.is_open: rows = [["Left mouse", "Take it"], ["Wheel", "Another kind"], ["1 to 6", "Put it there"], ["Right mouse", "Shut"]]
+	else:      # what the wheel does stands in the quiet row under the bar
+		rows = [["Right mouse", "Pieces"], ["V", "The same"], ["Z", "Undo"], ["F", "Take down"], ["G", "Move"]]
+		if not brush and not Decor.has(Builder.k): rows.append(["Q", "Next point"])
+		rows.append(["B", "Done"])
 	var side := plate.end.x + 34.0
 	var most := 0.0
 	for i in rows.size():

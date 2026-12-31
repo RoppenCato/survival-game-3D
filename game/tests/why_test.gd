@@ -39,7 +39,7 @@ func told(k: String, him: Vector3, to: Vector3, x: String, lit: Array = [], turn
 	h().place(him, atan2(to.x - him.x, to.z - him.z))
 	main.view.y = NAN
 	await see(to)
-	Builder.free = loose
+	Builder.freely = loose
 	Snap.lift = lifts
 	if turn != null: Builder.turned = turn
 	await secs(0.3)
@@ -200,7 +200,7 @@ func _why_walls() -> void:
 	await told("floor", O + BACK, O, "There is one there already", ["floor"], 0.0)
 	# a panel under nothing, one where one hangs, one that would not reach the ground
 	await fresh()
-	await told("skirt", O + BACK, O, "It needs the edge of a floor")
+	await told("skirt", O + BACK, O, "It needs a wall's foot or a floor edge")
 	await fresh("flat", 1.4)
 	put("floorP", 0, 0, 0)
 	var e: Array = all_open()[0]
@@ -431,7 +431,7 @@ func _why_cost() -> void:
 	await dressed("two")
 	for k: String in ["wall", "roof", "door", "chest", "tubA", "prop", "hung", "lampW", "wall free", "post free", "chest free", "roof free"]:
 		take_hold(k.get_slice(" ", 0))
-		Builder.free = k.ends_with("free")
+		Builder.freely = k.ends_with("free")
 		h().place(O + Vector3(4, 0, 7) - Vector3(0, O.y - Land.height(O.x + 4, O.z + 7), 0), 0.0)
 		main.view.y = NAN
 		await see(O + Vector3(3, 1.4, 4))
@@ -464,5 +464,5 @@ func _why_cost() -> void:
 			if L: told.append("%s %d: %.2f ms in the middle, %.2f of them all, at most %.2f" % [q, L.size(), L[L.size() / 2] / 1000.0, L.reduce(func(x: float, y: float) -> float: return x + y, 0.0) / L.size() / 1000.0, L[-1] / 1000.0])
 		still.sort()
 		once.sort()
-		Builder.free = false
+		Builder.freely = false
 		say("   %-10s %s; standing still the judging alone %.0f us in the middle, %.0f at most" % [k, "; ".join(told), still[still.size() / 2], still[-1]] + ("; what has the room there, looked for once when it rests: %.2f ms, at most %.2f" % [once[once.size() / 2] / 1000.0, once[-1] / 1000.0] if once else ""))
