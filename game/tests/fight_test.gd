@@ -1,10 +1,10 @@
 extends Bot
-## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,parry,bow,boar,pack,still,men,bear,points,crash] [n=12] most=300
+## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,pace,parry,bow,boar,pack,still,men,bear,points,crash] [n=12] most=300
 ## Only the fight's own parts are stepped, sixty to the second, so that many fights are fought in a minute. The tables go into docs/state/combat.md.
 ## A player here is one number, his skill: how often he sees a blow coming and does something about it (0: never, he only hammers; 1: always).
 
 const T := 1.0 / 60.0
-const PARTS := ["blows", "parry", "bow", "boar", "pack", "still", "men", "bear", "points", "crash"]
+const PARTS := ["blows", "pace", "parry", "bow", "boar", "pack", "still", "men", "bear", "points", "crash"]
 
 var N := 12
 var early := 0.15          ## he means to answer a blow this long before it lands, give or take a twentieth of a second
@@ -178,6 +178,85 @@ func _blows() -> void:
 		far.append("%.1f %s" % [i / 10.0, "hits" if b.hp < 9999.0 else "misses"])
 	print("reach of a light blow with the step in it, from middle to middle: ", ", ".join(far))
 
+## The pace of each kind (Robin, 2026-12-31: "Maybe dagger should be the speeed of the sword, and the sword be slowed down by half?"): how often it lands when hammered, that a press is answered at once all the same, and
+## that what is slow can be let be: a guard, a push and a dash come out of the drawing back, and it has cost nothing.
+func _pace() -> void:
+	var much := {}
+	var first := {}
+	for w: String in ["woodSword", "tuskDagger", "flintAxe", "flintSpear", "cudgel", "daneAxe", "longSword"]:
+		he([w])
+		var b := post("farmer", 1.6)
+		await beat(60)
+		var n := 0
+		first[w] = 0.0
+		for k in 600:
+			if k % 8 == 0:
+				Fight.press(true)
+				Fight.press(false)
+			b.p = main.hero.p + Vector3(sin(main.hero.yaw), 0, cos(main.hero.yaw)) * 1.3
+			b.push = Vector3.ZERO
+			b.st = "rest"
+			b.t = 99.0
+			b.open = 0.0
+			b.hp = 9999.0
+			Play.S.st = 100.0
+			await beat()
+			if b.hp < 9998.9:
+				n += 1
+				if first[w] == 0.0: first[w] = (k + 1) * T
+		much[w] = n / 10.0
+		var said := Fight.pace(w)
+		want(absf(said - much[w]) < much[w] * 0.12, "%s: %.1f blows a second, the first %.2f s after the press; its card says %.1f" % [w, much[w], first[w], said])
+	want(absf(much.woodSword / much.tuskDagger - 0.5) < 0.06, "the sword strikes half as often as the dagger")
+	want(first.woodSword < 0.15 and first.tuskDagger < 0.15, "and answers the press as soon")
+	want(much.tuskDagger >= much.flintSpear and much.flintSpear > much.flintAxe and much.flintAxe > much.woodSword and much.woodSword > much.longSword and much.longSword > much.daneAxe, "quickest the knife, then spear, axe, sword and what takes both hands")
+	for how: String in ["guard", "push", "dash"]:
+		he(["woodSword"], "rags", true)
+		post("farmer", 1.6)
+		await beat(60)
+		for i in 2:      # the first lands, the second is kept and is being drawn back for
+			Fight.press(true)
+			Fight.press(false)
+			await beat(12)
+		for i in 60:
+			if Fight._drawing(main.hero.one) and main.hero.one.t > 0.1: break
+			await beat()
+		var drawn: bool = Fight._drawing(main.hero.one)
+		var st: float = Play.S.st
+		var hits: int = Fight.stat.hits
+		if how == "dash": Fight.dash()
+		else: Fight.guard(true)
+		if how == "push": Fight.press(true)
+		var k := 0
+		while not (main.hero.guarding if how == "guard" else main.hero.one.has("bash") if how == "push" else not main.hero.dash.is_empty()) and k < 60:
+			await beat()
+			k += 1
+		var paid: float = st + 10.0 - Play.S.st - {"guard": 0.0, "push": Fight.COST.bash, "dash": Fight.COST.dash}[how]
+		await beat(3)
+		want(drawn and k < 3 and absf(paid) < 1.0 and Fight.stat.hits == hits, "a %s comes out of the drawing back after %d frames, and the blow is not paid for (%.1f)" % [how, k, paid])
+		Fight.let_go()
+		await beat(60)
+	he(["woodSword"], "rags", true)
+	var q := post("farmer", 1.6)
+	await beat(60)
+	Fight.press(true)
+	Fight.press(false)
+	await beat(10)
+	Fight.press(true)
+	Fight.press(false)
+	Fight.guard(true)
+	var hits: int = Fight.stat.hits
+	await beat(90)
+	want(Fight.stat.hits <= hits and main.hero.guarding, "a guard put up forgets the blow that waited its turn")
+	Fight.let_go()
+	await beat(30)
+	hits = Fight.stat.hits
+	for i in 3:
+		Fight.press(true)
+		Fight.press(false)
+		await beat(60)
+	want(Fight.stat.hits == hits + 3 and q.alive, "one press is one blow: %d for 3" % (Fight.stat.hits - hits))
+
 ## When a guard raised before a blow lands throws it back, takes it, or comes too late; and the same for the dash.
 ## What a blow does to the man it strikes: how far it throws him, and how far his head goes over his hips, back and the way the blade went. In centimetres.
 func _throw() -> void:
@@ -339,7 +418,7 @@ func duel(who: Dictionary, arms: Array, wear: String, shield: bool, skill: float
 	I.drop()
 	var a: Hero = main.hero
 	var t := 0.0
-	var reach: float = Fight.ARM[Fight.hand_kind() if Fight.hand_kind() else "fist"].reach
+	var reach: float = Fight.arm(Fight.in_hand()).reach
 	while t < most and Play.S.hp > 0.0 and not a.down:
 		var live := Arena.foes.filter(func(b: Foe) -> bool: return b.alive)
 		if live.is_empty(): break

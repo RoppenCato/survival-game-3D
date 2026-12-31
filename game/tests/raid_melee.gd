@@ -128,7 +128,7 @@ func _flow() -> void:
 	want(met >= 4 and met * 2 >= tried, "blows met with the shield at the right moment: %d of %d tried" % [met, tried])
 	want(met > 0 and right >= met - 1, "and each time the answer goes to him who stands open, wherever he looks: %d" % right)
 	want(others.is_empty(), "at no breath: %s" % str(others))
-	say("the answer lasts %.2f s, another cut %.2f" % [sooner.min() if sooner.size() else 0.0, Fight.STROKE.cut1.dur])
+	say("the answer lasts %.2f s, another cut %.2f" % [sooner.min() if sooner.size() else 0.0, Fight.STROKE.sword1.dur])
 
 ## Three stand before him, close together: what one cut does to each, by what he holds.
 func _cuts() -> void:

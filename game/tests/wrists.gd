@@ -152,7 +152,7 @@ func blows() -> void:
 					var o: Dictionary = main.hero.one
 					var T: float = o.get("dur", 0.4)
 					var n := ceili(T * 60.0) + (10 if c == BLOWS[t][-1] else 0)
-					if c in ["cut1", "cut2", "stab", "stab2", "fist"]: n = 17
+					if c in ["cut1", "cut2", "stab", "stab2", "fist"]: n = 17 if not o.has("lead") else ceili((T * o.hit + o.next - o.t) * 60.0) + 1      # until the next of the row may begin
 					if main.args.has("pic"):
 						await shots("blow_%s_%s_%s_%s" % [t, a, g, c], n / int(main.args.get("gap", "2")), int(main.args.get("gap", "2")))
 						continue

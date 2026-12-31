@@ -34,9 +34,9 @@ const ITEM := {
 	"ironPick": {"n": "Iron pickaxe", "max": 1, "hand": "pick", "model": "ironPick", "pw": 2.3},
 	# blades
 	"plainSword": {"n": "Forged sword", "max": 1, "hand": "sword", "model": "plainSword", "pw": 1.85},
-	"waveSword": {"n": "Wave-forged sword", "max": 1, "hand": "sword", "model": "waveSword", "pw": 2.1, "arm": {"quick": 1.08, "cost": 4.5}},
-	"jarlSword": {"n": "The jarl's sword", "max": 1, "hand": "sword", "model": "jarlSword", "pw": 2.4, "arm": {"reach": 1.58, "bal": 1.25}},
-	"shortSeax": {"n": "Short seax", "max": 1, "hand": "sword", "model": "shortSeax", "pw": 1.7, "arm": {"d": 5.2, "reach": 1.05, "k": 0.55, "cost": 2.5, "quick": 1.55, "open": 2.6, "back": 2.6}},
+	"waveSword": {"n": "Wave-forged sword", "max": 1, "hand": "sword", "model": "waveSword", "pw": 2.1, "arm": {"quick": 1.08, "cost": 9.0}},
+	"jarlSword": {"n": "The jarl's sword", "max": 1, "hand": "sword", "model": "jarlSword", "pw": 2.4, "arm": {"reach": 1.58, "bal": 1.9}},
+	"shortSeax": {"n": "Short seax", "max": 1, "hand": "sword", "model": "shortSeax", "pw": 1.7, "arm": {"knife": true, "d": 5.9, "reach": 1.05, "k": 0.55, "cost": 3.0, "open": 2.6, "back": 2.6, "slight": 1.4, "stop": 0.85}},
 	# axes
 	"beardedAxe": {"n": "Bearded axe", "max": 1, "hand": "axe", "model": "beardedAxe", "pw": 2.1, "arm": {"hook": 1.5}},
 	# spears
@@ -44,7 +44,7 @@ const ITEM := {
 	"longSpear": {"n": "Long spear", "max": 1, "hand": "spear", "model": "longSpear", "pw": 1.95, "arm": {"reach": 2.85, "arc": 0.42, "cost": 6.0, "quick": 0.82, "chain": 2}},
 	"javelin": {"n": "Javelins", "max": 6, "hand": "throw", "model": "javelin", "pw": 1.2, "throw": {"stroke": "throwSpear", "speed": 30.0, "drop": 10.0, "sure": 25.0, "spin": 0.0}},
 	# clubs
-	"ironMace": {"n": "Iron mace", "max": 1, "hand": "club", "model": "ironMace", "pw": 2.0, "arm": {"crush": 36.0, "bal": 1.5}},
+	"ironMace": {"n": "Iron mace", "max": 1, "hand": "club", "model": "ironMace", "pw": 2.0, "arm": {"crush": 47.0, "bal": 1.95}},
 	# bows and what they send
 	"hornBow": {"n": "Horn-tipped bow", "max": 1, "hand": "bow", "model": "hornBow", "pw": 1.65},
 	"ironArrow": {"n": "Iron arrows", "max": 40, "model": "ironArrow", "arrow": {"m": 1.5}},
@@ -84,9 +84,8 @@ const ITEM := {
 const WORN := {"tunic": 17, "trousers": 10, "shoes": 6, "wolfHood": 8, "wolfTunic": 33, "wolfCloak": 21, "bearCape": 47}
 
 ## What the weapons that came before do more than before, now that they are had in the world as well as in the arena.
-const MORE := {"daneAxe": {"arm": {"hook": 1.8}}, "maul": {"arm": {"k": 2.0, "arc": 0.9, "bal": 1.8, "crush": 52.0}}, "morningStar": {"arm": {"cost": 7.0, "bal": 1.6, "crush": 36.0}},
-	"wolfHood": {"warm": 0.6}, "wolfTunic": {"warm": 0.6}, "wolfCloak": {"warm": 0.6}, "bearCape": {"warm": 0.8},
-	"seax": {"arm": {"d": 6.5, "reach": 1.2, "k": 0.7, "cost": 3.5, "quick": 1.3, "open": 2.2, "back": 2.0}}}
+const MORE := {"daneAxe": {"arm": {"hook": 1.8}}, "maul": {"arm": {"k": 2.0, "arc": 0.9, "bal": 2.4, "crush": 83.0}}, "morningStar": {"arm": {"cost": 9.0, "bal": 2.1, "crush": 47.0}},
+	"wolfHood": {"warm": 0.6}, "wolfTunic": {"warm": 0.6}, "wolfCloak": {"warm": 0.6}, "bearCape": {"warm": 0.8}}
 
 ## clamp, furnace, anvil: where it is made (Crafting, Play.by_what); what is made over a fire: Meals.RECIPES. `key`: what he must have held for it to be known, `need`: and this.
 const RECIPES := [

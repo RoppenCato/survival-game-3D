@@ -954,8 +954,9 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	var aloft := not ground and not swim and not F and not down and (jumped or air > 0.12)
 	var by_kh := -1.0
 	if tracked:
-		var q := pow(o.t / 0.07, 2.0) * 160.0
-		var sl := minf(1.0, 0.40 + o.t / 0.03 * 0.60) if blow else 1.0
+		var since: float = o.t - o.get("began", 0.0)      # a cut that follows no other begins in the middle of its movement (Fight.swing), and is gone into as softly
+		var q := pow(since / 0.07, 2.0) * 160.0
+		var sl := minf(1.0, 0.40 + since / 0.03 * 0.60) if blow else 1.0
 		P = _shown
 		P.track = o.track
 		P.u = o.q

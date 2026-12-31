@@ -19,17 +19,19 @@ const FEEL := {
 	"throw_least": 1.15, "aside": 0.7,      ## a light cut: at least so much of that, and so much of it the way the blade went
 	"shiver": 0.028,       ## how far the struck one shivers while the breath is held
 	"blink": 0.26,         ## how pale it blinks
-	"keep": 0.32,          ## a press made this long too early is kept, and answered as soon as he can
-	"free": 0.10,          ## after a blow has landed he may do the next thing this soon
+	"keep": 0.32, "keep_slow": 0.42,       ## a press made this long too early is kept, and answered as soon as he can; the longer with what is slow
+	"free": 0.10,          ## after a blow has landed he may do the next thing this soon: a guard, a dash, a push always, the next blow where the stroke itself says no other time (next)
+	"eased": 0.28,         ## and so long after it he goes and looks where he will again, though a heavy weapon is still being carried through
 	"step": {"light": 1.05, "last": 1.35, "heavy": 1.7, "bash": 0.85, "wood": 2.2},   ## how far a blow carries him to what he strikes at
-	"chain": 0.62,         ## how long after a blow the next is still part of the same chain
+	"chain": 0.62, "chain_slow": 0.85,      ## how long after a blow the next is still part of the same chain
 	"wind": [0.18, 0.35],  ## held this long a blow is heavy, and this long full
 	"gather": 0.055, "loose": 0.05,         ## the button still down so far into a cut, the blade waits drawn back; let go, it lands this soon after (never sooner than a quick press would)
 	"parry": 0.24, "parry_boss": 0.19,      ## how long after the guard goes up it throws a blow back
 	"slip": 0.20,          ## a dash begun this short a time before the blow is a perfect one
 	"back": 0.35, "back_t": 5.0}            ## of what a blow took, this share of what he deals one who stands open comes back to him, for so long
 
-## Each stroke: its poses (track, src/strokes.gd), how long it takes, and when in it the blow lands (hit, a part of the time).
+## Each stroke: its poses (track, src/strokes.gd), how long it takes, and when in it the blow lands (hit, a part of the time). next: so long after it has landed the next may begin. lead: the part of it, in seconds, in
+## which the blade is only drawn round from the blow before it (src/swords.gd): a blow that follows no other closely begins there, and lands as soon after the press as a knife's.
 static var STROKE := {}
 
 ## Made as the game begins and not as the script is read: the strokes are another script's, and which of two that know each other is read first is anybody's guess.
@@ -38,17 +40,19 @@ static func table() -> void:
 	STROKE = {
 		"cut1": {"track": Strokes.TRACK.cut1, "dur": 0.42, "hit": 0.32}, "cut2": {"track": Strokes.TRACK.cut2, "dur": 0.42, "hit": 0.33},
 		"last": {"track": Strokes.TRACK.cut3, "dur": 0.56, "hit": 0.34}, "heavy": {"track": Strokes.TRACK.heavy, "dur": 0.52, "hit": 0.22},
-		"club": {"track": Strokes.TRACK.club, "dur": 0.50, "hit": 0.34}, "chop": {"track": Strokes.TRACK.chop, "dur": 0.62, "hit": 0.50},
+		"club": {"track": Strokes.TRACK.club, "dur": 0.50, "hit": 0.34, "next": 0.21}, "chop": {"track": Strokes.TRACK.chop, "dur": 0.62, "hit": 0.50},
 		"mine": {"track": Strokes.TRACK.mine, "dur": 0.66, "hit": 0.52}, "knock": {"track": Strokes.TRACK.knock, "dur": 0.42, "hit": 0.68},
 		"tap": {"track": Strokes.TRACK.knock, "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
+		# the sword's own since 2026-12-31 (Robin: "the sword be slowed down by half?"); the knives have cut1, cut2, last and heavy
+		"sword1": _sword(0), "sword2": _sword(1), "sword3": _sword(2), "swordHeavy": _carried("heavy", 0.52, 0.22, 0.80, 0.30),
 		"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
 		"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
 		"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "kick": {"track": Stance.TRACK.kick, "dur": 0.50, "hit": 0.30}, "kick_low": {"track": Stance.TRACK.kick_low, "dur": 0.48, "hit": 0.30},
 		"brand": {"up": "idle", "dur": 0.42, "hit": 0.34},
-		"great1": {"track": _tr("great1", "club"), "dur": 0.68, "hit": 0.42}, "great2": {"track": _tr("great2", "cut2"), "dur": 0.68, "hit": 0.42},
-		"greatLast": {"track": _tr("greatLast", "club"), "dur": 0.84, "hit": 0.44}, "greatHeavy": {"track": _tr("greatHeavy", "heavy"), "dur": 0.70, "hit": 0.32},
-		"long1": {"track": _tr("long1", "cut1"), "dur": 0.52, "hit": 0.35}, "long2": {"track": _tr("long2", "cut2"), "dur": 0.52, "hit": 0.35},
-		"longLast": {"track": _tr("longLast", "cut3"), "dur": 0.68, "hit": 0.38}, "longHeavy": {"track": _tr("longHeavy", "heavy"), "dur": 0.60, "hit": 0.26},
+		"great1": _carried("great1", 0.68, 0.42, 0.76, 0.26, 0.16, 0.28), "great2": _carried("great2", 0.68, 0.42, 0.76, 0.26, 0.16, 0.28),
+		"greatLast": _carried("greatLast", 0.84, 0.44, 0.94, 0.30, 0.16, 0.28), "greatHeavy": _carried("greatHeavy", 0.70, 0.32, 0.86, 0.36),
+		"long1": _carried("long1", 0.52, 0.35, 0.68, 0.22, 0.24, 0.20), "long2": _carried("long2", 0.52, 0.35, 0.68, 0.22, 0.24, 0.20),
+		"longLast": _carried("longLast", 0.68, 0.38, 0.84, 0.28, 0.20, 0.22), "longHeavy": _carried("longHeavy", 0.60, 0.26, 0.78, 0.32),
 		# out of a leap: up to the pose at `ready`, held there while he falls, and the blow lands as his feet do
 		"leapSlam": _leaper("leapSlam", "club"), "leapStab": _leaper("leapStab", "heavy"), "leapSpear": _leaper("leapSpear", "heavy"), "leapGreat": _leaper("leapGreat", "club"),
 		# the hand opens at `hit`
@@ -59,20 +63,35 @@ static func table() -> void:
 static func _tr(n: String, else_: String) -> Variant:
 	return Strokes.TRACK.get(n, Stance.TRACK.get(n, Strokes.TRACK.get(else_)))
 
+## A sword's cut (src/swords.gd).
+static func _sword(i: int) -> Dictionary:
+	return {"track": Strokes.TRACK["sword%d" % (i + 1)], "dur": Swords.ENDS[i], "hit": Swords.MARK[i] / Swords.ENDS[i], "lead": Swords.LEAD[i], "next": Swords.NEXT[i]}
+
+## A stroke that was made for `dur` seconds, carried on longer once it has landed, and where it follows another drawn back for it more slowly (its first part, `draws`, takes `lead` seconds more): it answers a press as soon
+## as before, and the next waits for it.
+static func _carried(n: String, dur: float, hit: float, longer: float, next: float, lead := 0.0, draws := 0.2) -> Dictionary:
+	var o := {"track": Swords.carried(_tr(n, n), dur, hit, longer, lead, draws), "dur": lead + longer, "hit": (lead + dur * hit) / (lead + longer), "next": next}
+	if lead > 0.0: o.lead = lead
+	return o
+
 static func _leaper(n: String, else_: String) -> Dictionary:
 	var own: bool = Strokes.TRACK.has(n) or Stance.TRACK.has(n)
 	return {"track": _tr(n, else_), "dur": 0.70 if own else 0.62, "hit": 0.50 if own else 0.34 if else_ == "club" else 0.22, "ready": 0.35 if own else 0.16 if else_ == "club" else 0.10}
 
 ## What each kind of weapon does: d how hard, reach, k how it throws, cost in breath, arc how wide; times ITEM.pw of the thing itself. bal: how much more it puts the
-## struck one out of balance; open: how much harder it bites one who stands open; quick: how much sooner its blows are done. Ask `arm(it)`: a weapon may differ from its kind (Arms.ITEM).
+## struck one out of balance; open: how much harder it bites one who stands open; quick: how much sooner its blows are done. light: how hard a common blow throws, against a great one (1.9); beat: for how many quick
+## blows one of it counts (`hammer`, and for a boar: Foe._answer_boar); stop: how much longer the breath is held at it. Ask `arm(it)`: a weapon may differ from its kind (Arms.ITEM).
 const ARM := {
-	"sword": {"d": 9.0, "reach": 1.5, "k": 1.0, "cost": 5.0, "chain": 3}, "spear": {"d": 8.0, "reach": 2.25, "k": 0.8, "cost": 5.0, "arc": 0.5, "chain": 3},
-	"axe": {"d": 7.0, "reach": 1.4, "k": 1.1, "cost": 5.0}, "pick": {"d": 6.0, "reach": 1.4, "k": 1.1, "cost": 5.0}, "club": {"d": 7.0, "reach": 1.35, "k": 1.3, "cost": 6.0},
+	"sword": {"d": 17.5, "reach": 1.5, "k": 1.0, "cost": 10.0, "chain": 3, "bal": 1.5, "light": 1.15, "beat": 2, "stop": 1.3}, "spear": {"d": 8.0, "reach": 2.25, "k": 0.8, "cost": 5.0, "arc": 0.5, "chain": 3},
+	"axe": {"d": 9.2, "reach": 1.4, "k": 1.1, "cost": 6.5, "bal": 1.1}, "pick": {"d": 8.0, "reach": 1.4, "k": 1.1, "cost": 6.5, "bal": 1.1}, "club": {"d": 9.2, "reach": 1.35, "k": 1.3, "cost": 7.8, "bal": 1.2},
 	"rod": {"d": 2.0, "reach": 1.3, "k": 0.5, "cost": 3.0}, "torch": {"d": 4.0, "reach": 1.3, "k": 0.8, "cost": 4.0},
-	"great": {"d": 15.0, "reach": 1.8, "k": 1.7, "cost": 10.0, "arc": 1.25, "chain": 3, "bal": 1.5}, "long": {"d": 12.0, "reach": 1.8, "k": 1.25, "cost": 7.0, "arc": 1.2, "chain": 3},
+	"great": {"d": 25.0, "reach": 1.8, "k": 1.7, "cost": 16.0, "arc": 1.25, "chain": 3, "bal": 2.0, "beat": 2, "stop": 1.4}, "long": {"d": 22.0, "reach": 1.8, "k": 1.25, "cost": 13.0, "arc": 1.2, "chain": 3, "bal": 1.4, "beat": 2, "stop": 1.35},
 	"throw": {"d": 16.0, "reach": 1.2, "k": 1.3, "cost": 6.0}, "bow": {"d": 0.0, "reach": 1.2, "k": 1.0, "cost": 0.0}, "cross": {"d": 0.0, "reach": 1.2, "k": 1.0, "cost": 0.0}, "fist": {"d": 3.0, "reach": 1.1, "k": 0.7, "cost": 3.0}}
 const THROUGH := {"shield": 0.2, "bare": 0.5}      ## what goes through a guard
 const COST := {"heavy": 12.0, "dash": 14.0, "bash": 14.0, "block": 10.0, "block_bare": 18.0}
+## The heavy blow, against a common one of the same weapon: wound up half, wound up full, its breath, and how far it puts the struck one out of balance. A weapon that is slow has the more in each common blow and the less here.
+const HEAVY := {"sword": [1.4, 2.0, 20.0, 0.75], "great": [1.35, 1.9, 27.0, 0.75], "long": [1.35, 1.9, 22.0, 0.75]}
+const HEAVY_QUICK := [1.6, 2.4, 12.0, 1.0]      ## a knife, a spear
 const BASH := {"reach": 1.65, "cd": 0.75, "d": 0.35, "kick": 0.85, "kick_d": 4.0, "throw": 5.5, "stagger": 0.55}
 ## sure: so far it comes to where the mark points, drawn full; beyond that it falls below it. (Robin, 2026-12-29: "the arrow should go more straight than it does now. Its too bendy": it was 42 m/s and
 ## a drop of 7, and it was sent in an arc to 90 m whenever nothing nearer lay under the mark.)
@@ -81,7 +100,7 @@ const CROSS := {"speed": 82.0, "drop": 3.0, "sure": 60.0, "d": 52.0}      ## loa
 ## What leaves his hand: the spear with the right button held (Robin, 2026-12-28), the throwing axe always. m: how much harder than a blow with it. It is never lost (Lying.stuck).
 const THROW := {"spear": {"speed": 27.0, "drop": 10.0, "sure": 22.0, "m": 2.6, "cost": 8.0, "stroke": "throwSpear"}, "throw": {"speed": 20.0, "drop": 12.0, "sure": 15.0, "m": 1.0, "cost": 6.0, "stroke": "throwAxe", "spin": 15.0}}
 ## A blow out of a leap costs three times the breath (Robin, 2026-12-28) and bites so much harder; `most`: so far it carries him to whom he means.
-const LEAP := {"cost": 3.0, "m": 2.5, "most": 2.6, "least": 0.17}
+const LEAP := {"cost": 3.0, "m": 2.5, "m_slow": 2.1, "most": 2.6, "least": 0.17}
 ## What is left of a blow for the second it meets, the third ... (Robin, 2026-12-29: he ended up "slashing everything with my sword til they die"): a blade bites him it is meant for, and only grazes the next. The broad
 ## and heavy weapons go through more of them, at their price in breath and time. A raised shield stops it there. big: a heavy blow, the last of a row, one out of a leap.
 const SWEEP := {"sword": [0.30], "axe": [0.25], "pick": [0.20], "club": [0.30], "long": [0.60, 0.35, 0.20], "great": [0.75, 0.55, 0.35]}
@@ -107,7 +126,9 @@ static var raised := 9.0           ## how long the guard has been up
 static var give := {}              ## a blow being taken on the guard: {kind: "parry" | "block" | "blockhard", t, dur}
 static var chain := 0
 static var chain_t := 0.0
-static var hammer := 0             ## quick blows in a row: whoever has a shield learns them
+static var hammer := 0             ## quick blows in a row: whoever has a shield learns them. One of a slow weapon counts for more (ARM.beat)
+static var _rest := 0.0            ## so long until the next blow may begin; less than nought: so long he has been ready for it
+static var _down := 0.0            ## how long the left button has been held
 static var back := 0.0             ## health that his own blows may still win back
 static var near: Foe = null        ## the nearest that means him harm: the eye steps aside for it
 static var aware := 0.0            ## something near means him harm
@@ -242,6 +263,7 @@ static func press(on := true) -> void:
 		return
 	lmb = on
 	if not on: return
+	_down = 0.0
 	if rmb and shoots(): _loose()
 	elif hand_kind() == "throw" or rmb and hand_kind() == "spear": throw_it()
 	elif rmb and not Main.it.hero.down: bash()
@@ -249,7 +271,9 @@ static func press(on := true) -> void:
 
 static func guard(on := true) -> void:
 	if on: _drop()
-	if on and not rmb: raised = 0.0
+	if on and not rmb:
+		raised = 0.0
+		_want = 0.0      # the blow that waited its turn is not what he wants any more
 	rmb = on
 	if not on: draw = 0.0
 
@@ -291,9 +315,22 @@ static func at_him(near := 7.0) -> bool:
 		if b.alive and b.K.has("foe") and b.d < near and not b.calm() and b.st not in ["warn", "rouse", "flee", "scared"]: return true
 	return false
 
-## A blow that has done its work no longer holds him.
-static func _free(o: Dictionary) -> bool:
-	return o.is_empty() or o.has("blow") and o.t > o.dur * o.hit + float(o.get("arm", {}).get("free", FEEL.free))      # a weapon may be ready sooner (free: Arms.ITEM.tuskDagger)
+## A blow that has done its work no longer holds him: not from a guard or a push (loose), nor, a while later where the weapon is a slow one, from the next blow.
+static func _free(o: Dictionary, loose := false) -> bool:
+	if o.is_empty(): return true
+	if not o.has("blow"): return false
+	return loose and _drawing(o) or o.t > o.dur * o.hit + (FEEL.free if loose else float(o.get("next", FEEL.free)))
+
+## The blade is only being drawn round for it: nothing is struck yet, and he can let it be.
+static func _drawing(o: Dictionary) -> bool: return o.has("lead") and o.t < float(o.lead) + 0.05
+
+## He lets be what he was drawn back for: it has cost him nothing, and it is not one of the row.
+static func _lets_be(o: Dictionary) -> void:
+	if not o.has("blow") or not _drawing(o): return
+	if o.has("paid"): Play.S.st = minf(Play.max_st(), Play.S.st + o.paid)
+	hammer = maxi(0, hammer - int(o.arm.get("beat", 1)))
+	chain = posmod(chain - 1, int(o.arm.get("chain", 2)))
+	_cut = {}
 
 # ---------------------------------------------------------------- what he strikes at
 
@@ -360,18 +397,19 @@ static func swing() -> void:
 	var h: Hero = Main.it.hero
 	var k := hand_kind() if hand_kind() else "fist"
 	if not _can() or k in Arms.SHOOTS or k == "throw": return
-	if h.dash or not _free(h.one):
-		_want = FEEL.keep
+	var A := arm(in_hand())
+	if h.dash or not _free(h.one) or h.one.is_empty() and _rest > 0.0 and not (opened != null and _opened_t > 0.0):
+		_want = FEEL.keep_slow if A.get("beat", 1) > 1 else FEEL.keep
 		return
 	if h.jumped and not h.ground and not h.swim and _from_above(k): return
 	_want = 0.0
 	var tool: Variant = in_hand()
-	var A := arm(tool)
 	var foe := target(A.reach + 0.75)
 	var thing: Variant = null
 	if foe == null: thing = _wood_or_stone(tool)
 	var answers := foe != null and foe == opened and _opened_t > 0.0
-	if not answers and (foe or k != "axe" and k != "pick") and not tire(A.cost): return
+	var paid: float = A.cost if not answers and (foe or k != "axe" and k != "pick") else 0.0
+	if paid > 0.0 and not tire(paid): return
 	_face(_way_to(foe.p.x, foe.p.z) if foe else _way_to(thing.x, thing.z) if thing else null)
 	chain = (chain + 1) % int(A.get("chain", 2)) if chain_t > 0.0 else 0
 	var last := chain == 2
@@ -383,58 +421,88 @@ static func swing() -> void:
 		"pick": n = "mine" if thing else "club"
 		"fist": n = "fist2" if chain == 1 else "fist"
 		"great", "long": n = k + ["1", "2", "Last"][chain]
-		_: n = ["cut1", "cut2", "last"][chain]
-	var s: Dictionary = STROKE[n]
-	if A.has("quick"): s = s.merged({"dur": s.dur / A.quick}, true)
+		_: n = (["cut1", "cut2", "last"] if A.has("knife") else ["sword1", "sword2", "sword3"])[chain]
+	var s := _quicker(STROKE[n], A.get("quick", 1.0))
 	if answers:
-		s = s.merged({"dur": s.dur / (FLOW.quick + FLOW.more * mini(row - 1, FLOW.most))}, true)
+		s = _quicker(s, FLOW.quick + FLOW.more * mini(row - 1, FLOW.most))
 		_opened_t = 0.0
 		stat.answer = stat.get("answer", 0) + 1
-	var t: float = s.dur * s.hit
+	var lead: float = s.get("lead", 0.0)
+	var from := lead if answers else clampf(-_rest, 0.0, lead)      # what follows another at once is drawn round from it, what comes later begins the later in its way
+	var t: float = s.dur * s.hit - from
 	if foe: _step_in(foe, A.reach, t, FEEL.step.last if last else FEEL.step.light)
 	elif thing and (k == "axe" or k == "pick") and not (h.on and h.on.g >= 0 and thing.k in ["crag", "boulder"]):      # on the stone itself he strikes where he stands
 		var far := Vector2(thing.x - h.p.x, thing.z - h.p.z).length()
 		_glide(thing.x, thing.z, clampf(far - _thick(thing) - (0.96 if k == "axe" else 1.02), -0.5, FEEL.step.wood), t)
 	_spoke = false
 	if not last:
-		hammer += 1
+		hammer += int(A.get("beat", 1))
 		_hammer_t = 0.0
 	var o := {"face": true, "blow": true, "slow": 0.5, "k": 42.0, "kind": k, "end": last, "foe": foe, "arm": A,
-		"on": func() -> void: chain_t = FEEL.chain,
+		"on": func() -> void:
+			chain_t = FEEL.chain_slow if s.has("lead") else FEEL.chain
+			_rest = s.get("next", FEEL.free),
 		"done": func() -> void:
 			_face(null)
 			if lmb and not k in HELD: swing()
 			elif lmb: wind = 0.001}
 	if k in HELD: o.waits = true
+	if paid > 0.0: o.paid = paid
 	o.merge(s)
+	o.t = from
+	o.began = from
+	if lead > 0.0 and from < lead:      # the step comes with the cut, not while he draws back
+		h.step = null
+		o.steps = true
 	h.act(n if s.has("track") else "idle", o)
 	_cut = {"o": h.one, "kind": k, "arm": A, "m": 1.5 if last else 1.0, "big": last, "foe": foe, "thing": thing, "tool": tool, "met": [], "main": foe}
+
+## The same stroke done sooner, all of it.
+static func _quicker(s: Dictionary, k: float) -> Dictionary:
+	if k == 1.0: return s
+	var o := {"dur": s.dur / k}
+	for n: String in ["lead", "next"]: if s.has(n): o[n] = s[n] / k
+	return s.merged(o, true)
+
+## How many blows of it fall in a second when each follows the last as soon as it can.
+static func pace(it_: Variant) -> float:
+	table()
+	var A := arm(it_)
+	var k := str(item(it_).get("hand", "fist"))
+	if k == "throw": return 1.0 / float(STROKE.throwAxe.dur)
+	var row_: Array = {"spear": ["stab", "stab", "stab2"], "axe": ["club"], "pick": ["club"], "club": ["club"], "rod": ["cut1"], "torch": ["cut1"], "great": ["great1", "great2", "greatLast"], "long": ["long1", "long2", "longLast"],
+		"sword": ["cut1", "cut2", "last"] if A.has("knife") else ["sword1", "sword2", "sword3"]}.get(k, ["fist", "fist2"])
+	row_ = row_.slice(0, int(A.get("chain", 2)))
+	var t := 0.0
+	for i in row_.size(): t += (STROKE[row_[i]].dur * STROKE[row_[i]].hit + float(STROKE[row_[i]].get("next", FEEL.free))) / float(A.get("quick", 1.0)) + FEEL.stop["last" if i == 2 else "light"] * A.get("stop", 1.0) + 0.012
+	return row_.size() / t
 
 static func _heavy() -> void:
 	var h: Hero = Main.it.hero
 	var full: bool = wind >= FEEL.wind[1]
 	wind = 0.0
 	var k := hand_kind()
-	if not tire(COST.heavy * (1.5 if k == "great" else 1.0)): return
 	var A := arm(in_hand())
+	var H: Array = HEAVY_QUICK if A.has("knife") else HEAVY.get(k, HEAVY_QUICK)
+	if not tire(H[2]): return
 	var foe := target(A.reach + 1.4)
 	if foe != null and foe == opened: _opened_t = 0.0
-	var s: Dictionary = STROKE.stabh if k == "spear" else STROKE[k + "Heavy"] if k in ["great", "long"] else STROKE.heavy
-	if A.has("quick"): s = s.merged({"dur": s.dur / A.quick}, true)
+	var s: Dictionary = STROKE.stabh if k == "spear" else STROKE.heavy if A.has("knife") else STROKE[k + "Heavy"]
+	s = _quicker(s, A.get("quick", 1.0))
 	_face(_way_to(foe.p.x, foe.p.z) if foe else null)
 	if foe: _step_in(foe, A.reach, s.dur * s.hit, FEEL.step.heavy)
 	_spoke = true
 	hammer = 0
 	Snd.say("heavy")
 	var o := {"face": true, "blow": true, "slow": 0.3, "k": 44.0, "kind": k, "end": true, "foe": foe, "arm": A,
-		"on": func() -> void: pass,
+		"on": func() -> void: _rest = s.get("next", FEEL.free),
 		"done": func() -> void:
 			_face(null)
 			chain = 2
 			chain_t = 0.3}
 	o.merge(s)
 	h.act("heavy" if s.has("track") else "idle", o)
-	_cut = {"o": h.one, "kind": k, "arm": A, "m": 2.4 if full else 1.6, "big": true, "full": full, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
+	_cut = {"o": h.one, "kind": k, "arm": A, "m": H[1] if full else H[0], "bal": H[3], "big": true, "full": full, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
 	RuneCombat.heavy(_cut)
 
 # ---------------------------------------------------------------- the blow out of a leap
@@ -465,6 +533,7 @@ static func _from_above(k: String) -> bool:
 	_want = 0.0
 	var A := arm(in_hand())
 	if not tire(A.cost * LEAP.cost): return true
+	var m: float = LEAP.m_slow if A.get("beat", 1) > 1 else LEAP.m
 	var slam := n == "leapSlam" or n == "leapGreat"
 	if slam: A = A.merged({"reach": A.reach + 0.30, "arc": 1.5}, true)
 	var s: Dictionary = STROKE[n]
@@ -481,7 +550,7 @@ static func _from_above(k: String) -> bool:
 			chain_t = 0.0}
 	o.merge(s)
 	h.act(n, o)
-	_cut = {"o": h.one, "kind": k, "arm": A, "m": LEAP.m, "big": true, "full": true, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
+	_cut = {"o": h.one, "kind": k, "arm": A, "m": m, "big": true, "full": true, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
 	return true
 
 ## The blow keeps time with the fall: up to its height at once, still there, and down in the last tenth of a second.
@@ -617,7 +686,9 @@ static func _bite(q: Foe, at: Vector3, part := 1.0) -> void:
 	for m: String in ["hook", "crush"]: if A.has(m): o[m] = A[m]
 	if _cut.kind != "spear" and _cut.kind != "fist": o.along = _along
 	RuneCombat.breaks(q, _cut, u)
-	var r := q.hurt(dmg, h.p, A.k * (0.85 if not big else 1.9 if _cut.get("full", true) else 1.7), o)
+	if A.has("slight"): o.slight = A.slight
+	if not _cut.has("full"): o.beat = A.get("beat", 1)
+	var r := q.hurt(dmg, h.p, A.k * (A.get("light", 0.85) if not big else 1.9 if _cut.get("full", true) else 1.7), o)
 	var dealt := maxf(0.0, was - maxf(0.0, q.hp))
 	stat.dealt += dealt
 	if r == "held":      # the shield stops it dead: his weapon is thrown back, and the row of blows is broken
@@ -634,7 +705,7 @@ static func _bite(q: Foe, at: Vector3, part := 1.0) -> void:
 	if h.one.has("leap"): RuneCombat.leapt(q, _cut)
 	if hammer > 1 and not big: hammer = maxi(1, hammer)
 	var fell := r == "dead"
-	if not fell and q.bal_up((26.0 if big else 11.0) * A.get("bal", 1.0)): slow("break")
+	if not fell and q.bal_up((26.0 if big else 11.0) * A.get("bal", 1.0) * _cut.get("bal", 1.0)): slow("break")
 	_land("kill" if fell else "heavy" if _cut.has("full") and _cut.full else "last" if big or opened else "light", at, big or opened, again)
 	if fell or finish: _felled(q, finish)
 
@@ -665,12 +736,12 @@ const HITS := {"daneAxe": "hit_great", "maul": "hit_maul", "morningStar": "hit_s
 
 ## What is seen, heard and felt of a blow that bites.
 static func _land(how: String, at: Vector3, big: bool, again: bool) -> void:
-	Edge.strike(at, 1.0 if big else 0.0)
+	Edge.strike(at, 1.0 if big else 0.35 if _cut.arm.get("beat", 1) > 1 else 0.0)
 	if _cut.kind != "spear" and _cut.kind != "fist": Edge.gash(at, _along, 1.0 if big else 0.0)
 	var own := _either(HITS.get(_cut.get("tool"), ""), "")
 	Snd.say(own if own else "big" if big else "hit", 1.0, randf_range(0.95, 1.06))
 	if big: Snd.say("thud", 0.5, 0.75)
-	hold(FEEL.stop[how] * (FEEL.stop.again if again else 1.0))
+	hold(FEEL.stop[how] * (FEEL.stop.again if again else 1.0) * (_cut.arm.get("stop", 1.0) if how == "light" or how == "last" else 1.0))
 	nudge(how)
 
 ## A blow that killed, or finished one who stood open.
@@ -699,10 +770,11 @@ static func win_back(dealt: float) -> void:
 static func bash() -> void:
 	var h: Hero = Main.it.hero
 	if not _can(): return
-	if h.dash or not _free(h.one) or _bash_cd > 0.0:
+	if h.dash or not _free(h.one, true) or _bash_cd > 0.0:
 		_want_bash = FEEL.keep
 		return
 	_want_bash = 0.0
+	_lets_be(h.one)
 	if not tire(COST.bash * (item(Play.S.gear.get("shield")).get("breath", 1.0) if shielded() else 1.0)): return
 	var foe := target(BASH.reach + 0.5)
 	var foot := not torch_lit() and not shielded()
@@ -967,6 +1039,7 @@ static func dash() -> void:
 	_want_bash = 0.0
 	_want_dash = 0.0
 	if not tire(COST.dash): return
+	_lets_be(h.one)
 	Main.it.hero.step = null
 	h.want_dash = true
 	Snd.say("dash")
@@ -1819,6 +1892,7 @@ static func tick(dt: float, real: float) -> void:
 	var k := hand_kind()
 	Foes.clock += dt
 	chain_t -= dt
+	_rest -= dt
 	raised += dt
 	_opened_t -= dt
 	_row_t -= dt
@@ -1831,14 +1905,17 @@ static func tick(dt: float, real: float) -> void:
 	var o: Dictionary = h.one
 	# the blade is heard as it whips, not when he is pressed to it
 	_gather(h, o, dt)
+	if lmb: _down += dt
 	o = h.one
+	if o.has("lead") or o.has("next"): _carries(h, o, dt)
 	if o.has("blow") and not _spoke and o.t > o.dur * o.hit - (0.21 if o.kind == "great" else 0.075):      # the great ones' whistle grows for a fifth of a second
 		_spoke = true
 		if o.get("leap") == "leapStab": Snd.say("leap_stab", 1.3)
 		elif o.kind == "great": Snd.say("swish_great", 1.3 if o.end else 1.1)
-		else: Snd.say("spear" if o.kind == "spear" else "swish", 1.6 if o.end else 1.4, 1.4 if o.kind == "fist" else 0.95 if o.end or o.kind != "sword" else 1.15)
+		else: Snd.say("spear" if o.kind == "spear" else "swish", 1.6 if o.end else 1.4, 1.4 if o.kind == "fist" else (0.86 if o.end else 0.96) if o.has("lead") else 0.95 if o.end or o.kind != "sword" else 1.18)
 	# the guard comes up as soon as the blow has landed, or takes the place of one only just begun
-	if rmb and not k in Arms.SHOOTS and o.has("blow") and not (o.has("leap") and o.t < o.dur * o.hit) and (_free(o) or o.t < 0.05 or _held > 0.0):
+	if rmb and not k in Arms.SHOOTS and o.has("blow") and not (o.has("leap") and o.t < o.dur * o.hit) and (_free(o, true) or o.t < 0.05 or _held > 0.0):
+		_lets_be(o)
 		h.one = {}
 		Main.it.hero.step = null
 		_face(null)
@@ -1850,7 +1927,7 @@ static func tick(dt: float, real: float) -> void:
 		if h.dash.is_empty() and _free(h.one): swing()
 	if _want_bash > 0.0:
 		_want_bash -= real
-		if rmb and h.dash.is_empty() and _free(h.one) and _bash_cd <= 0.0: bash()
+		if rmb and h.dash.is_empty() and _free(h.one, true) and _bash_cd <= 0.0: bash()
 	if _want_throw > 0.0:
 		_want_throw -= real
 		if h.dash.is_empty() and _free(h.one):
@@ -1875,28 +1952,48 @@ static func tick(dt: float, real: float) -> void:
 	_fly(dt)
 	_streaks(real)
 
+## What is slow is slow by its own weight: he steps in and looks again at whom he means as the cut itself begins, and soon after it has landed his legs and his eyes are his own, though the blade is still on its way round.
+static func _carries(h: Hero, o: Dictionary, dt: float) -> void:
+	if not o.has("blow") or o.has("leap"): return
+	if o.has("steps") and o.t + dt >= o.lead:
+		o.erase("steps")
+		var foe := target(o.arm.reach + 0.75)
+		if foe != null and not is_same(_cut.get("o"), o): foe = null
+		if foe != null:
+			o.foe = foe
+			_cut.foe = foe
+			_cut.main = foe
+			_face(_way_to(foe.p.x, foe.p.z))
+			_step_in(foe, o.arm.reach, o.dur * o.hit - o.lead, FEEL.step.last if o.end else FEEL.step.light)
+	if not o.has("eased") and o.t > o.dur * o.hit + FEEL.eased:
+		o.eased = true
+		o.slow = 1.0
+		_face(null)
+
 ## A press draws the blade back at once, and only letting go sends it. Let go soon, it lands as soon as ever; held on, it becomes the heavy blow with no light one before it.
 static func _gather(h: Hero, o: Dictionary, dt: float) -> void:
 	if o.has("leap"): _falling(h, o, dt)
 	if not o.has("waits"):
 		_held = 0.0
 		return
+	var from: float = o.get("lead", 0.0)
+	var at: float = from + FEEL.gather
 	var T: float = o.dur * o.hit
-	if lmb and (_held > 0.0 or o.t + dt >= FEEL.gather and o.t < FEEL.gather):
-		if _held == 0.0: _held = o.t
+	if lmb and (_held > 0.0 or o.t + dt >= at and o.t < at):
+		if _held == 0.0: _held = maxf(o.t - from, minf(_down, FEEL.wind[1] - 0.05)) if from > 0.0 else o.t
 		_held += dt
-		o.t = FEEL.gather - dt     # the hero adds it again: the blade stands still
+		o.t = at - dt     # the hero adds it again: the blade stands still
 		if _held < FEEL.wind[0]: return
 		h.one = {}
 		_cut = {}
-		hammer = maxi(0, hammer - 1)
-		Play.S.st = minf(Play.max_st(), Play.S.st + o.arm.cost)      # the light cut that never came is not paid for
+		hammer = maxi(0, hammer - int(o.arm.get("beat", 1)))
+		Play.S.st = minf(Play.max_st(), Play.S.st + o.get("paid", 0.0))      # the light cut that never came is not paid for
 		wind = _held
 		_held = 0.0
 	elif _held > 0.0:
 		# let go: the way that is left goes the quicker the longer he waited
-		var left := maxf(FEEL.loose, T - _held)
-		o.quick = maxf(1.0, (T - FEEL.gather) / left)
+		var left := maxf(FEEL.loose, T - from - _held)
+		o.quick = maxf(1.0, (T - at) / left)
 		if o.foe and is_instance_valid(o.foe): _step_in(o.foe, o.arm.reach, left, FEEL.step.last if o.end else FEEL.step.light)
 		_held = 0.0
 	elif o.get("quick", 1.0) > 1.0 and o.t < T: o.t = minf(T - 0.001, o.t + dt * (o.quick - 1.0))
@@ -2004,7 +2101,7 @@ static func after(dt: float, real: float) -> void:
 			if m is MeshInstance3D and m.mesh: far = maxf(far, m.mesh.get_aabb().end.y)
 		if o.has("blow") and far > 0.0 and o.get("leap") != "leapStab" and not o.kind in ["fist", "spear"] and not o.get("name") in ["chop", "mine"]:
 			var T: float = o.dur * o.hit
-			if o.t > T - 0.085 and o.t < T + 0.10 and _held == 0.0: on = o
+			if o.t > T - 0.085 and o.t < T + (0.13 if o.has("lead") else 0.10) and _held == 0.0: on = o
 		Edge.it.tick(dt, real, on, g, far * 0.42, far * 1.02)
 	# the eye's push: in within a few hundredths of a second, and home as the view itself goes home
 	if _eye > 0.0:
