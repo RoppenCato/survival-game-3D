@@ -418,6 +418,7 @@ static func loosely(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, 
 		w.y -= (up.x + up.y) / 2.0
 	elif K.y > 0.0 and not at.air and (at.ground or at.p != null and at.p.K.deck): w.y += K.y
 	w.y += lift
+	if hung and at.p != null and at.p.K.fam in ["W", "G"] and Faces.knows(k): w = Faces.lies_on(k, maxi(v, 0), w, turn_, at.p)
 	var g := _ghost(k, w, wrapf(turn_, -PI, PI), 0.0)
 	g.loose = true
 	if K.cut != null: g.cut = K.cut.twin()

@@ -282,7 +282,22 @@ func _free(c: Vector3) -> void:
 	await step(3)
 	want(str(Build.parts.map(Build.row)) == str(was), "a save and back: all of it as it lay")
 	want(Build.loosened == 2, "   two of them laid freely: %d" % Build.loosened)
-	# taken up and set down it is laid freely still
+	# taken up and set down it is laid freely still, and what was ordinary is
+	var chest: Build.Piece = Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "chest")[0]
+	main.building(false)
+	main.building(true, "floor")
+	await see(chest.at + Vector3(0, 0.3, 0))
+	tap(KEY_G)
+	await step(4)
+	want(Moved.on() and Builder.ghost.loose and Builder.freely, "G takes up what lay freely as freely as it lay: %s" % told())
+	await see(Vector3(c.x + 7.13, c.y + 0.2, c.z + 1.21))
+	click()
+	await secs(0.4)
+	chest = Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "chest")[0]
+	want(not Moved.on() and chest.loose and Vector2(chest.x - c.x - 7.13, chest.z - c.z - 1.21).length() < 0.05 and not Builder.freely and Builder.k == "floor", "   and sets it down exactly where he looks: %s, and has his floor again, to be laid the ordinary way" % (chest.at - c).snapped(Vector3.ONE * 0.01))
+	tap(KEY_Z)
+	await secs(0.4)
+	want(Build.parts.map(Build.row).all(func(r: Array) -> bool: return str(r) in was.map(func(q: Array) -> String: return str(q))), "   Z, and it lies where it lay")
 	w = Build.parts.filter(func(p: Build.Piece) -> bool: return p.loose and p.k == "wall")[0]
 	want(Build.hung_on(w).size() == 2, "the chest and the shield would come down with it: %s" % [Build.hung_on(w).map(func(p: Build.Piece) -> String: return p.k)])
 	Build.take(w)
@@ -351,7 +366,7 @@ func _loose(c: Vector3) -> void:
 	await put.call("beam", [], Vector3(c.x + 3.0, c.y + 2.0, c.z - 0.9), 9, 4)
 	await pic("free_beam")
 	await lay()
-	await put.call("hung", ["hung", 1], Vector3(c.x + 1.3, c.y + 1.55, c.z - 0.9), 0, 0)
+	await put.call("hung", ["hung", 0], Vector3(c.x + 1.3, c.y + 1.75, c.z - 0.9), 0, 0)
 	await pic("free_shield")
 	await lay()
 	await put.call("roofL", [], Vector3(c.x + 6.0, c.y + 1.9, c.z - 0.9), 3, 6)
