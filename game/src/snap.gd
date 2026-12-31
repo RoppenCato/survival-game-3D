@@ -276,7 +276,7 @@ static func _ground_along(o: Vector3, d: Vector3, t0: float, t1: float) -> float
 static func _off(K: Build.Kind, o: Vector3, d: Vector3, T: float, N: float, p: Place) -> float:
 	var wall := K.fam == "W"
 	var w0 := 1.5 if wall else 2.5
-	var w1 := 0.12 if wall else 0.1
+	var w1 := 0.12 if wall else 0.03 if K.fam == "S" else 0.1      # up to a floor on posts he looks in under it, at the ground behind
 	var w2 := 0.03 if wall else 0.05
 	var from := p.first - o
 	var m := 1e9
@@ -296,7 +296,7 @@ static func _new_place(K: Build.Kind, at: Vector3, a: float) -> Place:
 	p.a = a
 	var c := cos(a)
 	var s := sin(a)
-	var A := K.line_a
+	var A := K.line_a if K.fam != "S" else Treads.line(at, a)
 	var B := K.line_b
 	p.first = at + Vector3(A.x * c + A.z * s, A.y, A.z * c - A.x * s)
 	p.step = (at + Vector3(B.x * c + B.z * s, B.y, B.z * c - B.x * s) - p.first) / 4.0
@@ -325,6 +325,9 @@ static func _round_corner(K: Build.Kind, c: Knot, turns: PackedFloat32Array) -> 
 				var g := Build.bed_at(at.x, at.z)
 				if absf(g - at.y) < 0.7: at.y = g
 			o.append(_place(K, at, b))
+	if K.fam == "P":      # under what is there, on what is under that: it is cut to the room between them
+		var g := maxf(Build.bed_at(c.at.x, c.at.z), Build.deck(c.at.x, c.at.z, c.at.y - 0.9))
+		if c.at.y - g > 1.2 and c.at.y - g < K.s[1].y + 0.05: o.append(_place(K, Vector3(c.at.x, g, c.at.z), turns[0]))
 	return o
 
 static func _turns(K: Build.Kind, c: Knot) -> PackedFloat32Array:
@@ -467,6 +470,7 @@ static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vecto
 	var reach := REACH + (5.0 if high else 2.0)
 	var chest := him + Vector3.UP
 	var pool_for := "%s %s" % [K.k, a]
+	if fam == "P": pool_for += " %d" % Build.version      # where its foot can stand changes with what is laid
 	if pool_for != _pool_for or _pool.size() > 6000:
 		_pool_for = pool_for
 		_pool = {}
@@ -590,11 +594,11 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 	p.h = Build.hold(f)
 	if p.h <= 0.0: p.good += 0.6
 	var meet := 0
-	for q in K.s:
+	var fam := K.fam
+	for q in (f.K.s if fam == "P" else K.s):
 		var c := corner_at(f.X * q)
 		if c != null and not c.mid: meet += 1
 	p.good -= 0.09 * mini(4, meet)
-	var fam := K.fam
 	if fam in ["R", "r", "H", "V", "I"] and absf(p.at.x) < 6.0 and absf(p.at.z - 24.0) < 7.0: p.good += -0.4 if Build.framed(f) else 0.7
 	match fam:
 		"W":
@@ -608,6 +612,13 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 				if q.K.fam in ["W", "E"] and absf(sin(q.a - p.a)) < 0.1 and absf(q.y - p.at.y) < 0.1 and absf(_flat(q.at, p.at) - 2.0) < 0.1:
 					p.good -= 0.04
 					break
+			# on a footing, and not at the lower corners of it a metre down in its side
+			for q in R:
+				if q.k != "found" or p.at.y > q.y - 0.3 or p.at.y < q.y - 1.5: continue
+				var l := q.inv * p.at
+				if absf(l.x) < 1.06 and absf(l.z) < 1.06:
+					p.good += 0.7
+					break
 		"R", "r", "H", "V": _weigh_roof(K, p, f, R)
 		"S":
 			# up to the floor that is there, or down from it into the ground, rather than up into the air
@@ -615,6 +626,7 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 			if low > 2.3: p.good += 1.0
 			elif range(2, 6).any(func(i: int) -> bool: return i != 4 and corner_at(f.X * K.s[i]) != null): p.good -= 0.45
 			if low > -0.4: p.good -= 0.08
+			p.good += Treads.room(f, R)
 			# along a wall, and never up against one
 			var side := false
 			for q in R:
@@ -624,7 +636,7 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 				if absf(cos(q.a - p.a)) < 0.1 and off < 0.75 and off > 0.3 and l.length() < 1.6: side = true
 				elif absf(sin(q.a - p.a)) < 0.1 and _flat(q.at, f.X * Vector3(0, 0, -1)) < 0.9: p.good += 0.3
 			if side: p.good -= 0.2
-			if p.at.y < Build.bed_at(p.at.x, p.at.z) + 0.1: p.good += Skirts.for_a_stair(f, R)
+			if f.foot != 0.0 or p.at.y < Build.bed_at(p.at.x, p.at.z) + 0.1: p.good += Skirts.for_a_stair(f, R)
 		"B":
 			# along the top or the foot of a wall, or a floor's edge, rather than out into the air or across the room
 			var mid := f.X * ((f.K.s[0] + f.K.s[1]) / 2.0)
@@ -648,9 +660,16 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 			for q in R:
 				if q.K.fam == "W" and absf(q.y - p.at.y) < 0.06: for e: Vector3 in Joinery.ends(q): if _flat(e, p.at) < 0.07: ways.append(q.a)
 			if ways.size(): p.good -= 0.25 if ways.any(func(a: float) -> bool: return absf(sin(a - ways[0])) > 0.1) else 0.10
+			# not in another, and with something under its foot
+			var foot := corner_at(p.at)
+			for q in R:
+				if q.K.fam == "P" and _flat(q.at, p.at) < 0.1 and minf(q.y + q.K.s[1].y, p.at.y + f.K.s[1].y) - maxf(q.y, p.at.y) > 0.1: p.good += 0.9
+			var clear := p.at.y - maxf(Build.bed_at(p.at.x, p.at.z), Build.deck(p.at.x, p.at.z, p.at.y - 0.4))
+			if (foot == null or foot.mid) and clear > 0.15: p.good += 0.4 if clear > 0.7 or p.at.y - Build.bed_at(p.at.x, p.at.z) > 0.7 else clear * 0.3      # (over the ground it is drawn down to it: timbers.gd)
+			elif p.cut != null and p.cut.top.x > 1.6: p.good -= 0.25      # it stands there, and bears what it goes up to
 			# it stands on what is there, and does not go down through it
 			if Build.bed_at(p.at.x, p.at.z) - p.at.y > 0.4: p.good += 0.8
-			elif Build.deck(p.at.x, p.at.z, p.at.y + K.s[1].y * 0.7) > p.at.y + 0.3: p.good += 0.3
+			elif Build.deck(p.at.x, p.at.z, p.at.y + f.K.s[1].y - 0.75) > p.at.y + 0.3: p.good += 0.3
 		"G":
 			# its tall side to the ridge of the roof, over a wall that runs the same way
 			var other := f.X * Vector3(-2, 0, 0)
@@ -780,7 +799,7 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 static func _by_hand(K: Build.Kind, g: Ghost) -> void:
 	var R := Build.near(g.x, g.z, 3.2)
 	g.taken = taken(K, g.at(), g.a, R)
-	if not g.taken: g.cut = Fit.at(K, g.at(), g.a, R, true)
+	if not g.taken: g.cut = Fit.at(K, g.at(), g.a, R, K.fam != "P" or Points.pick >= 0)      # (a post goes up to what is over it, and not through the thatch)
 	if g.cut == Fit.NO:
 		g.cut = null
 		g.taken = true

@@ -488,7 +488,7 @@ static func aim(dt: float) -> void:
 		var t := Time.get_ticks_usec()
 		ghost = Build.aim(k, sight, o, d, h.p, turned, (shift and not Dress.can(k) or free) and Points.pick < 0, ghost, _row if _down and _row != null and _in_hand(_row.k) else null)
 		_shapes = lerpf(_shapes, (Time.get_ticks_usec() - t) / 1000.0, 0.2)
-	ghost.out = out * _away(Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())) if out and Dress.can(k) and (ghost.cut == null or ghost.cut.top.x > 98.0 and ghost.cut.top.z > 98.0) else 0
+	ghost.out = out * _away(Transform3D(Basis(Vector3.UP, ghost.a), ghost.at())) if out and Dress.can(k) else 0
 	_judge()
 	var spot := "%s %.1f %.1f %.1f %.1f" % [ghost.k, ghost.x, ghost.y, ghost.z, cos(ghost.a)]
 	_still = _still + dt if spot == _spot else 0.0

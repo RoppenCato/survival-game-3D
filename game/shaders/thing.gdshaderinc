@@ -46,7 +46,12 @@ varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
 varying float vLit; /* a pane of horn or gut with a light behind it: how much it shines by itself; about .03: indoors, where no snow or wet ever lies, though the same log's outer side is out in the weather */
 #endif
 #ifdef MOSSY
-varying float vMo; /* a thatched roof of a house in one shape: how much moss may grow there, 0 none and nothing thatched. Straw of many years and moss lie over the whole roof as they please, by where in the world it is: they end at no piece's edge */
+varying float vMo; /* a village's house in one shape: how much moss may grow on its thatch there, 0 what is not thatched (.98 as for MARKED). Straw of many years and moss lie over the whole roof as they please, by where in the world it is: they end at no piece's edge */
+#endif
+#if defined(FADE) && !defined(LEAF) && !defined(SWAY) && !defined(ROCK) && !defined(LIT) && !defined(CROWN) && !defined(MULTI)
+#define MARKED
+varying flat float vMark; /* what he builds with: .91 its thatch, .98 what lies under a roof of its own, black with soot, where no snow comes (src/shades.gd) */
+varying vec3 vMoon; /* how much of its colour the moon finds there */
 #endif
 #ifdef MULTI
 varying float vBare; /* a crown far off without its leaves: ragged, a haze of twigs */
@@ -127,7 +132,9 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
   vLit=CUSTOM0.a;
 #endif
 #ifdef MOSSY
-  vMo=CUSTOM0.a;
+  vMo=CUSTOM0.a>.955?0.:CUSTOM0.a; vMark=CUSTOM0.a>.955?CUSTOM0.a:CUSTOM0.a>.015?.91:0.;
+#elif defined(MARKED)
+  vMark=CUSTOM0.a;
 #endif
 #if defined(LEAF) && defined(FADE) && !defined(SHADOWS)
   if(sway>.12){ vLf=1.; vec3 fp=q-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
@@ -238,10 +245,22 @@ void fragment(){
 #ifdef LIT
   float out_=1.-smoothstep(.006,.018,vLit)*step(vLit,.06), op=weatherOn(c,vW,wn,.30*out_,.90*out_), sh=out_;
 #else
+#ifdef MARKED
+  float dry=step(.955,vMark), op=weatherOn(c,vW,wn,.30*(1.-dry),.90*dryAt(vW.xz)*(1.-dry)), sh=1.-dry;
+#else
   float op=weatherOn(c,vW,wn,.30,.90*dryAt(vW.xz)), sh=1.;
 #endif
 #endif
-  NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=onBoard(roofed(skyAt(c,vW,wn),roomAt(vW,wn).x),c,NORMAL,CAMERA_VISIBLE_LAYERS); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
+#endif
+  vec3 cs=c;
+#ifdef MARKED
+  /* thatch is the palest thing of a house and faces the sky: by night it turned a cold white-grey, lighter than all round it (byNight takes the colour out). It keeps its warmth and is a shade darker, but not where snow lies */
+  { float th=uNight*step(.89,vMark)*step(vMark,.93)*(1.-uWx.y); cs*=mix(vec3(1.),vec3(.70,.38,.08),th); vMoon=mix(vec3(1.),vec3(.88,.70,.50),th); }
+#endif
+  NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=onBoard(roofed(skyAt(cs,vW,wn),roomAt(vW,wn).x),c,NORMAL,CAMERA_VISIBLE_LAYERS); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
+#ifdef MARKED
+  ALBEDO*=vMoon;
+#endif
 #ifdef LIT
   /* thick and thin in the skin, the fire behind it never quite still; by full day only a little warmer than it is, in dusk and night the brightest thing there is */
   if(vLit>.12){ float th=texture(uN,vec2(vW.x+vW.z,vW.y)*.83).r*.6+texture(uN,vec2(vW.x-vW.z,vW.y)*2.3).g*.4, own=dot(floor(vW*.5),vec3(3.1,1.7,2.3)), be=.93+.07*sin(uTime*5.3+own)*sin(uTime*3.1+own*1.7), li=min(vLit*1.4,1.); EMISSION=mix(EMISSION,vC*vec3(1.30,.86,.55)*(.60+.80*th)*be*mix(.70,1.45,max(uNight,uWinter*.6)),li); ALBEDO*=1.-.85*li; }
@@ -252,7 +271,11 @@ void fragment(){
 #endif
 }
 #if !defined(SHADOWS) && !defined(GLOW)
-void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); }
+void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz)
+#ifdef MARKED
+    /vMoon      /* a fire's light finds all of it */
+#endif
+    ; }
   else { vec3 so, s=sunIn(vW,ATTENUATION,so)/PI; DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT))+so/PI;
 #ifdef LEAF
 #ifdef LADEN

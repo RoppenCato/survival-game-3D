@@ -36,7 +36,7 @@ func walls() -> void:
 	b.floors("floorP", -4, 4, -4, 4)
 	b.room("wall", -4, 4, -4, 4, {Vector2i(-1, 4): "door", Vector2i(3, 4): "window", Vector2i(-3, 4): "window", Vector2i(4, -1): "window", Vector2i(-4, 1): "window"})
 	b.roof("roof", -4, 4, -4, 4, b.W)
-	for z: int in [-4, 4]: for x: int in [-3, -1, 1, 3]: b.put("wall" if absi(x) == 1 else "gable", x, b.W, z, 0.0 if x >= 0 else PI)
+	for z: int in [-4, 4]: for x: int in [-1, 1, -3, 3]: b.put("wall" if absi(x) == 1 else "gable", x, b.W, z, 0.0 if x >= 0 else PI)      # the walls first: a gable fills all that is left of its half (Fit._fill)
 	for z: int in [-4, 4]: for s: int in [-1, 1]: b.put("gable", s, b.W + 2.0, z, 0.0 if s > 0 else PI)
 	b.timbers(-4, 4, -4, 4)
 	for z: int in [-1, 1]:

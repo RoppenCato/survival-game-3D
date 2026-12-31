@@ -15,8 +15,8 @@ def boards(run, foot):
     L += knot(q(t + .0005, .03, MIDN + .03), q(t + .0005, E - (.10 if foot else .0), MIDN + .03), .150, X, '#bd9a68', .30, 8)
     if foot: L += [timber(q(t + .012, E - .055, MIDN - BW / 2 - .012), q(t + .012, E - .055, MIDN + BW / 2 + .012), .085, .03, X, c=OAK, seg=2)]      # its end bound across
     L.append(timber(q(-.050, .0, -.020), q(-.050, E - (.20 if foot else 0), -.020), .115, .075, X, c=OAK, seg=8, caps=foot))      # the rafter it is nailed to
-    for u in (.42, 1.72) if run == 2 else (.42,):      # the purlins, out from the gable
-        r = .062; L.append(log(q(-.66, u, -.125), q(.085, u, -.125), r, r * .95, ['#8d7252', '#80664a'], None, 9, 4, .05, end=ENDW, knots=1))
+    for u in (.42, 1.72) if run == 2 else (.42,):      # the purlins, out from the gable: they begin in the middle of its boards, or their ends stand in the room
+        r = .062; L.append(log(q(-.50, u, -.125), q(.085, u, -.125), r, r * .95, ['#8d7252', '#80664a'], None, 9, 4, .05, end=ENDW, knots=1))
     return L
 
 def top(run):

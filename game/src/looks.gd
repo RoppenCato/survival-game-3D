@@ -4,8 +4,8 @@ class_name Looks
 ## looks as the one it goes on from does, its better face outward: away from the floor, the way its neighbour's face looks, or toward him.
 
 const OF := {"wall": 3, "half": 3, "daub": 3, "elmW": 2, "window": 2, "door": 2, "rail": 2, "skirt": 4, "roofS": 2}      ## these have looks, so many of each
-const TWO_FACES := {"wall": [2], "half": [1], "daub": [2], "window": [0, 1], "door": [0, 1], "rail": [1]}      ## and of these the two faces differ
-const EVEN := {"wall": [0], "half": [0, 2]}      ## either way round will do: every other stands turned, so that no two side by side have the same knots
+const TWO_FACES := {"half": [1], "daub": [2], "window": [0, 1], "door": [0, 1], "rail": [1]}      ## and of these the two faces differ
+const EVEN := {"wall": [0, 2], "half": [0, 2]}      ## either way round will do: every other stands turned, so that no two side by side have the same knots
 
 const PAIRS := {"roofS": 2}      ## each look of these is one of so many alike, and which of them its place says: the short roof of thatch or of turf (2026-12-31)
 
@@ -54,14 +54,17 @@ static func out(K: Build.Kind, at: Vector3, a: float, R: Array[Build.Piece], him
 	if front != back: return a if back else a + PI
 	var q := beside(K, X, R, but)
 	if q:
-		if absf(sin(q.a - a)) < 0.1: return a if cos(q.a - a) > 0.0 else a + PI
+		var f := q.a + (PI if q.v in EVEN.get(q.k, []) and _every_other(q.x, q.z) else 0.0)      # turned for its knots alone: that is not where it looks
+		if absf(sin(f - a)) < 0.1: return a if cos(f - a) > 0.0 else a + PI
 		# round a corner: if that one's face looks away from this wall, this one's looks away from that wall
 		var to_it := Vector2(q.x - at.x, q.z - at.z)
-		var its := Vector2(sin(q.a), cos(q.a))
+		var its := Vector2(sin(f), cos(f))
 		var mine := Vector2(sin(a), cos(a))
 		return a if (mine.dot(to_it) < 0.0) == (its.dot(-to_it) < 0.0) else a + PI
 	if him != null: return a if (X.affine_inverse() * (him as Vector3)).z >= 0.0 else a + PI
 	return a
+
+static func _every_other(x: float, z: float) -> bool: return posmod(roundi(x) + roundi(z), 4) < 2
 
 ## The wall beside that place that a wall there would go on from: of its own kind before others, in its line before round a corner, the last laid first.
 static func beside(K: Build.Kind, X: Transform3D, R: Array[Build.Piece], but: Build.Piece = null, own := false) -> Build.Piece:
@@ -114,7 +117,7 @@ static func put(g: Snap.Ghost, K: Build.Kind, him: Vector3, by_hand: bool) -> vo
 		var q := beside(K, X, R, null, true)
 		if q and q.v == g.v: g.inward = inward(q, Build.near(q.x, q.z, 3.2))
 	var to := out(K, g.at(), g.a, R, him) + PI * g.inward
-	if g.v in EVEN.get(g.k, []) and posmod(roundi(g.x) + roundi(g.z), 4) < 2: to += PI
+	if g.v in EVEN.get(g.k, []) and _every_other(g.x, g.z): to += PI
 	if cos(to - g.a) < 0.0:
 		g.a = wrapf(g.a + PI, -PI, PI)
 		if g.cut != null: g.cut = g.cut.turned()
