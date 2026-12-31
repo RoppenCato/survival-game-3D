@@ -15,6 +15,8 @@ const ROUND_L := 1 << 22   ## a short roof goes on round the corner of the house
 const ROUND_R := 1 << 23
 const OVER := 1 << 24       ## an inner corner: a ridge lies over its one upper edge, or over the other (OVER2), where another inner corner comes up from beyond it and this one was laid first
 const OVER2 := 1 << 25
+const HIP_L := 1 << 26      ## the ridge over it ends there, at its left end or its right, where the roof falls away to that side as well: its thatch goes on down round the hip
+const HIP_R := 1 << 27
 const HID := 12            ## from this bit on: how much of its left end lies under a lower roof beside it, in steps of an eighth of a metre from the foot up (4 bits), and of its right
 const PLAIN := 2048        ## the boards of its gable are plain ones
 ## LOW2: the foot of a piece's other slope (over the top, or round the corner); LAST: no roof goes on below, though it cannot bend out there
@@ -52,7 +54,7 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 	var x1 := K.ox + K.dx
 	if K.fam == "I":
 		for s: int in 2: if _ridge_ends(p, x1 if s else x0, 1.0 if s else -1.0, R): o |= RIGHT if s else LEFT
-		return o
+		return o | _on_hip(p, R)
 	if K.corner == 1 or K.corner == 2:
 		if K.corner == 2:
 			for i in 2:
@@ -104,6 +106,7 @@ static func ends(p: Build.Piece, all: Array[Build.Piece]) -> int:
 		var by := 0
 		for i in 3: by += int(_full(p, p.X * Vector3(lerpf(x0, x1, 0.15 + 0.35 * i), K.s[2].y + 0.2, top), W))
 		if by > 1: o |= WALLED
+	if o & TOP: o |= _on_hip(p, R)
 	if o & (TOP | WALLED) == 0 and K.corner == 0 and (K.cut == null or K.cut.z0 < top) and _bare(p, x0, x1, top, R): o |= FREE
 	if o & (LEFT | RIGHT) and not carved(p, o): o |= PLAIN
 	return o
@@ -363,6 +366,16 @@ static func bends(p: Build.Piece, R: Array[Build.Piece]) -> int:
 		if absf(l.y) < 0.14 and absf(l.z) < 0.14 and absf(absf(l.x) - p.K.dx) < 0.1: o |= 1 if l.x < 0.0 else 2
 	return o
 
+## At which ends of it the ridge over it stops on a hip: the peak of an outer corner is there, and it does not go on round the house (HIP_L, HIP_R).
+static func _on_hip(p: Build.Piece, R: Array[Build.Piece]) -> int:
+	var o := 0
+	var c := Fit.crest(p.K).origin if p.K.fam != "I" else Vector3(p.K.ox, 0, 0)
+	for q in R:
+		if q.K.corner != 1: continue
+		var l := p.inv * (q.X * Vector3(-1, q.K.up, -1)) - c
+		if absf(l.y) < 0.14 and absf(l.z) < 0.14 and absf(absf(l.x) - p.K.dx) < 0.1 and not under_ridge(q): o |= HIP_L if l.x < 0.0 else HIP_R
+	return o
+
 static func _ridge_ends(p: Build.Piece, e: float, w: float, R: Array[Build.Piece]) -> bool:
 	var at := p.X * Vector3(e + w * 0.3, 0, 0)
 	for q in R:
@@ -388,6 +401,7 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 	if K.fam == "I":
 		for s: float in [-1.0, 1.0]:
 			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Build.shape_of(p.k, p.v), Fit.stretch(K), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))
+			if e & (HIP_R if s > 0.0 else HIP_L): L.more.append([Fit.ridge_end(K, false), Transform3D(Basis.from_scale(Vector3(1, Fit.stretch(K).basis.y.y, Fit.stretch(K).basis.z.z)), Vector3(K.ox + s * K.dx, 0, 0)) * Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3.ZERO), Vector4.ZERO, NO_CUT])
 		return L
 	if K.corner == 1 or K.corner == 2:
 		L.own = Vector4(1.0, pitch, 0, 4.0 if K.corner == 1 else 5.0) if e & LOW else Vector4.ZERO
@@ -448,6 +462,7 @@ static func look(p: Build.Piece, e: int, crest: bool, U: Array[Vector4] = []) ->
 	if crest:
 		for s: float in [-1.0, 1.0]:
 			if e & (RIGHT if s > 0.0 else LEFT): _strip(L, Fit.crest_shape(K, p.id, Looks.turf(p.k, p.v)), Transform3D(Basis.IDENTITY, Vector3(0, Fit.crest(K).origin.y, Fit.crest(K).origin.z)), K.ox + s * K.dx, s, Vector4(0, pitch, LIFT, s * 3.0), Vector2(-99, 99))
+			if e & (HIP_R if s > 0.0 else HIP_L): L.more.append([Fit.ridge_end(K, Looks.turf(p.k, p.v)), Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Fit.crest(K).origin + Vector3(s * K.dx, 0, 0)), Vector4.ZERO, NO_CUT])
 	return L
 
 ## The outermost end of a shape once more, its own end at the tip.

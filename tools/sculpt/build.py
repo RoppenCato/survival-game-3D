@@ -334,6 +334,18 @@ def ridges(nm, vs):
         L += ran((-1, 0, -.03), (1, 0, -.03), .16, .15) + [tube([V(a, sd * .40, .10 if CA < .8 else .19) + 0 for a in np.linspace(-1, 1, 7)], [.014], 5, 8, hx(HAZEL[0]) * 1.1) for sd in (-1, 1)]
         for i in range(2 + v): a = -1 + (i + .5) * 2 / (2 + v); L += [log((a + sd * .035, -sd * .15, (.68 if CA < .8 else .62) + r.uniform(-.03, .05)), (a + sd * .035, sd * .56, (-.04 if CA < .8 else .12) - r.uniform(0, .05)), .034, .029, ['#8a6a46', '#7b5d3e'], None, 7, 4, .07, end=ENDW, knots=1) for sd in (-1, 1)] + [cord([(a - .06, -.05, .53), (a + .06, -.05, .50), (a + .06, .05, .53), (a - .06, .05, .50), (a - .06, -.05, .53)], .011)]
         out(nm + '_%d' % (v + 1), L, .034, .55, None)
+def ridgehip(name, seed=305):
+    """the end of a ridge where a hip begins: the thatch over the top goes on down round it, over the two hips and what lies between them, with its cut end and the rod that holds it. x out from the ridge's end, whose own arch it goes on from"""
+    r = np.random.RandomState(seed); steep = CA < .8; T = np.linspace(-1, 1, 33); A_ = np.linspace(0, 1, 9); t, a = np.meshgrid(T, A_, indexing='ij'); th = t * math.pi / 2; c, s = np.cos(th), np.sin(th); k = (np.abs(c) ** 5 + np.abs(s) ** 5) ** -.2; free = ss(1, .84, np.abs(t))      # its outline is a square with round corners, as the roof under it
+    rag = .05 * (noise(T * 7 + seed, 2) - .5) * 2 * free[:, 0]; d = a * (.62 + rag[:, None]); n = .36 - .055 * a ** 2 + (.030 * (noise(t * 5 + seed, a * 2) - .5) + .013 * (noise(t * 20, a * 2 + seed) - .5)) * free * ss(0, .3, a)
+    bend = .12; dd = np.sqrt(d * d + bend * bend) - bend; Y = CA * dd + SA * n * ss(0, .30, d); Z = CA * n - SA * dd + n * (1.358 - CA) * (1 - ss(0, .34, d)); Z = Z + (.115 if steep else .085) * np.sin(2 * np.abs(th)) ** 2 * ss(.15, 1, a)      # over what swells along the hips
+    P = np.stack([Y * k * c, Y * k * s, Z], 2); col = lerp(np.broadcast_to(hx('#c2a159'), P.shape), hx('#90743b'), ss(.35, .75, noise(t * 17 + seed, a * 2))[..., None] * .8) * (.92 + .14 * a)[..., None]; top = facing(skin(P, col), (0, 0, 1)); L = [top]; G = top.n.reshape(P.shape)
+    e = P[:, -1]; h = np.linspace(0, 1, 3)[None, :, None]; down = np.stack([-SA * c[:, 0], -SA * s[:, 0], np.full(len(T), -CA)], 1); L.append(facing(skin(e[:, None] + down[:, None] * .13 * h, hx('#a98945') * (.9 - .4 * h) * (.7 + .5 * noise(t[:, :1] * 30, h[..., 0] * 3))[..., None]), (1, 0, -.3)))
+    m = 44; z = r.uniform(-.95, .95, m); at = lambda X: np.stack([np.interp(z, T, X[:, i]) for i in range(3)], 1); g = at(P[:, -1] - P[:, -2]); g /= np.linalg.norm(g, axis=1, keepdims=True); L.append(straws(at(e) - g * .05 + at(down) * r.uniform(.005, .09, m)[:, None], g + r.normal(0, .05, (m, 3)), at(G[:, -1]), .10, .014, seed, ['#d3b56d', '#b89a55', '#9c7f43']))
+    hoop = []
+    for j in range(0, len(T), 2): i = np.interp(.40, Y[j], np.arange(9)); q, u = int(i), i % 1; p = P[j, q] * (1 - u) + P[j, q + 1] * u; hoop.append(p + G[j, q + 1] * .016 * free[j, 0] if 0 < j < len(T) - 1 else V(0, math.copysign(.40, T[j]), .10 if steep else .19))
+    L.append(tube(hoop, [.014], 5, 30, hx('#825f3e') * 1.1)); out(name, L, .034, .55, None)
+if want('ridgeO'): pitch(2, 2); ridgehip('piece.ridgeO.0'); pitch(1, 2); ridgehip('piece.ridgeLO.0')
 if want('ridge'): pitch(2, 2); ridges('bRidge', 2)
 if want('ridgeL'): pitch(1, 2); ridges('bRidgeL', 1)
 # ---- the rest
