@@ -9,6 +9,7 @@ const LIST := [      ## [the kind, the craft, the rank, the seed, what else]: wh
 	["long2", "farmer", 2, 1], ["veranda2", "fisher", 1, 1], ["loft1", "merchant", 2, 1], ["turf1", "thrall", 0, 1], ["cross1", "merchant", 2, 1], ["house2", "fisher", 1, 1],
 	["store3", "", 0, 1], ["store4", "", 2, 1], ["store5", "", 1, 1], ["store6", "", 1, 1], ["byre2", "", 1, 1], ["smithy1", "", 1, 1], ["boathouse1", "", 1, 1],
 	["long3", "fisher", 1, 1], ["long4", "smith", 1, 1], ["veranda3", "fisher", 1, 1],
+	["hall1", "jarl", 2, 1], ["inn1", "merchant", 1, 1],      # for the south; none stands at home
 	["byre2t", "", 1, 1, {"turf": true, "wall": "logs", "at": 2, "side": 1}], ["boathouse1t", "", 1, 1, {"roof": "roofT", "west": "gable", "tar": true}]]
 const H := PI / 2.0
 const W := 2.8
@@ -164,7 +165,7 @@ func all_of(p: Build.Piece) -> Array:
 		var at := (p.X * (q[1] as Transform3D)).origin - O
 		var proud: bool = plan.proud.size() > 0 and Vector2(at.x - plan.proud[0], at.z - plan.proud[1]).length() < plan.proud[2] + 0.8
 		if n.begins_with("windTop") and not proud: continue
-		var g := ("proud" if proud else "board") if n.begins_with("wind") else "rim" if n.begins_with("bayLid") or n.begins_with("baySill") else "timber" if n.begins_with("eave") or n == "wallPost" or n.begins_with("bay") else "foot" if n.begins_with("foot") else "crest" if roof and absf(q[2].w) == 3.0 else own
+		var g := ("proud" if proud else "board") if n.begins_with("wind") else "rim" if n.begins_with("bayLid") or n.begins_with("baySill") or n.begins_with("bayRoof") or n.begins_with("bayRim") else "timber" if n.begins_with("eave") or n == "wallPost" or n.begins_with("bay") else "foot" if n.begins_with("foot") else "crest" if roof and absf(q[2].w) == 3.0 else own
 		o.append([Bake.plain(q[0], n) if g == "board" else q[0], p.X * (q[1] as Transform3D), q[2], q[3], no, Vector4(-1, 0, 0, 0), g, p.trim[i]])
 	if p.leaf_rid.is_valid(): o.append([Build.shape_of("leaf"), Build._leaf_at(p), Vector4.ZERO, Eaves.NO_CUT, no, Vector4(-1, 0, 0, 0), "leaf", p.leaf_rid])
 	return o
@@ -289,11 +290,13 @@ func bake() -> void:
 			Bake.laid(near_, h, Transform3D(Basis.IDENTITY, -O) * p.X, tint(p, g))
 			of[p.k] = of.get(p.k, 0) + h.i.size() / 3
 			weathered(near_, from, g)
+			if g == "turf": _sod.append([from, near_.v.size(), p.X.origin.y - O.y])
 		if p.K.fam == "W": _backed(p, whole)
 		if p.k in ["wall", "gable", "gableL"]: _backed(p, near_, true)
 	var t1 := Time.get_ticks_msec()
 	if main.args.has("count"): say("   %s" % [of])
 	var had := near_.i.size() / 3
+	_bury(near_)
 	if main.args.bake != "near" or main.args.has("cull"): near_ = Bake.seen(near_, 0.9, false, 24)      # what one piece hides of another
 	near_ = Bake.welded(near_)
 	var was := whole.i.size() / 3
@@ -306,8 +309,8 @@ func weathered(h: Bake.Heap, from: int, g: String) -> void:
 	var sod := Color(Shades.IS.sod)
 	if g in ["timber", "wall", "high", "gable"]:
 		for q: Array in plan.sods: for j in range(from, h.v.size()):
-			var top := plan.height(q[0], h.v[j].x, h.v[j].z, h.v[j].x, h.v[j].z)
-			if top > -0.5: h.v[j].y = minf(h.v[j].y, q[1] + top + 0.10)
+			var top := plan.sod(q[0], h.v[j].x, h.v[j].z)
+			if top > -0.5: h.v[j].y = minf(h.v[j].y, q[1] + top + clampf(remap(top, -0.2, 0.4, -0.14, 0.10), -0.14, 0.10))
 	for j in range(from, h.v.size()):
 		var v := h.v[j]
 		var a := 0.0
@@ -319,12 +322,33 @@ func weathered(h: Bake.Heap, from: int, g: String) -> void:
 			a = plan.moss + 0.42 * (1.0 - smoothstep(0.15, 1.9, top - v.y)) if plan.moss > 0.0 else 0.0
 		else:
 			var f := 1.0 + 0.16 * _noise.get_noise_3d(v.x * 0.45, v.y * 0.30, v.z * 0.45 + plan.no * 31.0)
-			if g == "turf" and h.n[j].y > 0.35 and h.c[j * 4 + 1] < 80 and plan.sods.any(func(q: Array) -> bool: return plan.height(q[0], v.x, v.z, v.x, v.z) > 0.0):      # a bare spot in the sod is black as a hole where no blades stand round it any more
-				h.c[j * 4] = roundi(sod.r8 * 0.66)
-				h.c[j * 4 + 1] = roundi(sod.g8 * 0.62)
-				h.c[j * 4 + 2] = roundi(sod.b8 * 0.62)
+			if g == "turf" and h.c[j * 4 + 1] < 80 and h.n[j].y > 0.0 and plan.sods.any(func(q: Array) -> bool: return plan.height(q[0], v.x, v.z, v.x, v.z) > 0.0):      # a bare spot in the sod is black as a hole where no blades stand round it any more
+				h.c[j * 4] = roundi(sod.r8 * 0.94)
+				h.c[j * 4 + 1] = roundi(sod.g8 * 0.92)
+				h.c[j * 4 + 2] = roundi(sod.b8 * 0.90)
 			for z in 3: h.c[j * 4 + z] = clampi(roundi(h.c[j * 4 + z] * f), 0, 255)
 		h.c[j * 4 + 3] = clampi(roundi(a * 255.0), 0, 255)
+
+## The log at the foot of a piece of sod belongs at the eaves. Where the sod goes on below it, over the wall or a row further up, it lies under that sod and not out through it.
+var _sod := []
+func _bury(h: Bake.Heap) -> void:
+	var at := {}
+	var logs := PackedInt32Array()
+	for q: Array in _sod: for j in range(q[0], q[1]):
+		var r := h.c[j * 4]
+		var gr := h.c[j * 4 + 1]
+		if gr > r:
+			var key := Vector2i(floori(h.v[j].x * 2.0), floori(h.v[j].z * 2.0))
+			if not at.has(key): at[key] = PackedFloat32Array()
+			at[key].append(h.v[j].y)
+		elif r < 140 and gr > h.c[j * 4 + 2] and h.v[j].y < q[2] + 0.30: logs.append(j)      # further up it is earth between the blades
+	for j in logs:
+		var v := h.v[j]
+		var key := Vector2i(floori(v.x * 2.0), floori(v.z * 2.0))
+		var under := 0
+		for a in range(-1, 2): for b in range(-1, 2): for y: float in at.get(key + Vector2i(a, b), PackedFloat32Array()): if y < v.y - 0.12 and y > v.y - 0.8: under += 1
+		if under > 8: h.v[j].y -= 0.30
+	_sod.clear()
 
 static var _noise := _made_noise()
 static func _made_noise() -> FastNoiseLite:

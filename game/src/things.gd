@@ -489,7 +489,7 @@ func _make(g: int) -> void:
 	var tint := Color(raw[g * 16 + 12], raw[g * 16 + 13], raw[g * 16 + 14])
 	var on := S.SHADOW_CASTING_SETTING_ON if k.cast else S.SHADOW_CASTING_SETTING_OFF
 	var m: Material = mats[k.mat]
-	_heart = at * Data.mesh(k.name, 0).get_aabb().get_center() if raw[g * 16 + 15] > -0.5 else xf(g) * heart_of(raw[g * 16 + 15])
+	_heart = at * Data.mesh(k.name, 0).get_aabb().get_center()
 	var near := Vector2(k.full, k.melt)
 	var far := Vector2(k.end, k.melt_end)
 	if k.lods < 2: _add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, far, on, at, tint)
@@ -507,11 +507,6 @@ func _make(g: int) -> void:
 	if off[g] != 0:
 		for r in L: S.instance_set_visible(r, false)
 	_far_show(g, false)
-
-## A piece of a house (tools/world/homes.py) comes and goes with the whole house, not each by itself: where the house's middle lies in the piece's own axes, packed into the row's last number (homes_make.gd, heart).
-static func heart_of(q: float) -> Vector3:
-	var n := int(-1.0 - q)
-	return Vector3((n & 127) / 4.0 - 16.0, (n >> 14) / 4.0 - 10.0, (n >> 7 & 127) / 4.0 - 16.0)
 
 ## How its foot follows the ground where it stands.
 func _foot_at(k: Kind, at: Transform3D) -> Vector4:
