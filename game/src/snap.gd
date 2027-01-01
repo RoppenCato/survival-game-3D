@@ -449,7 +449,9 @@ static func _in_way(g: Ghost) -> void:
 ## Whether it is the height itself that he chooses with the wheel (a floor), and not how much higher or lower than it would lie.
 static func levels(K: Build.Kind) -> bool: return K.fam == "F" or K.fam == "f"
 
-## The heights a floor can have here: just over the ground under all of it (without posts a little in it, too), and as high as its posts or its footing reach; what has neither may be set on something higher.
+## The heights a floor can have here: without posts just over the ground under all of it, or a little in it; as high as its posts or its footing reach; what has neither may be set on something higher.
+## One on posts may run into a slope as far as its lowest corner is clear of the ground, as it may when it is laid beside another (Robin, 2027-01-02: a walk from a pier up the shore "wouldnt let me put floors with
+## legs at certain heights. Its as if the ground didnt allow it": each was lifted over the highest ground under it), and never under the water.
 static func heights(g: Ghost) -> Vector2:
 	var lo := 1e9
 	var hi := -1e9
@@ -460,7 +462,10 @@ static func heights(g: Ghost) -> Vector2:
 		lo = minf(lo, y)
 		hi = maxf(hi, y)
 	var K: Build.Kind = Build.KIND[g.k]
-	if g.k == "floorP": return Vector2(hi + 0.05, maxf(hi + 0.05, lo + Build.DEEP - 0.3))
+	if g.k == "floorP":
+		var water: Variant = Land.fresh(g.x, g.z)
+		var least := maxf(lo + 0.05, (water if water != null else 0.0) + 0.1) if lo < hi - 0.1 else hi + 0.05
+		return Vector2(minf(least, hi + 0.05), maxf(hi + 0.05, lo + Build.DEEP - 0.3))
 	return Vector2(minf(hi, lo + 0.5) - 0.3, maxf(hi + 0.05, lo + K.legs - 0.03) if K.legs > 1.0 else hi + Build.WALL * 3.0)
 
 static func _to_level(g: Ghost) -> void:
