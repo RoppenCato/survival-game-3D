@@ -26,6 +26,7 @@ const HOME := [
 	["postH", 0, Vector3(-1, 0, 12.5), Vector3(-2.2, -0.25, 9.8), 0.0], ["prowP", 0, Vector3(-1, 0, 12.5), Vector3(0.2, -0.25, 9.8), 0.0], ["poleA", 0, Vector3(5, 0, 11), Vector3(5.6, -0.25, 8.6), 0.0], ["poleB", 0, Vector3(-7, 0, 11), Vector3(-7.2, -0.25, 8.6), 0.0],
 	["kale", 0, Vector3(3, 0, 10), Vector3(2.4, -0.25, 7.6), 0.0], ["herbs", 0, Vector3(3, 0, 12), Vector3(2.4, -0.25, 9.4), 0.0], ["plot", 0, Vector3(-4, 0, 11), Vector3(-4.6, -0.25, 8.2), 0.0], ["rose", 0, Vector3(6.5, 0, 7.5), Vector3(5.2, -0.25, 5.2)],
 	["patch", 0, Vector3(4, 0, 8), Vector3(4.6, -0.25, 6.6)], ["juniper", 0, Vector3(-5, 0, 8), Vector3(-5.4, -0.25, 5.4)], ["bedA", 0, Vector3(3, 0, 7), Vector3(3.0, -0.25, 4.7)], ["lampP", 0, Vector3(-1, 0, 13), Vector3(1.2, -0.25, 11.2)],
+	["taflB", 0, Vector3(9, 0, 8.6), Vector3(9, 0.5, 7.0)], ["runeT", 0, Vector3(7, 0, 13), Vector3(7.4, -0.25, 11.0), 0.0], ["skullP", 0, Vector3(-7, 0, 14), Vector3(-6.4, -0.25, 11.6), 0.0],
 	["runeS", 0, Vector3(-3, 0, 13), Vector3(-3.6, -0.25, 11.0), 0.0], ["dryF", 0, Vector3(-9, 0, 1), Vector3(-7.4, -0.25, -0.6), PI / 2.0], ["dryH", 0, Vector3(-9, 0, 4), Vector3(-7.6, -0.25, 2.6), PI / 2.0], ["wash", 0, Vector3(10, 0, 3), Vector3(8.4, -0.25, 1.6), PI / 2.0], ["skeps", 0, Vector3(10, 0, -2), Vector3(8.2, -0.25, -3.0), PI / 2.0],
 	["prop", 0, Vector3(-7, 0, -4), Vector3(-4, 1.4, -4)], ["prop", 2, Vector3(7, 0, 4), Vector3(4, 1.4, 4)]]
 
@@ -45,6 +46,7 @@ func walls() -> void:
 		for x: int in [-3, -1, 1, 3]: b.put("beam", x, b.W, z)
 	b.put("table", 0.0, 0, 0.0)
 	b.put("chest", 3.3, 0, 0.0, -PI / 2.0)
+	b.put("elmTable", 9.0, -0.25, 7.0)
 
 ## The ghost of a form as he would have it who stands there and looks so.
 func ghost(q: Array) -> Snap.Ghost:

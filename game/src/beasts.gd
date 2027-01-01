@@ -25,7 +25,7 @@ static var _rng := RandomNumberGenerator.new()
 
 static func _kinds() -> Dictionary:
 	var K := {
-		"boar": {"n": "Boar", "foe": true, "hp": 84.0, "dmg": 30.0, "see": 9.5, "run": 8.0, "r": 0.55, "len": 0.75, "tall": 0.95, "pace": [0.59, 3.8]},
+		"boar": {"n": "Boar", "foe": true, "hp": 110.0, "dmg": 54.0, "see": 9.5, "run": 8.0, "r": 0.55, "len": 0.75, "tall": 0.95, "pace": [0.59, 3.8]},
 		"deer": {"n": "Deer", "hp": 46.0, "see": 0.0, "run": 8.4, "r": 0.5, "len": 0.8, "tall": 1.45, "pace": [0.79, 6.8]},
 		"cow": {"n": "Cow", "tame": true, "hp": 90.0, "see": 0.0, "run": 3.6, "r": 0.62, "len": 1.0, "tall": 1.35, "pace": [0.65, 4.7]},
 		"sheep": {"n": "Sheep", "tame": true, "hp": 30.0, "see": 0.0, "run": 4.6, "r": 0.36, "len": 0.5, "tall": 0.8, "pace": [0.57, 3.6]},

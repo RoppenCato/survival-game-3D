@@ -39,6 +39,7 @@ func tick(dt: float) -> void:
 	var room := get_parent_control().size
 	position = Vector2(minf(m.x + 20.0, room.x - s.x - 8.0), clampf(m.y + 18.0, 8.0, room.y - s.y - 8.0))
 	if m.x + 20.0 + s.x > room.x - 8.0: position.x = m.x - s.x - 14.0
+	if _what.get("still"): position = Vector2(28.0, (room.y - s.y) / 2.0)      # of no pointer's: the bed he lies in
 
 const PAD := 14.0
 const RARE := Color("2f7d38")          ## the green of it on vellum; on dark wood RARE_LIT

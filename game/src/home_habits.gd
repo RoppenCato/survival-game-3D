@@ -5,13 +5,14 @@ extends RefCounted
 
 ## Callings of the villages' that fit each, what is his own ("warden": he makes the round; "singer", "teller"), and how he stands with nothing in his hands (Ways.HANDS).
 const TAGS := {"sven": ["fisher", "singer"], "eskil": ["farmer", "warden"], "dunstan": ["woodcutter"], "vagn": ["hunter", "quiet_one"], "signe": ["fisher", "shipwright"], "gro": ["cook", "farmer"], "wilfred": ["carter", "farmer"],
-	"tola": ["weaver", "herbs", "quiet_one"], "stig": ["cooper", "warden", "teller"], "hrafn": ["woodcutter", "teller"], "hervor": ["farmer", "hunter"], "skuli": ["farmer", "fisher"], "arnor": ["smith"]}
+	"tola": ["weaver", "herbs", "quiet_one"], "stig": ["cooper", "warden", "teller"], "hrafn": ["woodcutter", "teller"], "hervor": ["farmer", "hunter"], "skuli": ["farmer", "fisher"], "arnor": ["smith"], "butcher": ["butcher", "kitchen"]}
 const STANDS := {"sven": "fisher", "signe": "fisher", "tola": "weaver", "gro": "weaver", "arnor": "smith"}
 const FIGHTS := ["shield", "axe", "sword", "wall", "spear", "torch"]      ## who is good at one of these practises
 
 ## Three or four things a day, at an hour, by which one comes to know them.
 const HABIT := {
-	"arnor": [[6.7, "smith"], [9.8, "h_yard"], [12.3, "whittle"], [15.0, "bench"], [20.0, "h_tafl"]],
+	"butcher": [[6.5, "h_carve"], [9.4, "h_wood"], [12.6, "h_doze"], [14.0, "h_carve"], [17.0, "h_carve"], [20.1, "h_tafl"]],
+	"arnor": [[6.5, "h_grind"], [6.7, "smith"], [9.8, "h_yard"], [12.3, "whittle"], [15.0, "bench"], [20.0, "h_tafl"]],
 	"sven": [[6.4, "angle"], [10.4, "net"], [13.0, "h_doze"], [16.0, "goods"], [20.2, "h_lyre"]], "eskil": [[6.6, "h_round"], [9.9, "h_spar"], [12.8, "h_doze"], [17.2, "h_round"]],
 	"dunstan": [[7.0, "split"], [9.7, "h_spar"], [14.6, "split"], [19.8, "h_tafl"]], "vagn": [[6.2, "look"], [11.0, "h_hone"], [15.2, "whittle"], [17.6, "h_wood"]],
 	"signe": [[6.8, "h_net"], [11.2, "goods"], [14.0, "lapnet"], [17.4, "look"]], "gro": [[6.6, "h_wood"], [10.6, "cut"], [16.2, "pot"], [17.6, "h_sweep"]],
@@ -20,7 +21,10 @@ const HABIT := {
 	"hervor": [[7.2, "h_hone"], [9.8, "h_spar"], [14.2, "weed"], [16.4, "h_glima"]], "skuli": [[7.8, "h_wood"], [10.1, "h_spar"], [13.4, "h_glima"], [18.0, "h_poke"]]}
 
 ## His own errands. "ring", "yard", "table", "before", "gate", "edge", "new": src/home_ground.gd.
+const WORK := ["h_carve", "h_grind"]      ## only while he has something in hand (Crafts.has_work)
 const MORE := {
+	"h_carve": {"who": ["butcher"], "w": 9.0, "wet": 9.0, "h": [6.4, 19.4], "again": 0.0, "twice": true, "steps": [{"to": "board", "do": "cut", "t": [45, 80], "r": 60, "talk": false}]},
+	"h_grind": {"who": ["smith"], "w": 6.0, "wet": 6.0, "h": [6.4, 19.4], "again": 0.2, "twice": true, "steps": [{"to": "stone", "do": "hone", "t": [35, 60], "r": 60, "talk": false}]},
 	"h_new": {"who": ["all"], "w": 7.0, "eve": 2.0, "wet": 0.0, "h": [5.4, 21.4], "with": 2, "again": 0.5, "key": "look", "steps": [{"to": "new", "do": "", "t": [6, 10], "r": 60}]},
 	"h_wood": {"who": ["all"], "not": ["smith"], "w": 1.0, "wet": 0.8, "eve": 0.8, "h": [5.4, 20.8], "best": [16.6, 18.4], "again": 3.0, "key": "firewood", "steps": [
 		{"to": "pile", "do": "take_up", "t": [2, 3]},
@@ -53,7 +57,7 @@ const LOW := {"eat_bowl": "eat_low", "whittle": "whittle_low", "comb": "comb_low
 const LOWER := 0.36
 
 ## What one of them is at, for the small line under his name (Angus, GD, 2026-12-31: "try what they are doing in the second line"); by the errand. What is not here (a meal, a sleeper) one sees for oneself, and his calling stands there instead.
-const SAYS := {"water": "fetching water", "split": "splitting wood", "firewood": "seeing to the fire", "h_wood": "seeing to the fire", "h_poke": "seeing to the fire", "pot": "cooking", "fish": "hanging fish", "angle": "fishing", "cut": "cutting up supper",
+const SAYS := {"h_carve": "cutting up a beast", "h_grind": "putting an edge on", "water": "fetching water", "split": "splitting wood", "firewood": "seeing to the fire", "h_wood": "seeing to the fire", "h_poke": "seeing to the fire", "pot": "cooking", "fish": "hanging fish", "angle": "fishing", "cut": "cutting up supper",
 	"mow": "mowing", "rake": "raking hay", "weed": "in the garden", "spin": "spinning", "wash": "washing", "take_in": "taking in the wash", "weave": "weaving", "smith": "at the forge", "tool": "at the forge", "bench": "at the bench", "net": "mending nets",
 	"lapnet": "mending nets", "h_net": "mending nets", "whittle": "whittling", "fire_whittle": "whittling", "goods": "carrying goods", "h_sweep": "sweeping", "h_round": "on his round", "h_herbs": "picking herbs", "h_hone": "honing a blade",
 	"h_twine": "making rope", "h_spar": "at practice", "h_glima": "wrestling", "h_dice": "at dice", "h_tafl": "at tafl", "h_lyre": "playing", "h_tell": "telling a story"}

@@ -18,7 +18,7 @@ const STONE := ["skirtS", "found", "stoneW", "stoneT", "hearth", "hearthB", "fir
 const BEDS := ["bed", "bedC", "benchW", "benchB"]          ## what he can sleep in
 const STRAW := ["bed", "rug", "bearRug"]      ## what his feet and the mallet hear
 const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "hearthB", "fireC", "fireS", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
-const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "hearthB", "fireC", "fireS", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
+const NO_GRASS := ["smokeH", "floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "hearthB", "fireC", "fireS", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const EDGE := 0.35             ## nor so far beside these: a bit of the ground's picture is half a metre wide, and blades lean
 const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "seat", "elmBench"]      ## a thing may stand on these
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW", "prop", "hood", "hung"]   ## the eye goes over and through these
@@ -41,10 +41,14 @@ const OURS := {"gate": Gate.OF, "floorP": {"like": "floor", "n": "Floor on posts
 	# a roof over a bed before he builds houses (src/camp.gd): poles and spruce boughs, open to the front
 	"leanTo": {"like": "bench", "n": "Shelter", "thing": "leanTo", "c": {"wood": 8, "fiber": 6}, "vars": 1, "after": "chest", "b": [[0, 1.02, -0.14, 1.26, 0.10, 1.56, -0.70], [0, 2.0, 1.02, 1.3, 0.08, 0.08]],
 		"w": [[-1.24, -1.24, 0, 2.1, 0.09, 1.04, 1.04], [1.24, 1.24, 0, 2.1, 0.09, 1.04, 1.04], [-1.24, 1.24, 0, 0.95, 0.10, -0.62, -0.62]], "d": [1.30, -1.26, 1.10, 0.28, 2.18], "r": 1.75},
+	# what his craftsmen ask for (src/crafts.gd)
+	"hookB": {"like": "bench", "n": "Meat hooks", "thing": "hookBeam", "c": {"wood": 8, "rope": 1}, "vars": 1, "after": "butch", "b": [[0, 2.35, 0, 1.38, 0.14, 0.12], [-1.25, 1.2, 0, 0.12, 1.2, 0.5], [1.25, 1.2, 0, 0.12, 1.2, 0.5]], "w": [[-1.25, -1.25, 0, 2.4, 0.14, -0.4, 0.4], [1.25, 1.25, 0, 2.4, 0.14, -0.4, 0.4]], "r": 1.7},
+	"smokeH": {"like": "bench", "n": "Smoking hut", "thing": "smokeHut", "c": {"wood": 14, "stone": 8, "fiber": 6}, "vars": 1, "after": "hookB", "b": [[0, 0.95, 0, 0.85, 0.95, 0.85], [0, 2.15, 0, 0.5, 0.28, 0.9]], "w": [[-0.35, 0.35, 0, 2.4, 0.5, -0.35, 0.35]], "r": 1.7},
 	"charClamp": {"like": "bench", "n": "Charcoal clamp", "thing": "charClamp", "c": {"wood": 8, "stone": 4}, "vars": 1, "after": "butch", "b": [[0, 0.42, 0, 0.85, 0.42, 0.85]], "w": [[0, 0, 0, 0.86, 0.90]], "r": 1.5},
 	"furnace": {"like": "bench", "n": "Furnace", "thing": "furnace", "c": {"stone": 18, "wood": 4}, "vars": 1, "after": "charClamp", "b": [[0, 0.58, 0, 0.42, 0.58, 0.42]], "w": [[0, 0, 0, 1.16, 0.46]], "r": 1.3},
 	"smithHearth": {"like": "bench", "n": "Smith's hearth", "thing": "smithHearth", "c": {"stone": 16, "wood": 6, "leather": 3}, "vars": 1, "after": "loom", "b": [[0, 0.40, 0, 0.56, 0.40, 0.45], [1.15, 0.45, 0, 0.45, 0.45, 0.26]], "w": [[-0.16, 0.16, 0, 0.80, 0.44], [0.95, 1.45, 0, 0.95, 0.26]], "r": 1.9, "out": 1.2},      # out: its smoke gathers under the roof before it (forge.gd)
 	"anvil": {"like": "bench", "n": "Anvil", "thing": "anvil", "c": {"wood": 4, "stone": 4, "copperBar": 2}, "vars": 1, "after": "smithHearth", "b": [[0, 0.38, 0, 0.27, 0.38, 0.25]], "w": [[0, 0, 0, 0.78, 0.27]], "r": 0.9},
+	"grindS": {"like": "bench", "n": "Grindstone", "thing": "grindstone", "c": {"wood": 4, "stone": 6}, "vars": 1, "after": "anvil", "b": [[0.07, 0.4, 0, 0.3, 0.4, 0.36]], "w": [[0, 0, 0, 0.78, 0.32]], "r": 0.95},
 	# Skuggaby's lamp, the thanks for the bell (quest.bell): one is his in every home, more for copper
 	"copperLamp": {"like": "torch", "n": "Copper lamp", "thing": "", "c": {"copperBar": 1, "leather": 1}, "loss": 5.0, "vars": 1, "after": "torch", "b": [[0, -0.13, 0.17, 0.13, 0.22, 0.19]], "w": null, "r": 0.4, "fire": 0.15, "at": -0.236, "out": 0.25},
 	# what the achievements give (src/feats.gd)

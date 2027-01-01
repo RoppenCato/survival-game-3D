@@ -132,7 +132,7 @@ static func whole(kind: String, from := 0) -> Dictionary:
 const CLOTH := {
 	"bone": {"n": "White", "c": "f1ecdf"}, "red": {"n": "Madder red", "c": "96392c"}, "blue": {"n": "Woad blue", "c": "35587f"}, "yellow": {"n": "Weld yellow", "c": "c9973a"},
 	"green": {"n": "Green", "c": "4a6f3e"}, "brown": {"n": "Walnut brown", "c": "5f4029"}, "black": {"n": "Black", "c": "2a272b"}, "purple": {"n": "Lichen purple", "c": "74406a"}}
-const PATTERN := {"plain": {"n": "Plain"}, "stripes": {"n": "Stripes"}, "checks": {"n": "Checks"}, "border": {"n": "Border"}, "lozenge": {"n": "Lozenges"}}      ## in the order the sail's shader numbers them
+const PATTERN := {"plain": {"n": "Plain"}, "stripes": {"n": "Stripes"}, "checks": {"n": "Checks"}, "border": {"n": "Border"}, "lozenge": {"n": "Lozenges"}, "sun": {"n": "The sun's wheel"}}      ## in the order the sail's shader numbers them
 const PAINT := {
 	"red": {"n": "Red ochre", "c": "96392c"}, "bone": {"n": "Chalk white", "c": "d8ccb0"}, "yellow": {"n": "Yellow ochre", "c": "c9973a"}, "blue": {"n": "Blue", "c": "35587f"},
 	"green": {"n": "Green", "c": "4a6f3e"}, "black": {"n": "Tar black", "c": "2a272b"}}
@@ -175,9 +175,11 @@ const EXTRA := [
 ## The lessons of before 2026-12-30 opened a row whole: who has had one keeps all of it.
 const ONCE := {"l_dyes": ["sail_a", "sail_b"], "l_patterns": ["pattern"], "l_paints": ["trim", "paint_a", "paint_b"], "l_heads": ["head"]}
 
-## Whether he can give her that: it is free, bought, learnt in the old way, or she wears it already.
+## Whether he can give her that: it is free, bought, learnt in the old way, or she wears it already; the sun's wheel nobody sells (Feats, "waters").
 static func may(row: String, choice: String) -> bool:
 	if choice in FREE[row] or Grounds.gratis(): return true
+	if choice == "sun": return Feats.won("waters")
+	if row == "sail_b" and choice == "red" and Feats.won("waters"): return true      # or it would be white on white
 	var held: Dictionary = Play.S.held
 	for l: String in ONCE: if held.has(l) and row in ONCE[l]: return true
 	for x: Dictionary in EXTRA:

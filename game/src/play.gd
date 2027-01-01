@@ -37,7 +37,7 @@ static func fresh() -> Dictionary:
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {"camp": 1, "meals": 1, "newcastle": 1}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "wayside": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
-		"water": Waters.HOME, "world": "", "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}, "steps": {}}, "belt": [], "fish": {}, "fishing": {}}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
+		"water": Waters.HOME, "world": "", "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "crafts": {}, "honed": {}, "feats": {"v": 2, "begun": {}, "won": {}, "steps": {}}, "belt": [], "fish": {}, "fishing": {}}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
 		# which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
 static func start() -> void:
@@ -530,6 +530,7 @@ static func converse(who: String, t: Array, then := Callable(), q: Variant = nul
 static func speak() -> void:
 	if talk == null:
 		var w := _words()
+		if w[0].is_empty(): return w[1].call()      # nothing new: what he does for him (src/crafts.gd)
 		converse("Arnor", w[0], w[1])
 		return
 	talk.i += 1
@@ -610,7 +611,9 @@ static func what() -> Variant:
 		var o = Ch1.carry(p)
 		if o == null: o = Runes.carry(p)
 		if o: return o
-		var t = near((Things.tables + pieces("butch")).filter(func(q): return not Fight.lies_on(q)), 2.6)
+		var his = Crafts.carry(p)
+		if his: return his
+		var t = near((Things.tables + pieces("butch")).filter(func(q): return not Fight.lies_on(q) and not Crafts.has(q)), 2.6)
 		if t: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
 		var more = Fight.besides(p)
 		if more: return more
@@ -630,7 +633,7 @@ static func what() -> Variant:
 	var far := func(q) -> float: return Vector2(q.x - p.x, q.z - p.z).length()
 	var A = Main.it.smith      # what he has of the story comes before all else; something small he wants does not: he stood by the boat he had given, and she could not be boarded
 	if A and A.d < (3.3 if Folk.had == A else 2.7) and absf(A.y - p.y) < 1.5:
-		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() or Ch2.arnor_waits() else A.d * 0.7, speak, {"who": A})
+		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, Crafts.waits(A, p) if mark() or Ch2.arnor_waits() else A.d * 0.7, speak, {"who": A})
 	var laid = Fight.on_table()
 	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -1.6, Fight.butcher.bind(laid))
 	var dead = Fight.body()
@@ -644,13 +647,14 @@ static func what() -> Variant:
 	for b in Things.beds + Build.pieces.filter(func(q: Dictionary) -> bool: return q.k in Build.BEDS) + Village.beds:
 		if absf(b.x - p.x) < 2.0 and absf(b.z - p.z) < 2.0: _at_bed(b, far.call(b), p, add)
 	for b in Things.chests + pieces("chest"):
-		if far.call(b) < 1.7 and absf(b.y - p.y) < 1.0: add.call("Open the chest", b.x, b.y + 0.9, b.z, far.call(b) - 0.2, func(): UI.open("bag", chest_id(b)))
+		if far.call(b) < 1.7 and absf(b.y - p.y) < 1.0: add.call("Open %s's chest" % Crafts.owner_of(chest_id(b)) if Crafts.owner_of(chest_id(b)) else "Open the chest", b.x, b.y + 0.9, b.z, far.call(b) - 0.2, func(): UI.open("bag", chest_id(b)))
 	var bench = near(benches(), 1.9)
 	if bench: add.call("Work at the bench", bench.x, bench.get("y", p.y) + 1.35, bench.z, far.call(bench) + 0.1, func(): UI.open("bag", "at:bench"))
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
 	Keeps.what(add, p)
+	Crafts.what(add, p)
 	Decor.what(add, p)
 	RaidLoot.what(add, p)
 	Trolls.what(add, p)
@@ -728,7 +732,7 @@ static func sleep(b: Dictionary) -> void:
 		place_arnor(true)
 		wake_at(b.x, b.z, b.y)
 		did("slept")
-		Keeps.woke(b)
+		Rested.from(b)
 		save(), 1.6, "Night")
 
 static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> void:

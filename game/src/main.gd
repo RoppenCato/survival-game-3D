@@ -29,6 +29,7 @@ var snd := Snd.new()
 var by_hand := false      ## a test moves time itself
 var hands := Hands.new()
 var smith := Smith.new()  ## Arnor
+var butcher: Butcher = null      ## and the butcher at his home
 var wake := Vector3.ZERO  ## where he first wakes, by the wreck
 var gale := 0.0           ## the storm of the rite, 0 to 1
 var clock := 0.0          ## seconds since the world was set up
@@ -181,6 +182,9 @@ func _parts(glass: CanvasLayer) -> void:
 	if Waters.at_home():
 		add_child(smith)
 		smith.start()
+		butcher = Butcher.new()
+		add_child(butcher)
+		butcher.start()
 	else:
 		smith.free()
 		smith = null
@@ -192,6 +196,7 @@ func _parts(glass: CanvasLayer) -> void:
 	Supper.start()
 	Lying.start()
 	Keeps.start()
+	Crafts.start()
 	Rest.start()
 	Ears.start()
 	Frost.start()
@@ -508,6 +513,7 @@ func _frame(real: float) -> void:
 	Ch1.tick(dt)
 	Ch2.tick(dt)
 	Keeps.tick(dt)
+	Crafts.tick(dt)
 	Rest.tick(dt)
 	Rite.tick(dt)
 	Runes.tick(dt)
@@ -534,6 +540,7 @@ func _frame(real: float) -> void:
 	Sights.tick(dt)
 	HisWall.tick(real)
 	if smith: smith.tick(real)
+	if butcher: butcher.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
 	AslaksYard.tick(real)
 	Folk.tick(dt, hero)

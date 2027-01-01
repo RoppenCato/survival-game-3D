@@ -82,7 +82,7 @@ func _ready() -> void:
 	if not Main.it.args.has("quiet"): load_settings()
 	fit()
 	apply()
-	for q in [["bag", UiBag], ["shop", UiShop], ["market", UiMarket], ["store", UiStore], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard], ["raid", UiRaid], ["runes", UiRuneTry]]:
+	for q in [["bag", UiBag], ["shop", UiShop], ["market", UiMarket], ["store", UiStore], ["craft", UiCraft], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard], ["raid", UiRaid], ["runes", UiRuneTry]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
 		panels[q[0]] = p
@@ -229,6 +229,7 @@ static func speech(who: Variant = null, x: Variant = null, more: Variant = false
 ## A painted face for the talk board and the book, where there is one: game/ui/portrait/<name>.png, small letters, the last word of the name (aslak.png for Old Aslak).
 static func face(who: String) -> Texture2D:
 	var k := who.to_lower().get_slice(" ", who.get_slice_count(" ") - 1)
+	if who == Crafts.name_("butcher"): k = "butcher"
 	if not _faces.has(k):
 		var path := "res://ui/portrait/%s.png" % k
 		_faces[k] = load(path) if k and ResourceLoader.exists(path) else null
@@ -394,6 +395,7 @@ func _step(dt: float) -> void:
 	elif panels.build.visible: panels.build.tick(dt)
 	var buff: String = hud.over_buff(at) if pointing() else ""
 	if buff: tip.show_for(UiFacts.buff(buff))
+	elif _open == "" and Rest.lies() and Rest.card(): tip.show_for(Rest.card())
 	tip.tick(dt)
 	mark.step()
 	_mouse()

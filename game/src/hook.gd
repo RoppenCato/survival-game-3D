@@ -404,7 +404,7 @@ static func tick(dt: float) -> void:
 				on.how = "up"
 		"up":
 			at = _his(s, on.side)
-			at.y = h.p.y + (0.0 if ahead < 0.0 else UP * dt)
+			at.y = h.p.y + (0.0 if ahead < 0.0 else UP * (2.0 if Feats.won("ways") else 1.0) * dt)
 			if ahead < 0.0: on.how = "down"
 			if at.y >= top:
 				at.y = top
@@ -425,6 +425,7 @@ static func tick(dt: float) -> void:
 			if u >= 1.0:
 				h.p = s.stand if on.side == "out" else at
 				h.drawn = h.p.y
+				if on.side == "out" and Raid.here != "": Feats.count("way", "rope")
 				Raid.noise(h.p, "bent")
 				Snd.say("land", 0.35)
 				return let_go(false)

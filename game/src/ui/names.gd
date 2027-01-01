@@ -109,6 +109,8 @@ func _look() -> void:
 	for g: Dictionary in Company._who: if not g.q.v.on and g.q.d < GOES: _may(g.q, h, g.q.d)      # who sits with Gamli of an evening: his own village sleeps meanwhile
 	var A: Smith = Main.it.smith
 	if A and A.d < GOES: _may(A, h, A.d)
+	var B: Smith = Main.it.butcher
+	if B and B.d < GOES: _may(B, h, B.d)
 	for f: Fellow in Fellow.crew: if f.mood != "down" and is_instance_valid(f.b) and _off_him(f.b.p) < GOES: _may(f, h, _off_him(f.b.p))
 	if Raid.here != "": for m: RaidMen in Raid.men: if m.mood != "asleep" and is_instance_valid(m.b) and _off_him(m.b.p) < GOES: _may(m, h, _off_him(m.b.p))      # a guarded place he walks about in at peace
 	for q: Pets.Pet in Pets.list: if q.d < PET and q.told: _may(q, h, q.d)
@@ -159,6 +161,7 @@ static func figure(q: Object) -> Fig: return q.b.fig if q is RaidMen or q is Fel
 ## {name, calling}: what stands over them. A name he has not been told is left out.
 static func called(q: Object) -> Dictionary:
 	if q is Folk.Soul: return _soul(q)
+	if q is Butcher: return {"name": Crafts.name_("butcher") if Play.S.did.has("talk:butcher:meet") else "", "calling": HirdHome.lives[HirdHome.BUTCHER].words if HirdHome.lives.has(HirdHome.BUTCHER) and HirdHome.lives[HirdHome.BUTCHER].words else word(["butcher"])}
 	if q is Smith: return {"name": "Arnor", "calling": word(["smith"])} if Play.S.did.has("talk:arnor:meet") else {"name": "", "calling": word(["smith"])}
 	if q is Fellow: return {"name": q.name_, "calling": _doing(q.get("doing")) if q.get("doing") else word(["fellow." + q.id, "fellow"])}
 	if q is RaidFolk: return {"name": _name_of(q.who), "calling": word(["priest"]) if q.priest else ""}

@@ -112,7 +112,7 @@ func _is_wheel() -> void:
 		for i in forms.size() + 1:
 			g = Builder.ghost
 			seen.append([g.k, g.v if g.k in Faces.KINDS else 0])
-			if g.mode != mode or Builder.state != "good": bad.append(told())
+			if g.mode != mode or Builder.state != "good" and g.k != "taflB": bad.append(told())      # (the tafl board wants a table with nothing on it)
 			await wheel(1)
 		var names := forms.map(func(e: Array) -> String: return Decor.name_of(e[0], e[1]))
 		if forms.size() > 1: want(seen.slice(0, forms.size()) == forms and seen[-1] == seen[0] and bad.is_empty(), "%s at a %s: %s %s" % [q[0], q[1], names, bad])

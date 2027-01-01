@@ -114,6 +114,7 @@ static func long(s: float) -> String:
 ## What is at work in him: a meal, or the berries of a rune.
 static func buff(k: String) -> Dictionary:
 	var b: Dictionary = Play.S.buffs[k]
+	if k == "rested": return Rested.card(b.get("has", []), b.t, b.get("at", ""))
 	var rows := Meals.rows(b).map(func(q: Array) -> Array: return [q[0], q[1], ""])
 	if b.t < 1e5: rows.append(["Left", long(b.t), ""])
 	var name: String = Play.ITEM[b.it].n if b.has("it") else UiLook.first_up(k)

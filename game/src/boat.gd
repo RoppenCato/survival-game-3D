@@ -282,7 +282,7 @@ func _row(dt: float) -> void:
 	var slope := (Land.height(fore.x, fore.y) - Land.height(aft.x, aft.y)) / 3.5
 
 	# along her: the oars, the water's drag, the wave she lies on. Across her the keel holds
-	var a := pull * ahead * (5.6 if not Feats.won("row") else ROWS) * (1.28 if I.k.shift else 1.0) * (1.0 + 1.5 * _swing)
+	var a := pull * ahead * (5.6 if not Feats.rows() else ROWS) * (1.28 if I.k.shift else 1.0) * (1.0 + 1.5 * _swing)
 	a -= b.v * (0.10 + 0.105 * absf(b.v))
 	a -= 9.8 * (maxf(0.0, slope) * 0.5 if grip else b.p * 0.20)
 	if ahead < 0.0 and b.v > 0.0: a -= 1.0

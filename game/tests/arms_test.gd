@@ -144,15 +144,17 @@ func _leaps() -> void:
 			Fight.press(true)
 			Fight.press(false)
 			var paid: float = st - Play.S.st
+			var above := true
 			var struck := -1.0
 			var down := -1.0
 			var from := Foes.clock      # the game's own time: a blow that lands holds its breath
 			for i in 60:
 				await beat()
 				if struck < 0.0 and b.hp < 500.0: struck = Foes.clock - from
+				if struck >= 0.0 and b.has_meta("struck"): above = above and b.get_meta("struck").above
 				if down < 0.0 and main.hero.ground: down = Foes.clock - from
 			var A := Fight.arm(arms)
-			ok("%s struck %.2f s into the leap" % [arms, wait * T], paid > A.cost * 2.9 and struck >= 0.0 and absf(struck - down) < 0.09, "paid %.0f of %.0f, bit for %.0f, %.2f s after his feet" % [paid, A.cost, 500.0 - b.hp, struck - down])
+			ok("%s struck %.2f s into the leap" % [arms, wait * T], paid > A.cost * 2.9 and struck >= 0.0 and above and absf(struck - down) < 0.09, "paid %.0f of %.0f, bit for %.0f, %.2f s after his feet" % [paid, A.cost, 500.0 - b.hp, struck - down])
 
 func _ripe() -> void:
 	he(["ironSword"], "rags", true)

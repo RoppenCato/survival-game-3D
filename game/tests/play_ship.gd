@@ -77,7 +77,8 @@ func run(s: Node, what: String) -> void:
 			var L := [{}, {"sail_a": "blue", "sail_b": "bone", "pattern": "lozenge", "paint_a": "blue", "paint_b": "yellow", "head": "dragon"},
 				{"sail_a": "yellow", "sail_b": "black", "pattern": "checks", "paint_a": "black", "paint_b": "yellow", "head": "snake"},
 				{"sail_a": "green", "sail_b": "bone", "pattern": "border", "paint_a": "green", "paint_b": "red", "head": "bear"},
-				{"sail_a": "bone", "pattern": "plain", "rail": "bare", "head": "curl"}]
+				{"sail_a": "bone", "pattern": "plain", "rail": "bare", "head": "curl"},
+				{"sail_a": "bone", "sail_b": "red", "pattern": "sun", "rail": "bare", "head": "curl"}]
 			b.x = 420.0
 			b.z = -230.0
 			b.y = NAN

@@ -1,10 +1,10 @@
 class_name UiTile
 extends Button
-## A picture with its name under it, in the book's lists: a face, a place, a beast, a fish; or a line of the achievements with its medal. A real button: its text is its name.
+## A picture with its name under it, in the book's lists: a face, a place, a beast, a fish; or a category of the achievements, or a line of them, with its medal. A real button: its text is its name.
 
 const NAME := 25.0            ## how high the name stands under the picture
 
-var kind := ""                ## people, places, beasts, fish, feats
+var kind := ""                ## people, places, beasts, fish, feats, cats
 var id := ""
 var page := ""                ## the page it opens
 var fresh := false
@@ -23,9 +23,9 @@ static func make(where: Node, kind_: String, id_: String, words: String, size_: 
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	for s: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		var b := StyleBoxEmpty.new()
-		b.content_margin_top = size_.y - NAME if kind_ != "feats" else 0.0
+		b.content_margin_top = size_.y - NAME if not kind_ in ["feats", "cats"] else 0.0
 		t.add_theme_stylebox_override(s, b)
-	var none := kind_ == "feats"      # there the name is drawn with the rest of the line
+	var none := kind_ in ["feats", "cats"]      # there the name is drawn with the rest
 	t.add_theme_font_override("font", UiLook.medium)
 	var big := 17
 	while big > 12 and UiLook.wide(words, big, UiLook.medium) > size_.x + 2.0: big -= 1
@@ -49,6 +49,7 @@ func _field() -> Rect2: return Rect2(5, 5, custom_minimum_size.x - 10.0, custom_
 func _draw() -> void:
 	var r := _field()
 	if kind == "feats": return _line()
+	if kind == "cats": return _category()
 	var lit := Color(1.06, 1.06, 1.04) if is_hovered() else Color.WHITE
 	if kind == "people":
 		UiPlates.face(self, UiPlates.of("res://ui/portrait/%s.png" % id), r, 1.0 if id in UiPlates.WHOLE else 0.68, lit)
@@ -61,29 +62,38 @@ func _draw() -> void:
 			draw_texture_rect_region(t, r, p.grow_individual(-p.size.x * 0.15, -p.size.y * 0.15, -p.size.x * 0.15, -p.size.y * 0.15) if kind == "fish" else p, lit)      # so small, he is looked at from nearer
 
 func _frame(c: Control) -> void:
-	if kind == "feats": return
+	if kind in ["feats", "cats"]: return
 	UiLook.nine(c, "tile_on" if button_pressed else "tile", _field().grow(5.0))
 	if fresh: UiLook.put(c, "new", Vector2(size.x - 9.0, 9.0), 0.95)
 
-## An achievement's line: the medal, its name, and how far it has come; or, once it is won, what it gave.
+func _under() -> void:
+	if button_pressed or is_hovered(): draw_style_box(get_theme_stylebox("pressed" if button_pressed else "hover", "RowInk"), Rect2(Vector2.ZERO, size))
+
+## An achievement's line: the medal, its name and what it asks, and how far it has come while it is under way. Pale until it is begun.
 func _line() -> void:
 	var q := Feats.one(id)
 	var won := Feats.won(id)
-	var on := button_pressed
-	if on or is_hovered(): draw_style_box(get_theme_stylebox("pressed" if on else "hover", "RowInk"), Rect2(Vector2.ZERO, size))
-	UiFeat.medal(self, id, Vector2(35.0, size.y / 2.0), 0.46)
-	var x := 74.0
-	UiLook.write(self, q.name, Vector2(x, 29.0), 21, UiLook.RUBRIC if on or is_hovered() else UiLook.INK, UiLook.bold)
-	if won:
-		UiLook.write(self, _fit(q.gift.what[0], size.x - x - 14.0, 17), Vector2(x, 51.0), 17, UiLook.SOFT, UiLook.italic)
-		if fresh: UiLook.put(self, "new", Vector2(size.x - 14.0, 20.0), 0.95)
-		return
-	var n := "%d/%d" % [Feats.have(id), Feats.need(id)]
-	UiLook.write(self, n, Vector2(size.x - 12.0, 29.0), 18, UiLook.SOFT, UiLook.bold, 1.0)
-	if fresh: UiLook.put(self, "new", Vector2(size.x - 24.0 - UiLook.wide(n, 18, UiLook.bold), 23.0), 0.95)
-	UiFeat.bar(self, Rect2(x, 41.0, size.x - x - 12.0, 9.0), float(Feats.have(id)) / Feats.need(id))
+	var begun := Feats.begun(id)
+	_under()
+	UiFeat.medal(self, id, Vector2(30.0, size.y / 2.0), 0.37, 1.0 if begun else 0.62)
+	var x := 62.0
+	var right := size.x - 12.0
+	if begun and not won:
+		UiLook.write(self, "%d of %d" % [Feats.have(id), Feats.need(id)], Vector2(right, 22.0), 17, UiLook.SOFT, UiLook.bold, 1.0)
+		UiFeat.bar(self, Rect2(right - 82.0, 32.0, 82.0, 8.0), float(Feats.have(id)) / Feats.need(id))
+	UiLook.write(self, q.name, Vector2(x, 22.0), 20, UiLook.RUBRIC if button_pressed or is_hovered() else UiLook.INK if begun else UiLook.SOFT, UiLook.bold)
+	UiLook.write(self, q.ask, Vector2(x, 42.0), 17, UiLook.SOFT, UiLook.italic)
+	if fresh: UiLook.put(self, "new", Vector2(x + UiLook.wide(q.name, 20, UiLook.bold) + 14.0, 16.0), 0.95)
 
-static func _fit(words: String, w: float, big: int) -> String:
-	if UiLook.wide(words, big, UiLook.italic) <= w: return words
-	while words and UiLook.wide(words + "...", big, UiLook.italic) > w: words = words.left(-1)
-	return words.strip_edges() + "..."
+## A category: its sign, its name, and how many of it are done.
+func _category() -> void:
+	var L := Feats.of(id)
+	var won := L.filter(func(q: Dictionary) -> bool: return Feats.won(q.id)).size()
+	_under()
+	var mid := size.x / 2.0
+	var g: Dictionary = Feats.groups().filter(func(q: Dictionary) -> bool: return q.id == id)[0]
+	UiLook.put(self, "medal" if won == L.size() else "medal_wait", Vector2(mid, 34.0), 0.46)
+	UiFeat.sign_on(self, g.icon, Vector2(mid, 34.0), 34.0)
+	UiLook.write(self, g.short, Vector2(mid, 79.0), 18, UiLook.RUBRIC if button_pressed or is_hovered() else UiLook.INK, UiLook.bold, 0.5)
+	UiLook.write(self, "%d of %d" % [won, L.size()], Vector2(mid, 97.0), 16, UiLook.SOFT, UiLook.italic, 0.5)
+	if fresh: UiLook.put(self, "new", Vector2(size.x - 14.0, 12.0), 0.95)

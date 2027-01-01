@@ -18,11 +18,11 @@ func play() -> void:
 	for b: Foe in Beasts.list.duplicate(): Beasts.gone(b)
 	await secs(0.5)
 	_plain()
-	want(Play.max_hp() == 80.0 and Play.max_st() == 80.0, "without a meal he is the weaker for it: %.0f and %.0f" % [Play.max_hp(), Play.max_st()])
+	want(Play.max_hp() == 60.0 and Play.max_st() == 80.0, "without a meal he is the weaker for it: %.0f and %.0f" % [Play.max_hp(), Play.max_st()])
 	Play.S.hp = 40.0
 	Play.S.st = 40.0
 	_eats("roastBoar")
-	want(Play.max_hp() == 100.0 and Play.S.hp == 65.0, "a roast: %.0f of %.0f" % [Play.S.hp, Play.max_hp()])
+	want(Play.max_hp() == 100.0 and Play.S.hp == 80.0, "a roast: %.0f of %.0f" % [Play.S.hp, Play.max_hp()])
 	_eats("boarStew")
 	want(Play.max_hp() == 114.0 and Play.S.buffs.size() == 1 and Play.S.buffs.food.it == "boarStew", "a stew takes its place: %.0f, %s" % [Play.max_hp(), Play.S.buffs])
 	_eats("grilledFish")
@@ -40,12 +40,16 @@ func play() -> void:
 	want(Play.S.slots[0].n == 3, "whole, and the same fish in him: he keeps it")
 	want(UiFacts.like("boarStew") == "grilledFish" and UiFacts.like("berryDrink") == "cider", "the card tells what would make room for it")
 	print("  card: ", UiFacts.of("boarStew").rows, " ", UiFacts.buff("drink"))
+	_plain()
+	Play.S.hp = 60.0
+	_eats("roastBoar")
+	want(Play.S.hp == 100.0, "who was whole unfed is whole fed: %.0f" % Play.S.hp)
 	# none out of proportion
 	for k: String in Meals.FOOD:
 		var F: Dictionary = Meals.FOOD[k]
-		var ok: bool = F.get("hp", 0) <= 45 and F.get("st", 0) <= 45 and F.get("mend", 0) <= 2 and F.get("run", 0.0) <= 0.03 and F.get("leap", 0.0) <= 0.06 and F.get("wind", 0.0) <= 0.10 and F.get("ease", 0.0) <= 0.10
+		var ok: bool = F.get("hp", 0) <= 65 and F.get("st", 0) <= 45 and F.get("mend", 0) <= 2 and F.get("run", 0.0) <= 0.03 and F.get("leap", 0.0) <= 0.06 and F.get("wind", 0.0) <= 0.10 and F.get("ease", 0.0) <= 0.10
 		if not ok or not Play.ITEM.has(k) or not Play.ITEM[k].has("food"): want(false, "%s is out of proportion, or not there" % k)
-		if F.get("of") and not Play.RECIPES.any(func(r: Dictionary) -> bool: return r.it == k): want(false, "%s cannot be made" % k)
+		if F.get("of") and not Play.RECIPES.any(func(r: Dictionary) -> bool: return r.it == k) and not Crafts.ORDERS.butcher.any(func(r: Dictionary) -> bool: return r.it == k): want(false, "%s cannot be made" % k)
 	# how fast he mends
 	_plain()
 	await tp(-40, 60, -40, 70)
@@ -110,7 +114,7 @@ func play() -> void:
 	# an old save
 	var old := {"buffs": {"roastVenison": {"hp": 10, "st": 22, "t": 300.0}, "boarStew": {"hp": 28, "st": 30, "t": 500.0}, "angelicaBroth": {"hp": 20, "st": 20, "t": 100.0}, "berries": {"hp": 0, "st": 0, "run": 0.15, "t": 50.0}, "bedC": {"hp": 20, "st": 30, "t": 90.0}}}
 	Meals.read(old)
-	want(old.buffs.size() == 4 and old.buffs.food.it == "boarStew" and old.buffs.drink.it == "angelicaBroth" and old.buffs.has("berries") and old.buffs.has("bedC"), "an old save's dishes: " + ", ".join(old.buffs.keys()))
+	want(old.buffs.size() == 4 and old.buffs.food.it == "boarStew" and old.buffs.drink.it == "angelicaBroth" and old.buffs.has("berries") and old.buffs.has("rested"), "an old save's dishes: " + ", ".join(old.buffs.keys()))
 	Meals.read(old)
 	want(old.buffs.food.it == "boarStew" and old.buffs.size() == 4, "read again it stays so")
 	# the pots: every one of them teaches something, and what it teaches can be cooked

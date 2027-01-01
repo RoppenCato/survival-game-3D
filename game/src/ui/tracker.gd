@@ -11,7 +11,7 @@ static var _lit := {}
 static var high := 0.0         ## how far down it reached, for the tests
 
 static func shown() -> bool:
-	return UI.is_open() in ["", "shop"] and UI.said.is_empty() and Main.it.view.shows == null and not Builder.board_open() and not Quests.tracked().is_empty()
+	return UI.is_open() in ["", "shop"] and UI.said.is_empty() and Main.it.view.shows == null and not Builder.board_open() and not (Quests.tracked() + Crafts.tracked()).is_empty()
 
 ## True while a line is lit and it must be drawn anew.
 static func lit() -> bool: return _lit.values().any(func(t: float) -> bool: return UI.clock - t < 1.6)
@@ -39,15 +39,27 @@ static func paint(c: Control) -> void:
 	var x := c.size.x - 20.0 - W
 	var y := TOP
 	var L := Quests.tracked()
+	var of_home := L.size()      # his own people's stand under the others, in a row of their own (Robin, 2027-01-01)
+	L.append_array(Crafts.tracked())
 	for i in L.size():
 		var id: String = L[i]
+		var giver := ""
+		if i >= of_home:
+			giver = UiLog.page(id).giver
+			if i == of_home:
+				_breath(c, Rect2(x + 6.0, y + 2.0, W - 12.0, 20.0), 30.0)
+				UiLook.write(c, "At home", Vector2(x + 2.0, y + 17.0), 19, Color(UiLook.CREAM, 0.8), UiLook.italic, 0.0, 2.4)
+				c.draw_line(Vector2(x + 8.0 + UiLook.wide("At home", 19, UiLook.italic), y + 12.0), Vector2(x + W, y + 12.0), Color(UiLook.GOLD, 0.45), 1.2, true)
+				y += 29.0
 		var rows := lines(id)
 		var title: Array = UiMini._broken(UiLog.page(id).title, W - 34.0, 21, UiLook.bold)
 		var broken: Array = rows.map(func(r: Array) -> Array: return UiMini._broken(r[0], W - 52.0 - (UiLook.wide(r[1], 18, UiLook.bold) + 8.0 if r[1] else 0.0), 18, UiLook.medium))
 		var tall: float = title.size() * 24.0 + broken.reduce(func(n: int, b: Array) -> int: return n + b.size(), 0) * 21.0
 		# a dark breath behind the letters, so that they stand clear of snow and sky
 		_breath(c, Rect2(x + 6.0, y + 2.0, W - 12.0, tall - 6.0), 30.0)
-		UiAreas.boss(c, Vector2(x + 13.0, y + 12.0), i + 1, Whither.ready_for(id), 0.72 if Whither.ready_for(id) else 0.86)
+		if giver == "": UiAreas.boss(c, Vector2(x + 13.0, y + 12.0), i + 1, Whither.ready_for(id), 0.72 if Whither.ready_for(id) else 0.86)
+		elif UI.face(giver): UiLook.picture(c, UI.face(giver), Vector2(x + 13.0, y + 11.0), 34.0)
+		else: UiLook.put(c, "quest_boss", Vector2(x + 13.0, y + 12.0), 0.86)
 		for l: String in title:
 			UiLook.write(c, l, Vector2(x + 34.0, y + 19.0), 21, UiLook.GOLD, UiLook.bold, 0.0, 2.6)
 			y += 24.0

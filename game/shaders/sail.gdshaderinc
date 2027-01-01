@@ -25,6 +25,8 @@ float pick(vec2 m,vec2 s){ /* 0 the first colour, 1 the second: m in metres from
   if(pat==2){ vec2 k=vec2((m.x/s.x*.5+.5)*3.,m.y/s.x*1.5); vec2 t=abs(fract(k)*2.-1.), f=(fwidth(k)*2.+.001); vec2 g=smoothstep(vec2(.5)-f,vec2(.5)+f,t); return g.x*(1.-g.y)+g.y*(1.-g.x); }
   if(pat==3){ float o=min(s.x-abs(m.x),min(m.y,s.y-m.y))/s.x, f=fwidth(o)+.0005; return smoothstep(.10-f,.10+f,o)*(1.-smoothstep(.24-f,.24+f,o)); }
   if(pat==4){ vec2 k=vec2(m.x/s.x*2.,m.y/s.x*1.45); float d=min(abs(fract(k.x+k.y)-.5),abs(fract(k.x-k.y)-.5)), f=fwidth(k.x+k.y)+.0005; return 1.-smoothstep(.10-f,.10+f,.5-max(abs(fract(k.x+k.y)-.5),abs(fract(k.x-k.y)-.5))); }
+  if(pat==5){ vec2 q=m-vec2(0.,s.y*.47); float R=min(s.x,s.y*.5)*.64, r=length(q)/R, a=min(abs(q.x),abs(q.y))/R, f=fwidth(r)+.0005;      /* the wheel of the sun */
+    float ring=smoothstep(.76-f,.76+f,r)*(1.-smoothstep(1.-f,1.+f,r)), spoke=(1.-smoothstep(.10-f,.10+f,a))*(1.-smoothstep(.80,.84,r)); return max(ring,spoke); }
   return 0.; }
 void fragment(){ float w=mix(cut.x,cut.y,vQ.y); vec2 m=vec2((vQ.x*2.-1.)*w,vQ.y*cut.z), s=vec2(w,cut.z); vec3 c=lin(mix(ca,cb,pick(m,s)));
 #ifdef FLAG

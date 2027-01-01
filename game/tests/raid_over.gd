@@ -52,6 +52,7 @@ func play() -> void:
 		Hook.cut()
 		await secs(2.0)
 		want(Hook.on.is_empty() and Hook.hung.is_empty() and h().ground and absf(h().p.y - s.foot) < 0.4 and not h().down, "cut from above, he falls and lives")
+	Play.S.did.erase("way:rope")
 	var bad := 0
 	var took_ := 0.0
 	var n := mini(int(main.args.get("n", "24")), L.size())
@@ -77,6 +78,7 @@ func play() -> void:
 		var why := ""
 		if absf(h().p.y - s.o.y) > 0.12 or h().fixed != null or not h().ground: why = "he does not stand on top: %.2f from it" % (h().p.y - s.o.y)
 		if i < 3: await pic("stands%d" % i, {"dist": 5.9})
+		if i == 0: want(Play.S.did.has("way:rope") == (Raid.here != ""), "over by the rope: it counts as a way in (Feats), in %s" % Raid.here)
 		if i < 3: await pic("stands%d_side" % i, {"yaw": 1.5, "dist": 7.0})
 		var went := 0.0      # he can go along it
 		for way: float in [1.0, -1.0]:

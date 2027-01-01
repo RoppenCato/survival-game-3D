@@ -12,7 +12,7 @@ const TILES := {
 	"hood": {"n": "Over a door", "of": [["hood", 0, SIDE], ["hood", 1, SIDE], ["hood", 2, SIDE], ["hood", 3, SIDE], ["frame", 0, SIDE]], "needs": "opening"},
 	"hung": {"n": "Hung on a wall", "of": [["hung", 0, WALL], ["hung", 1, WALL], ["hung", 2, WALL], ["hung", 3, WALL], ["rackW", 0, WALL], ["wreath", 0, WALL], ["pikeW", 0, WALL]], "needs": "a_wall"},
 	"weave": {"n": "Hanging, banner", "of": [["weave", 0, WALL], ["clothB", 0, WALL], ["clothC", 0, WALL], ["bannerA", 0, WALL], ["bannerB", 0, WALL], ["poleA", 0, SOIL], ["poleB", 0, SOIL]], "needs": "a_wall"},
-	"shelfP": {"n": "Shelf, pegs", "of": [["shelfP", 0, WALL], ["shelfB", 0, WALL], ["toolsW", 0, WALL], ["pegs", 0, WALL], ["dishA", 0, TABLE], ["dishB", 0, TABLE]], "needs": "a_wall"},
+	"shelfP": {"n": "Shelf, pegs", "of": [["shelfP", 0, WALL], ["shelfB", 0, WALL], ["toolsW", 0, WALL], ["pegs", 0, WALL], ["dishA", 0, TABLE], ["dishB", 0, TABLE], ["taflB", 0, TABLE]], "needs": "a_wall"},
 	"lampW": {"n": "Lamp", "of": [["lampW", 0, WALL], ["bowlW", 0, WALL], ["copperLamp", 0, WALL], ["lampO", 0, OVER], ["bowlO", 0, OVER], ["lampT", 0, TABLE], ["lampT", 0, FLOOR], ["lampP", 0, SOIL]], "needs": "wall_or_beam"},
 	"onions": {"n": "Under a beam", "of": [["onions", 0, OVER], ["herbsO", 0, OVER], ["hams", 0, OVER], ["potO", 0, OVER]], "needs": "over"},
 	"mat": {"n": "Rug", "of": [["mat", 0, FLOOR], ["rug", 0, FLOOR], ["bearRug", 0, FLOOR]], "needs": "a_floor"},
@@ -21,7 +21,7 @@ const TILES := {
 	"stackA": {"n": "Heap by a wall", "of": [["stackA", 0, FLOOR], ["stackB", 0, FLOOR], ["casks", 0, FLOOR], ["sacks", 0, FLOOR], ["tools", 0, FLOOR]], "needs": "a_floor"},
 	"herbs": {"n": "Planted bed", "of": [["herbs", 0, SOIL], ["kale", 0, SOIL], ["plot", 0, SOIL]], "needs": "bare"},
 	"dryF": {"n": "Drying rack", "of": [["dryF", 0, SOIL], ["dryH", 0, SOIL], ["wash", 0, SOIL]], "needs": "bare"},
-	"postH": {"n": "For the yard", "of": [["postH", 0, SOIL], ["prowP", 0, SOIL], ["runeS", 0, SOIL], ["whites", 0, SOIL], ["skeps", 0, SOIL]], "needs": "bare"}}
+	"postH": {"n": "For the yard", "of": [["postH", 0, SOIL], ["prowP", 0, SOIL], ["runeS", 0, SOIL], ["runeT", 0, SOIL], ["skullP", 0, SOIL], ["whites", 0, SOIL], ["skeps", 0, SOIL]], "needs": "bare"}}
 
 ## The forms that are kinds of their own. on: which part of a wall they go to (none: a thing); of: their shapes, [name, x, y, z, turn, size]; rect: what of a wall it takes, [x, y, wide, high] from its place; deep: how far it stands out;
 ## size: half its width, its height, half its depth; w: what stops him (as Build.OURS); need: what he must have held once to know it; fire, at, out: its flame. Each costs a handful, only the carved frame is dear (Angus, GD, 2026-12-31).
@@ -53,6 +53,7 @@ const FORMS := {
 	"potO": {"n": "Pot on a chain", "on": "under", "of": [["decoPot"]], "wide": 0.19, "tall": 0.80, "c": {"stone": 3}, "stuff": "stone"},
 	"dishA": {"n": "A meal laid out", "of": [["iSpread_1", -0.035]], "size": [0.58, 0.18, 0.23], "c": {"wood": 1}},
 	"dishB": {"n": "Bowls and spoons", "of": [["iSpread_2", 0.015, 0, 0.03]], "size": [0.52, 0.18, 0.19], "c": {"wood": 1}},
+	"taflB": {"n": "Tafl board", "of": [["life_tafl", 0, 0, 0, 0.12, 1.3]], "size": [0.31, 0.08, 0.31], "c": {"wood": 2, "stone": 1}},
 	"lampT": {"n": "Standing lantern", "of": [["decoLampT"]], "size": [0.12, 0.37, 0.12], "c": {"wood": 2, "leather": 1}, "fire": 0.09, "at": 0.075},
 	"mat": {"n": "Rush mat", "of": [["decoMat"]], "size": [0.88, 0.02, 0.88], "c": {"fiber": 3}, "stuff": "straw"},
 	"benchW": {"n": "Bench with furs", "of": [["decoBench0"]], "size": [0.99, 0.44, 0.35], "w": [[-0.80, 0.80, 0, 0.44, 0.30]], "c": {"wood": 4, "leather": 1}, "need": ["leather"]},
@@ -77,11 +78,13 @@ const FORMS := {
 	"skeps": {"n": "Bee skeps", "of": [["beeSkeps", -0.01]], "size": [0.97, 1.05, 0.33], "w": [[-0.75, 0.75, 0, 1.0, 0.24]], "c": {"wood": 2, "fiber": 3}},
 	"postH": {"n": "Horse-head post", "of": [["decoPostH"]], "size": [0.20, 2.20, 0.22], "w": [[0, 0, 0, 2.1, 0.13]], "c": {"wood": 4}},
 	"runeS": {"n": "Small rune stone", "of": [["runestone_1", 0, 0, 0, 0, 0.62]], "size": [0.36, 1.12, 0.22], "w": [[-0.18, 0.18, 0, 1.1, 0.14]], "c": {"stone": 5}, "stuff": "stone"},
+	"runeT": {"n": "Tall rune stone", "of": [["runestone_2"]], "size": [0.61, 1.96, 0.36], "w": [[-0.30, 0.30, 0, 1.9, 0.20]], "c": {"stone": 14}, "stuff": "stone"},
+	"skullP": {"n": "Antlers on a post", "of": [["cold_horn_post"]], "size": [0.40, 3.50, 0.40], "w": [[0, 0, 0, 2.0, 0.16]], "c": {"wood": 3, "antler": 1}},
 	"poleA": {"n": "Raven on a pole", "of": [["decoPoleA"]], "size": [0.20, 4.10, 0.20], "w": [[0, 0, 0, 3.6, 0.10]], "c": {"wood": 2, "flax": 4}, "need": ["flax"]},
 	"poleB": {"n": "Ship on a pole", "of": [["decoPoleB"]], "size": [0.20, 4.10, 0.20], "w": [[0, 0, 0, 3.6, 0.10]], "c": {"wood": 2, "flax": 4}, "need": ["flax"]},
 	"whites": {"n": "White stones", "vars": 2, "of": [["decoWhites0"]], "size": [1.0, 0.19, 0.13], "c": {"stone": 2}, "stuff": "stone"}}
 
-const MAT := {"lampW": "lit", "lampO": "lit", "lampT": "lit", "lampP": "lit", "copperLamp": "lit", "poleA": "cloth", "poleB": "cloth", "wash": "cloth", "juniper": "bush"}      ## these are drawn with another of the things' materials: panes that shine, cloth in the wind, needles
+const MAT := {"lampW": "lit", "lampO": "lit", "lampT": "lit", "lampP": "lit", "copperLamp": "lit", "skullP": "lit", "poleA": "cloth", "poleB": "cloth", "wash": "cloth", "juniper": "bush"}      ## these are drawn with another of the things' materials: panes that shine, cloth in the wind, needles
 const LANTERNS := ["lampP", "lampW", "lampO", "lampT"]      ## a flame behind horn: it throws a still light, far
 const LIGHTS := ["copperLamp", "lampP", "lampW", "bowlW", "lampO", "bowlO", "lampT"]
 const BOWLS := ["copperLamp", "bowlW", "bowlO"]      ## an open flame between its chains: what holds it throws no shadow of its own, which would fill the room
@@ -408,7 +411,8 @@ static func _on_table(k: String, q: Build.Piece, at: Snap.Sight, him: Vector3, a
 	var room := Vector2(b.x - h.x * c - h.z * s, b.z - h.x * s - h.z * c) 
 	var l := q.inv * Vector3(at.x, at.y, at.z)
 	var g := Snap._ghost(k, q.X * Vector3(clampf(l.x, -maxf(room.x, 0.0), maxf(room.x, 0.0)), Build.top_of(q), clampf(l.z, -maxf(room.y, 0.0), maxf(room.y, 0.0))), wrapf(turn_, -PI, PI), 0.0)
-	if minf(room.x, room.y) < -0.08: _no(Why.say("needs", "room", [q]))
+	if k == "taflB" and q.k == "table": _no(Why.say("needs", "free_top", [q]))      # somebody's supper stands on the plain one, and is part of its shape
+	elif minf(room.x, room.y) < -0.08: _no(Why.say("needs", "room", [q]))
 	else:
 		g.h = 60.0
 		g.held = true

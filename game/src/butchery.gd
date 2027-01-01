@@ -66,28 +66,19 @@ static func kind(b: Foe) -> String: return "reindeer" if b.fig and b.fig.kind ==
 const FIELD_AT := 5            ## he can cut it up where it fell, for half
 const LIGHT_AT := 25           ## on his shoulders it slows him no longer
 const WHOLE_AT := 50           ## where it fell it gives as much as at a table
-const TWICE_AT := 75           ## at a table it gives twice as much
 const TWO_AT := 100            ## he carries two of them
-const ALL_AT := 250            ## and where it fell it gives twice as much as well
 
 static func count(k: String) -> int: return int(Play.S.did.get("butchered:" + k, 0)) + int(Play.S.did.get("field:" + k, 0))
 
-## All that one of a kind gives now: at a table, or where it fell. Half in the field at first, as much as a table from the fiftieth on; the table twice as much from the seventy-fifth, the field too in the end.
+## All that one of a kind gives now: at a table, or where it fell. Half in the field at first, as much as a table from the fiftieth on.
 static func gives(k: String, at_table: bool) -> Dictionary:
-	var n := count(k)
-	var o: Dictionary = Data.items().CUTS[k].duplicate()
-	if at_table or clean(): return _times(o, 2 if n >= TWICE_AT else 1)
-	if n >= WHOLE_AT: return _times(o, 2 if n >= ALL_AT else 1)
-	o = FIELD[k].duplicate()
+	if at_table or clean() or count(k) >= WHOLE_AT: return Data.items().CUTS[k].duplicate()
+	var o: Dictionary = FIELD[k].duplicate()
 	if k == "wolf" and int(Play.S.did.get("field:wolf", 0)) % 2 == 1: o.leather = 1      # half of three
 	return o
 
-static func _times(o: Dictionary, n: int) -> Dictionary:
-	for q: String in o: o[q] = int(o[q]) * n
-	return o
-
-## Something rare in it (Robin, 2026-12-30: "Butchering should give a chance for rare material", "Boar should have a chance to give a tusk"): one in five at a table, one in ten where it fell, until the last step, so that a table is
-## long worth the walk; and never more than so many in a row without. What the others have, and all the numbers, are mine.
+## Something rare in it (Robin, 2026-12-30: "Butchering should give a chance for rare material", "Boar should have a chance to give a tusk"): one in five at a table, one in ten where it fell, so that a table stays
+## worth the walk; and never more than so many in a row without. What the others have, and all the numbers, are mine.
 const RARE := {"boar": "tusk", "wolf": "wolfFang", "deer": "heartBone", "reindeer": "heartBone"}
 const LUCK := {"table": 0.20, "field": 0.10}
 const DRY := 9
@@ -95,14 +86,14 @@ const DRY := 9
 static func rare(k: String, at_table: bool) -> String:
 	if not RARE.has(k) or not Play.ITEM.has(RARE[k]): return ""
 	var dry := int(Play.S.did.get("dry:" + k, 0)) + 1
-	var found := randf() < (LUCK.table if at_table or count(k) >= ALL_AT else LUCK.field) or dry >= DRY
+	var found := randf() < (LUCK.table if at_table else LUCK.field) or dry >= DRY
 	Play.S.did["dry:" + k] = 0 if found else dry
 	return RARE[k] if found else ""
 
 ## The knife goes quicker the more he has cut up (mine: "It should feel better, faster"): the time a cut takes of what it took at first.
 static func pace(k: String) -> float:
 	var n := count(k)
-	return 1.0 if n < LIGHT_AT else 0.85 if n < TWICE_AT else 0.70 if n < ALL_AT else 0.55
+	return 1.0 if n < LIGHT_AT else 0.85 if n < WHOLE_AT else 0.70 if n < TWO_AT else 0.55
 
 static func light(k: String) -> bool: return count(k) >= LIGHT_AT
 static func two(k: String) -> bool: return count(k) >= TWO_AT

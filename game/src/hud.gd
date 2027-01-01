@@ -205,7 +205,7 @@ func _draw_buffs(c: Control) -> void:
 		if k == on: c.draw_arc(p, 25.0, 0.0, TAU, 48, UiLook.BRIGHT, 1.6, true)
 		UiLook.put(c, "badge", p, 0.92)
 		var icon: String = b.get("it", b.get("icon", k))
-		if Play.ITEM.has(icon): UiLook.draw_icon(c, icon, p, 28.0)
+		if Play.ITEM.has(icon) or k == "rested": UiLook.draw_icon(c, icon, p, 28.0)
 		var long: float = b.get("long", 600.0)
 		c.draw_arc(p, 19.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(b.t / long, 0.0, 1.0), 40, UiLook.GOLD, 2.6, true)
 		if b.t < 1e5: UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 34), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
@@ -233,15 +233,16 @@ func buffs_at() -> Array:
 	var low := not UiVitals.in_corner()
 	var p := Vector2(UiCharge.free_from(self) - 30.0, belt_at(0).y - 8.0) if low else _bars_at() + Vector2(26.0, 112.0)      # low: at the left of the bar of six and of his runes, as the arrows stand at its right
 	var all: Array = Play.S.buffs.keys()
-	all.sort_custom(func(a: String, b: String) -> bool: return _first(a) < _first(b))      # his meal and his drink always in the same two places
+	all.sort_custom(func(a: String, b: String) -> bool: return _first(a) < _first(b))      # his meal, his drink and Rested always in the same three places
+	var step := -50.0 if low else 50.0
+	var x := p.x
 	for k: String in all:
 		var b: Dictionary = Play.S.buffs[k]
-		if not (b.get("hp") or b.get("st") or b.get("run")): continue
-		o.append([k, p])
-		p.x += -50.0 if low else 50.0
+		if not (b.get("hp") or b.get("st") or b.get("run") or b.get("mend")): continue
+		o.append([k, Vector2(x + step * maxi(_first(k), o.size()), p.y)])
 	return o
 
-static func _first(k: String) -> int: return {"food": 0, "drink": 1}.get(k, 2)
+static func _first(k: String) -> int: return {"food": 0, "drink": 1, "rested": 2}.get(k, 3)
 
 ## The one the pointer is on, or "". Its card: UiFacts.buff.
 func over_buff(at: Vector2) -> String:
@@ -558,8 +559,14 @@ func _rows(c: Control, q: Vector2) -> void:
 	var L: Array = hint.rows
 	var w: float = L.reduce(func(m: float, r: Dictionary) -> float: return maxf(m, UiLook.wide(r.t, 21, UiLook.medium)), 0.0) + 92.0
 	var box := Rect2(-w / 2.0, -19.0, w, 12.0 + L.size() * 32.0)
-	q = _place_for(q, box)
+	var says: String = hint.get("says", "")
+	var sw := UiLook.wide(says, 19, UiLook.italic) + 34.0
+	var all := box.merge(Rect2(-sw / 2.0, box.end.y + 6.0, sw, 37.0)) if says else box
+	q = _place_for(q, all)
 	stood = Rect2(q + box.position, box.size)
+	if says:      # what comes of it, in small letters under them
+		c.draw_style_box(_pill, Rect2(q.x - sw / 2.0, stood.end.y + 6.0, sw, 37.0))
+		UiLook.write(c, says, Vector2(q.x, stood.end.y + 29.0), 19, UiLook.CREAM, UiLook.italic, 0.5)
 	c.modulate.a = 1.0
 	c.draw_style_box(_pill, stood)
 	for i in L.size():

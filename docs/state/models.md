@@ -182,6 +182,12 @@ halts for a moment at each round.
 - **What people have in their hands, on their heads and on their backs (`life_*`, 2026-12-31; `tools/sculpt/life_things.py`):** sixty-odd plain things, most of 100 to 900 triangles, for `docs/state/figures.md`, "What people do". One or several anew: `sh tools/sculpt/one.sh life_things <work> life_cap_1,life_cap_2`, then `--import` once.
   Each is made as it is held: nought in the fist, the haft along y, the working end up; a hat has nought where the head begins (1.575 m up on one of 1.80 m) and is laid on the hair by `skull(t, v, grow)`.
 
+### The butcher and his things (Bruce, 2027-01-01)
+
+`butcher.py` makes `hookBeam`, `smokeHut`, two boards of knives and four dishes; `carcass.py` hangs the game's own beasts (`game/models/<beast>.glb`, each bone turned) as `hangBoar`, `hangDeer` (at nine tenths, or it would touch the ground) and `hangWolf`, 0,0,0 where the hook bears them.
+In the beam's own metres the hooks are at x -0.81, -0.27, 0.27 and 0.81, y 2.20, z 0. In the hut the smoke comes out at (0, 2.05, 0.80) and the embers lie at (0.02, 0.15, 0.06). `people_butcher.py` makes the man; `bot=butcher_look` shows any of it.
+Two traps: `mend.py lap` run again on `people.glb` alters the coats already in it, so a new coat is lapped alone; `shapes.py` without names writes the snow birches, bushes and flowers anew.
+
 ## The town of stone and timber (`city_*`)
 
 For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, looked at in the studio and in the laid town in the running game, both at 3440 by 1440, and walked by script; **nothing Checked.** Tools that build side by side share the file of rows through a lock (`keep` in `city_house.py`). Robin's words on the

@@ -16,7 +16,13 @@ const MET := {
 	"pack": ["Three wolves", {"wolf": 3}, [["flint axe, leather, no shield", ["flintAxe"], "leather", false], ["flint axe, leather, shield", ["flintAxe"], "leather", true], ["flint spear, wolf-skin, shield", ["flintSpear"], "wolf", true]], ""],
 	"bear": ["The Old Man", {"bear": 1}, [["flint spear, wolf-skin, shield", ["flintSpear"], "wolf", true]], ""],
 	"south": ["A boar of the south", {"boar": 1}, [["flint spear, wolf-skin, shield", ["flintSpear"], "wolf", true], ["forged sword, mail, shield", ["plainSword"], "mail", true]], "south"],
-	"north": ["Three wolves of the north", {"wolf": 3}, [["forged sword, north's furs, shield", ["plainSword"], "north", true], ["bearded axe, long mail, shield", ["beardedAxe"], "long", true]], "north"]}
+	"north": ["Three wolves of the north", {"wolf": 3}, [["forged sword, north's furs, shield", ["plainSword"], "north", true], ["bearded axe, long mail, shield", ["beardedAxe"], "long", true]], "north"],
+	"sword": ["A swordsman", {"sword": 1}, [["forged sword, mail, shield", ["plainSword"], "mail", true]], "south"],
+	"men": ["An axeman and a spearman", {"axeman": 1, "spearman": 1}, [["forged sword, mail, shield", ["plainSword"], "mail", true]], "south"],
+	"band": ["A swordsman, an axeman and a spearman", {"sword": 1, "axeman": 1, "spearman": 1}, [["forged sword, mail, shield", ["plainSword"], "mail", true]], "south"],
+	"captain": ["A ship's captain", {"captain": 1}, [["forged sword, mail, shield", ["plainSword"], "mail", true]], "south"]}
+## What he has eaten by then (state=): a plain roast at home, a stew and a broth over the sea.
+const EATS := {"": ["roastBoar", "berryDrink"], "south": ["boarStew", "angelicaBroth"], "north": ["boarStew", "angelicaBroth"]}
 const BLADES := {"": ["stoneAxe", "woodSword", "cudgel", "stoneSpear", "flintAxe", "flintSpear", "ironSword", "raidAxe"], "south": ["flintSpear", "copperAxe", "ironSword", "plainSword", "beardedAxe", "broadSpear", "daneAxe"], "north": ["flintSpear", "copperAxe", "ironSword", "plainSword", "beardedAxe", "broadSpear", "daneAxe"]}
 const COATS := {"": ["rags", "leather", "wolf", "bear"], "south": ["wolf", "padded", "mail", "long", "jarl"], "north": ["wolf", "padded", "mail", "north", "jarl"]}
 
@@ -119,6 +125,36 @@ func _duels() -> void:
 		var m: Array = MET[w]
 		_live(m[3])
 		await table(m[0], m[1], m[2], HANDS, 150.0)
+	_live("")
+
+## Each fight without food and rest, with the one, the other and both (Robin, 2027-01-01: "without foodbuff and rested you are at a disadvantage (but not helpless) and if you are buffed its a normal challenge (but not easy)"):
+##   only=states n=24 [state=none,food,rested,both] [who=boar,...] [set=1: only that gear of MET]     one line a fight: won by a poor, a middling and a good hand, and the health lost
+func _states() -> void:
+	var of := String(main.args.get("state", "none,food,rested,both")).split(",")
+	for w: String in _who():
+		var m: Array = MET[w]
+		_live(m[3])
+		eats = EATS.get(m[3], EATS[""])
+		for i in m[2].size():
+			if main.args.has("set") and int(main.args.set) != i: continue
+			var s: Array = m[2][i]
+			for q: String in of:
+				state = q
+				rng.seed = int(main.args.get("seed", "5"))
+				var won := []
+				var lost := []
+				for k: float in HANDS:
+					var n := 0
+					var sum := 0.0
+					for j in N:
+						var r := await duel(m[1], s[1], s[2], s[3], k, 150.0)
+						n += int(r.won)
+						sum += r.lost
+					won.append("%d" % n)
+					lost.append("%.0f" % (sum / N))
+					await get_tree().process_frame
+				print("STATE | %s | %s | %s | %s | %s |" % [m[0], s[0], q, " / ".join(won), " / ".join(lost)])
+	state = ""
 	_live("")
 
 ## Where an arrow finds a beast and what it does there: a full draw, the beast on its guard; then arrows really shot at a stag.

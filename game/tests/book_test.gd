@@ -1,7 +1,7 @@
 extends "res://tests/bot.gd"
-## The book (src/ui/book.gd, pages.gd, ui/lore.gd, ui/plates.gd):   sh tools/run.sh bot=book_test [water=south] [only=pages,links,fog,small,empty,none,pace,look]
+## The book (src/ui/book.gd, pages.gd, ui/lore.gd, ui/plates.gd):   sh tools/run.sh bot=book_test [water=south] [only=pages,links,fog,small,empty,none,feats,pace,look,medals]
 ## Every page there can be has its words and its picture; it opens where it should; one goes from somebody to his village and back by the keys and the mouse; the places' pictures show only what he has seen, in this water and in
-## the others; it fits a small glass; it costs nothing shut and no frame to open. look: every tongue and many pages in pictures (W=3440 H=1440).
+## the others; it fits a small glass; it costs nothing shut and no frame to open. medals: every category of the achievements in an early game and a late one. look: every tongue and many pages in pictures (W=3440 H=1440).
 
 var B: UiBook
 
@@ -10,7 +10,7 @@ func play() -> void:
 	await step(5)
 	await idle(6.0)
 	B = UI.it.panels.book
-	for p: String in String(main.args.get("only", "pages,links,fog,small,empty,none")).split(","):
+	for p: String in String(main.args.get("only", "pages,links,fog,small,empty,none,feats")).split(","):
 		say("== " + p)
 		if UI.is_open(): UI.shut()
 		await call("_" + p)
@@ -43,6 +43,7 @@ func need(ok: bool, t: String) -> void: if not ok: want(ok, t)      # so many th
 
 func _still() -> void:
 	await step(3)
+	for i in 4: await get_tree().process_frame      # laid out and drawn once: only then does a page ask for its pictures
 	await until(func() -> bool: return not UiPlates.busy(), 20.0)
 	await secs(0.5)
 
@@ -154,10 +155,11 @@ func _small() -> void:
 func _empty() -> void:
 	_forget()
 	var had: Dictionary = Play.S.feats
-	Play.S.feats = {"begun": {}, "won": {}, "steps": {}}
+	Play.S.feats = {"v": 2, "begun": {}, "won": {}, "steps": {}}
 	for t: Array in UiBook.TABS:
 		await _open(t[0])
-		if t[0] != "quests": want(B._entries(t[0]).is_empty() and B._tiles.is_empty(), "%s: nothing there, and no fault: %s" % [t[0], B._entries(t[0]).map(func(p: Dictionary) -> String: return p.id)])
+		if t[0] == "feats": want(B._cats.size() == 5 and B._tiles.size() == 7 and not B.unread("feats"), "achievements are all there from the beginning, none of them news: %d" % B._tiles.size())
+		elif t[0] != "quests": want(B._entries(t[0]).is_empty() and B._tiles.is_empty(), "%s: nothing there, and no fault: %s" % [t[0], B._entries(t[0]).map(func(p: Dictionary) -> String: return p.id)])
 		await snap("empty_" + t[0])
 		UI.shut()
 	Play.S.feats = had
@@ -175,7 +177,6 @@ func _look() -> void:
 	for q: Array in [["killed:boar", 11], ["killed:deer", 7], ["killed:wolf", 23], ["killed:oldman", 1], ["killed:brute", 2], ["looted:brute", 1], ["caught:fish", 12], ["built:pier", 1], ["high:mountain", 1], ["felled:parry", 4]]: Play.S.did[q[0]] = q[1]
 	Feats.count("cooked", "roastBoar", 9)
 	Feats.look()
-	Play.S.feats.begun["base"] = 1
 	UI.quest_news = []
 	UI.made_news = []
 	for q: String in String(main.args.get("at", "quests,people,person.gamli,person.godwin,places,place.brynjasmark,place.steinborg,place.skuggaby,beasts,beast.old-man,person.thorgunna,feats,feat.fish,feat.base,feat.pier,feat.dark")).split(","):
@@ -187,6 +188,63 @@ func _look() -> void:
 		await pic(q.replace(".", "_"))
 		UI.shut()
 		await secs(0.3)
+
+const COUNTED := ["butchered:", "field:", "learnt:", "cooked:", "caught:", "reached:", "high:", "isle:", "felled:", "turned:", "built:", "task:", "hand:", "way:", "water:", "launched:"]
+
+## A game as it may stand on its second evening, and one long gone on.
+func _stands(late: bool) -> void:
+	for k: String in Play.S.did.keys(): if COUNTED.any(func(c: String) -> bool: return k.begins_with(c)): Play.S.did.erase(k)
+	for k: String in Play.S.seen.keys(): if k.begins_with("b_feat"): Play.S.seen.erase(k)
+	Play.S.feats = {"v": 2, "begun": {}, "won": {}, "steps": {}}
+	Play.S.fish = {}
+	Play.S.runes = {}
+	Feats.start()
+	var L := [["butchered:boar", 7], ["butchered:deer", 2], ["felled:unseen", 1], ["cooked:roastBoar", 9], ["cooked:cider", 2], ["felled:parry", 3], ["hand:sword", 4], ["hand:bow", 3], ["isle:home.0", 1], ["isle:home.1", 1], ["high:home.0", 1], ["built:lampT", 1]]
+	if late: L = [["butchered:boar", 104], ["butchered:deer", 61], ["butchered:wolf", 27], ["butchered:reindeer", 3], ["felled:unseen", 5], ["felled:parry", 22], ["felled:above", 6], ["hand:sword", 40], ["hand:bow", 30], ["hand:axe", 3], ["hand:spear", 2], ["hand:club", 1],
+		["high:home.0", 1], ["high:home.1", 1], ["high:home.2", 1], ["reached:caveEnd", 1], ["water:south", 1], ["launched:faering", 1], ["launched:karve", 1], ["turned:season", 3], ["way:gate", 1], ["way:rope", 1]] \
+		+ range(9).map(func(i: int) -> Array: return ["cooked:%d" % i, 2]) + range(8).map(func(i: int) -> Array: return ["isle:home.%d" % i, 1]) + Decor.FORMS.keys().slice(0, 7).map(func(k: String) -> Array: return ["built:" + k, 1]) + [["task:boars3", 1], ["task:fish5", 1], ["task:salt4", 1]]
+	for q: Array in L: Play.S.did[q[0]] = q[1]
+	for k: String in Fishes.ORDER.slice(0, 4 if late else 2): Play.S.fish[k] = {"n": 3, "cm": 30.0, "at": "Tangholm", "day": 4, "season": "autumn", "hour": 19.6}
+	if late: for k: String in ["hare", "sugar"]: Play.S.runes[k] = 1
+	Quests.look()
+	UI.quest_news = []
+	UI.made_news = []
+
+## The achievements' page by the mouse: all categories at once, a press opens one, at what is new in it or nearest to done; each fits without a bar.
+func _feats() -> void:
+	_stands(true)
+	want(B.unread("feats"), "something has been won and not looked at")
+	await _open("feats")
+	want(Feats.won(B._on.feats) or Feats.at(B._on.feats) > 0, "it opens at something new: " + B._on.feats)
+	for t: Dictionary in Feats.groups():
+		var news := UiBook._news(t.id)
+		var now: UiTile = B._cats.filter(func(q: UiTile) -> bool: return q.id == t.id)[0]
+		want(now.fresh == (news != ""), "%s: a red point only for what he has reached: %s" % [t.id, now.fresh])
+		await _press(now)
+		for i in 3: await get_tree().process_frame      # the rows find their places
+		want(Feats.one(B._on.feats).group == t.id and B._tiles.size() == Feats.of(t.id).size() and B._tiles.map(func(q: UiTile) -> String: return q.id) == Feats.of(t.id).map(func(q: Dictionary) -> String: return q.id), "%s opens, at %s, in the order of the file" % [t.id, B._on.feats])
+		want(news == "" or B._on.feats == news or t.id == "hunt", "at what is new: %s" % news)
+		want(not B._scroll.get_v_scroll_bar().visible, "%s stands whole on its leaf" % t.id)
+		want(B._tiles.all(func(q: UiTile) -> bool: return not q.fresh or Feats.some(q.id)), "nothing new about what he has not begun")
+		for q: UiTile in B._tiles.duplicate():
+			await _press(q)
+			need(B._on.feats == q.id and q.button_pressed, "a press looks at " + q.id)
+	want(not B.unread("feats"), "all looked at, nothing is new")
+	var was: String = B._on.feats
+	UI.shut()
+	await _open("feats")
+	want(B._on.feats == was, "opened again it lies where it lay: " + str(was))
+	UI.shut()
+
+func _medals() -> void:
+	for late: bool in [false, true]:
+		_stands(late)
+		for g: Dictionary in Feats.groups():
+			B._on.feats = UiBook._opens(g.id)
+			await _open("feats")
+			await pic("%s_%s" % ["late" if late else "early", g.id])
+			UI.shut()
+			await secs(0.2)
 
 ## One frame as he would have it: the game goes on by the time that has passed, once a picture (the bot's own steps are many to a picture).
 func _frame(from: int) -> float:

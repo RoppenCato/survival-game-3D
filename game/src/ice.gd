@@ -212,7 +212,7 @@ static func step(dt: float, p: Vector3, v: float, heavy := false, on := true) ->
 	if thin > 0.0:
 		var c := _cell(p.x, p.z)
 		var w: float = _weak.get(c, 0.0)
-		strain += (DEF.rate * thin * k * (1.0 + DEF.weak * w) - DEF.ease) * dt
+		strain += (0.8 if Feats.won("ice") else 1.0) * (DEF.rate * thin * k * (1.0 + DEF.weak * w) - DEF.ease) * dt      # he who has fished through it: measured, twice as long till it breaks (at half it never did)
 		_warned(dt)
 		if strain > w: _weak[c] = minf(1.0, strain)
 	else:

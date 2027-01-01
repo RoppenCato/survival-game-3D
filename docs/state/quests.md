@@ -14,7 +14,7 @@ quests."
 - **Hints are asked for**, one at a time: a nudge, then a push, then nearly the answer. A hint about a step already behind him is
   stepped over.
 - **When it is done, one line more.** In the book: open ones first, main before side, the done ones small below.
-- **Never more than three at a time**, the story's and the small ones together, those he has taken on and those somebody could ask him: "The tree", below.
+- **No limit on how many he has open** (Robin, 2027-01-01: "Remove limit on open quests at all. Just try to limit how many quests show up at a time."): "The tree", below. His craftsmen's stand apart, one from each: `craftsmen.md`.
 - **Two kinds.** Main: the thread to the chapter's end. Side: opened by a villager's clue or by coming upon the thing itself.
 
 ## What a quest gives (Robin, 2026-12-29)
@@ -32,7 +32,7 @@ words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
 - **Who asks is dealt anew in each game** among those whose calling it is (`by`), nobody more than two (the one smith up to three), spread over the villages: about seven in Brynjasmark, five in Dagnysnes, three in Torstensdal, two in Saltvik.
   What needs the cave, the mountain or the big island's beasts is asked there only (`HERE`). The deal is in the save (`S.tasks`).
 - **When** (`WHEN`, `PAST`): each once the thing it leads to is within reach (mushrooms when he has seen the cave, a stew when he knows the dish), never when it is already done. In the first village nobody asks before Old Aslak or Hallveig has spoken. Angelica and roseroot are not asked for in winter.
-- **At most two call (!) in a village at once, and never more than there is room for beside the story's (below).** A `?` stands over whoever waits to be told. What is brought is counted in the bag and handed over; a hunt or a making counts from when it was asked.
+- **At most two call (!) in a village at once, the story's among them (below).** A `?` stands over whoever waits to be told. What is brought is counted in the bag and handed over; a hunt or a making counts from when it was asked.
 - **What it pays** (Robin, 2026-12-29: "Quests shouldnt reward things like "10 arrows" etc. It should make more sense."): each teaches him something (`TEACHES`), or gives one thing worth having out of the hands of whoever asks: what they make, wear or
   have on their table (`PAYS`; which, mine): Arnor a wool hood for the boars, a wool cloak for wolves, bracers for leather, the smith three throwing axes for a flint axe shown to him; the south pays silver,
   the north copper and warm things. Never arrows, never a heap of what he picks up himself. `bot=tasks_test` counts any arrow as a fault.
@@ -54,9 +54,8 @@ words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
 "Theres too many quests at once. You should have at most 3 quests available at a time. Instead its better that there are natural follow ups for some quests (not all). So instead make like a "tree" of quests that cover what we want the player to experience in each
 chapter. A quest that takes them off the island should only really be available ones the islands quests are done for example."
 
-- **Three, counted together:** what he has taken on and what somebody could ask him now, the story's and the small ones (`QuestTree.MOST`). The story's come first; what there is no room for shows no mark and is not spoken of, and comes when something is done.
+- **How many he has open is his own matter** (Robin, 2027-01-01; before that three at the most). What is held back is how many *call*: two at the most in a village at a time, the story's first, and what he took on there today counts among them (`QuestTree.calls()`, `Tasks.CALLS`). So a village never has a row of marks, and never offers the next the moment he has said yes.
 - **What follows what** is `needs` in `quests.json` for the story's and `WHEN` in `tasks.gd` for the small ones. The other islands wait until the big island's own are done: Aslak's craft and his own ground (`QuestTree.out()`); until then no villager's clue points over the water either.
-- An older save with more open keeps them all; nothing new comes until there is room.
 - Tests: `bot=tree_test n=12` goes through the chapters in chance order by the game's own code and counts at every step; `node studios/lore/check.js` does it on paper by four roads.
 
 Small quests are in italics.

@@ -57,6 +57,7 @@ const OF := {
 	# iron
 	"forge": [{"is": "bellows", "at": [[1.45, 0.75, 180]], "do": "bellows", "own": true}, {"is": "anvil", "at": [[-1.2, 1.03, 180], [-1.95, 0.35, 90], [-1.75, 0.95, 135], [-1.2, -0.45, 0]], "do": "forge_iron"}, {"is": "quench", "at": [[0.75, 1.15, 180]], "do": "quench"}],
 	"anvil": [{"is": "anvil", "at": [[0.0, 0.62, 180], [0.0, -0.62, 0], [0.62, 0.0, -90], [-0.62, 0.0, 90]], "do": "forge_iron"}],
+	"grindstone": [{"is": "stone", "at": [[0.72, 0.0, -90], [-0.72, 0.0, 90], [0.0, 0.78, 180]], "do": "hone"}],
 	"workbench": [{"is": "bench", "at": [[0.0, 0.75, 180], [0.0, -0.75, 0]], "do": "knock", "tool": "mallet"}],
 	# hay
 	"haystack_1": [{"is": "hay", "at": [[0.0, 1.78, 180], [1.78, 0.0, -90], [-1.78, 0.0, 90], [0.0, -1.78, 0]], "do": "fork", "most": 2}],
@@ -89,7 +90,7 @@ const LIKE := {"city_stall_1": "stall_1", "city_stall_2": "stall_1", "city_stall
 	"bBench": "workbench", "bButch": "butcherTable", "bLoom": "loom", "elmBench": "workbench", "wash": "washLine_1", "dryF": "dryingRack"}
 
 ## His own building pieces (Build.KIND), by the kind: the same rows as the villages' things. A ground of his own gives its pieces by these (offers.gd, `lay`).
-const PIECE := {"bench": "workbench", "elmBench": "workbench", "butch": "butcherTable", "loom": "loom", "anvil": "anvil", "benchW": "decoBench0", "benchB": "decoBench1", "stackA": "decoStack0", "stackB": "decoStack1",
+const PIECE := {"grindS": "grindstone", "bench": "workbench", "elmBench": "workbench", "butch": "butcherTable", "loom": "loom", "anvil": "anvil", "benchW": "decoBench0", "benchB": "decoBench1", "stackA": "decoStack0", "stackB": "decoStack1",
 	"herbs": "decoHerbs", "kale": "decoKale", "plot": "kitchenPlot", "wash": "washLine_1", "dryF": "dryingRack", "seat": "logSeat"}
 
 static func of(n: String) -> Array: return OF.get(LIKE.get(n, n), [])

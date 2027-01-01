@@ -7,6 +7,8 @@ extends RefCounted
 const BY := 110.0                 ## metres from the stone: a ship that lies so near lies at home
 const SEEN := 150.0               ## so near he is, they have bodies
 const ARNOR := "arnor"
+const BUTCHER := "butcher"
+const MEN := [ARNOR, BUTCHER]      ## his craftsmen (src/crafts.gd): they live here, and neither sail nor fight
 const LOOKS := 2.6                ## seconds they look at him who has come home
 
 static var ground: Errand.Ground = null
@@ -37,7 +39,7 @@ static func start() -> void:
 	_hour = -1.0
 	_new = {}
 	_away = 0.0
-	_arnor_at = Vector2.INF
+	_put_at = {}
 	_forgets()
 	HomeTalk.forget()
 	Acts.more.merge(HomeHabits.MORE, true)
@@ -68,7 +70,7 @@ static func come(c: Variant) -> void:
 static func leave() -> void:
 	Play.S.hird_home = 0
 	Wits.net = null
-	for id: String in lives.keys(): if id != ARNOR: _ends(id)
+	for id: String in lives.keys(): if not id in MEN: _ends(id)
 
 static func _ends(id: String) -> void:
 	var l: HomeLife = lives[id]
@@ -80,7 +82,7 @@ static func _ends(id: String) -> void:
 
 ## Nobody lives here any more, or nobody is near enough to see it.
 static func _forgets() -> void:
-	if lives.has(ARNOR) and is_instance_valid(lives[ARNOR].a): lives[ARNOR].a.at_his_post()
+	for id: String in MEN: if lives.has(id) and is_instance_valid(lives[id].a): lives[id].a.at_his_post()
 	for id: String in lives.keys(): _ends(id)
 	for p: Build.Piece in _soft.keys(): _stiff(p)
 	ground = null
@@ -105,14 +107,14 @@ static func tick(dt: float) -> void:
 	var far := Vector2(h.p.x, h.p.z).distance_to(s)
 	_since += dt
 	_old += dt
-	if on() or lives.has(ARNOR): _doors(dt)
+	if on() or MEN.any(func(id: String) -> bool: return lives.has(id)): _doors(dt)
 	_wanted()
 	if ground:
 		_now(dt, h)
 		HomeTalk.tick(dt, lives.values())
 		if _felt >= 0: _feels()
 		if _pot: _pot_tick(dt)
-		if lives.has(ARNOR): _arnor_goes(dt)
+		for id: String in MEN: if lives.has(id): _man_goes(id, dt)
 	_wait -= dt
 	if _wait > 0.0: return
 	_wait = 0.5
@@ -127,15 +129,16 @@ static func tick(dt: float) -> void:
 	if on():
 		if Fellow.order.k == "with" and far > Ch1.GROUND + 25.0: Fellow.order = {"k": "home"}
 		elif not Fellow.order.k in ["with", "home"]: Fellow.order = {"k": "home"}
-	if not on() and not _arnor_lives(): return
+	if not on() and not MEN.any(_man_lives): return
 	_learns(s)
 	if ground == null: return
 	if on(): Wits.net = ground.net
 	if far > SEEN: return
-	if _arnor_lives() and not lives.has(ARNOR): _arnor_begins()
-	elif lives.has(ARNOR) and not _arnor_lives():
-		lives[ARNOR].a.at_his_post()
-		_ends(ARNOR)
+	for id: String in MEN:
+		if _man_lives(id) and not lives.has(id): _man_begins(id)
+		elif lives.has(id) and not _man_lives(id):
+			lives[id].a.at_his_post()
+			_ends(id)
 	if not on() or Hird._landing: return
 	if Fellow.crew.is_empty(): Fellow.order = {"k": "home"}
 	for id: String in Hird.all():
@@ -250,7 +253,7 @@ static func _life(id: String, n: String, about: Dictionary) -> HomeLife:
 	l.e = e
 	e.who = l
 	e.n = n
-	e.seed_ = 40 + (Hird.number(id) if id != ARNOR else 13)
+	e.seed_ = 40 + (Hird.number(id) if not id in MEN else 13 + 4 * MEN.find(id))
 	e.tags = PackedStringArray(HomeHabits.TAGS.get(id, ["farmer"]) + (["woman"] if about.get("woman", false) else ["man"]) + (["fighter"] if about.get("good", "") in HomeHabits.FIGHTS else []) + [id, about.get("good", id)])
 	e.home = {"x": stone().x, "z": stone().y}
 	l.role = HomeHabits.STANDS.get(id, "farmer")
@@ -270,8 +273,8 @@ static func _life(id: String, n: String, about: Dictionary) -> HomeLife:
 static func _company() -> void:
 	var two := lives.size() > 1
 	for l: HomeLife in lives.values():
-		l.e.can = PackedStringArray(Array(l.might[0]).filter(func(n: String) -> bool: return two or not n in PAIRS))
-		l.e.plan = l.might[1].filter(func(p: Array) -> bool: return two or not p[1] in PAIRS)
+		l.e.can = PackedStringArray(Array(l.might[0]).filter(func(n: String) -> bool: return (two or not n in PAIRS) and (not n in HomeHabits.WORK or Crafts.has_work(l.id))))
+		l.e.plan = l.might[1].filter(func(p: Array) -> bool: return (two or not p[1] in PAIRS) and (not p[1] in HomeHabits.WORK or Crafts.has_work(l.id)))
 
 static func _somewhere(id: String) -> Vector2:
 	var L: Array = ground.has.get("stroll", []) + ground.has.get("ring", [])
@@ -281,44 +284,46 @@ static func _somewhere(id: String) -> Vector2:
 	var k := ground.net.near(stone().x + 2.0, stone().y + 2.0, 12.0)
 	return ground.net.place(k) if k >= 0 else stone() + Vector2(2, 2)
 
-# ---------------------------------------------------------------- Arnor, once he lives here
+# ---------------------------------------------------------------- Arnor, once he lives here, and the butcher
 
-static func _arnor_lives() -> bool:
-	var A: Smith = Main.it.smith
+static func man(id: String) -> Smith: return Main.it.smith if id == ARNOR else Main.it.butcher
+
+static func _man_lives(id: String) -> bool:
+	var A := man(id)
 	return A != null and A.at in ["home", "forge"] and Vector2(A.x, A.z).distance_to(stone()) < HomeGround.REACH
 
 static func has_arnor() -> bool: return lives.has(ARNOR)
 
-static func _arnor_begins() -> void:
-	var A: Smith = Main.it.smith
-	var l := _life(ARNOR, "Arnor", {})
+static func _man_begins(id: String) -> void:
+	var A := man(id)
+	var l := _life(id, Crafts.name_("smith" if id == ARNOR else id), {})
 	l.a = A
 	A.leaves_his_post()
 	l.begins()
 	l.t = 9.0
-	_arnor_at = Vector2(A.x, A.z)
+	_put_at[id] = Vector2(A.x, A.z)
 
-static var _arnor_at := Vector2.INF
-static func _arnor_goes(dt: float) -> void:
-	var l: HomeLife = lives[ARNOR]
+static var _put_at := {}
+static func _man_goes(id: String, dt: float) -> void:
+	var l: HomeLife = lives[id]
 	var A := l.a
-	if _arnor_at != Vector2.INF and _arnor_at.distance_to(Vector2(A.x, A.z)) > 1.5:      # he has been put somewhere (Play.place_arnor)
+	if _put_at.has(id) and (_put_at[id] as Vector2).distance_to(Vector2(A.x, A.z)) > 1.5:      # he has been put somewhere (Play.place_arnor)
 		l.breaks()
 		l.t = 9.0
 		A.leaves_his_post()
-	if _wait - dt <= 0.0: A.at = "forge" if Smithy.place_of_smith() != null else "home"      # he goes there himself: Play.place_arnor has nothing left to do
+	if id == ARNOR and _wait - dt <= 0.0: A.at = "forge" if Smithy.place_of_smith() != null else "home"      # he goes there himself: Play.place_arnor has nothing left to do
 	if A.d < 100.0 or l.st != "stay":
 		var m := l.steps(dt)
 		A.yaw = lerp_angle(A.yaw, m[1], 1.0 - exp(-m[2] * dt))
 	else: l.steps(dt)
 	var to := maxf(Land.height(A.x, A.z), Build.deck(A.x, A.z, A.y))
 	A.y = to if absf(A.y - to) > 1.5 else A.y + (to - A.y) * (1.0 - exp(-12.0 * dt))
-	_arnor_at = Vector2(A.x, A.z)
+	_put_at[id] = Vector2(A.x, A.z)
 	A.stands_where_he_is()
 
-## This frame's Arnor (src/smith.gd).
-static func arnor_shown(dt: float) -> void:
-	var l: HomeLife = lives[ARNOR]
+## This frame's Arnor (src/smith.gd), or butcher.
+static func shown(id: String, dt: float) -> void:
+	var l: HomeLife = lives[id]
 	_sees(l)
 	l.shows(dt, Main.it.hero)
 
@@ -754,11 +759,11 @@ static func _doors(dt: float) -> void:
 		if not is_instance_valid(f.b) or f.mood == "down": continue
 		L.append(f.b.p)
 		goes.append(f.b.yaw if not goes_on(f) or lives[f.id].st != "stay" else NAN)      # he is where he meant to be
-	var smith := -1
-	if lives.has(ARNOR):
-		smith = L.size()
-		L.append(Vector3(lives[ARNOR].x, lives[ARNOR].a.y, lives[ARNOR].z))
-		goes.append(lives[ARNOR].yaw if lives[ARNOR].st != "stay" else NAN)
+	var men := L.size()
+	for id: String in MEN:
+		if not lives.has(id): continue
+		L.append(Vector3(lives[id].x, lives[id].a.y, lives[id].z))
+		goes.append(lives[id].yaw if lives[id].st != "stay" else NAN)
 	_leaves(L, goes)
 	for i in L.size():
 		if is_nan(goes[i]): continue
@@ -768,7 +773,7 @@ static func _doors(dt: float) -> void:
 			var l := p.inv * L[i]
 			var way := p.inv.basis * on_
 			if absf(l.y) > 1.2 or absf(l.z) > 1.4 or absf(l.x) > (1.8 if p.k == "gate" else 0.9) or absf(way.z) < 0.5 or way.z * l.z > 0.0: continue
-			if i == smith and _besieged(p): continue
+			if i >= men and _besieged(p): continue
 			_swing(p)
 			_opened.append([p, 0.0])
 			break

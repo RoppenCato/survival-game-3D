@@ -766,6 +766,7 @@ static func _bag() -> void:
 	Play.give("fish", n)
 	Play.did("caught:fish")
 	Play.did("caught:" + str(_st.kind))
+	if _st.hole: Play.did("caught:ice")
 	Play.save()
 
 # ---------------------------------------------------------------- how he stands and sits

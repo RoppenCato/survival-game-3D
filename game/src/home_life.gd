@@ -70,7 +70,7 @@ var d: float:
 
 func here() -> Vector2: return Vector2(x, z)
 func alive() -> bool: return is_instance_valid(f.b) and f.mood != "down" if f else is_instance_valid(a)
-func talks() -> bool: return bool(f.talk) if f else Play.talk != null and Play.talk.who == "Arnor"
+func talks() -> bool: return bool(f.talk) if f else Play.talk != null and Play.talk.who == n
 func sits() -> bool: return (st == "stay" or _back) and spot != null and spot.sit
 func on_ground() -> bool: return spot != null and spot.work == "sit_low"
 
@@ -276,7 +276,7 @@ func _there() -> void:
 
 func _ondown() -> void:
 	lies = true
-	if a: Fig.lend("arnor", "people", "lie")      # he had never learnt to lie: he stood in his bed, one leg before the other
+	if a and id == HirdHome.ARNOR: Fig.lend("arnor", "people", "lie")      # he had never learnt to lie: he stood in his bed, one leg before the other
 	if not spot.bed.get("hide"): return
 	hide = Main.it.things.one("iHide_2")
 	Main.it.add_child(hide)

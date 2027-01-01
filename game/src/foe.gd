@@ -325,6 +325,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 			Bits.burst("chip", p - u * 0.5 + Vector3(0, 1.15, 0), 6, 0.2, 1.1, -u * 1.2)
 		return "held"
 	var unaware := calm()
+	if by_him: Feats.struck(self, unaware, o)
 	if brain: dmg = brain.hit(dmg, from, o, unaware)
 	elif o.has("sly") and unaware: dmg *= 1.7
 	hp -= dmg * _mail(o)

@@ -9,13 +9,13 @@ const HEAD := 24.0               ## a section's words, and the room under its ti
 const UNDER := 11.0
 const GAP := 6.0
 const W := 8 * 48.0 + 7 * GAP + PAD * 2.0
-const SIZE := {"kind": Vector2(66, 56), "sail_a": Vector2(48, 38), "sail_b": Vector2(48, 38), "pattern": Vector2(80.4, 66), "tar": Vector2(48, 38), "trim": Vector2(48, 38), "rail": Vector2(94, 36),
+const SIZE := {"kind": Vector2(66, 56), "sail_a": Vector2(48, 38), "sail_b": Vector2(48, 38), "pattern": Vector2(66, 60), "tar": Vector2(48, 38), "trim": Vector2(48, 38), "rail": Vector2(94, 36),
 	"paint_a": Vector2(31, 34), "paint_b": Vector2(31, 34), "head": Vector2(102, 74), "fit": Vector2(102, 34)}
 const PRICE := 22.0              ## under the fittings: what each takes
 ## The sections in lines, some of them side by side: [which, how far in it begins].
 const LINES := [[["kind", 0.0]], [["sail_a", 0.0]], [["pattern", 0.0]], [["sail_b", 0.0]], [["tar", 0.0], ["rail", 232.0]], [["trim", 0.0]], [["paint_a", 0.0], ["paint_b", 220.0]], [["head", 0.0]], [["fit", 0.0]]]
 const FAR := 160.0               ## from further off than this he cannot see her
-const ACROSS := 5                ## the pictures: the sails' patterns, and under them the stem heads
+const ACROSS := 6                ## the pictures: the sails' patterns, and under them the stem heads
 
 var yard: Variant = null         ## the yard he stands at
 var she := {}                    ## the ship on the board: one of his, or the one he thinks of
@@ -460,7 +460,7 @@ func _bake() -> void:
 		UiPieces.stand(_sheet[0], m, turn, box, 0.94 / box.size.y, Vector2(i, 1))
 		i += 1
 
-const PICTURE := {"plain": "Stripes", "stripes": "Stripes", "checks": "Checks", "border": "Border", "lozenge": "Lozenge"}
+const PICTURE := {"plain": "Stripes", "stripes": "Stripes", "checks": "Checks", "border": "Border", "lozenge": "Lozenge", "sun": "Sun"}
 
 func _dye() -> void:
 	if not _sheet: return
@@ -586,7 +586,7 @@ func _paint_tile(b: Button, row: String, k: String) -> void:
 		"tar": boards_of(b, r.grow(-6.0), Color(q.c as String), ink.a)
 		"trim": boards_of(b, r.grow(-6.0), Color((q.c if q.c else Keels.TAR[_tried.tar].c) as String), ink.a)
 		"paint_a", "paint_b": shield(b, r.get_center(), 12.5, Color(q.c as String), ink.a)
-		"pattern": _of_sheet(b, Vector2(Keels.PATTERN.keys().find(k), 0), r.get_center(), 68.0, ink)
+		"pattern": _of_sheet(b, Vector2(Keels.PATTERN.keys().find(k), 0), r.get_center(), 60.0, ink)
 		"head": _of_sheet(b, Vector2(Keels.HEAD.keys().find(k), 1), r.get_center(), 70.0, ink)
 	if q.now: b.draw_rect(r.grow(-1.5), UiLook.GOLD, false, 2.4)
 

@@ -9,7 +9,7 @@ const H := 768.0
 const PAGE := Vector2(536, 684)       ## of a leaf
 const TABS := [["quests", "Quests"], ["people", "People"], ["places", "Places"], ["beasts", "Beasts"], ["fish", "Fish"], ["feats", "Achievements"]]
 const DRAWN := {"quests": "quests", "people": "people", "places": "places", "beasts": "creatures", "fish": "fish", "feats": "feats"}
-const NONE := {"quests": "Nothing asked of you yet", "people": "Nobody yet", "places": "Nowhere yet", "beasts": "None yet", "fish": "None yet", "feats": "None yet"}
+const NONE := {"quests": "Nothing asked of you yet", "people": "Nobody yet", "places": "Nowhere yet", "beasts": "None yet", "fish": "None yet", "feats": ""}
 const THUMB := Vector2(116, 88)      ## a tongue, as far as it shows
 const DOWN := 95.0
 const TILE := {"people": [4, Vector2(107, 144)], "places": [3, Vector2(144, 114)], "beasts": [3, Vector2(144, 114)], "fish": [3, Vector2(144, 114)]}      ## how many stand in a row, and how large
@@ -21,6 +21,7 @@ var _b: Control               ## the book itself: W by H, smaller where the glas
 var _thumbs: Array[Button] = []
 var _list: VBoxContainer
 var _tiles: Array[UiTile] = []
+var _cats: Array[UiTile] = []      ## the categories of the achievements, over those of the one that is open
 var _links: Control
 var _map: TextureRect
 var _laid := []               ## what the tiles were laid out for
@@ -128,7 +129,7 @@ func _newest() -> void:
 
 func step(dt: float) -> void:
 	if UiPlates.poll():
-		for t: UiTile in _tiles: t.anew()
+		for t: UiTile in _tiles + _cats: t.anew()
 		for t: Node in _links.get_children(): t.anew()
 		_lay_map()
 		for s in [_show, _rim]: s.queue_redraw()
@@ -172,7 +173,7 @@ func _to(t: String, id: String) -> void:
 
 func _entries(tab: String) -> Array:
 	if tab == "quests": return Quests.open_list() + Quests.done_list()
-	if tab == "feats": return Feats.shown()
+	if tab == "feats": return Feats.of(Feats.one(_on.feats).get("group", Feats.groups()[0].id))
 	return Pages.known().filter(func(p): return p.tab == tab)
 
 func _entry(tab: String) -> Variant:
@@ -180,13 +181,20 @@ func _entry(tab: String) -> Variant:
 		if q.id == _on[tab]: return q
 	return null
 
-## Under which word it is remembered that he has read a page. An achievement is new twice: when it is begun, and when it is won.
-static func _key(tab: String, id: String) -> String: return "b_" + ("feat.%s%s" % [id, ".won" if Feats.won(id) else ""] if tab == "feats" else id)
+## Under which word it is remembered that he has read a page. An achievement is new when he has won it, or a step of it; that there are some he has not begun is no news.
+static func _key(tab: String, id: String) -> String: return "b_" + ("feat.%s%s" % [id, ".won" if Feats.won(id) else ".step%d" % Feats.at(id) if Feats.at(id) else ""] if tab == "feats" else id)
 
 static func unread(tab: String) -> bool:
 	if tab == "quests": return Quests.open_list().any(func(q): return not Play.S.seen.has("b_" + q.id))
-	if tab == "feats": return Feats.shown().any(func(q): return not Play.S.seen.has(_key(tab, q.id)))
+	if tab == "feats": return _news() != ""
 	return Pages.known().any(func(p): return p.tab == tab and not Play.S.seen.has("b_" + p.id))
+
+## The first achievement of a category he has won something of and not looked at, or "".
+static func _news(group := "") -> String:
+	for q: Dictionary in Feats.of(group): if Feats.some(q.id) and not Play.S.seen.has(_key("feats", q.id)): return q.id
+	return ""
+
+static func _opens(group := "") -> String: return _news(group) if _news(group) else Feats.nearest(group)
 
 ## A second press means it: what he had done of it is lost.
 func _give_up() -> void:
@@ -200,9 +208,11 @@ func _give_up() -> void:
 	refresh()
 
 func _track_it(id: String) -> void:
-	Quests.track(id, not Quests.tracked().has(id))
-	Snd.say("tap", 0.6, 1.2 if Quests.tracked().has(id) else 0.85)
+	Quests.track(id, not _tracked(id))
+	Snd.say("tap", 0.6, 1.2 if _tracked(id) else 0.85)
 	refresh()
+
+func _tracked(id: String) -> bool: return Quests.tracked().has(id) or Crafts.tracked().has(id)
 
 func _look_at(id: String) -> void:
 	_sure = false
@@ -212,6 +222,7 @@ func _look_at(id: String) -> void:
 func refresh() -> void:
 	if _list == null or not visible and _list.get_child_count(): return
 	if Play.S.is_empty(): return
+	if _tab == "feats" and _on.feats == "": _on.feats = _opens()
 	var L := _entries(_tab)
 	if not L.any(func(q: Dictionary) -> bool: return q.id == _on[_tab]): _on[_tab] = "" if L.is_empty() else L[-1].id if _tab == "quests" and Quests.open_list().is_empty() else L[0].id
 	if _on[_tab]: Play.S.seen[_key(_tab, _on[_tab])] = 1
@@ -224,8 +235,8 @@ func refresh() -> void:
 	_hint.visible = open and q.get("more_hints", false)
 	_follow.visible = open and not (_sure and p.small)
 	_track.visible = open
-	if open: _track.text = "Untrack" if Quests.tracked().has(q.id) else "Track"
-	_drop.visible = open and p.small
+	if open: _track.text = "Untrack" if _tracked(q.id) else "Track"
+	_drop.visible = open and p.small and not Crafts.is_(q.id)
 	_drop.text = "Give it up for good" if _sure else "Give up"
 	if open:
 		_follow.disabled = Whither.of(q.id).is_empty()
@@ -240,6 +251,7 @@ func _empty_list() -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	_tiles.clear()
+	_cats.clear()
 
 func _lay_quests() -> void:
 	_empty_list()
@@ -250,13 +262,14 @@ func _lay_quests() -> void:
 		f.fresh = g[0] != UiLog.DONE and g[1].any(func(id: String) -> bool: return not Play.S.seen.has("b_" + id))
 		if not g[2]: for id: String in g[1]: _quest_row(id)
 
-## Pictures in rows, under the water they belong to; the achievements a line each, under their category. Laid anew only when there is something else to lay: a press moves the red frame and nothing more.
+## Pictures in rows, under the water they belong to; the achievements a line each, under the categories, of which one is open. Laid anew only when there is something else to lay: a press moves the red frame and nothing more.
 func _lay_tiles(L: Array) -> void:
 	var want := [_tab] + L.map(func(q: Dictionary) -> String: return q.id)
 	if want != _laid:
 		_laid = want
 		_empty_list()
 		var feats := _tab == "feats"
+		if feats: _lay_cats()
 		var under := {}
 		for q: Dictionary in L: under.get_or_add(q.group if feats else q.of, []).append(q)
 		var order: Array = Feats.groups().map(func(g: Dictionary) -> Array: return [g.id, g.name]) if feats else Pages.WET.keys().map(func(w: String) -> Array: return [w, Pages.WET[w]]) if _tab == "fish" else [Waters.HOME, "south", "north"].map(func(w: String) -> Array: return [w, Waters.title(w)])
@@ -271,17 +284,34 @@ func _lay_tiles(L: Array) -> void:
 				row.add_theme_constant_override("v_separation", 5)
 				_list.add_child(row)
 			for q: Dictionary in under[g[0]]:
-				var t := UiTile.make(row, _tab, q.id if feats else Pages.short(q), q.name if feats else q.title, Vector2(446, 66) if feats else TILE[_tab][1])
+				var t := UiTile.make(row, _tab, q.id if feats else Pages.short(q), q.name if feats else q.title, Vector2(446, 51) if feats else TILE[_tab][1])
 				t.page = q.id
 				t.pressed.connect(func() -> void:
 					Snd.say("tap", 0.6)
 					_look_at(t.page))
 				_tiles.append(t)
-			gap(_list, 0, 8)
+			if not feats: gap(_list, 0, 8)
 	for t: UiTile in _tiles:
 		t.set_pressed_no_signal(t.page == _on[_tab])
-		t.fresh = not Play.S.seen.has(_key(_tab, t.page))
+		t.fresh = not Play.S.seen.has(_key(_tab, t.page)) and (_tab != "feats" or Feats.some(t.page))
 		t.anew()
+	for t: UiTile in _cats:
+		t.set_pressed_no_signal(L.size() > 0 and L[0].group == t.id)
+		t.fresh = _news(t.id) != ""
+		t.anew()
+
+## All categories at once, a press opens one: at what is new in it, or what he is nearest to (as in World of Warcraft; Robin, 2027-01-01).
+func _lay_cats() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	_list.add_child(row)
+	for g: Dictionary in Feats.groups():
+		var t := UiTile.make(row, "cats", g.id, g.short, Vector2(86, 102))
+		t.pressed.connect(func() -> void:
+			Snd.say("tap", 0.6)
+			if Feats.one(_on.feats).group != t.id: _on.feats = _opens(t.id)
+			refresh())
+		_cats.append(t)
 
 func _heading(words: String) -> void:
 	var c := UiSlate.on(_list, func(s: Control) -> void:
@@ -396,7 +426,6 @@ func _paint_left(c: Control, l: Rect2) -> void:
 	UiLook.put(c, "page_" + DRAWN[_tab], Vector2(end - 26.0, at.y + 28.0), 1.05)
 	var n := ""
 	if _tab == "quests" and Quests.open_list(): n = "%d open" % Quests.open_list().size()
-	if _tab == "feats" and Play.S.feats.won: n = "%d won" % Play.S.feats.won.size()
 	if _tab == "fish" and Play.S.fish: n = "%d kind%s" % [Play.S.fish.size(), "" if Play.S.fish.size() == 1 else "s"]
 	if n: UiLook.write(c, n, Vector2(end - 62.0, at.y + 45.0), 19, UiLook.SOFT, UiLook.italic, 1.0)
 	c.draw_line(Vector2(at.x + 70.0, at.y + 60.0), Vector2(end, at.y + 60.0), Color(UiLook.INK, 0.40), 1.2, true)

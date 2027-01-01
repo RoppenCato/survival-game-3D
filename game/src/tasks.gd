@@ -195,14 +195,12 @@ static func _open_to(id: String) -> bool:
 
 static func open_ids() -> Array: return _ids().filter(func(id): return state(id) == "open")
 
-## Those who call to him: {name: id}: as many as there is room for beside the story's (quest_tree.gd), no more than two in a village; those of the village he stands in come first, then as they stand in the tree.
+## Those who call to him: {name: id}: no more than two in a village, the story's and what he took on there today among them (quest_tree.gd); those of the village he stands in come first, then as they stand in the tree.
 static func offers() -> Dictionary:
 	var o := {}
-	var room := QuestTree.room()
-	if room <= 0: return o
 	var d := _deal()
 	var here := _stands_in()
-	var calls := {}
+	var calls := QuestTree.calls()
 	for near: bool in [true, false]:
 		for id: String in _here():
 			var who = d.get(id)
@@ -211,7 +209,6 @@ static func offers() -> Dictionary:
 			if (v == here) != near or calls.get(v, 0) >= (CALLS if v >= 0 else 1) or busy(who) or not _open_to(id): continue
 			calls[v] = calls.get(v, 0) + 1
 			o[who] = id
-			if o.size() >= room: return o
 	return o
 
 ## The village he is in or close by; -2 for none.

@@ -58,7 +58,7 @@ def grow(path, k):
     import json, struct
     t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); b += b'\0' * (-len(b) % 4)
     open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(t) + len(b)) + struct.pack('<II', len(t), 0x4E4F534A) + t + struct.pack('<II', len(b), 0x004E4942) + bytes(b)); print('GROWN', path, k)
-COATS = ['tunicA', 'tunicB', 'gambeson', 'mail', 'mail_under', 'apron']      # and each one's _trim. The dress and the robe are long, fall over the knees and sit well as they are
+COATS = ['tunicA', 'tunicB', 'gambeson', 'mail', 'mail_under', 'apron', 'shirtBroad', 'apronHide']      # and each one's _trim. The dress and the robe are long, fall over the knees and sit well as they are
 def lap(g):
     """A skirt to the knees goes with the thighs, so on a bench it stood out over them like an open bucket. Four bones lie on the thighs, one before and one behind on each, and do nothing until
     he sits; then the game (game/src/fig.gd, _lap; tools/art/studio.gd has the same) lets the cloth between his legs sink (lap) and draws what he sits on up flat under him (tail).

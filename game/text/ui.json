@@ -55,6 +55,11 @@
   "card.oldman": "The Old Man",
   "who.pot": "By the pot",
 
+  "item.smokedHam": "It hung in the smoke a day. It outlasts winters. Not me.",
+  "item.sausage": "Styr's. I've stopped asking.",
+  "item.sausagePot": "The sausage knows what to do in a pot.",
+  "item.feastRoast": "Tied with sinew and herbs. Somebody ought to get married.",
+  "item.ironKnives": "Arnor's work, for Styr. I keep my thumbs away.",
   "item.beltPouch": "On the belt. Whatever I need is at the bottom.",
   "item.clothSack": "Sewn of sailcloth. It has stopped waiting for wind.",
   "item.handleBag": "Leather between two bows of wood. I look paid.",
@@ -311,6 +316,7 @@
   "what.end": "end",
   "what.top": "top",
   "what.a_wall": "a wall",
+  "what.free_top": "a chest or a bare table",
   "what.outside": "the outer side of a wall",
   "what.opening": "a door or a window",
   "what.over": "a beam or a roof above it",
@@ -341,6 +347,7 @@
   "what.their_pier": "their pier",
 
   "calling.smith": "smith",
+  "calling.butcher": "butcher",
   "calling.guard": "guard",
   "calling.captain": "captain of the guard",
   "calling.priest": "priest",

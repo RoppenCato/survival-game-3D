@@ -184,7 +184,7 @@ static func _feat(c: Control, r: Rect2, q: Dictionary) -> void:
 	y += 16.0
 	# what is asked: a list ticked off, or a count and its bar
 	if q.has("ticks"):
-		y = UiLog._head(c, q.goal, x, y, end)
+		y = UiLog._head(c, q.ask, x, y, end)
 		var T := Feats.ticks(q.id)
 		var down := ceili(T.size() / 2.0)
 		for i in T.size():
@@ -194,13 +194,13 @@ static func _feat(c: Control, r: Rect2, q: Dictionary) -> void:
 			UiLook.write(c, T[i].t, Vector2(b.end.x + 10.0, b.end.y), 19, UiLook.INK if T[i].on else UiLook.SOFT, UiLook.medium)
 		y += down * 28.0 + 8.0
 	else:
-		UiLook.write(c, q.goal, Vector2(x, y + 21.0), 22, UiLook.INK, UiLook.medium)
+		UiLook.write(c, q.ask, Vector2(x, y + 21.0), 21, UiLook.INK, UiLook.medium)
 		UiLook.write(c, "%d/%d" % [Feats.have(q.id), Feats.need(q.id)], Vector2(end, y + 21.0), 22, UiLook.INK, UiLook.bold, 1.0)
 		UiFeat.bar(c, Rect2(x, y + 33.0, end - x, 14.0), float(Feats.have(q.id)) / Feats.need(q.id))
 		y += 62.0
 	# one that goes on: every step with what it gives, ticked off (Robin, 2026-12-30)
 	if L_:
-		y = UiLog._head(c, "What you get", x, y, end)
+		y = UiLog._head(c, "What you got" if won else "What you get", x, y, end)
 		for i in L_.size():
 			var has: bool = won or i < Feats.at(q.id)
 			var next: bool = not won and i == Feats.at(q.id)

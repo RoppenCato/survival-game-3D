@@ -65,7 +65,8 @@ static func areas(id: String) -> Array:
 	var was: Array = _kept.get(id, [-100000, [], ready])
 	if t - was[0] < (LONG if small and not ready else AFTER) * 1000.0 and was[2] == ready: return was[1]
 	var o := []
-	if not small: o = [_leads(id)]
+	if Crafts.is_(id): o = [_spot("home")]
+	elif not small: o = [_leads(id)]
 	elif ready: o = [_spot(Tasks._kept(small).get("who", ""))]
 	else: o = _of_small(small, was[1])
 	o = o.filter(func(a: Dictionary) -> bool: return not a.is_empty())
@@ -81,6 +82,7 @@ static func of(id: String) -> Dictionary:
 ## Whether all is done but the telling of it.
 static func ready_for(id: String) -> bool:
 	if Tasks.of(id): return Tasks.ready(Tasks.of(id))
+	if Crafts.is_(id): return Crafts.asked(id.get_slice(".", 1)) == id.get_slice(".", 2) and Crafts.ready(id.get_slice(".", 1))
 	var q := Quests._quest(id)
 	return not q.is_empty() and Quests._ready(q.done)
 

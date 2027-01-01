@@ -98,7 +98,6 @@ static func look(quiet := false) -> void:
 		for main in [true, false]: for q in all():
 			if q.main != main or _state(q.id) != "" or not QuestTree.reached(q) or not met(q.opens): continue
 			var over := met(q.done)     # done before it was ever asked: passed over without a word
-			if not over and QuestTree.open_count() >= QuestTree.MOST: continue      # it waits until there is room
 			Play.S.quests[q.id] = {"s": "done" if over else "open", "shown": [], "day": Play.S.day.n}
 			again = true
 			if over:
@@ -162,13 +161,13 @@ static func _shown(q: Dictionary) -> Dictionary:
 	return {"id": q.id, "title": q.title, "line": q.line, "hints": s.shown.map(func(i): return q.hints[i]), "more_hints": _next(q) >= 0, "chapter": int(q.chapter), "main": q.main, "more": q.more}
 
 static func open_list() -> Array:
-	return all().filter(func(q): return _state(q.id) == "open").map(_shown) + Tasks.list("open")
+	return all().filter(func(q): return _state(q.id) == "open").map(_shown) + Tasks.list("open") + Crafts.list("open")
 
 static func done_list() -> Array:
-	return all().filter(func(q): return _state(q.id) == "done").map(_shown) + Tasks.list("done")
+	return all().filter(func(q): return _state(q.id) == "done").map(_shown) + Tasks.list("done") + Crafts.list("done")
 
 ## A page of the quest log (src/ui/log.gd): {title, text, goals: [{t, have, need}], gifts: [{it, n}], giver, place, small, done}. Of the story's quests the log makes its own.
-static func page(id: String) -> Dictionary: return Tasks.page(Tasks.of(id)) if Tasks.of(id) else {}
+static func page(id: String) -> Dictionary: return Tasks.page(Tasks.of(id)) if Tasks.of(id) else Crafts.page(id) if Crafts.is_(id) else {}
 
 static func give_up(id: String) -> void: Tasks.give_up(id)
 
@@ -203,6 +202,7 @@ static func tracked() -> Array:
 
 ## Tracked from now on, in front, or no more. Of more than five the one that has stood there longest gives way.
 static func track(id: String, yes := true) -> void:
+	if Crafts.is_(id): return Crafts.track(id, yes)      # they have a row of their own
 	var L := tracked()
 	L.erase(id)
 	if yes: L.push_front(id)
@@ -269,13 +269,15 @@ static func marks() -> Array:
 	var a = Main.it.smith
 	var his := over_arnor()
 	if a and his: o.append({"x": a.x, "y": a.y + 2.15, "z": a.z, "w": his, "id": "Arnor", "q": a})
+	var m = Main.it.butcher
+	if m and Crafts.mark("butcher"): o.append({"x": m.x, "y": m.y + 2.15, "z": m.z, "w": Crafts.mark("butcher"), "id": m.name, "q": m, "small": true})
 	return o
 
 ## What stands over Arnor's head: the first chapters', what he waits for in chapter 2, or a small one of his. Then he goes before the grass at his feet when E is pressed (Wayne, QA).
 static func over_arnor() -> String:
 	if Play.mark(): return Play.mark()
 	if Ch2.arnor_waits(): return "?"
-	return Tasks.marks().get("Arnor", "")
+	return Crafts.mark("smith") if Crafts.mark("smith") else Tasks.marks().get("Arnor", "")
 
 ## He has been where they live: nobody he has never heard of calls to him from another island.
 static func _been(who: String) -> bool:

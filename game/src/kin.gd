@@ -6,9 +6,9 @@ extends RefCounted
 
 ## By the water, what differs from Beasts.KIND: grown by mast in the oak woods, by hunger in the snow; and the wolves under the home mountain, lean from the dark, who meet him while he has a wooden sword and a ragged shirt.
 const OWN := {
-	"south": {"boar": {"hp": 132.0, "dmg": 46.0, "big": 1.14}, "deer": {"hp": 56.0, "dmg": 28.0, "big": 1.04}},
-	"cave": {"wolf": {"hp": 62.0, "dmg": 24.0, "big": 0.96}},
-	"start": {"boar": {"hp": 84.0, "dmg": 28.0, "big": 0.96}},      # on Arnor's island, where nobody has eaten a proper meal yet
+	"south": {"boar": {"hp": 170.0, "dmg": 92.0, "big": 1.14}, "deer": {"hp": 56.0, "dmg": 28.0, "big": 1.04}},
+	"cave": {"wolf": {"hp": 62.0, "dmg": 18.0, "big": 0.96}},
+	"start": {"boar": {"hp": 84.0, "dmg": 28.0, "big": 0.96}, "deer": {"dmg": 17.0}},      # on Arnor's island, where nobody has eaten a proper meal yet (the deer and the cave's wolf strike a quarter less since he has 60 health there and not 80; the boar as before, or whoever had eaten could beat it by only hammering)
 	"north": {"wolf": {"hp": 118.0, "dmg": 38.0, "big": 1.12}, "deer": {"hp": 64.0, "dmg": 34.0}}}
 
 ## Whose beasts these are: the water that stands, or the one the ring is set to.

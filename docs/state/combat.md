@@ -182,14 +182,16 @@ Hammering eight times a second with a sword, blows land at 0.13, 0.80, 1.43, 2.2
 
 Bruce, 2026-12-29. Robin: "All the animals are very easy to kill and deal very little damage. You need to balance it." What was asked for is Robin's; every number and way below is mine, measured by script (`bot=beast_test`), not felt.
 
+**The boars, the cave's wolf and Arnor's island were moved on 2027-01-01** with the 60 health he has without a meal; the fights as they go now, by food and rest, stand in `meals.md`, and the tables below of blows and fights are from before for those beasts.
+
 **The thought:** he learns from the first boar, so everything it does is told and can be stepped aside from: who only hammers in rags loses to it, who has understood comes away nearly whole. A wolf alone is a warning; three by night without fire are death for a careless man; the torch is the answer, armour and a
 spear the next. Better things are felt, and each water's beasts are heavier than the last's (`Kin.OWN`), so that the arms of chapter 2 do not make them harmless. No beast has only more health: each has a way of its own that must be answered. Dying is as it was.
 
 | Beast | health | its blow | before |
 | --- | --- | --- | --- |
-| Boar, home / the south (a seventh larger) | 84 / 132 | charge 30, tusks 15 / 46, 23 | 58, 14 everywhere |
-| Deer, home / the south / reindeer | 46 / 56 / 64 | a stag at bay 22 / 28 / 34 | 30, none |
-| Wolf, home / the cave there / the north (an eighth larger) | 78 / 62 / 118 | 28, 22 / 24, 19 / 38, 30 | 64, 21 everywhere |
+| Boar, Arnor's island / home / the south (a seventh larger) | 84 / 110 / 170 | charge 21 / 54 / 92, tusks half of it | 58, 14 everywhere |
+| Deer, Arnor's island / home / the south / reindeer | 46 / 46 / 56 / 64 | a stag at bay 17 / 22 / 28 / 34 | 30, none |
+| Wolf, home / the cave there / the north (an eighth larger) | 78 / 62 / 118 | 28, 22 / 18, 14 / 38, 30 | 64, 21 everywhere |
 | The Old Man | 540 | 60, slam 75, rush 66 | 480, 40, 50, 44 |
 
 | Light blows to fell, hammered (before 2026-12-31 > now) | boar | deer | wolf | the Old Man |

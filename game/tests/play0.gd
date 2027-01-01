@@ -164,14 +164,15 @@ func _hunt_boar() -> void:
 	while b.alive and secs_played - t0 < 60.0 and not h().down:
 		look(b.x, b.z)
 		var d := dist(b.x, b.z)
-		if b.st == "charge" and d < 3.0 and not guard:
+		var comes: bool = b.st in ["charge", "gore"]      # its rush, and the toss of its head close by
+		if comes and d < 3.0 and not guard:
 			button(MOUSE_BUTTON_RIGHT)
 			guard = true
-		elif b.st != "charge" and guard:
+		elif not comes and guard:
 			button(MOUSE_BUTTON_RIGHT, false)
 			guard = false
 		key(KEY_W, d > 1.9 and not b.st in ["charge", "warn"])
-		if d < 2.1 and b.st != "charge" and h().one.is_empty():
+		if d < 2.1 and not comes and h().one.is_empty():
 			click()
 			blows += 1
 			if blows == 3: await pic("strike")

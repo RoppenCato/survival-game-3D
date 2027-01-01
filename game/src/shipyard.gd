@@ -617,6 +617,7 @@ static func pay(c: Dictionary, y: Variant) -> void:
 ## A part of hers: what the woods and the smith give, and with the last one what she is fitted out with.
 static func cost(r: Dictionary, part: int) -> Dictionary:
 	var o: Dictionary = Keels.cost(r.kind, part).duplicate()
+	if Feats.won("ships"): for k: String in ["timber", "wood"]: if o.has(k): o[k] = ceili(int(o[k]) * 0.75)      # he wastes less of it by now
 	if part == Keels.DONE - 1 and r.get("fit", "none") != "none" and not r.fit in r.get("fits", []):
 		for k: String in Keels.FIT[r.fit].c: o[k] = o.get(k, 0) + int(Keels.FIT[r.fit].c[k])
 	return o

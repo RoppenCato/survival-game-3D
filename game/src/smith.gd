@@ -72,7 +72,7 @@ func tick(dt: float) -> void:
 		position = Vector3(x, y, z)
 		rotation.y = yaw
 		fig.parts.hammer.visible = false
-		return HirdHome.arnor_shown(dt)
+		return HirdHome.shown(HirdHome.ARNOR, dt)
 	sits = at == "fire"
 	var near := d < NEAR and not HisWall.closing()
 	var to := atan2(h.p.x - x, h.p.z - z) if near and not sits else home

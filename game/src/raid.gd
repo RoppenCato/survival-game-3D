@@ -232,7 +232,8 @@ static func fire(r: Dictionary) -> void:
 		if m.b.p.distance_to(r.at) < (24.0 if m.mood == "asleep" else 70.0): m.sees_fire(r)
 
 ## A door or a gate has been broken in.
-static func broken(_b: Dictionary) -> void: pass
+static func broken(b: Dictionary) -> void:
+	if b.kind == "gate" and here != "": Feats.count("way", "gate")
 
 ## He has sailed from a place with something of its own aboard. The story hears of it (Ch2, Angus, GD), and the quests: raided:<id>, raided:any.
 static func raided(id: String) -> void:
@@ -267,7 +268,9 @@ static func away() -> void:
 	for f: Fellow in Fellow.left_behind():
 		lost.append(f.name_)
 		if f.id != "": Hird.lose(f.id)
-	if RaidLoot.taken(): raided(here)
+	if RaidLoot.taken():
+		raided(here)
+		if roused < 0.0: Feats.count("way", "quiet")
 	RaidSite.remember()
 	_close("away")
 

@@ -95,7 +95,9 @@ def cloth(nu, nv, su, sv, first, lean=None):
 def ropes():
     """karveSail's own: its edges, two rows of reef points, the lashings to the yard, the sheets"""
     src = open(os.path.join(HERE, 'karve.py'), encoding='utf8').read().replace('\r\n', '\n'); a, b = src.index('    def edge(us'), src.index("    add('karveSail',"); L = []; ns = dict(globals(), L=L); exec('\n'.join(l[4:] for l in src[a:b].split('\n')), ns); return ns['L']
-PATTERN = {'Stripes': (9, 8, 4, 3, lambda x, y: np.floor(x) % 2 == 0, None), 'Checks': (9, 8, 4, 3, lambda x, y: (np.floor(x) + np.floor(y)) % 2 == 0, None), 'Border': (9, 8, 4, 3, lambda x, y: (x > 1) & (x < 8) & (y > 1) & (y < 7), None), 'Lozenge': (10, 8, 4, 4, lambda x, y: (np.floor((x + y) / 2) + np.floor((x - y) / 2)) % 2 == 0, lambda i, j: (i + j) % 2 == 1)}
+def sun(r, arm): return ((r > 2.15) & (r < 2.80)) | ((arm < .30) & (r < 2.5))
+PATTERN = {'Stripes': (9, 8, 4, 3, lambda x, y: np.floor(x) % 2 == 0, None), 'Checks': (9, 8, 4, 3, lambda x, y: (np.floor(x) + np.floor(y)) % 2 == 0, None), 'Border': (9, 8, 4, 3, lambda x, y: (x > 1) & (x < 8) & (y > 1) & (y < 7), None), 'Lozenge': (10, 8, 4, 4, lambda x, y: (np.floor((x + y) / 2) + np.floor((x - y) / 2)) % 2 == 0, lambda i, j: (i + j) % 2 == 1),
+    'Sun': (9, 8, 8, 6, lambda x, y: ~sun(np.hypot(x - 4.5, y - 3.8), np.minimum(np.abs(x - 4.5), np.abs(y - 3.8))), None)}          # the wheel of the sun, what three waters give (src/feats.gd)
 if want('sailRopes'):
     R_ = join(ropes())
     for k, q in enumerate(PATTERN.items()):

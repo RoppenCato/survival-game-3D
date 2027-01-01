@@ -411,7 +411,7 @@ static func swing() -> void:
 	if foe == null: thing = _wood_or_stone(tool)
 	var answers := foe != null and foe == opened and _opened_t > 0.0
 	var paid: float = A.cost if not answers and (foe or k != "axe" and k != "pick") else 0.0
-	if paid > 0.0 and not tire(paid): return
+	if not Feats.fresh(tool, foe != null) and paid > 0.0 and not tire(paid): return
 	_face(_way_to(foe.p.x, foe.p.z) if foe else _way_to(thing.x, thing.z) if thing else null)
 	chain = (chain + 1) % int(A.get("chain", 2)) if chain_t > 0.0 else 0
 	var last := chain == 2
@@ -486,8 +486,8 @@ static func _heavy() -> void:
 	var k := hand_kind()
 	var A := arm(in_hand())
 	var H: Array = HEAVY_QUICK if A.has("knife") else HEAVY.get(k, HEAVY_QUICK)
-	if not tire(H[2]): return
 	var foe := target(A.reach + 1.4)
+	if not Feats.fresh(in_hand(), foe != null) and not tire(H[2]): return
 	if foe != null and foe == opened: _opened_t = 0.0
 	var s: Dictionary = STROKE.stabh if k == "spear" else STROKE.heavy if A.has("knife") else STROKE[k + "Heavy"]
 	s = _quicker(s, A.get("quick", 1.0))
@@ -534,7 +534,7 @@ static func _from_above(k: String) -> bool:
 		return true
 	_want = 0.0
 	var A := arm(in_hand())
-	if not tire(A.cost * LEAP.cost): return true
+	if not tire(A.cost * (2.0 if Feats.won("above") else LEAP.cost)): return true
 	var m: float = LEAP.m_slow if A.get("beat", 1) > 1 else LEAP.m
 	var slam := n == "leapSlam" or n == "leapGreat"
 	if slam: A = A.merged({"reach": A.reach + 0.30, "arc": 1.5}, true)
@@ -683,7 +683,7 @@ static func _bite(q: Foe, at: Vector3, part := 1.0) -> void:
 	var was := q.hp
 	var behind: bool = A.has("back") and (q.calm() or absf(angle_difference(q.yaw, atan2(-u.x, -u.z))) > 1.9)      # from behind, or before he has noticed
 	if behind: dmg *= A.back
-	var o := {"sly": true, "him": true, "tell": "big" if big else "blow"}
+	var o := {"sly": true, "him": true, "tell": "big" if big else "blow", "with": _cut.kind, "above": h.one.has("leap")}
 	if opened or behind: o.deep = true
 	for m: String in ["hook", "crush"]: if A.has(m): o[m] = A[m]
 	if _cut.kind != "spear" and _cut.kind != "fist": o.along = _along
@@ -715,7 +715,7 @@ static func _bite(q: Foe, at: Vector3, part := 1.0) -> void:
 static func _graze(q: Foe, at: Vector3, u: Vector3, dmg: float, part: float) -> void:
 	var was := q.hp
 	var A: Dictionary = _cut.arm
-	var r := q.hurt(dmg, Main.it.hero.p, A.k * 0.85 * lerpf(0.5, 1.0, part), {"sly": true, "him": true, "along": _along, "tell": "part"})
+	var r := q.hurt(dmg, Main.it.hero.p, A.k * 0.85 * lerpf(0.5, 1.0, part), {"sly": true, "him": true, "along": _along, "tell": "part", "with": _cut.kind, "above": Main.it.hero.one.has("leap")})
 	stat.dealt += maxf(0.0, was - maxf(0.0, q.hp))
 	if r == "held":
 		_cut.stopped = true
@@ -1049,6 +1049,7 @@ static func dash() -> void:
 ## Something has died, by his hand or not.
 static func killed(b: Foe) -> void:
 	Play.hurt()
+	if b.by_him: Crafts.felled()
 	if b.by_him: Fight.ask(Play, "did", ["killed:" + ("oldman" if b.k == "bear" else b.k)])
 	stat.killed += 1
 	if b.by_him: RuneCombat.fell(b)
@@ -1405,7 +1406,7 @@ static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var was := b.hp
 	var opened := b.open > 0.0
 	var place := Kin.placed(b, a.p, u)
-	var how := b.hurt(a.d * place * (1.5 if opened else 1.0) * randf_range(0.94, 1.06), a.p - u * 3.0, a.hard, {"sly": true, "him": true, "pierce": 0.4}.merged({"deep": true} if opened or place > 1.3 else {}))
+	var how := b.hurt(a.d * place * (1.5 if opened else 1.0) * randf_range(0.94, 1.06), a.p - u * 3.0, a.hard, {"sly": true, "him": true, "pierce": 0.4, "with": "throw"}.merged({"deep": true} if opened or place > 1.3 else {}))
 	stat.dealt += maxf(0.0, was - maxf(0.0, b.hp))
 	a.v = -u * 1.7 + Vector3(0, 2.3, 0)
 	Flight.let_fall(a)
@@ -1459,7 +1460,7 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var d: float = 99.0 if b.calm() and a.full and b.k == "deer" else a.d * place
 	stat.hits += 1
 	var was := b.hp
-	if b.hurt(d, a.p - u * 3.0, a.get("hard", 0.7), {"sly": true, "him": true, "pierce": a.get("pierce", 0.0)}.merged({"deep": true} if place > 1.3 else {})) == "held":      # it stays in the board, and he has it no more
+	if b.hurt(d, a.p - u * 3.0, a.get("hard", 0.7), {"sly": true, "him": true, "pierce": a.get("pierce", 0.0), "with": "bow"}.merged({"deep": true} if place > 1.3 else {})) == "held":      # it stays in the board, and he has it no more
 		Snd.at(_either("stick_shield", "arrow"), a.p, 0.9)
 		Edge.strike(a.p, 0.0)
 		_told_of_shields()

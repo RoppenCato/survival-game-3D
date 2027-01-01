@@ -151,6 +151,7 @@ static func lay_over(all: Dictionary) -> void:
 	for k: String in WORN:
 		all.ITEM[k].armour = WORN[k]
 		all.ITEM[k].erase("wear")
+	for k: String in Crafts.ITEM: all.ITEM[k] = Crafts.ITEM[k].duplicate(true)      # what his craftsmen make
 	all.CUTS.merge(CUTS.duplicate(true), true)      # the reindeer is the north's own (Butchery.kind)
 	all.ITEM.arrow.arrow = {"m": 1.0}
 	all.ITEM.flintArrow.arrow = FLINT

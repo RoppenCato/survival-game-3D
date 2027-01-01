@@ -402,6 +402,8 @@ class Duel:
 
 ## Whether one who has learnt leaves off striking when he sees a blow told (tests/beast_test.gd).
 var waits := false
+var state := ""            ## none, food, rested, both; "": as the ring has him, fed
+var eats := ["roastBoar", "berryDrink"]
 
 ## Fights until one side lies still. Gives {won, t, lost, blows, parry, slip}.
 func duel(who: Dictionary, arms: Array, wear: String, shield: bool, skill: float, most := 90.0) -> Dictionary:
@@ -411,9 +413,18 @@ func duel(who: Dictionary, arms: Array, wear: String, shield: bool, skill: float
 	for b: Foe in Arena.foes:      # by itself each begins on its spot with a chance that goes by the spot: twelve fights would be one told twelve times
 		b.rng.seed = rng.randi()
 		b.p += Vector3(rng.randf_range(-1.2, 1.2), 0.0, rng.randf_range(-1.2, 1.2))
+	for b: Foe in Arena.foes:      # heavier or hardier foes, tried:  hp=1.4 dmg=1.3
+		b.most *= float(main.args.get("hp", "1"))
+		b.hp = b.most
+		b.dm *= float(main.args.get("dmg", "1"))
 	if main.args.has("meal"):      # another meal, or none: what it is worth to him in a fight
 		Play.S.buffs = {}
 		if main.args.meal != "none": Meals.fed(main.args.meal, main.args.get("drink", "berryDrink"))
+	if state:      # and with or without a good rest behind him
+		Play.S.buffs = {}
+		if state in ["food", "both"]: Meals.fed(eats[0], eats[1])
+		if main.args.has("base") and not state in ["food", "both"]: Play.S.buffs["try"] = {"hp": float(main.args.base) - Meals.HP, "t": 1e6}      # another measure for one who has not eaten, tried
+		if state in ["rested", "both"]: Play.S.buffs.rested = Rested.DOES.merged({"t": 1e6, "long": 1e6})
 	Play.S.hp = Play.max_hp()
 	Play.S.st = Play.max_st()
 	var q := Duel.new()

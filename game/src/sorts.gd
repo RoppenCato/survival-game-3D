@@ -30,7 +30,8 @@ const TILES := {
 	"table": {"n": "Table", "of": ["table", "elmTable"]},
 	"seat": {"n": "Seat", "of": ["seat", "elmBench", "highS"]},
 	"chest": {"n": "Chest, barrel", "of": ["chest", "barrel"]},
-	"smithHearth": {"n": "Smithy", "of": ["smithHearth", "anvil", "furnace", "charClamp"]},
+	"smithHearth": {"n": "Smithy", "of": ["smithHearth", "anvil", "furnace", "charClamp", "grindS"]},
+	"butch": {"n": "For the butcher", "of": ["butch", "hookB", "smokeH"]},
 	"earth": {"n": "The ground", "of": ["earth", "gravel", "moss", "grass"]}}
 
 ## The sizes of a tile beside its own, from the smallest to the largest: [what is said of it, before or after its own ("less", "more"), what there is of it so: [the kind, how much of it (PART), which look alone]].

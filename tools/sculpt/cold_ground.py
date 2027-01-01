@@ -261,6 +261,8 @@ def skullpost(b):
     b += carvedpost((0, 0, -.2), 2.1, .10, 5, band=(.9, 1.4)); s = join([lump((0, -.10, 0), .11, 3, (.72, 1.1, .70), pick(12, 6), pick(8, 4), .2, BONE_[0]), bony([V(0, -.08, -.02), V(0, -.26, -.10), V(0, -.42, -.17)], [.085, .060, .040], 5, 9, 8)] + [lump((sg * .068, -.15, .005), .026, 1, (1, 1, 1), 7, 5, 0, '#3a312a') for sg in (-1, 1)] + [turn(antler(1.0, 3) if sg > 0 else mirrored(antler(1.0, 3)), 0, (sg * .05, -.02, .06)) for sg in (-1, 1)]); b += turn(s, 0, (0, -.14, 1.98), 1.5); b.white(cushion((0, .02, 1.95), .14, .13, .10, 4)); lee(b, .22, 3, .22)
     b += [tube([(0, -.12, 1.62 - i * .03), (sg * .16, -.12, 1.50 - i * .06), (sg * .10, -.13, 1.28 - i * .05)], [.010, .010, .008], pick(5, 3), 5, col=hx(MADDER)) for i in range(2) for sg in (-1, 1)]
 piece('cold_skull_post', skullpost)
+def hornpost(b): skullpost(b); b.snow.clear()          # as he sets it up in his own yard (Decor, skullP): without the north's snow
+piece('cold_horn_post', hornpost)
 
 
 # --- the ship the ice has taken

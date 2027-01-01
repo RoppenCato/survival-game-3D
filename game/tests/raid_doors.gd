@@ -64,3 +64,11 @@ func play() -> void:
 			all_ += 1
 			if Geometry2D.segment_intersects_segment(p, Wits.net.place(k), a, c) != null: bad += 1
 	want(bad <= all_ / 30, "%d places by thin walls, %d ways begin on the wrong side (where this side has no room to stand)" % [all_, bad])
+	# a gate given way is a way in (Feats, "ways"), a door is none
+	for kind: String in ["lock", "gate"]:
+		Play.S.did.erase("way:gate")
+		for b: Dictionary in WaysIn.bars.duplicate():
+			if (b.kind == "gate") != (kind == "gate"): continue
+			WaysIn._gives(b, 1.0)
+			break
+		want(Play.S.did.has("way:gate") == (kind == "gate"), "broken in, a %s: %s" % [kind, Play.S.did.has("way:gate")])

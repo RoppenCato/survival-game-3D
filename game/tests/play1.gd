@@ -428,14 +428,14 @@ func _ice() -> void:
 	key(KEY_W)
 	var t := 0.0
 	var most := 0.0
-	while not h().swim and t < 12.0:      # to and fro on the same thin place
+	while not h().swim and t < 20.0:      # to and fro on the same thin place
 		if int(t / 0.7) % 2: look(h().p.x + u.y * 30.0, h().p.z - u.x * 30.0)
 		else: look(h().p.x - u.y * 30.0, h().p.z + u.x * 30.0)
 		await step()
 		most = maxf(most, Ice.strain)
 		t += F
 	key(KEY_W, false)
-	want(h().swim, "the ice gives way after %.1f s of running, health %.0f, strain %.2f" % [t, Play.S.hp, most])
+	want(h().swim, "the ice gives way after %.1f s of running (6 without the fish through the ice, 11 with), health %.0f, strain %.2f" % [t, Play.S.hp, most])
 	await secs(0.6)
 	await pic("through", {"dist": 5.0, "pitch": 0.35})
 	var firm := Vector2.ZERO      # the nearest ice that holds

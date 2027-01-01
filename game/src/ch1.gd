@@ -767,7 +767,9 @@ static func arnor_words() -> Variant:
 	var later: Variant = Ch2.arnor()
 	if later: return later
 	if not c().has("arnor_altar") and Build.pieces.any(func(p): return p.k == "altarO" and mine(p)): return [Text.lines("line.altar.seen").map(_bare), func(): c().arnor_altar = 1]
+	if Crafts.mark("smith"): return Crafts.says("smith")
 	if Runes.due() and c().get("arnor_due") != Play.S.turned: return [[_due("arnor")], func(): c().arnor_due = Play.S.turned]
+	if Crafts.works("smith"): return Crafts.says("smith")
 	return [_one("line.arnor.home"), Callable()]
 
 ## At the hero's own blót Arnor says a word, if he lives near enough to stand by.
@@ -786,6 +788,9 @@ static func may_build(k: String) -> bool:
 		"altarO": return c().get("blot", 0) > 3
 		"loom": return c().has("loom")
 		"butch": return land() != null
+		"hookB": return Crafts.done("butcher", "table")
+		"smokeH": return Crafts.state("butcher", "smoke") != ""
+		"grindS": return Crafts.state("smith", "stone") != ""
 		"slip", "yardP": return held.has("l_ship") and Build.pieces.filter(func(p): return p.k in Shipyard.YARDS).size() < 4
 		"logBig", "floorBig": return held.has("timber")
 		"pier": return held.has("l_ship") or held.has("timber")
@@ -794,10 +799,7 @@ static func may_build(k: String) -> bool:
 		"rug": return held.has("flax") or held.has("wolfPelt")
 		"charClamp", "furnace", "smithHearth", "anvil": return Smithy.may()
 		"copperLamp": return Play.S.did.has("gave:bell:grima")
-		"bedC": return Feats.won("base")
-		"prowP": return Feats.won("land")
-		"highS": return Feats.won("year")
-		"lampP": return Feats.won("pier")
+		"bedC", "prowP", "highS", "lampP", "taflB", "skullP", "runeT": return Feats.gave(k)
 	return true
 
 ## Nobody builds in a village where people live (Robin, 2026-12-28), on the ground they use; an empty field beside it is free. Gives the word for it, or "".
@@ -806,7 +808,7 @@ static func theirs(x: float, z: float) -> String: return TheirGround.why(x, z)
 ## Why it may not be laid there, or "". A claim stone's ground never has a house of others in it.
 static func refuse(g: Dictionary) -> String:
 	match g.k:
-		"butch": return "" if mine(g) else Why.say("needs", "own")
+		"butch", "hookB", "smokeH", "grindS": return "" if mine(g) else Why.say("needs", "own")
 		"claim": return Why.say("needs", "away") if TheirGround.by_a_house(g.x, g.z, GROUND) else ""
 		"altarO": return Why.say("needs", "sky") if _roofed(g) else ""
 		"slip", "yardP":

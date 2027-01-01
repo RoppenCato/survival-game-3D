@@ -636,7 +636,7 @@ func see_menu() -> void:
 func see_title() -> void:
 	Main.it.hud.visible = true
 	UI.open("title")
-	UI.it.panels.title._games = [{"slot": 1, "name": "Eirik", "day": 6, "chapter": 0, "when": 5.0, "played": 4300.0}, null, {"slot": 3, "name": "Leif", "day": 14, "chapter": 1, "when": 9.0, "played": 14400.0}]
+	UI.it.panels.title._games = [{"slot": 1, "lost": false, "world": "", "name": "Eirik", "day": 6, "chapter": 0, "when": 5.0, "played": 4300.0}, null, {"slot": 3, "lost": false, "world": "", "name": "Leif", "day": 14, "chapter": 1, "when": 9.0, "played": 14400.0}]
 	UI.it.panels.title._turn("first")
 	await secs(2.0)
 	await snap("title1")
@@ -1009,6 +1009,9 @@ func see_ship() -> void:
 	Play.S.held.x_blue = 1
 	Play.S.held.x_stripes = 1
 	Play.S.did["talk:rane:yard"] = 1
+	if main.args.has("all"):      # all=1: every pattern there is
+		Play.S.held.l_patterns = 1
+		Play.S.feats.won.waters = 1
 	while not h().one.is_empty(): await secs(0.2)      # he still gets up on the shore
 	var g := {}
 	for i in 113:   # the nearest beach that will have a slip

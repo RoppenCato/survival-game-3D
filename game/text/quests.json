@@ -516,7 +516,7 @@
       "done": { "all": ["killed:brute", "talk:mosa:paid"] },
       "main": true,
       "more": "They counted the copper into my hands, one piece at a time.",
-      "gift": { "what": ["A seat by the fire in the Warm Hall"], "by": "mosa", "line": "There is a number after three? Do not tell Kvist." },
+      "gift": { "what": ["A seat by the Warm Hall fire, and a long rest"], "by": "mosa", "line": "There is a number after three? Do not tell Kvist." },
       "mark": "mosa",
       "past": ["killed:brute", "killed:brute", null]
     },
@@ -575,7 +575,7 @@
       "done": "gave:thorgunnaKeys:arnor",
       "main": false,
       "more": "He hung them by the door, and said nothing until supper.",
-      "gift": { "what": ["Thorgunna's keys hang by your door"], "by": "arnor", "line": "They'll hang here. A house should hear them." },
+      "gift": { "what": ["Her keys by your door: Rested lasts longer"], "by": "arnor", "line": "They'll hang here. A house should hear them." },
       "mark": "arnor",
       "past": ["held:thorgunnaKeys", "held:thorgunnaKeys", null]
     },

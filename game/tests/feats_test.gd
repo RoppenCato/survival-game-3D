@@ -1,6 +1,6 @@
 extends "res://tests/tasks_test.gd"
-## The achievements (src/feats.gd):   sh tools/run.sh bot=feats_test [only=words,count,cut,home,gives,lantern,old,look]
-## What each asks, that it shows only once begun, what it gives and that it gives it, a home ticked off piece by piece, saves from before; look: pictures of the plaque, the things and the lantern.
+## The achievements (src/feats.gd):   sh tools/run.sh bot=feats_test [only=words,count,cut,ladder,home,harbour,fights,gives,lantern,old,look]
+## What each asks, how it is counted, what it gives and that it gives it, a home ticked off piece by piece, saves from before; look: pictures of the plaque, the things and the lantern.
 
 const HX := 50.0
 const HZ := 24.0
@@ -10,13 +10,16 @@ func play() -> void:
 	Play.S.seen.builds = 1
 	await step(5)
 	await idle(6.0)
-	for p: String in String(main.args.get("only", "words,count,cut,home,gives,lantern,old")).split(","):
+	for p: String in String(main.args.get("only", "words,count,cut,ladder,home,harbour,fights,gives,lantern,old")).split(","):
 		say("== " + p)
 		await call("_" + p)
 
 func _none() -> void:
-	Play.S.feats = {"begun": {}, "won": {}, "steps": {}}
-	for k: String in Play.S.did.keys(): for q: String in ["butchered:", "field:", "dry:", "learnt:", "cooked:", "caught:", "went:", "high:", "isle:", "felled:", "turned:", "built:", "task:"]: if k.begins_with(q): Play.S.did.erase(k)
+	Play.S.feats = {"v": 2, "begun": {}, "won": {}, "steps": {}}
+	for k: String in Play.S.did.keys(): for q: String in ["butchered:", "field:", "dry:", "learnt:", "cooked:", "caught:", "reached:", "high:", "isle:", "felled:", "turned:", "built:", "task:", "hand:", "way:", "water:", "launched:"]: if k.begins_with(q): Play.S.did.erase(k)
+	Play.S.fish = {}
+	Play.S.fleet = {"list": [], "at": 0, "n": 0, "v": 2}
+	Play.S.runes = {}
 	Feats.start()
 	UI.made_news = []
 	UI.quest_news = []
@@ -32,49 +35,83 @@ func _words() -> void:
 		ids[q.id] = 1
 		want(q.name != "" and q.line.length() < 130 and q.goal != "" and q.gift.what.size() > 0, "%s has its words (%d)" % [q.id, q.line.length()])
 		want(Feats.groups().any(func(g: Dictionary) -> bool: return g.id == q.group), q.id + " has a category")
+		want(q.ask != "" and UiLook.wide(q.ask, 17, UiLook.italic) < 284.0, "%s says what it asks in one line beside its bar: %.0f" % [q.id, UiLook.wide(q.ask, 17, UiLook.italic)])
+		want(ResourceLoader.exists(UiFeat.SIGNS % q.id) and (not q.has("piece") or ResourceLoader.exists(UiFeat.SIGNS % ("gift_" + q.piece))), q.id + " has its sign")
+		want(not q.has("steps") or Feats.steps(q.id).size() > 1, q.id + " has its steps")
 		want(q.has("ticks") or q.has("asks") and Feats.ASKS.has(q.asks) or q.has("count"), q.id + " asks something")
 		if q.has("piece"): want(Build.KIND.has(q.piece) and Builder.GROUPS.any(func(g: Array) -> bool: return Sorts.tile_of(q.piece) in g[1]), q.id + " gives a piece there is on the board")
 	say("   %d of them" % ids.size())
-	want(ids.size() >= 13, "enough of them")
+	want(ids.size() == 24 and Feats.groups().size() == 5, "twenty-four in five categories")
+	for g: Dictionary in Feats.groups(): want(Feats.of(g.id).size() in [3, 4, 5, 6, 7] and ids.has(g.icon), "%s: %d" % [g.name, Feats.of(g.id).size()])
+	var askers := {}
+	for id: String in Tasks._ids(): if Tasks.text(id).water == Waters.HOME: askers[Tasks._deal().get(id, "")] = 1
+	askers.erase("")
+	want(askers.size() >= 6, "people enough at home to help six: %s" % [askers.keys()])
+	want(Runes.DEF.values().all(func(q: Dictionary) -> bool: return Feats.one("runes").ticks.any(func(t: Array) -> bool: return t[0] == q.kind)), "every rune is of a kind it asks for")
 
 func _count() -> void:
 	_none()
 	await step(3)
-	want(Feats.shown().is_empty(), "nothing of any before he has begun: %s" % [Feats.shown().map(func(q: Dictionary) -> String: return q.id)])
+	want(Feats.all().all(func(q: Dictionary) -> bool: return not Feats.begun(q.id) and Feats.have(q.id) < maxi(1, int(q.get("first", 1)))), "nothing is begun: %s" % [Feats.all().filter(func(q: Dictionary) -> bool: return Feats.begun(q.id)).map(func(q: Dictionary) -> String: return q.id)])
 	# counted one by one: a sign at the first, a word at each, a plaque at the last, and never twice
-	for q: Array in [["fish", "caught:fish", 12], ["parry", "felled:parry", 10], ["pier", "built:pier", 4], ["year", "turned:season", 2]]:
+	for q: Array in [["unseen", "felled:unseen", 5], ["parry", "felled:parry", 10], ["above", "felled:above", 10], ["year", "turned:season", 2]]:
 		UI.made_news = []
 		UI.quest_news = []
 		Play.did(q[1])
 		want(Feats.begun(q[0]) and not Feats.won(q[0]) and _signs() == 1, "%s has begun, with one sign: %d" % [q[0], _signs()])
-		Play.did(q[1], q[2] - 2)
+		if q[2] > 2: Play.did(q[1], q[2] - 2)
 		want(Feats.have(q[0]) == q[2] - 1 and not Feats.won(q[0]), "%s: one is wanting still, %d of %d" % [q[0], Feats.have(q[0]), Feats.need(q[0])])
 		Play.did(q[1])
 		want(Feats.won(q[0]) and _plaques() == [q[0]], "%s is won, with one plaque: %s" % [q[0], _plaques()])
 		Play.did(q[1])
 		want(_plaques() == [q[0]] and _signs() == 1, "and told once")
-	# those of many kinds
-	Feats.count("cooked", "roastBoar", 2)
-	want(not Feats.begun("cook"), "two meals are no beginning")
-	Feats.count("cooked", "roastVenison", 1)
-	want(Feats.begun("cook") and Feats.have("cook") == 3, "three are, of any kind: %d" % Feats.have("cook"))
+	# those that ask for kinds: more of the same is no more
+	Feats.count("cooked", "roastBoar", 40)
+	want(Feats.have("cook") == 1, "forty of one dish are one dish: %d" % Feats.have("cook"))
+	for i in 7: Feats.count("cooked", "dish%d" % i)
+	want(Feats.won("cook"), "eight dishes")
+	for k: String in Fishes.ORDER.slice(0, 5): Play.S.fish[k] = {"n": 9}
+	Quests.look()
+	want(Feats.have("fish") == 5 and not Feats.won("fish"), "five kinds of fish: %d" % Feats.have("fish"))
+	Play.S.fish[Fishes.ORDER[5]] = {"n": 1}
+	Quests.look()
+	want(Feats.won("fish"), "six kinds")
 	for i in 3: Feats.count("high", "home.%d" % (50 + i))
 	want(Feats.won("high"), "three high places")
+	for i in 12: Play.did("built:" + Decor.FORMS.keys()[i])
+	Play.did("built:wall")
+	want(Feats.won("decor"), "twelve decorations")
+	for k: String in ["faering", "karve", "great"]: Play.did("launched:" + k)
+	want(Feats.have("ships") == 2, "two kinds of ship, and a great one is no kind: %d" % Feats.have("ships"))
+	# islands, in two steps
 	Feats.count("isle", "home.90")
 	Feats.count("isle", "home.90")
-	want(Feats.have("land") <= 1 and not Feats.begun("land"), "the same shore twice is one: %d" % Feats.have("land"))
-	# metres and seconds
-	for i in 40: Feats.went("rowed", 5.02)
-	Quests.look()
-	want(int(Play.S.did.get("went:rowed", 0)) == 200 and Feats.begun("row") and Feats.have("row") == 2, "two hundred metres: %s, %d" % [Play.S.did.get("went:rowed"), Feats.have("row")])
-	# the small quests: each once, and the place it was done in does not count
-	Play.did("task:boars3")
+	want(Feats.have("land") == 1 and not Feats.begun("land") and not Feats.rows(), "the same shore twice is one: %d" % Feats.have("land"))
+	for i in 5: Feats.count("isle", "home.%d" % (91 + i))
+	want(Feats.at("land") == 1 and Feats.rows() and not Feats.won("land") and not Ch1.may_build("prowP") and Feats.need("land") == 10, "six: he rows faster")
+	for i in 4: Feats.count("isle", "south.%d" % i)
+	want(Feats.won("land") and Ch1.may_build("prowP"), "ten: the carved post")
+	# ticks, each by what was done
+	for q: Array in [["waters", ["water:south", "water:north"]], ["ways", ["way:rope", "way:gate", "way:quiet"]], ["hands", ["hand:sword", "hand:axe", "hand:club", "hand:spear", "hand:bow", "hand:throw"]]]:
+		for i in q[1].size():
+			want(Feats.have(q[0]) == i and not Feats.won(q[0]), "%s: %d of %d" % [q[0], i, Feats.need(q[0])])
+			Play.did(q[1][i])
+		want(Feats.won(q[0]), q[0] + " is won")
+	want(Keels.may("pattern", "sun") and Keels.may("sail_b", "red"), "the sun's wheel, and a colour for it")
+	for id: String in ["hare", "height", "sugar"]:
+		want(not Feats.won("runes"), "runes: %d" % Feats.have("runes"))
+		Play.S.runes[id] = 1
+		Quests.look()
+	want(Feats.won("runes"), "a rune of each kind")
+	# people, each once, and the place it was done in does not count
+	for q: Array in [["boars3", "A"], ["deer2", "A"], ["fish5", "B"]]:
+		Play.S.quests["task." + q[0]] = {"s": "done", "who": q[1], "shown": [], "day": 1, "at": 0, "seen": 0}
+		Play.did("task:" + q[0])
 	Play.did("task:Saltvik")
-	want(Feats.have("help") == 1, "one has been helped, whatever the place is called: %d" % Feats.have("help"))
-	# the ones begun stand first in the book, the nearest to done at the top, and then what is done
-	var L := Feats.shown("isles").map(func(q: Dictionary) -> String: return q.id)
-	var done := L.map(func(id: String) -> bool: return Feats.won(id))
-	want(done.find(true) > 0 and not done.slice(done.find(true)).has(false), "under way first, then the done: %s" % [L])
+	want(Feats.have("help") == 2, "two have been helped, one of them twice: %d" % Feats.have("help"))
+	for id: String in ["boars3", "deer2", "fish5"]: Play.S.quests.erase("task." + id)
+	# the book opens at what is nearest to done
+	want(Feats.nearest("folk") == "help" and not Feats.won(Feats.nearest()), "where the book opens: %s, %s" % [Feats.nearest("folk"), Feats.nearest()])
 	want(Tasks._ids().all(func(id: String) -> bool: return not id.begins_with("cut")), "nobody asks for the cutting up any more")
 	await step(2)
 
@@ -116,8 +153,8 @@ func _cut() -> void:
 func _ladder() -> void:
 	_none()
 	var full: Dictionary = Data.items().CUTS.boar
-	for q: Array in [[4, 0, 1.0, 0.5, false, false], [5, 1, 1.0, 0.5, false, false], [24, 1, 1.0, 0.5, false, false], [25, 2, 1.0, 0.5, true, false], [50, 3, 1.0, 1.0, true, false], [75, 4, 2.0, 1.0, true, false],
-			[100, 5, 2.0, 1.0, true, true], [249, 5, 2.0, 1.0, true, true], [250, 6, 2.0, 2.0, true, true]]:
+	for q: Array in [[4, 0, 1.0, 0.5, false, false], [5, 1, 1.0, 0.5, false, false], [24, 1, 1.0, 0.5, false, false], [25, 2, 1.0, 0.5, true, false], [50, 3, 1.0, 1.0, true, false], [99, 3, 1.0, 1.0, true, false],
+			[100, 4, 1.0, 1.0, true, true], [250, 4, 1.0, 1.0, true, true]]:
 		UI.quest_news = []
 		var had := Feats.at("boar")
 		var n: int = q[0] - Butchery.count("boar")
@@ -220,7 +257,7 @@ func _home() -> void:
 	await pic("asleep", {"dist": 4.0, "pitch": 0.5})
 	await until(func(): return not Play.S.away and UI.fading == null and h().fixed == null, 12.0)
 	await secs(1.0)
-	want(Play.S.buffs.has("bedC") and Play.max_hp() == hp + 20.0, "well rested: %.0f to %.0f" % [hp, Play.max_hp()])
+	want("carved" in Rested.round_bed(bed.d).has and Play.max_hp() == hp, "one thing more to be Rested by: %s" % [Rested.round_bed(bed.d)])
 
 ## What each gives, tried where it is felt.
 func _gives() -> void:
@@ -249,14 +286,9 @@ func _gives() -> void:
 		UI.shut()
 		await secs(0.3)
 	want(Play.chest(ids[1])[0].n == 10, "the stones lie in the other: %s" % [Play.chest(ids[1])[0]])
-	want(Feats._kept() == 3 + 5 + 5 + 10 or Feats._kept() > 20, "and are counted: %d" % Feats._kept())
+	want(Feats._kept() == 2, "two kinds of thing are kept: %d" % Feats._kept())
 	# the pin
 	for i in range(6, Play.S.slots.size()): Play.S.slots[i] = null
-	for id: String in ["boars0", "boars3", "deer2", "fish5", "salt4", "axe10"]: Play.S.did["task:" + id] = 1
-	var asked := Feats._helped()
-	say("   helped: %d" % asked)
-	Play.S.did["task:x"] = 1
-	want(Feats._helped() == asked, "what nobody asked does not count")
 	Feats._win(Feats.one("help"), false)
 	want(Play.count("cloakPin") == 1, "the pin is in his bag")
 	var st := Play.max_st()
@@ -275,14 +307,25 @@ func _gives() -> void:
 	Feats.fell(b)
 	want(int(Play.S.did.get("felled:parry", 0)) == n + 1, "but not long after")
 	b.alive = false
+	# ships cost less, thin ice bears him longer, the first blow with another weapon is free
+	Play.S.feats.won = {}
+	var full := Shipyard.cost({"kind": "faering", "fit": "none"}, 2)
+	Play.S.feats.won = {"ships": 1}
+	var less := Shipyard.cost({"kind": "faering", "fit": "none"}, 2)
+	want(less.timber == ceili(full.timber * 0.75) and less.wood == ceili(full.wood * 0.75) and Keels.cost("faering", 2).timber == full.timber, "a ship's part: %s, then %s" % [full, less])
+	Play.S.feats.won = {}
+	Feats._arm = "a"
+	want(not Feats.fresh("b", true) and not Feats.fresh("b", true), "no blow is free before")
+	Play.S.feats.won = {"hands": 1}
+	want(not Feats.fresh("b", true) and not Feats.fresh("c", false) and Feats.fresh("c", true) and not Feats.fresh("c", true) and not Feats.fresh("b", true), "the first with another is, at somebody, and not again at once")
 	# the pieces: each may be laid once it is won, and stands
-	for q: Array in [["bedC", "base"], ["prowP", "land"], ["highS", "year"], ["lampP", "pier"]]:
+	for q: Array in [["bedC", "base"], ["prowP", "land"], ["highS", "year"], ["lampP", "pier"], ["taflB", "decor"], ["skullP", "unseen"], ["runeT", "runes"]]:
 		Play.S.feats.won.erase(q[1])
 		want(not Ch1.may_build(q[0]), q[0] + " not before")
 		Play.S.feats.won[q[1]] = 1
-		want(Ch1.may_build(q[0]), q[0] + " then")
+		want(Ch1.may_build(q[0]) and Decor.may(q[0]), q[0] + " then")
 	var x := 54.0
-	for k: String in ["bedC", "prowP", "highS", "lampP"]:
+	for k: String in ["bedC", "prowP", "highS", "lampP", "skullP", "runeT"]:
 		want(Build.place(k, x, Land.height(x, 16.0), 16.0, 0.0) != null, k + " stands")
 		x += 4.0
 	await secs(1.0)
@@ -342,11 +385,6 @@ func _lantern() -> void:
 	want(far > 0.03 and far < 0.72, "it swings as he runs: %.2f" % far)
 	await secs(2.0)
 	want(BeltLamp._way.length() < 0.06, "and comes to rest: %.3f" % BeltLamp._way.length())
-	Play.S.did.erase("went:dark")
-	Feats._part = {}
-	await secs(4.0)
-	Feats.step(0.0)
-	want(int(Play.S.did.get("went:dark", 0)) >= 2, "seconds in the dark are counted: %s" % [Play.S.did.get("went:dark")])
 	Play.S.feats.lamp = false
 	Play.S.day.t = 11.0
 
@@ -354,7 +392,7 @@ func _lantern() -> void:
 func _old() -> void:
 	var was: Dictionary = Play.S
 	for q: Array in [
-			[{"learnt:field:boar": 1, "butchered:boar": 9, "caught:fish": 30, "butchered:deer": 2, "butchered:wolf": 7}, ["fish"], {"boar": 9, "deer": 2, "wolf": 7}, "one that had learnt it", {"boar": 1, "wolf": 1}, 1],
+			[{"learnt:field:boar": 1, "butchered:boar": 9, "caught:fish": 30, "butchered:deer": 2, "butchered:wolf": 7}, [], {"boar": 9, "deer": 2, "wolf": 7}, "one that had learnt it", {"boar": 1, "wolf": 1}, 1],
 			[{"learnt:field:deer": 1}, [], {}, "one that knew the deer", {"deer": 1, "reindeer": 1}, 0],
 			[{"butchered:boar": 3}, [], {"boar": 3}, "one that was at it", {}, 0]]:
 		var d: Dictionary = was.duplicate(true)
@@ -383,6 +421,22 @@ func _old() -> void:
 		await secs(4.6)
 		want(_signs() + _seen_signs == q[5], "told in one word: %d" % _signs())
 		await secs(0.5)
+	# a save of the sixteen: what was won stays, his faster oars and his place on the beasts' ladder too, and what asks for something else now is counted anew
+	var d: Dictionary = was.duplicate(true)
+	d.feats = {"begun": {"cook": 24, "deer": 80, "stow": 190, "dark": 9, "fish": 11}, "won": {"row": 3, "land": 4, "boar": 9}, "steps": {"boar": 6, "deer": 4, "wolf": 5}}
+	d.did = {"slept": 1, "cooked:roastBoar": 24, "caught:fish": 11, "learnt:field:boar": 1, "learnt:field:deer": 1, "learnt:field:wolf": 1, "butchered:boar": 250, "butchered:deer": 80, "butchered:wolf": 120}
+	d.fish = {"perch": {"n": 11}}
+	d.c1.adze = 1
+	d.chest = {}
+	d.runes = {}
+	Play.start()
+	Play.take_over(d)
+	UI.quest_news = []
+	Quests.look()
+	want(Feats.won("land") and Feats.rows() and Ch1.may_build("prowP") and Feats.won("boar") and not Play.S.feats.won.has("row"), "what was won stays: %s" % [Play.S.feats])
+	want(Feats.at("deer") == 3 and Feats.have("deer") == 80 and Feats.won("wolf") and Butchery.two("wolf"), "the ladder: deer %d, the wolf won %s" % [Feats.at("deer"), Feats.won("wolf")])
+	want(Feats.have("cook") == 1 and Feats.have("fish") == 1 and not Feats.won("stow") and Feats.won("dark"), "counted anew: %s" % [Play.S.feats.begun])
+	want(_plaques().is_empty(), "and no plaques: %s" % [_plaques()])
 	# a save of today, opened again: nothing told a second time, nothing lost
 	var now: Dictionary = Play.S.duplicate(true)
 	now.feats.won.fish = 3
@@ -400,6 +454,77 @@ func _old() -> void:
 
 var _seen_signs := 0
 
+func _on_pier() -> Array: return Feats.ticks("pier").filter(func(t: Dictionary) -> bool: return t.on).map(func(t: Dictionary) -> String: return t.id)
+
+## Four lengths of pier, a light, a chest and his boat, and only where they stand together.
+func _harbour() -> void:
+	_none()
+	Build.clear()
+	Play.S.boat = null
+	var x := 60.0
+	var g := Land.height(x, 8.0)
+	for i in 3: _piece("pier", x + i * 2.0, g, 8.0)
+	want(not "long" in _on_pier(), "three lengths: %s" % [_on_pier()])
+	_piece("pier", x + 6.0, g, 8.0)
+	want(_on_pier() == ["long"], "four: %s" % [_on_pier()])
+	_piece("chest", x + 40.0, g, 8.0)
+	want(not "chest" in _on_pier(), "a chest far off is not by it")
+	_piece("chest", x + 2.0, g, 12.0)
+	_piece("torch", x + 4.0, g, 12.0)
+	want(_on_pier().size() == 3 and not Feats.won("pier"), "a chest and a light: %s" % [_on_pier()])
+	Play.S.boat = {"x": x, "z": 4.0, "yaw": 0.0}
+	Quests.look()
+	want(Feats.won("pier") and Ch1.may_build("lampP"), "and his boat: %s" % [_on_pier()])
+	Play.S.boat = null
+	Build.parts.clear()
+	Build.version += 1
+
+## Stood there whether or not it could be laid: only what is counted is looked at.
+func _piece(k: String, x: float, y: float, z: float) -> void:
+	var p := Build.Piece.new()
+	p.k = k
+	p.K = Build.KIND[k]
+	p.x = x
+	p.y = y
+	p.z = z
+	Build.parts.append(p)
+	Build.version += 1
+
+## What a blow is counted as when the beast falls by it, by the real thing: struck, hurt, dead.
+func _fights() -> void:
+	_none()
+	tp(60.0, 4.0, 60.0, 14.0)
+	await step(5)
+	for q: Array in [[true, {"with": "sword"}, ["felled:unseen", "hand:sword"]], [false, {"with": "great", "above": true}, ["felled:above", "hand:axe"]], [false, {"with": "cross"}, ["hand:bow"]], [false, {"with": "fist"}, []], [false, {}, []]]:
+		for k: String in ["felled:unseen", "felled:above", "hand:sword", "hand:axe", "hand:bow"]: Play.S.did.erase(k)
+		var b: Foe = Beasts.make("boar", 60.0, 9.0, {"once": true})
+		await step(2)
+		b.st = "graze" if q[0] else "hunt"
+		var o := {"sly": true, "him": true}
+		o.merge(q[1])
+		b.hurt(999.0, Vector3(60, 0, 8), 1.0, o)
+		await step(3)
+		var got: Array = ["felled:unseen", "felled:above", "hand:sword", "hand:axe", "hand:bow"].filter(func(k: String) -> bool: return Play.S.did.has(k))
+		want(not b.alive and got == q[2], "%s, noticed %s: %s" % [q[1], not q[0], got])
+	# the far end of the cave, with a light and without
+	want(Cave.hogni().has("x"), "the cave has its far end")
+	var q := Cave.hogni()
+	Cave.enter()
+	await secs(1.0)
+	Play.S.did.erase("reached:caveEnd")
+	Play.S.feats.won.erase("dark")
+	Play.S.torch_on = false
+	for lit: bool in [false, true]:
+		h().place(Vector3(q.x + 1.5, Cave.height(q.x + 1.5, q.z), q.z), 0.0)
+		if lit:
+			Play.give("torch", 1, true)
+			tap(KEY_T)
+		await secs(2.5)
+		want(Cave.inside() and h().torch_on == lit and Feats.won("dark") == lit, "at the far end %s: %s" % ["with a light" if lit else "in the dark", Feats.won("dark")])
+	Play.S.torch_on = false
+	Cave.leave()
+	await secs(1.0)
+
 ## The plaque, the sign and the pieces, at Robin's size.
 ## Level ground on the first island with no tree nearer than r: where pieces can be looked at.
 func _bare(r: float) -> Vector2:
@@ -413,17 +538,17 @@ func _bare(r: float) -> Vector2:
 func _look() -> void:
 	_none()
 	tp(60.0, 4.0, 60.0, 14.0)
-	Play.did("caught:fish")
+	Play.did("felled:unseen")
 	await secs(1.2)
 	await pic("sign")
 	Play.did("butchered:boar", 5)
 	await secs(1.4)
 	await pic("plaque")
-	Play.S.feats.won.merge({"base": 1, "land": 1, "year": 1, "pier": 1})
+	Play.S.feats.won.merge({"base": 1, "land": 1, "year": 1, "pier": 1, "unseen": 1, "decor": 1, "runes": 1})
 	Build.clear()
 	var at := _bare(6.5)
-	var x := at.x - 4.5
-	for k: String in ["prowP", "bedC", "highS", "lampP"]:
+	var x := at.x - 7.5
+	for k: String in ["skullP", "prowP", "bedC", "highS", "lampP", "runeT"]:
 		Build.place(k, x, Land.height(x, at.y), at.y, 0.0)
 		x += 3.0
 	await secs(1.5)

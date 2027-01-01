@@ -15,6 +15,9 @@ static var _seen := -9.0
 static var _lies := -1.0      ## how long he has lain there
 static var _from := Vector3.ZERO
 static var _bed := {}
+static var _roofed := false
+static var _sub := ""         ## how long he would be Rested of this bed (rested.gd),
+static var _sub_till := -9.0  ## asked for once a second
 
 static func start() -> void:
 	pick = 0
@@ -22,6 +25,7 @@ static func start() -> void:
 	_seen = -9.0
 	_lies = -1.0
 	_bed = {}
+	_sub_till = -9.0
 
 static func lies() -> bool: return _lies >= 0.0
 
@@ -33,15 +37,18 @@ static func rows(b: Dictionary, roofed: bool) -> Array:
 	var who := Folk.sleeper(b)
 	if who and hunted == "": hunted = "%s sleeps there" % who.n
 	var bare := hunted if hunted else "" if roofed else "It wants a roof over it"
-	return [{"t": "Sleep till morning", "why": bare, "go": Play.sleep.bind(b)}, {"t": "Wait till night", "why": bare if bare else "It is night" if dark() else "", "go": wait.bind(b)}, {"t": "Rest", "why": hunted, "go": rest.bind(b)}]
+	return [{"t": "Sleep till morning", "why": bare, "go": Play.sleep.bind(b)}, {"t": "Wait till night", "why": bare if bare else "It is night" if dark() else "", "go": wait.bind(b)}, {"t": "Rest", "why": hunted, "go": rest.bind(b, roofed)}]
 
 ## The prompt by a bed.
 static func hint(b: Dictionary, roofed: bool) -> Dictionary:
 	var k := "%.1f %.1f" % [b.x, b.z]
 	if k != _at or Play.now - _seen > 1.5: pick = 0
+	if k != _at or Play.now > _sub_till:
+		_sub = Rested.sub(b) if roofed else ""
+		_sub_till = Play.now + 1.0
 	_at = k
 	_seen = Play.now
-	return {"rows": rows(b, roofed)}
+	return {"rows": rows(b, roofed), "says": _sub}
 
 static func turn(n: int) -> void:
 	pick = posmod(pick + n, maxi(1, Main.it.hud.hint.rows.size() if Main.it.hud.hint else 3))
@@ -52,8 +59,8 @@ static func go(L: Array) -> void:
 	if r.why: UI.note(r.why)
 	else: r.go.call()
 
-## How high he lies in a bed.
-static func high(b: Dictionary) -> float: return b.h if b.has("h") else {"bedC": Keeps.BED_HIGH, "benchW": 0.53, "benchB": 0.53}.get(b.get("k", ""), 0.40)
+## How high he lies in a bed (of a piece he built `h` is how firmly it is held: he lay a hundred metres up in his own beds until 2027-01-01).
+static func high(b: Dictionary) -> float: return b.h if b.has("h") and Village.beds.has(b) else {"bedC": Keeps.BED_HIGH, "benchW": 0.53, "benchB": 0.53}.get(b.get("k", ""), 0.40)
 
 ## Which way his feet point in it. His own beds lie along their x, their head at its lesser end; of a village's beds the feet's way is what is written down (he lay across them until 2026-12-31).
 static func along(b: Dictionary) -> float: return b.get("a", 0.0) + (0.0 if Village.beds.has(b) else PI / 2.0)
@@ -83,14 +90,16 @@ static func wait(b: Dictionary) -> void:
 		Play.place_arnor(true)
 		Play.wake_at(b.x, b.z, b.y)
 		Play.did("waited:night")
+		Rested.from(b)
 		Play.save(), 1.6, "Night")
 
 ## He lies there and mends until he moves.
-static func rest(b: Dictionary) -> void:
+static func rest(b: Dictionary, roofed := false) -> void:
 	Play.hush()
 	var h: Hero = Main.it.hero
 	_from = h.p
 	_bed = b
+	_roofed = roofed
 	_lies = 0.0
 	h.fixed = laid(b)
 	Play.S.away = true
@@ -105,7 +114,14 @@ static func up() -> void:
 	_bed = {}
 	Play.wake_at(b.x, b.z, b.y)
 
+## What his bed is good for, while he lies in it: the card beside him (UI._step), or {}.
+static func card() -> Dictionary:
+	if not lies() or not _roofed or _lies < 0.8: return {}
+	var r := Rested.round_bed(_bed)
+	return Rested.card(r.has) if r.fire else {}
+
 static func tick(dt: float) -> void:
+	Rested.tick()
 	if not lies(): return
 	var h: Hero = Main.it.hero
 	if h.fixed == null or h.down:      # something else has him: he fell, or a scene took him
@@ -113,6 +129,7 @@ static func tick(dt: float) -> void:
 		_bed = {}
 		return
 	_lies += dt
+	if _lies >= Rested.LIES and _lies - dt < Rested.LIES: Rested.from(_bed, _roofed)
 	Play.S.hp = minf(Play.max_hp(), Play.S.hp + dt * MEND)
 	var k: Dictionary = Main.it.hands.k
 	if _lies > 0.5 and (k.w or k.s or k.a or k.d or Main.it.hands.jump or Main.it.hands.auto) or Fight.hunted() or Play.now - Play._hurt_at < 1.0: up()

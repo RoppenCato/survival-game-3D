@@ -25,7 +25,7 @@ func play() -> void:
 		to.yaw = 0.0
 		Errand.end(HirdHome.ground, l.e)
 		l._moved(m - u * 2.5)
-		HirdHome._arnor_at = l.here()      # (else he would begin anew: he has been put somewhere)
+		HirdHome._put_at[HirdHome.ARNOR] = l.here()      # (else he would begin anew: he has been put somewhere)
 		l.yaw = atan2(u.x, u.y)
 		l.sets_out(to, null)
 		l.st = "go"

@@ -377,6 +377,8 @@ func hole() -> void:
 			await secs(0.9)
 			await pic("hole_up", {"dist": 3.6, "pitch": 0.2, "yaw": 2.6})
 		await until(func(): return Fish.state() == null, 6.0)
+		await secs(1.1)      # what is won is looked for once a second
+		if t > 0.0: want(Play.S.did.has("caught:ice") and Feats.won("ice"), "and it counts as one through the ice")
 
 ## As at his desk: the game goes by its own frames and the true clock, and what is pressed comes in where a keyboard's and a mouse's presses do. Not with --fixed-fps.
 var _live := false

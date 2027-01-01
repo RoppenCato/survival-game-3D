@@ -4,14 +4,14 @@ extends RefCounted
 ## "Better meat = More hp", "Better drink = More stamina", "Recipes then add more ingredients to also give extra boosts ... These need to be VERY BALANCED. They can not be overpowered. They should be small buffs",
 ## "it should be hard to survive without eating and drinking"). One place for a meal and one for a drink; the latest takes the place of the one before. Every number is mine, and all of them stand here.
 ##
-## What is in him: Play.S.buffs.food and Play.S.buffs.drink = {"it", hp, st, the small extras, "t": seconds left, "long"}. Beside them stand what sleep and a good fire give (keeps.gd) and a rune's berries.
+## What is in him: Play.S.buffs.food and Play.S.buffs.drink = {"it", hp, st, the small extras, "t": seconds left, "long"}. Beside them stand Rested (rested.gd: how fast all this comes back) and a rune's berries.
 ## Raw things (berries, an apple, a mushroom) are a mouthful: they heal a little and take no place. The healing drink closes wounds and takes none either.
 ##
 ## The small extras a dish or a drink can have:
 ##   mend: health won back in 5 seconds, in a fight as well    wind: his breath comes back so much faster    ease: a sprint takes so much less of it    run: he goes so much faster
 ##   leap: he jumps so much higher    warm: against the cold (Garb)
 
-const HP := 80.0             ## what he is without a meal. With a plain roast in him he is the 100 every beast and man in the game was weighed against
+const HP := 60.0             ## what he is without a meal (80 until 2027-01-01, every dish 20 less: fed he is what he was). With a plain roast in him he is the 100 every beast and man in the game was weighed against
 const ST := 80.0             ## and without a drink: the simplest of them gives the 100 back
 const MEND := 0.2            ## health a second out in the wild: 1 in 5 seconds (Robin's number)
 const BY_FIRE := 1.0         ## and by a fire, when nothing hunts him: "slow but steady"
@@ -23,17 +23,21 @@ const FOOD := {
 	# raw, a mouthful
 	"berries": {"heal": 8, "wait": 120}, "apple": {"heal": 12, "wait": 60}, "mushroom": {"heal": 4, "wait": 30}, "angelica": {"heal": 5, "wait": 30}, "healingDrink": {"heal": 80},
 	# meals: the better the meat, the more health; the more in the pot, the more besides
-	"grilledFish": {"of": "food", "heal": 18, "hp": 12, "for": 600},
-	"roastBoar": {"of": "food", "heal": 25, "hp": 20, "for": 720},
-	"roastVenison": {"of": "food", "heal": 25, "hp": 24, "for": 720},
-	"smokedFish": {"of": "food", "heal": 20, "hp": 20, "for": 1500, "mend": 1},
-	"fishSoup": {"of": "food", "heal": 32, "hp": 26, "for": 900, "mend": 1},
-	"cookedMeat": {"of": "food", "heal": 35, "hp": 32, "for": 900},
-	"leafRoast": {"of": "food", "heal": 32, "hp": 30, "for": 1080, "ease": 0.10},
-	"venisonBerries": {"of": "food", "heal": 35, "hp": 32, "for": 900, "run": 0.03},
-	"boarStew": {"of": "food", "heal": 40, "hp": 34, "for": 900, "mend": 2},
-	"reindeerStew": {"of": "food", "heal": 42, "hp": 40, "for": 1200, "warm": 1.6, "mend": 1},
-	"boarApples": {"of": "food", "heal": 45, "hp": 44, "for": 1080, "ease": 0.08},
+	"grilledFish": {"of": "food", "heal": 18, "hp": 32, "for": 600},
+	"roastBoar": {"of": "food", "heal": 25, "hp": 40, "for": 720},
+	"roastVenison": {"of": "food", "heal": 25, "hp": 44, "for": 720},
+	"smokedFish": {"of": "food", "heal": 20, "hp": 40, "for": 1500, "mend": 1},
+	"fishSoup": {"of": "food", "heal": 32, "hp": 46, "for": 900, "mend": 1},
+	"cookedMeat": {"of": "food", "heal": 35, "hp": 52, "for": 900},
+	"leafRoast": {"of": "food", "heal": 32, "hp": 50, "for": 1080, "ease": 0.10},
+	"venisonBerries": {"of": "food", "heal": 35, "hp": 52, "for": 900, "run": 0.03},
+	"boarStew": {"of": "food", "heal": 40, "hp": 54, "for": 900, "mend": 2},
+	"reindeerStew": {"of": "food", "heal": 42, "hp": 60, "for": 1200, "warm": 1.6, "mend": 1},
+	"boarApples": {"of": "food", "heal": 45, "hp": 64, "for": 1080, "ease": 0.08},
+	"smokedHam": {"of": "food", "heal": 25, "hp": 50, "for": 2400},
+	"sausage": {"of": "food", "heal": 30, "hp": 54, "for": 1200, "mend": 1},
+	"sausagePot": {"of": "food", "heal": 42, "hp": 60, "for": 1200, "mend": 2},
+	"feastRoast": {"of": "food", "heal": 50, "hp": 65, "for": 1500, "ease": 0.08},
 	# drinks
 	"berryDrink": {"of": "drink", "heal": 0, "st": 20, "for": 720},
 	"angelicaBroth": {"of": "drink", "heal": 8, "st": 28, "for": 900, "wind": 0.10},
@@ -57,7 +61,8 @@ const RECIPES := [
 	{"it": "angelicaBroth", "c": {"angelica": 2, "mushroom": 1}, "key": "d_angelicaBroth"}, {"it": "leafRoast", "c": {"venison": 1, "angelica": 2}, "key": "d_leafRoast"},
 	{"it": "roseTea", "c": {"roseroot": 1, "berries": 3}, "key": "d_roseTea"}, {"it": "healingDrink", "c": {"roseroot": 2, "berries": 2}, "key": "roseroot"},
 	{"it": "reindeerStew", "c": {"venison": 1, "mushroom": 2}, "key": "d_reindeerStew"}, {"it": "hotBerry", "c": {"berries": 4, "angelica": 1}, "key": "d_hotBerry"},
-	{"it": "boarApples", "c": {"boarMeat": 1, "apple": 2, "salt": 1}, "key": "d_boarApples"}, {"it": "cider", "c": {"apple": 4}, "key": "d_cider"}]
+	{"it": "boarApples", "c": {"boarMeat": 1, "apple": 2, "salt": 1}, "key": "d_boarApples"}, {"it": "cider", "c": {"apple": 4}, "key": "d_cider"},
+	{"it": "sausagePot", "c": {"sausage": 1, "mushroom": 2}, "key": "d_sausagePot"}]
 
 ## What is in a village's pot, by whose fire it stands over: he learns it by a taste (Ch1._pot). By the place's key (Spots.key).
 ## One dish to an island's pots, the same in each, and one more from a quest there (Robin, 2026-12-30: "There should be max one recipe to learn from a cooking pot on an island", "You can get one recipe from a pot, and one for a
@@ -91,6 +96,7 @@ static func why_not(it: String) -> String:
 ## It is in him from now on, in the place of what was there.
 static func take(it: String) -> void:
 	var F: Dictionary = FOOD[it]
+	var heals := float(F.heal)
 	if F.has("wait"): Play.S.wait[it] = float(F.wait)
 	if F.has("of"):
 		var b := F.duplicate()
@@ -98,9 +104,11 @@ static func take(it: String) -> void:
 		b.it = it
 		b.long = RuneUtility.lasts(float(F["for"]))
 		b.t = b.long
+		var was := Play.max_hp()
 		Play.S.buffs[F.of] = b
 		if F.of == "drink": Play.S.st = minf(Play.max_st(), Play.S.st + float(F.st))
-	Digest.eat(it, float(F.heal))
+		else: heals = maxf(heals, Play.max_hp() - was)      # who was whole without a meal is whole with it
+	Digest.eat(it, heals)
 
 ## He goes into a trial (the arena, the ring where beasts are weighed) with a plain meal and a plain drink in him, and they do not run out.
 static func fed(meal := "roastBoar", drink := "berryDrink") -> void:
@@ -124,6 +132,8 @@ static func read(S: Dictionary) -> void:
 		for q: String in ["of", "heal", "for"]: b.erase(q)
 		b.merge({"it": k, "t": float(was.t), "long": float(was.get("long", FOOD[k]["for"]))}, true)
 		S.buffs[kind] = b
+	if FOOD.has(S.buffs.get("food", {}).get("it")): S.buffs.food.hp = FOOD[S.buffs.food.it].hp      # a dish eaten when it gave less
+	Rested.read(S)
 
 # ---- what it does ----
 

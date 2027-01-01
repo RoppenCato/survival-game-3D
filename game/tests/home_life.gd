@@ -86,7 +86,7 @@ func _days() -> void:
 	_tells_ground()
 	var g0 := str([Play.S.get("items"), Play.S.get("inv"),  Play.S.get("chests", {}), Build.pieces.size()])
 	want(HirdHome.lives.has("arnor") == (main.smith.at in ["home", "forge"]), "Arnor lives here")
-	want(HirdHome.lives.size() == Hird.all().size() + (1 if HirdHome.lives.has("arnor") else 0), "all of them are about: %s" % _who())
+	want(HirdHome.lives.size() == Hird.all().size() + HirdHome.MEN.filter(func(m: String) -> bool: return HirdHome.lives.has(m)).size(), "all of them are about: %s" % _who())
 	var acts := {}
 	var bad := {}
 	var moved := {}
@@ -137,7 +137,7 @@ func _days() -> void:
 	say("given up, somebody or something in the way: %s" % [HirdHome.missed])
 	for k: String in HirdHome.missed: if HirdHome.missed[k] >= 4: bad["%s (of the whole world) was given up %d times: what stands there?" % [k, HirdHome.missed[k]]] = [Play.S.day.t]
 	say("no way to: %s" % str(HirdHome.shut.map(func(q: Array) -> String: return "%s %.1f %.1f (%s)" % [q[0], q[1] - s.x, q[2] - s.y, q[3]])))
-	for k: String in bad.keys(): if "posed as one who stands" in k and bad[k].size() < 2:
+	for k: String in bad.keys(): if ("posed as one who stands" in k or "got no further" in k) and bad[k].size() < 2:      # once in a day he gives it up and goes elsewhere (ten men on hides round one fire leave little room)
 		say("   for a moment: " + k)
 		bad.erase(k)
 	for k: String in bad.keys(): if (" stand in one another" in k or " in a door" in k) and bad[k].size() < 3: bad.erase(k)      # they pass
@@ -283,8 +283,8 @@ func _cost() -> void:
 	var dt := 1.0 / 60.0
 	var bodies := func() -> void: for f: Fellow in Fellow.crew: f.b.tick(dt)
 	say("HirdHome.tick with %d: %.3f ms a frame" % [HirdHome.lives.size(), await by.call(HirdHome.tick.bind(dt), 600)])
-	for q: Array in [["doors", HirdHome._doors.bind(dt)], ["wanted", HirdHome._wanted], ["now", HirdHome._now.bind(dt, h())], ["talk", func() -> void: HomeTalk.tick(dt, HirdHome.lives.values())], ["arnor", HirdHome._arnor_goes.bind(dt)]]: say("  %s %.3f" % [q[0], await by.call(q[1], 200)])
-	say("Arnor shown: %.3f" % await by.call(HirdHome.arnor_shown.bind(dt), 200))
+	for q: Array in [["doors", HirdHome._doors.bind(dt)], ["wanted", HirdHome._wanted], ["now", HirdHome._now.bind(dt, h())], ["talk", func() -> void: HomeTalk.tick(dt, HirdHome.lives.values())], ["arnor", HirdHome._man_goes.bind(HirdHome.ARNOR, dt)]]: say("  %s %.3f" % [q[0], await by.call(q[1], 200)])
+	say("Arnor shown: %.3f" % await by.call(HirdHome.shown.bind(HirdHome.ARNOR, dt), 200))
 	say("the bodies of %d at home, thought, moved and shown: %.3f ms a frame" % [Fellow.crew.size(), await by.call(bodies, 600)])
 	Fellow.order = {"k": "with"}
 	await secs(8.0)
@@ -353,7 +353,7 @@ func _acts() -> void:
 			if l.f: l.f.b.yaw = p.yaw
 			else:
 				l.a.yaw = p.yaw
-				HirdHome._arnor_at = l.here()
+				HirdHome._put_at[HirdHome.ARNOR] = l.here()
 			l._there()
 			on = l
 			break

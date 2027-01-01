@@ -33,6 +33,7 @@ FOLK = {
     'frida': who(40, 4, -4, 0, .50, .15, [.05, 0], -.10),                      # her eyes narrowed at the glitter
     'nanna': who(34, -14, 5, -6, 0, .35, [.55, .15], .2),                      # the youngest, eyes too big for her face
     'arnor': who(26, -6, 5, 2, .5, 0, [0, 0], 0, glb='arnor', wear=['body']),      # the smith of the burnt steading: his figure is a piece of its own
+    'butcher': who(24, -10, 3, 4, .45, .75, [.35, .35], .12),              # the one who comes to his home (Bruce, 2027-01-01; LORE? no name yet): broad, well fed, glad to see you
     'asa': who(14, 10, 5, -5, .95, .50, [.50, -.20], 0),                       # hollow-cheeked, grey, kind
     # the south and the north: those of whom the book has a page (game/text/waters.json, about), with everybody's heads and their own clothes, in the north without the furs
     'onund': who(30, -12, -2, 0, .7, .15, [-.10, -.10], .1), 'eadgyth': who(22, -6, -3, 2, .8, -.10, [.10, -.10], .05), 'toste': who(36, -10, 3, 0, .5, -.35, [-.35, -.10], 0), 'ubbe': who(14, 4, 2, -2, .8, .10, [.30, 0], .3),
@@ -43,11 +44,13 @@ FOLK = {
     'snaefrid': who(36, -18, -2, 0, 0, .15, [0, .10], -.05), 'skeggi': who(28, -16, -6, 3, .4, .20, [.35, .10], 0), 'bard': who(12, 14, 3, -4, .5, .20, [.50, -.10], .3), 'ulfhild': who(38, -16, 2, -3, .2, .30, [-.20, .10], 0),
     'bergljot': who(20, 6, 3, 5, .5, .80, [.35, .30], .15), 'asgerd': who(30, -20, 5, 3, .45, .30, [-.10, .35], .1), 'eilif': who(40, -6, 4, 0, .7, -.10, [.10, -.05], .25), 'oddny': who(24, -12, 1, 4, .35, .50, [.15, .35], .05),
 }
+# he is not one of folk.gd's: what he wears is the line given to Fig.person
+HIM = dict(wear=['head_butcher', 'head_butcher_hair', 'shirtBroad', 'shirtBroad_trim', 'forearms', 'apronHide', 'apronHide_trim', 'trousers', 'boots'], tint=dict(shirtBroad='d6c8a8', shirtBroad_trim='d9ccae', trousers='6a5a4a'))
 if __name__ == '__main__':
     A = [a for a in sys.argv[1:] if '=' not in a]; kv = dict(a.split('=') for a in sys.argv[1:] if '=' in a); out = os.path.abspath(A[0]).replace('\\', '/'); names = A[1:] or list(FOLK); maps = out + '/maps'; os.makedirs(maps, exist_ok=True); k = float(kv.get('k', 2))
     if 'paint' not in kv:
         subprocess.run([GODOT, '--headless', '--path', ROOT + '/game', '--script', HERE + '/looks.gd', '--', 'quiet=1'], env=dict(os.environ, OUTJ=out + '/looks.json'), capture_output=True, timeout=90); L = {n.split()[-1].lower(): o for n, o in json.load(open(out + '/looks.json')).items()}
-        L['arnor'] = dict(wear=['body'], tint={}); J = [{**dict(name=n, woman=n in WOMEN, sink=.020 if n in WOMEN else .006, wear=L[n]['wear'], tint=L[n]['tint'], out=maps, size=[int(480 * k), int(576 * k)]), **FOLK[n]} for n in names]; J, own = [j for j in J if 'glb' not in j], [[j] for j in J if 'glb' in j]
+        L['arnor'] = dict(wear=['body'], tint={}); L['butcher'] = HIM; J = [{**dict(name=n, woman=n in WOMEN, sink=.020 if n in WOMEN else .006, wear=L[n]['wear'], tint=L[n]['tint'], out=maps, size=[int(480 * k), int(576 * k)]), **FOLK[n]} for n in names]; J, own = [j for j in J if 'glb' not in j], [[j] for j in J if 'glb' in j]
         def run(t): f = '%s/jobs%d.json' % (out, t[0]); json.dump(t[1], open(f, 'w')); return subprocess.run([BLENDER, '-b', '--factory-startup', '-P', HERE + '/pose.py', '--', f], stdout=open('%s/log%d.txt' % (out, t[0]), 'w'), stderr=subprocess.STDOUT, creationflags=0x4000 if os.name == 'nt' else 0)
         with ThreadPoolExecutor(3) as pool: list(pool.map(run, enumerate([q for q in own + [J[i::3] for i in range(3)] if q])))      # three at a time, each with eight threads and out of the way of other work
     sys.path.insert(0, HERE); import paint

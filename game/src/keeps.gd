@@ -1,14 +1,11 @@
 class_name Keeps
 extends RefCounted
 ## What chapter 2's quests leave him with that lasts. Robin, 2026-12-29: "Quests should give some reward ... there should always be some sort of reward." The words are quests.json's ("gift"), what they do is
-## here, the numbers mine: Thorgunna's keys hang by his door and he wakes the better for it; a seat by the fire in Skuggaby's Warm Hall; the trolls' copper at Oddny's stall (trade.gd asks sells());
+## here, the numbers mine: Thorgunna's keys hang by his door and a seat by the fire in Skuggaby's Warm Hall, both for a better rest (rested.gd); the trolls' copper at Oddny's stall (trade.gd asks sells());
 ## the other two ships of Alfric, with what lay in them; the copper lamp to hang up at home.
 
-const KEYS := {"hp": 15, "st": 15, "t": 900.0, "long": 900.0, "icon": "thorgunnaKeys", "name": "Thorgunna's keys", "sub": "You slept under your own roof, and the keys hung by the door"}
-const SEAT := {"hp": 10, "st": 20, "t": 900.0, "long": 900.0, "icon": "torch", "name": "The Warm Hall", "sub": "You sat by its fire"}
-const SEAT_TOO := {"hp": 20, "st": 35, "t": 1500.0, "long": 1500.0, "icon": "torch", "name": "The Warm Hall", "sub": "You sat by its fire, among friends"}
-## A bed with furs in it (the achievement of a home, feats.gd; Robin, 2026-12-29: "reward, a nicer bed").
-const RESTED := {"hp": 20, "st": 30, "t": 1200.0, "long": 1200.0, "icon": "wolfPelt", "name": "Well rested", "sub": "You slept in a bed with furs"}
+const SEAT := 900.0            ## so long he is Rested of a seat by the trolls' fire (rested.gd),
+const SEAT_TOO := 1500.0       ## and so long when he sits among friends
 const BED_HIGH := 0.66        ## how high he lies in it
 const NEAR_HOME := 40.0       ## a door that near his stone is his own
 const WARMS := 4.0            ## seconds by the fire until it is in him
@@ -60,17 +57,11 @@ static func _hang() -> void:
 	var X: Transform3D = d.X
 	_hung.global_transform = X * Transform3D(Basis(Vector3.RIGHT, PI / 2.0).scaled(Vector3.ONE * 1.5), Vector3(0.70, 1.58, 0.15))
 
-## He has slept (play.gd, sleep()).
-static func woke(b: Dictionary) -> void:
-	if b.get("k") == "bedC": _give("bedC", RESTED)
-	if not done("keys") or not Waters.at_home(): return
+## They hang by the door of the house this bed is in: he rests the longer for it (rested.gd).
+static func by(b: Dictionary) -> bool:
+	if not done("keys") or not Waters.at_home(): return false
 	var d = his_door()
-	if d and Vector2(d.x - b.x, d.z - b.z).length() < 14.0: _give("thorgunnaKeys", KEYS)
-
-static func _give(k: String, what_: Dictionary) -> void:
-	Play.S.buffs[k] = what_.duplicate()
-	Play.S.hp = minf(Play.max_hp(), Play.S.hp + float(what_.hp))
-	UI.dirty()
+	return d != null and Vector2(d.x - b.x, d.z - b.z).length() < 14.0
 
 # ---- the Warm Hall ----
 
@@ -126,7 +117,7 @@ static func _by_the_fire(dt: float) -> void:
 	var was := _sits
 	_sits += dt
 	if was < WARMS and _sits >= WARMS:
-		_give("warmHall", SEAT_TOO if done("lodger") else SEAT)
+		Rested.give(SEAT_TOO if done("lodger") else SEAT, [], "warmhall")
 		Play.did("sat:warmhall")
 	var k = Main.it.hands.k
 	if _sits > 0.6 and (k.w or k.s or k.a or k.d or Main.it.hands.jump or Main.it.hero.down): _up()
