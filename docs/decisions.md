@@ -95,6 +95,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T117 | **People in the wild** (`docs/state/wayside.md`): fifteen meetings in the three waters; on the big island about one in ten minutes, at least 8 minutes between two he does not know, none on the starter island. Nothing harms them; a meal given to the poor family by the boat mends their roof. | Keep; one number each. |
 | T118 | **Fishing** (`docs/fishing.md`): no gauge, the line never parts, only doing nothing loses a fish; small ones come in on the left button alone, the great ones are leant against with A and D; health and breath mend while he waits. The old pike is a quest of its own after Gamli's first, let go or kept, both good. | Keep, and feel it by hand. |
 | T119 | **A bed for a guest** in every village, and none for him in a bed somebody lies in; **the city's market** is full from half past nine to two, and quiet the rest of the day. | Keep. |
+| T120 | **A new world for every new game** (Robin, 2027-01-01): when it is built, and how. Today home, the south and the north are the same in every game. `docs/world-shape.md`, "A new world each time, in 3D", has six steps. | Next, before chapter 3 or more quests: each quest tied to a place of this one map makes it dearer. First a stock of worlds made and tried beforehand, one drawn for each new game. |
 
 **To decide**
 

@@ -8,7 +8,7 @@ extends RefCounted
 const SIZE := {"village": {"longhouse": [4, 6], "house": [2, 3]}, "hamlet": {"longhouse": [4, 6], "house": [2, 3]}, "farm": {"longhouse": [4, 6], "house": [2, 3]}, "town": {"house": [1, 3], "shop": [1, 2]}}
 const MOST := {"village": 14, "hamlet": 10, "farm": 7, "town": 7}
 
-## Whoever has no house of his own in the village lives with a neighbour. No house is built for them: Robin has built on the open ground beside Brynjasmark.
+## Whoever has no house of his own in the village lives with a neighbour. No house is built for them in home water as it stands, for there are saves with houses of their own in it, anywhere; a water made anew may have one for each.
 const LODGES := {"Bergthora": "Hallveig", "Hallfred": "Vigdis"}
 
 ## Rows as Folk.of_place has them, the fourth thing always there: home (the lot he lives in), wed (whose bed is his too), kin (names), and what Folk._born knows of (child, calling, look).

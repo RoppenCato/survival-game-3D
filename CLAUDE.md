@@ -235,6 +235,10 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
   south"), east rivers and trade, west open ocean and the unknown. Distance from home sets how hard a place is, direction what kind.
   Big islands and big seas; one island can hold several biomes. **Nothing handcrafted: everything generated in a controlled way**, the
   hub and the great seats too. The map shows nothing until seen.
+- **A new world for every playthrough** (Robin, 2027-01-01: "the idea of the 3d survival game is also for the world to be generated, so it feels fresh every playthrough"; also in the 2D game's plans). **Not so yet:** home water, the south and the north are one fixed world, the same in every new game; a water made
+  out of a number exists (`tools/world/new.py`) and no game uses it. So from now on (mine): nothing new is tied to a place's name, a village's number or a point on the map in a script; it asks for what it needs by what it is ("the village by the landing", "a river's mouth with reeds"), and the place comes from the water's data. `docs/world-shape.md`, "A new world each time, in 3D".
+- **He builds wherever he wants, and later claims land and takes over villages** (Robin, the same day: "the idea is to build wherever you want, and also later claim lands and take over villages"). So (mine): no ground is kept clear because one save has a house on it; when the land is changed, what anybody has built is looked after wherever it stands;
+  and a village's ground is closed to him only while the village is its people's.
 - **The shape of the sea (Robin, 2026-10-19; `docs/world-shape.md`, the rest of it mine, waiting):** one continuous sea of **waters**, clusters of islands with crossings between.
   Home water is big, villages only and a simpler jarl; the player is tied to it at first. Raiding comes in the next seas; the four
   round home are about the same level and give different things. Seasons everywhere, eventually. Home cannot be raided until raiding

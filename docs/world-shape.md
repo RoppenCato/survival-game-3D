@@ -1,5 +1,7 @@
 # The shape of the world: raids, exploration, special islands, claims and the year
 
+**How it stands in 3D, and the steps from here: "A new world each time, in 3D" (2027-01-01).**
+
 **A proposal (2026-10-19); Robin finds the idea good and has answered the first questions (below).** Robin set out the directional challenges below; the problems list and the
 solutions are mine. **Built so far (2026-10-20):** the sea as waters with its climate field, home water's peaceful places and
 its one seat, home not raidable, the edge that turns small boats (`docs/build-plan-waters.md` steps 1 to 3; CLAUDE.md says
@@ -58,6 +60,33 @@ metal), but nobody should see a ring:
   big rewards.
 
 This matches what was decided already: distance from home sets how hard a place is, direction what kind.
+
+## A new world each time, in 3D (2027-01-01)
+
+**Robin:** "the idea of the 3d survival game is also for the world to be generated, so it feels fresh every playthrough. I know in the 2D version i had words/plans about that." And: "the idea is to build wherever you want, and also later claim lands and take over villages."
+All below is how it stands and what I propose (mine, waiting).
+
+**How it stands.** In the 2D game the whole sea came out of one number in 2 s, and "New island" rolled another. The 3D game began as one of those worlds taken out of the browser version, and has been shaped by hand-written rules since: the starter island, the mountain with its cave, the rivers, the south and the north are the same in every new game.
+
+| What | Today |
+| --- | --- |
+| Houses, yards, villages, towns, castles | By rule, out of a number (`grow.py`, `grow_town.py`, `grow_castle.py`); eleven whole worlds of eleven tried |
+| A whole water | By rule (`new.py`), 2 to 4 minutes each on Robin's computer, in Python and so not inside the game; no mountain with a cave, no starter island, no way to sail there |
+| People, errands, meetings in the wild, beasts, raids' guards | Most of it by what a place has, not by which it is; works in a new water |
+| Quests and what people say | Tied to places: 18 scripts name a village of ours, and about ten keep points of this one map (Gamli's jetty, Old Aslak's yard, where Long Gudrun stands, the cave's mouth) |
+| Claiming | One stone, 32 m round, at home; no second stone, no keeper, no village taken or sworn |
+| A raided place | Remembers for 12 days, then it is whole again as it was |
+
+**The steps, each of them playable** (the order is mine):
+
+1. **Places by what they are.** Each quest, person and saying asks for its place by its part in the story: the village by the landing, the hamlet with salt, the fisherman's island, a river's mouth with reeds; the name is a slot. The maker says which place has which part. *Done when* home water plays as it does today and no script names a place of it or keeps a point of its map.
+2. **Home water out of a number**, with all it must have: the starter island with wreck and steading, the big island with the mountain, its cave and a river to the sea, the islands round with their one good thing each. *Done when* chapters 0 and 1 play themselves through in ten such worlds.
+3. **A new game draws its world.** As the maker takes minutes and is no part of the game, a stock of worlds made and tried beforehand, one drawn by lot for each new game: a water is 12 to 27 MB, and home, south and north are drawn each for itself, so that ten of each are a thousand worlds. Later, if wanted, made while one plays.
+4. **The south and the north the same way.**
+5. **Claim and take over:** more stones, each with its keeper; a village that swears to him or is taken (round two above), whose ground then is his to build on and whose people work for him.
+6. **What the winter makes of it** ("A raided place lives by the seasons", below).
+
+**An older save keeps its world**, whatever is made later. And as anybody may have built anywhere, home water as it stands is no longer changed in its land where that can be helped; where it is, the change is tried against what stands in a save, wherever that is, and not against the one spot where Robin happened to build.
 
 ## Worked out (mine, 2026-10-19; waiting for Robin)
 
