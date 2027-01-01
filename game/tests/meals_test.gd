@@ -115,7 +115,7 @@ func play() -> void:
 	want(old.buffs.food.it == "boarStew" and old.buffs.size() == 4, "read again it stays so")
 	# the pots: every one of them teaches something, and what it teaches can be cooked
 	# one dish to an island's pots, and one more by a quest there (Robin, 2026-12-30)
-	for w: Array in [["Brynjasmark", "Dagnysnes", "Torstensdal"], ["Saltvik"], ["epleton", "humleby", "torgnes"], ["havrestad"], ["alderholt"], ["skuggaby"]]:
+	for w: Array in [["brynjasmark", "dagnysnes", "torstensdal"], ["saltvik"], ["epleton", "humleby", "torgnes"], ["havrestad"], ["alderholt"], ["skuggaby"]]:
 		var in_them := {}
 		for k: String in w: for d: String in Meals.POTS[k]: in_them[d] = 1
 		want(in_them.size() == 1, "%s: one dish in the pots: %s" % [w[0], in_them.keys()])

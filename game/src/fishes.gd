@@ -169,7 +169,7 @@ static func tonight() -> Dictionary:
 			var K: Dictionary = KIND[k]
 			var u := float(K.at.get(w, 0.0)) * float(K.year[maxi(0, YEAR.find(Sky3.season))]) * float(K.day[2])
 			if u > 0.35 and k != "ling": L.append({"fish": k, "place": p.name})
-	_eve = {"fish": "herring", "place": "Tangholm"} if L.is_empty() else (L[(day * 7 + 3) % L.size()] as Dictionary).duplicate()
+	_eve = {"fish": "herring", "place": Spots.name_("tangholm")} if L.is_empty() else (L[(day * 7 + 3) % L.size()] as Dictionary).duplicate()
 	_eve.day = day
 	_eve.season = Sky3.season
 	return _eve

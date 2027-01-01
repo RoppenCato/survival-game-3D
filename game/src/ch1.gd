@@ -8,15 +8,15 @@ const GROUND := 32.0                              ## how far a claim stone reach
 static var LOOKOUT: Vector2:      ## the great cairn on the mountain's top
 	get: return Vector2(Data.home().lands[1].look[0], Data.home().lands[1].look[1]) if Waters.at_home() else Vector2(1e7, 1e7)
 const REST := 120.0                               ## seconds of peace after a pack is beaten; a night is five minutes long
+## The villages and islands it counts that he has come to, by the part they play in every world (Spots).
 const PLACES := {0: "brynjasmark", 3: "saltvik", 4: "ulfarstad", 5: "tangholm"}
 const ISLANDS := {4: "almey"}
 ## What folk know, a thing each, and the island (`l`) or place it is about: a question mark on the map (Robin, 2026-11-10).
 const CLUES := [
-	{"id": "cave", "t": "rumour.troll-cave.old-man", "at": Vector2(505.7, -14.3)}, {"id": "flint", "t": "rumour.flint.beaches", "l": 7}, {"id": "salt", "t": "rumour.saltvik.trade", "l": 2},
+	{"id": "cave", "t": "rumour.troll-cave.old-man"}, {"id": "flint", "t": "rumour.flint.beaches", "l": 7}, {"id": "salt", "t": "rumour.saltvik.trade", "l": 2},
 	{"id": "pines", "t": "rumour.aslak.pines", "l": 5}, {"id": "flax", "t": "rumour.flax.wild", "i": 0, "l": 3}, {"id": "gamli", "t": "rumour.tangholm.gamli", "l": 10},
 	{"id": "elm", "t": "rumour.almey.elm", "l": 4}, {"id": "oldman", "t": "rumour.old-man.age", "i": 0, "l": 3}, {"id": "ruin", "t": "rumour.ulfarstad", "i": 1, "l": 3},
 	{"id": "name", "t": "rumour.old-man.name"}, {"id": "root", "t": "rumour.roseroot"}]
-const WHERE := {"pines": "the island in the far east", "flax": "Ulfar's island, north-east", "oldman": "Ulfar's island, north-east", "ruin": "Ulfar's island, north-east"}
 
 static var it: Ch1
 static var _wolf: Variant = null
@@ -64,7 +64,7 @@ static func _land(id: int) -> Dictionary:
 	return {}
 
 static func _where(q: Dictionary) -> Variant:
-	if q.has("at"): return {"x": q.at.x, "z": q.at.y}
+	if q.id == "cave": return {"x": Data.home().mouth.out.x, "z": Data.home().mouth.out.z}
 	if not q.has("l"): return null
 	var l := _land(q.l)
 	return {"x": l.cx, "z": l.cz, "l": q.l}
@@ -85,7 +85,7 @@ static func _clue(who: String) -> Array:
 	if told.get(who, 0) >= 2: return []
 	for q in CLUES:
 		if known.get(q.id, 0) or not q.id in ["cave", "root"] and not QuestTree.out(): continue      # the other islands wait until this one's quests are done
-		var a := Text.lines(q.t, {"place": WHERE.get(q.id, "the islands")})
+		var a := Text.lines(q.t, {"place": Text.file("ui").get("where." + q.id, "the islands")})
 		if a.is_empty(): continue
 		told[who] = told.get(who, 0) + 1
 		known[q.id] = 1
@@ -350,19 +350,19 @@ static func _shows_the_sail() -> void:
 	Play.save()
 
 ## The pot over a village's fire: a dish learnt at each stir, as long as there are any.
-## Which: Meals.POTS, by the village it stands in.
+## Which: Meals.POTS, by the village it stands in (Spots.key).
 static func pot_has_more(f: Dictionary) -> bool: return _in_the_pot(f).any(func(d): return not Play.S.held.has("d_" + d))
 
 static func _in_the_pot(f: Dictionary) -> Array:
 	var best := {}
 	var far := 140.0
 	for p in Village.places:
-		var k: String = p.get("key", p.name)
+		var k := Spots.key(p)
 		var d := Vector2(f.x - p.focus[0], f.z - p.focus[1]).length()
 		if Meals.POTS.has(k) and d < far:
 			far = d
 			best = p
-	return Meals.POTS[best.get("key", best.name)] if best else []
+	return Meals.POTS[Spots.key(best)] if best else []
 
 static func _pot(f: Dictionary) -> void:
 	for d in _in_the_pot(f):
@@ -847,7 +847,7 @@ static func _come_upon() -> void:
 		for l in Data.home().lands:
 			var id := int(l.id)
 			if ISLANDS.has(id) and not Play.S.did.has("landed:" + ISLANDS[id]) and Vector2(p.x - l.cx, p.z - l.cz).length() < l.r + 30.0: Play.did("landed:" + ISLANDS[id])
-	if Play.S.q == "east" and Waters.at_home() and not Play.S.aboard and p.x > 250.0 and Land.coast(p.x, p.z) > 9.0:
+	if Play.S.q == "east" and Waters.at_home() and not Play.S.aboard and Land.coast(p.x, p.z) > 9.0 and Land.land_at(p.x, p.z) and Land.land_at(p.x, p.z).id == 1:
 		Play.S.seen.landed = 1
 		Play.set_q("done")
 	var v = Village.place_at(p.x, p.z, 60)

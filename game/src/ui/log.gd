@@ -25,7 +25,7 @@ static func page(id: String) -> Dictionary:
 
 ## Where they live who asked it of him.
 static func _place(who: String) -> String:
-	if PLACE.has(who): return Text.file("ui").get("place." + PLACE[who], "")
+	if PLACE.has(who): return Spots.name_(PLACE[who])
 	var at := str(Ch2.by_id(who).get("at", ""))
 	return Ch2.place(Ch2.place(at).get("in", at)).get("name", "")
 

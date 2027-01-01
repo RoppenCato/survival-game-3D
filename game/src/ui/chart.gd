@@ -11,7 +11,7 @@ const SQUARES := 208
 static var SQUARE := 10.0
 static var ON_FOOT := 4.4                 ## how far round him it is found, in squares
 static var AT_SEA := 9.5
-const NAMES := {4: "place.almey", 5: "place.torsey", 6: "place.hvalsey", 7: "place.ravnsey", 8: "place.selsholm", 9: "place.svanesey"}
+const NAMED := [4, 5, 6, 7, 8, 9]          ## the islands of home water that have a name and no village
 const TREES := {"pine": [0, 1, 2], "oldPine": [3], "birch": [4, 5], "oak": [6, 7], "elm": [8, 9]}      ## which picture of tools/ui/chart.js
 const FEW := [22.0, 12.0, 6.4, 3.6]       ## the nearer one looks, the more of the trees stand there: how many metres there are between them at each step; at the last every one
 const ALWAYS := 6                         ## the step of what is no tree
@@ -334,7 +334,7 @@ static func _places() -> void:
 	var words: Dictionary = Text.file("ui")
 	var home: Dictionary = Data.home()
 	isles = []
-	for l in home.lands: isles.append({"id": int(l.id), "x": l.cx, "z": l.cz, "r": l.r, "name": words.get(NAMES[int(l.id)], "") if Waters.at_home() and NAMES.has(int(l.id)) else l.name})
+	for l in home.lands: isles.append({"id": int(l.id), "x": l.cx, "z": l.cz, "r": l.r, "name": Spots.name_(Spots.LAND[int(l.id)]) if Waters.at_home() and int(l.id) in NAMED else l.name})
 	places = []
 	if Waters.at_home():
 		var wreck: Array = Data.info("info.json").wreck
@@ -471,8 +471,9 @@ static func reveal(l: Land.Isle) -> void:
 ## All of the water is seen: for a game begun in the second chapter (starts.gd).
 static func see_all() -> void:
 	var W := Waters.it
-	var mid := Vector2(470, 90) if Waters.at_home() else Vector2(W.heart[0], W.heart[1])
-	var far := Vector2(910, 975) if Waters.at_home() else Vector2(W.reach[0], W.reach[1])
+	var a: Array = W.get("all", W.heart + W.reach)
+	var mid := Vector2(a[0], a[1])
+	var far := Vector2(a[2], a[3])
 	for j in SQUARES:
 		for i in SQUARES:
 			var d := ((Vector2(i, j) + Vector2(0.5, 0.5)) * SQUARE + SEEN0 - mid) / far

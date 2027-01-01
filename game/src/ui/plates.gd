@@ -5,6 +5,16 @@ extends RefCounted
 ## is not in what he kept of it (Play.S.places), spread out once, also on another thread.
 
 const DIR := "res://ui/place/"
+## Of home water, where that is made out of a number: cut when the world was made (tools/world/home.py), and no part of what Godot has taken in.
+static func own() -> String: return Waters.path("place/", Waters.HOME)
+
+static func dir(place: String) -> String: return own() if Waters.world and where(place) and where(place)[0] == Waters.HOME else DIR
+
+## Another world stands: its places lie elsewhere and look otherwise.
+static func forget() -> void:
+	for d: Dictionary in [_at, _of, _corner, _fog]: d.clear()
+	for path: String in _got.keys(): if path.begins_with("res://data/"): _got.erase(path)
+
 const SHAPE := Vector2(444, 262)       ## of a place's picture
 
 static var _got := {}                  ## {path: its texture, or null where there is none}
@@ -19,6 +29,14 @@ static var _job := {}                  ## {water: [the task, the text, [the byte
 static func of(path: String) -> Texture2D:
 	if _got.has(path): return _got[path]
 	if not _due.has(path):
+		if path.begins_with("res://data/"):
+			var o := [null]
+			_due[path] = [WorkerThreadPool.add_task(func() -> void:
+				var im := Image.new()
+				if FileAccess.file_exists(path) and im.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) == OK:
+					im.generate_mipmaps()
+					o[0] = im), o]
+			return null
 		if not ResourceLoader.exists(path):
 			_got[path] = null
 			return null
@@ -35,6 +53,13 @@ static func now(path: String) -> Texture2D:
 static func poll() -> bool:
 	var fresh := false
 	for path: String in _due.keys():
+		if _due[path] is Array:
+			if not WorkerThreadPool.is_task_completed(_due[path][0]): continue
+			WorkerThreadPool.wait_for_task_completion(_due[path][0])
+			_got[path] = ImageTexture.create_from_image(_due[path][1][0]) if _due[path][1][0] else null
+			_due.erase(path)
+			fresh = true
+			continue
 		var s := ResourceLoader.load_threaded_get_status(path)
 		if s == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
 		_got[path] = ResourceLoader.load_threaded_get(path) if s == ResourceLoader.THREAD_LOAD_LOADED else null
@@ -52,7 +77,11 @@ static func poll() -> bool:
 static func busy() -> bool: return not _due.is_empty() or not _job.is_empty()
 
 static func where(place: String) -> Array:
-	if _at.is_empty(): _at = JSON.parse_string(FileAccess.get_file_as_string(DIR + "places.json"))
+	if _at.is_empty():
+		_at = JSON.parse_string(FileAccess.get_file_as_string(DIR + "places.json"))
+		if Waters.world:
+			for k: String in _at.keys(): if _at[k][0] == Waters.HOME: _at.erase(k)
+			if FileAccess.file_exists(own() + "places.json"): _at.merge(JSON.parse_string(FileAccess.get_file_as_string(own() + "places.json")))
 	return _at.get(place, [])
 
 ## What he has seen of a water: a picture of the squares, or null while it is being made out.
@@ -98,7 +127,7 @@ static func map(where_: Node, r: Rect2) -> TextureRect:
 	return t
 
 static func lay(t: TextureRect, place: String) -> void:
-	t.texture = of(DIR + place + ".webp") if where(place) else null
+	t.texture = of(dir(place) + place + ".webp") if where(place) else null
 	t.material = material(place)
 	t.visible = t.texture != null
 

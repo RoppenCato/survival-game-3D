@@ -85,7 +85,7 @@ func _end() -> void:
 	var best := Vector2.ZERO
 	for i in 72:
 		for r in range(300, 1200, 10):
-			var q := Vector2(378, 107) + Vector2(sin(i * TAU / 72.0), cos(i * TAU / 72.0)) * r
+			var q := green() + Vector2(sin(i * TAU / 72.0), cos(i * TAU / 72.0)) * r
 			if best == Vector2.ZERO and Land.coast(q.x, q.y) < -Ship.OUT + 14.0 and Land.coast(q.x, q.y) > -Ship.OUT + 2.0: best = q
 	Ship.b.x = best.x
 	Ship.b.z = best.y

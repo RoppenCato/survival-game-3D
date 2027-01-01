@@ -107,7 +107,7 @@
       "title": "Find my brother",
       "line": "Old Aslak's brother went up the mountain and hasn't come down.",
       "hints": [
-        "The wolves have the old cave, up the mountain north-east of the village.",
+        "The wolves have the old cave, up the mountain {way:cave} of the village.",
         "Bring a torch. In there they come one or two at a time.",
         "Go in as deep as it goes. Take Aslak what you find."
       ],
@@ -228,7 +228,7 @@
       "title": "Salt from Saltvik",
       "line": "Salt keeps meat over a winter. Jorunn boils it, for flint or pelts.",
       "hints": [
-        "Saltvik lies north-west, on an island of its own.",
+        "Saltvik lies {way:saltvik}, on an island of its own.",
         "Her own beach was picked clean of flint long ago. The beaches round weren't."
       ],
       "from": "aslak",
@@ -267,7 +267,7 @@
       "title": "Learn to fish",
       "line": "Salt wants fish. Gamli on Tangholm has caught them for sixty years.",
       "hints": [
-        "Tangholm is the small island far to the south-east.",
+        "Tangholm is the small island far to the {way:tangholm}.",
         "He won't teach a man without a rod. Wood and fibre make one.",
         "Cast, and wait till the float goes under. Then do as Gamli says."
       ],
@@ -308,7 +308,7 @@
       "title": "The best bow",
       "line": "Folk say the best bow wood is elm.",
       "hints": [
-        "The elms grow on Almey, south-west over the water.",
+        "The elms grow on Almey, {way:almey} over the water.",
         "Fell one and take the wood home.",
         "Elm, sinew and fibre, at a workbench."
       ],

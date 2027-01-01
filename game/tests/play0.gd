@@ -294,6 +294,44 @@ func _sleep() -> void:
 	await secs(3.0)
 	await pic("morning")
 
+const SEA := 12.0
+## How many squares of open water it is from each to the landing by a place.
+func _sea_to(at: Vector2) -> Dictionary:
+	var o := {}
+	var ring := []
+	for x in range(-45, 46):
+		for z in range(-45, 46):
+			var q := Vector2i(roundi(at.x / SEA) + x, roundi(at.y / SEA) + z)
+			var c := Land.coast(q.x * SEA, q.y * SEA)
+			if c < -6.0 and c > -22.0 and Vector2(x, z).length() * SEA < 190.0: ring.append(q)
+	ring.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (Vector2(a) * SEA).distance_to(at) < (Vector2(b) * SEA).distance_to(at))
+	ring = ring.slice(0, 6)
+	for q: Vector2i in ring: o[q] = 0
+	while ring:
+		var next := []
+		for q: Vector2i in ring:
+			for s: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n := q + s
+				if o.has(n) or absi(n.x) > 120 or absi(n.y) > 120 or Land.coast(n.x * SEA, n.y * SEA) > -7.0: continue
+				o[n] = o[q] + 1
+				next.append(n)
+		ring = next
+	return o
+
+func _course(sea: Dictionary, bo: Variant) -> float:
+	var at := Vector2i(roundi(bo.x / SEA), roundi(bo.z / SEA))
+	var best := at
+	var m := INF
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			var q := at + Vector2i(x, z)
+			if not sea.has(q) or q == at or not sea.has(at + Vector2i(roundi(x / 2.0), roundi(z / 2.0))) and sea.has(at): continue
+			var v: float = sea[q] + 0.1 * Vector2(q * SEA).distance_to(Vector2(bo.x, bo.z)) / SEA
+			if v < m:
+				m = v
+				best = q
+	return atan2(best.x * SEA - bo.x, best.y * SEA - bo.z)
+
 func _cross() -> void:
 	var bo = Boat.at()
 	await go(bo.x, bo.z, 2.5, 60.0)
@@ -305,12 +343,12 @@ func _cross() -> void:
 	await secs(1.0)
 	key(KEY_W)
 	var t := 0
-	var out_ := [Vector2(20, 104), Vector2(56, 140), Vector2(122, 134)]      # out of the bay and round its point, then east
+	var sea := _sea_to(green())      # out of the bay and round its point, then east, as the water lies
 	while Play.S.aboard == 1 and t < 9000:
 		t += 1
-		if absf(bo.v) < 1.2 and t > 400 and bo.x > 200.0 and await use("Step ashore"): break
-		while not out_.is_empty() and Vector2(bo.x, bo.z).distance_to(out_[0]) < 9.0: out_.pop_front()
-		var to: float = PI / 2.0 if out_.is_empty() else atan2(out_[0].x - bo.x, out_[0].y - bo.z)
+		var there: bool = sea.get(Vector2i(roundi(bo.x / SEA), roundi(bo.z / SEA)), 99) < 2
+		if absf(bo.v) < 1.2 and t > 400 and there and await use("Step ashore"): break
+		var to: float = atan2(green().x - bo.x, green().y - bo.z) if there else _course(sea, bo)
 		var d := wrapf(to - bo.yaw, -PI, PI)
 		key(KEY_A, d > 0.12)
 		key(KEY_D, d < -0.12)
@@ -322,11 +360,11 @@ func _cross() -> void:
 	key(KEY_D, false)
 	say("ashore at %.0f, %.0f after %.0f s" % [h().p.x, h().p.z, t * F])
 	await secs(2.0)
-	if Play.S.q == "east": await go(378, 107, 6.0, 60.0, func(): return Play.S.q != "east")
+	if Play.S.q == "east": await go(green().x, green().y, 6.0, 90.0, func(): return Play.S.q != "east")
 	await pic("landed")
 
 func _to_village() -> bool:
-	await go(378, 107, 6.0, 90.0, func(): return Play.S.did.has("seen:brynjasmark"))
+	await go(green().x, green().y, 6.0, 90.0, func(): return Play.S.did.has("seen:brynjasmark"))
 	await secs(1.0)
 	await pic("village")
 	return Play.S.did.has("seen:brynjasmark")

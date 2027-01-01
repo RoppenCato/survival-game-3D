@@ -15,3 +15,4 @@ game/override.cfg
 # worlds out of a number, made to try the maker (tools/world/new.py)
 /game/data/new*/
 /game/data/castles/
+/game/data/home[0-9]*/

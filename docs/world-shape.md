@@ -64,7 +64,17 @@ This matches what was decided already: distance from home sets how hard a place 
 ## A new world each time, in 3D (2027-01-01)
 
 **Robin:** "the idea of the 3d survival game is also for the world to be generated, so it feels fresh every playthrough. I know in the 2D version i had words/plans about that." And: "the idea is to build wherever you want, and also later claim lands and take over villages."
-All below is how it stands and what I propose (mine, waiting).
+All below is how it stands and what I propose (mine). **Robin said yes to steps 1 to 3 the same day, and then: this world stays the one he plays and tests in, also when he begins again, and new worlds are a choice.** Step 1 is done; step 2 is being built.
+
+**Handmade or generated?** Robin asked: "Is it better to have a handcrafted world? Do we run into problems with generational?" What I think (mine): generated land with handmade parts in it, which is how Valheim and Minecraft do it as well. What goes wrong with generated worlds, and what we do about it:
+
+| What goes wrong | What helps |
+| --- | --- |
+| They look different on the map and feel the same on foot | Each world has one thing of its own that is talked of: a land of lakes, a long fjord, a drowned wood; and one rare sight (a ring of stones, a ship too large, a warm spring). Not built |
+| A made place is seldom as good as the best one shaped by hand | The places that matter are handmade and only moved (the steading, Gamli's jetty, Aslak's yard); the rest by rule, judged, and only worlds that have been played through are offered |
+| The story needs its places | It asks for them by the part they play; the big island is always east |
+| Everything new has to work in all worlds | It is built and tried in the first world, then the rules learn it |
+| An older world does not get what is made later | It keeps what it has; new things may come to land nobody has been on (not built) |
 
 **How it stands.** In the 2D game the whole sea came out of one number in 2 s, and "New island" rolled another. The 3D game began as one of those worlds taken out of the browser version, and has been shaped by hand-written rules since: the starter island, the mountain with its cave, the rivers, the south and the north are the same in every new game.
 

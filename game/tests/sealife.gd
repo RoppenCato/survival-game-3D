@@ -305,7 +305,7 @@ func _stop_all() -> void:
 ## Whether a skerry lies in the way: straight from every island and jetty to every other, where nothing but water lies between.   only=ways
 func _ways() -> void:
 	var lands: Array = Data.home().lands
-	var L := [Vector2(288, 90)]                         # the big island's beach, where he first lands
+	var L := [Vector2(288, 90) if Waters.world == "" else _side(lands[1], lands[0])]      # the big island's beach, where he first lands
 	for v: Dictionary in Village.places: if v.get("pier"): L.append(Vector2(v.pier.x, v.pier.z))
 	var W := []
 	for a in lands.size():
@@ -325,7 +325,7 @@ func _ways() -> void:
 func _side(a: Dictionary, b: Dictionary) -> Vector2:
 	var p := Vector2(a.cx, a.cz)
 	var way := (Vector2(b.cx, b.cz) - p).normalized()
-	for i in range(300, 0, -2):
+	for i in range(300 if Waters.world == "" else 460, 0, -2):
 		var q := p + way * i
 		if i < float(a.r) + 60.0 and Land.height(q.x, q.y) > 0.0: return p + way * (i + 6)
 	return p

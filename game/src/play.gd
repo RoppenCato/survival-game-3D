@@ -37,7 +37,7 @@ static func fresh() -> Dictionary:
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {"camp": 1, "meals": 1, "newcastle": 1}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "wayside": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
-		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}, "steps": {}}, "belt": [], "fish": {}, "fishing": {}}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
+		"water": Waters.HOME, "world": "", "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}, "steps": {}}, "belt": [], "fish": {}, "fishing": {}}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
 		# which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
 static func start() -> void:
@@ -892,7 +892,30 @@ static func read(n: int) -> Variant:
 	var d = str_to_var(FileAccess.get_file_as_string(path(n)))
 	return d if d is Dictionary and d.get("v") == 2 else null
 
+const COPIES := 60                 ## so many of each place are kept; some 25 kB each
+
+## Where copies of the saved games lie (Robin, 2027-01-01: "Maybe you should do some safe backup of the game so no choices ruin the world"; how is mine).
+static func kept() -> String: return folder().trim_suffix("/") + "_kept/"
+
+## A copy of the game in a place as it is now, under the hour it was written: made when it is opened, and before it makes room for another or is thrown away. None where the last copy is the same.
+static func keep_copy(n: int) -> void:
+	if not FileAccess.file_exists(path(n)): return
+	var own := path(n).get_file().get_basename() + "_"
+	DirAccess.make_dir_recursive_absolute(kept())
+	var L := Array(DirAccess.get_files_at(kept())).filter(func(f: String) -> bool: return f.begins_with(own))
+	L.sort()
+	if L and FileAccess.get_md5(kept() + L[-1]) == FileAccess.get_md5(path(n)): return
+	var t := Time.get_datetime_dict_from_unix_time(FileAccess.get_modified_time(path(n)) + int(Time.get_time_zone_from_system().bias) * 60)
+	var to := "%s%04d-%02d-%02d_%02d%02d%02d.save" % [own, t.year, t.month, t.day, t.hour, t.minute, t.second]
+	if DirAccess.copy_absolute(path(n), kept() + to) != OK:
+		push_warning("no copy could be made of " + path(n))
+		return
+	if not to in L: L.append(to)
+	L.sort()
+	while L.size() > COPIES: DirAccess.remove_absolute(kept() + str(L.pop_front()))
+
 static func forget(n: int) -> void:
+	keep_copy(n)
 	if FileAccess.file_exists(path(n)): DirAccess.remove_absolute(path(n))
 
 ## A save read as far as it can be: what is not of its own kind is as at the beginning.
@@ -919,7 +942,7 @@ static func take_over(d: Dictionary) -> void:
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0
 	F.away = false
-	if d.get("isle", 1) != ISLE and F.water == Waters.HOME: _moved(F, d.get("isle", 1))
+	if d.get("isle", 1) != ISLE and F.water == Waters.HOME and Waters.world == "": _moved(F, d.get("isle", 1))
 	F.isle = ISLE
 	S = F
 
@@ -1006,7 +1029,8 @@ static func chapter_one() -> void:
 	s.arrows = 24
 	s.q = "east"
 	s.day = {"n": 3, "t": 8.5}
-	var b := _landing(Vector2(378, 107.25))
+	var green: Array = Data.home().v_places[0].focus
+	var b := _landing(Vector2(green[0], green[1]))
 	s.p = [b.x, Land.height(b.x, b.z), b.z, atan2(AslaksYard.SHIP.x - b.x, AslaksYard.SHIP.z + 5.0 - b.z)]      # the first he sees is Old Aslak's yard with the ship on the slip
 	s.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}
 	var straw: Dictionary = Things.beds[0]

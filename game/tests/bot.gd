@@ -160,6 +160,50 @@ func tp(x: float, z: float, fx: Variant = null, fz: Variant = null) -> void:
 	await step(6)
 
 ## Runs to a place, round what is in the way and through the door of Arnor's house. True if he got there.
+## The middle of a village's ground, by its number: the first village is 0 (docs/generated-home.md).
+func green(v := 0) -> Vector2:
+	var f: Array = Data.home().v_places[v].focus
+	return Vector2(f[0], f[1])
+
+## A place beside a village's green, so that he looks at it: so many metres to the south of it.
+func to_green(v := 0, off := 15.0) -> void:
+	var g := green(v)
+	await tp(g.x, g.y + off, g.x, g.y)
+
+## The way on foot as one who knows the country would go, round water, steeps, walls and houses: points to go by. Nothing where there is none.
+func on_foot(x: float, z: float) -> Array:
+	const C := 2.0
+	var a := Vector2i(roundi(h().p.x / C), roundi(h().p.z / C))
+	var b := Vector2i(roundi(x / C), roundi(z / C))
+	var open := [[0.0, a]]      # the nearest last
+	var came := {a: a}
+	var cost := {a: 0.0}
+	var free := {}
+	var best := a
+	var n := 0
+	while open and n < 60000:
+		n += 1
+		var q: Vector2i = open.pop_back()[1]
+		if (q - b).length_squared() < (best - b).length_squared(): best = q
+		if (q - b).length_squared() <= 2: break
+		for s: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+			var o := q + s
+			if not free.has(o): free[o] = Land.coast(o.x * C, o.y * C) > 0.5 and main.clear(o.x * C, o.y * C) and not (Land.fresh(o.x * C, o.y * C) != null and Land.height(o.x * C, o.y * C) < Land.fresh(o.x * C, o.y * C) - 0.9)
+			if not free[o] or absf(Land.height(o.x * C, o.y * C) - Land.height(q.x * C, q.y * C)) > 1.1 * s.length() * C: continue
+			var g: float = cost[q] + s.length()
+			if cost.has(o) and cost[o] <= g: continue
+			cost[o] = g
+			came[o] = q
+			var f := g + Vector2(o - b).length()
+			var at := open.bsearch_custom(f, func(p: Variant, v: Variant) -> bool: return (p[0] if p is Array else p) > (v[0] if v is Array else v))
+			open.insert(at, [f, o])
+	var out := []
+	var q := best
+	while q != a:
+		out.push_front(Vector2(q) * C)
+		q = came[q]
+	return out
+
 func go(x: float, z: float, r := 1.2, most := 40.0, stop := Callable()) -> bool:
 	var home := Rect2(-3.6, 19.5, 7.2, 9.0)
 	if Waters.at_home() and home.has_point(Vector2(h().p.x, h().p.z)) != home.has_point(Vector2(x, z)) and dist(x, z) > r:
@@ -171,6 +215,13 @@ func go(x: float, z: float, r := 1.2, most := 40.0, stop := Callable()) -> bool:
 		await use("Open")
 		await secs(0.5)
 		await _run(way[1].x, way[1].y, 0.7, 6.0, stop)
+	if Waters.world and dist(x, z) > 20.0:      # a country no test was written for: by the way one sees on a map
+		var w := on_foot(x, z)
+		var t := secs_played
+		for i in w.size():
+			if i % 5 != 4 or i > w.size() - 4: continue
+			if stop.is_valid() and stop.call() or dist(x, z) <= r or secs_played - t > most: break
+			await _run(w[i].x, w[i].y, 2.2, 8.0, stop)
 	return await _run(x, z, r, most, stop)
 
 func _run(x: float, z: float, r: float, most: float, stop: Callable) -> bool:

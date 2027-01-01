@@ -63,7 +63,7 @@ func _folk() -> String:
 
 func _village() -> void:
 	await _hour(9.5)
-	await tp(378, 122, 378, 107)
+	await to_green()
 	await secs(3.0)
 	say("folk: " + _folk())
 	await pic("v1", {"dist": 9.0, "pitch": 0.3})
@@ -94,7 +94,7 @@ func _village() -> void:
 		UI.shut()
 	await _hour(20.4)
 	await secs(18.0)
-	await tp(378 + 5, 107 + 6, 378, 107)
+	await tp(green().x + 5.0, green().y + 6.0, green().x, green().y)
 	await pic("evening", {"dist": 8.0, "pitch": 0.28})
 	say("in the evening: " + _folk())
 
@@ -255,8 +255,8 @@ func _home() -> void:
 func _ground() -> Vector2:
 	for r in range(76, 200, 6):
 		for i in 24:
-			var x := 378.0 + sin(i * 0.262) * r
-			var z := 110.0 + cos(i * 0.262) * r
+			var x := green().x + sin(i * 0.262) * r
+			var z := green().y + 3.0 + cos(i * 0.262) * r
 			if Land.coast(x, z) < 25.0 or Ch1.refuse({"k": "claim", "x": x, "y": Land.height(x, z), "z": z, "a": 0.0}): continue
 			var y := Land.height(x, z)
 			var flat := true
@@ -266,7 +266,7 @@ func _ground() -> Vector2:
 				say("ground at %.0f, %.0f" % [x, z])
 				return Vector2(x, z)
 	say("!! no level ground")
-	return Vector2(330, 150)
+	return green() + Vector2(-48, 43)
 
 func _put(k: String, x: float, z: float, a := 0.0) -> void:
 	var g := {"k": k, "x": x, "y": Land.height(x, z), "z": z, "a": a}
@@ -583,14 +583,14 @@ func _isles() -> void:
 	want(Play.count("fish") > 0 and Gamli.stage() == "soup", "the perch and the small pike")
 	await secs(12.0)
 	Fish.stop()
-	await tp(853.0, 700.0, Gamli.FIRE.x, Gamli.FIRE.y)
+	await tp(Gamli.PIER.x - 4.25, Gamli.PIER.y - 36.75, Gamli.FIRE.x, Gamli.FIRE.y)
 	await secs(40.0)      # he goes up to his fire
 	await _speak("Gamli")
 	want(Play.S.held.has("l_soup") and Gamli.stage() == "done", "the soup, and how it is made")
 
 func _old() -> void:
 	await _hour(10.0)
-	await tp(711, -565, 711, -579)
+	await to_green(4, 14.0)
 	await secs(2.0)
 	await pic("ruin", {"dist": 10.0, "pitch": 0.25})
 	var o = Ch1.old_man()
@@ -635,8 +635,9 @@ func _old() -> void:
 
 func _pack() -> void:
 	await _hour(22.5)
-	await tp(560, 100, 500, 100)
-	var P := Ch1.pack(560, 100, 3)
+	var far := Vector2(560, 100) if Waters.world == "" else _far_off()
+	await tp(far.x, far.y, far.x - 60.0, far.y)
+	var P := Ch1.pack(far.x, far.y, 3)
 	want(P.size() == 3, "a pack of three")
 	await secs(8.0)
 	await pic("pack", {"dist": 6.0, "pitch": 0.15})
@@ -668,13 +669,23 @@ func _pack() -> void:
 	await _hour(5.0)
 	await secs(4.0)
 
+## On the big island, far from every village, on level ground.
+func _far_off() -> Vector2:
+	var l: Dictionary = Data.home().lands[1]
+	for i in 900:
+		var r: float = l.r * sqrt((i + 0.5) / 900.0)
+		var q := Vector2(l.cx + sin(i * 2.4) * r, l.cz + cos(i * 2.4) * r)
+		if Land.coast(q.x, q.y) < 50.0 or Village.place_at(q.x, q.y, 110) or not main.clear(q.x, q.y): continue
+		if [Vector2(20, 0), Vector2(-20, 0), Vector2(0, 20), Vector2(0, -20)].all(func(s: Vector2) -> bool: return absf(Land.height(q.x + s.x, q.y + s.y) - Land.height(q.x, q.y)) < 3.0): return q
+	return green() + Vector2(120, 0)
+
 func _ship() -> void:
 	await _hour(11.0)
 	Play.S.c1.blot = 4
 	Play.S.c1.aslak = 4
 	Play.S.held.l_ship = 1
 	Play.S.held.l_sail = 1
-	var g := a_shore(Vector2(378, 107), 60, 260, 1.6)
+	var g := a_shore(green(), 60, 260, 1.6)
 	if not want(not g.is_empty(), "a beach for the slip"): return
 	Build.place("slip", g.x, g.y, g.z, g.a)
 	_give({"timber": 30, "wood": 50, "rope": 10, "salt": 12, "sailcloth": 8, "fish": 10, "leather": 8, "tar": 4})
@@ -726,8 +737,9 @@ func _open_way(b: Variant, held := NAN) -> float:
 	const C := 25.0
 	if _sea.is_empty():
 		var open := {}
-		for x in range(-40, 72):
-			for z in range(-44, 60):
+		var all: Array = Waters.it.chart      # the sheet of the map, and as much again beyond it as one sails before home water ends
+		for x in range(floori(all[0] / C) - 18, ceili((all[0] + all[2]) / C) + 18):
+			for z in range(floori(all[1] / C) - 18, ceili((all[1] + all[2]) / C) + 18):
 				if Land.coast(x * C, z * C) < -16.0: open[Vector2i(x, z)] = true
 		var ring: Array = open.keys().filter(func(q): return Land.coast(q.x * C, q.y * C) < -Ship.OUT - 10.0)
 		for q in ring: _sea[q] = 0.0
@@ -756,11 +768,11 @@ func _open_way(b: Variant, held := NAN) -> float:
 ## Home again after the first landing: the houses stand whole, and Arnor has a word about it, once.
 func _back() -> void:
 	await _hour(10.0)
-	await tp(378, 122, 378, 107)      # on the big island's shore, far from home
+	await to_green()      # on the big island's shore, far from home
 	await secs(2.0)
 	want(Play.S.seen.has("landed"), "he has landed elsewhere")
 	want(not Houses.whole, "not while he looks that way")
-	look(500.0, 122.0)
+	look(green().x + 120.0, green().y + 15.0)
 	await secs(1.5)
 	want(Play.S.seen.has("steading") and Houses.whole, "the steading is mended behind his back")
 	var A = main.smith

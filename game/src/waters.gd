@@ -13,9 +13,9 @@ const AT_HOME := ["home.json", "things.bin"]                                    
 const IS := {
 	"id": HOME, "way": [0, 0],                                  ## which way it lies from home water: x east, z south
 	"next": {"south": "south", "north": "north"},               ## what one comes to past its edge, by the way one sails: north, south, east, west
-	"heart": [470, -45], "reach": [980, 1110],                  ## the middle of its map and how far it goes each way
-	"chart": [-550, -960, 2048], "seen": [-520, -920, 2080],    ## the map's sheet and what of it he can come to see: a corner and how wide (ui/chart.gd)
-	"eye": [-195.5, 0.0],                                       ## where the start screen looks on from
+	"heart": [0, 0], "reach": [0, 0],                           ## the middle of its map and how far it goes each way: home water's own, with the next two, is the world's (Spots.is_)
+	"chart": [0, 0, 2048], "seen": [0, 0, 2048],                ## the map's sheet and what of it he can come to see: a corner and how wide (ui/chart.gd)
+	"eye": [0, 0],                                              ## where the start screen looks on from
 	"season": "",                                               ## the one season it always has; "": the year goes round as he turns it
 	"weather": {},                                              ## {season: [[kind, share], ...]} where it has other weather than home water (weather.gd, YEAR)
 	"sun": 1.0,                                                 ## how high the sun climbs: under one, long shadows all day
@@ -31,6 +31,8 @@ const IS := {
 
 static var now := HOME
 static var it: Dictionary = IS
+## Which home water there is: "" the one that has always stood, "7" the one made out of that number (docs/generated-home.md; data/home7/). A save keeps its own; everything of the south's and the north's is the same in all.
+static var world := ""
 
 static func at_home() -> bool: return now == HOME
 
@@ -38,14 +40,24 @@ static func is_own(file: String) -> bool: return file in OWN or file.begins_with
 
 ## Where a file of a water lies.
 static func path(file: String, w := now) -> String:
-	if w == HOME: return DIR + ("home/" if file in AT_HOME else "") + file
+	if w == HOME:
+		if world and file != "cave.res": return "%shome%s/%s" % [DIR, world, file]      # the cave within is the same in every world
+		return DIR + ("home/" if file in AT_HOME else "") + file
 	return "%s%s/%s" % [DIR, w, file]
 
 ## Whether there is such a water.
 static func there(w: String) -> bool: return FileAccess.file_exists(path("info.json.gz", w))
 
 ## From here on everything is read from this water. Called before anything of the world is (Main._ready).
-static func stand(w: String) -> void:
+static func stand(w: String, world_ := "") -> void:
+	if world != world_:      # other places, with other names
+		world = world_
+		Tasks._known.clear()
+		Pages._all = []
+		Pages._known_at = []
+		UiPlates.forget()
+		Critters._tips_of = ""
+	Whither._water = ""
 	now = w if there(w) else HOME
 	it = about(now)
 	Data.forget()
@@ -54,7 +66,9 @@ static func stand(w: String) -> void:
 
 static func about(w: String) -> Dictionary:
 	var o: Dictionary = IS.duplicate()
-	if w == HOME: return o
+	if w == HOME:
+		o.merge(Spots.is_(), true)
+		return o
 	for k in ["people", "beasts", "next", "marks"]: o[k] = {}
 	o.region = w
 	o.erase("seen")

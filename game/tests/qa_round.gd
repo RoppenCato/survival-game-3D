@@ -130,7 +130,7 @@ func _cave_load_after() -> void:
 
 func _village() -> void:
 	await _rounds(func():
-		await tp(378, 122)
+		await tp(green().x, green().y + 15.0)
 		for i in 60:
 			await get_tree().process_frame
 			await step(2)

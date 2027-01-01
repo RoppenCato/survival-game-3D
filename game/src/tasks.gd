@@ -41,7 +41,7 @@ const PAYS := {
 const TEACHES := {"axe10": {"rune": "axeback"}, "dishRoast": {"dish": "leafRoast"}, "dishStew": {"dish": "reindeerStew"}, "angelica4": {"dish": "angelicaBroth"}, "boars4": {"dish": "boarApples"}}
 const LISTS := {"tasks": "home", "south": "south", "north": "north"}      ## which water each list of tasks.json is asked in
 
-static var _known := {}
+static var _known := {}            ## in the words of the world that stands (Waters.stand empties it)
 
 static func text(id: String) -> Dictionary:
 	if _known.is_empty():
@@ -138,10 +138,9 @@ static func _home(who: String) -> int:
 static func place(who: String) -> String:
 	var p := Ch2.who(who)      # one of the south's or the north's, wherever he himself is now
 	if p.has("at"): return str(Ch2.place(Ch2.place(p.at).get("in", p.at)).get("name", ""))
-	const KEY := ["brynjasmark", "dagnysnes", "torstensdal", "saltvik", "ulfarstad", "tangholm"]
 	for v: int in Folk.WHO:
-		for w: Array in Folk.WHO[v]: if w[0] == who: return Text.file("ui").get("place." + KEY[v], "")
-	return Text.file("ui").get("place.thorgunnastad", "Thorgunnastad")
+		for w: Array in Folk.WHO[v]: if w[0] == who: return Spots.name_(Spots.VILLAGE[v])
+	return Spots.name_("thorgunnastad")
 
 # ---- how far it has come ----
 

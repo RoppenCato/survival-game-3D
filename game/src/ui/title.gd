@@ -10,6 +10,8 @@ const BOARD := Vector2(860, 500)
 var _page := "first"
 var _games: Array = []
 var _slot := 1
+var _anew := false                ## another world than the one he had last
+var _worlds: Array[Button] = []
 var _chapter := 0
 var _sure := -1               ## the game he has been asked about before it is thrown away
 var _first: VBoxContainer
@@ -56,7 +58,9 @@ func step(dt: float) -> void:
 ## The eye drifts slowly along the shore by the wreck.
 func _eye() -> void:
 	var a := sin(_t * 0.045) * 0.08
-	var at := Vector3(Waters.it.eye[0], 0, Waters.it.eye[1])
+	var e: Array = Waters.it.eye      # east, south, and how far the shore there is turned from the one it was first looked for on (tools/world/home_start.py)
+	var at := Vector3(e[0], 0, e[1])
+	if e.size() > 2: a += e[2]
 	var c: Camera3D = Main.it.cam
 	var y := maxf(1.0, Land.height(at.x, at.z)) + 1.9
 	c.global_transform = Transform3D(Basis.from_euler(Vector3(0.05, PI - 0.88 + a, 0)), Vector3(at.x, y + sin(_t * 0.21) * 0.05, at.z))
@@ -98,7 +102,7 @@ func _lay_out() -> void:
 func _last() -> Variant:
 	var best = null
 	for g in _games:
-		if g and (best == null or g.when > best.when): best = g
+		if g and not g.lost and (best == null or g.when > best.when): best = g
 	return best
 
 func _fill_first() -> void:
@@ -165,6 +169,15 @@ func _page_new() -> Control:
 	_begin.position = Vector2(300, 394)
 	_begin.size = Vector2(260, 64)
 	_begin.add_theme_font_size_override("font_size", 27)
+	for i in 2:      # shown once there are worlds to choose from
+		var b := button(p, ["The same world", "A new world"][i], func():
+			_anew = i == 1
+			_fill_new(), "Chip")
+		b.toggle_mode = true
+		b.position = Vector2(588, 384 + i * 44)
+		b.size = Vector2(212, 38)
+		b.add_theme_font_size_override("font_size", 18)
+		_worlds.append(b)
 	var back := button(p, "Back", _turn.bind("first"))
 	back.position = Vector2(60, 402)
 	back.size = Vector2(130, 48)
@@ -191,6 +204,9 @@ func _fill_new() -> void:
 		var g = _games[i]
 		_places[i].set_pressed_no_signal(i + 1 == _slot)
 		_places[i].text = "Empty" if g == null else "%s, day %d" % [g.name if g.name else "Nameless", g.day]
+	for i in 2:
+		_worlds[i].visible = Worlds.stock().size() > 1
+		_worlds[i].set_pressed_no_signal(_anew == (i == 1))
 	_begin.disabled = _name.text.strip_edges() == ""
 	_show.queue_redraw()
 
@@ -198,7 +214,9 @@ func _start() -> void:
 	var n := _slot
 	var who := _name.text.strip_edges()
 	var c := _chapter
-	UI.leave_for(func(): Main.it.new_game(n, who, c))
+	var last = _last()
+	var w: String = Worlds.draw(n) if _anew else last.world if last else Worlds.ALWAYS
+	UI.leave_for(func(): Main.it.new_game(n, who, c, w))
 
 # ---- the other games ----
 
@@ -230,7 +248,7 @@ func _page_others() -> Control:
 
 func _fill_others() -> void:
 	for i in 3:
-		_cards[i][0].visible = _games[i] != null
+		_cards[i][0].visible = _games[i] != null and not _games[i].lost
 		_cards[i][1].visible = _games[i] != null
 		_cards[i][1].text = "For good?" if _sure == i else "Throw away"
 	_show.queue_redraw()
@@ -280,6 +298,6 @@ func _paint(c: Control) -> void:
 			var x := r.get_center().x
 			UiLook.put(c, "sign_home" if g.chapter else "sign_wreck", Vector2(x, r.position.y + 78), 2.2)
 			UiLook.write(c, g.name if g.name else "Nameless", Vector2(x, r.position.y + 166), 30, UiLook.INK, UiLook.bold, 0.5)
-			UiLook.write(c, "Day %d" % g.day, Vector2(x, r.position.y + 198), 21, UiLook.SOFT, UiLook.italic, 0.5)
+			UiLook.write(c, "Its world is not here" if g.lost else "Day %d" % g.day, Vector2(x, r.position.y + 198), 21, UiLook.SOFT, UiLook.italic, 0.5)
 			var m := int(g.get("played", 0.0) / 60.0)
 			UiLook.write(c, "%d h %02d min" % [m / 60, m % 60], Vector2(x, r.position.y + 226), 19, UiLook.SOFT, UiLook.italic, 0.5)

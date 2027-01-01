@@ -891,7 +891,7 @@
     "They say I talk to trees. Well, they listen."
    ],
    "news": [
-    { "line": "The real ones stand on Furuholm, far out east. Masts, every one." },
+    { "line": "The real ones stand on Furuholm, far out {way:torsey}. Masts, every one." },
     { "line": "Don't try an old pine with plain stone. It takes flint." }
    ],
    "again": ["She went down where I said. Nearly.", "Sit on her. She's good for that now."]

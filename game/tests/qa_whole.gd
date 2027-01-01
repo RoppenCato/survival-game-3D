@@ -342,8 +342,8 @@ func _stone() -> void:
 func _by_the_water() -> Vector2:
 	for r in range(60, 230, 5):
 		for i in 48:
-			var x := 378.0 + sin(i * 0.131) * r
-			var z := 110.0 + cos(i * 0.131) * r
+			var x := green().x + sin(i * 0.131) * r
+			var z := green().y + 3.0 + cos(i * 0.131) * r
 			if Land.coast(x, z) < 15.0 or Land.coast(x, z) > 26.0 or Ch1.refuse({"k": "claim", "x": x, "y": Land.height(x, z), "z": z, "a": 0.0}) or not main.clear(x, z): continue
 			if _slipway(Vector2(x, z)) == null: continue
 			var y := Land.height(x, z)
@@ -405,7 +405,7 @@ func _elm() -> void:
 func _ruin() -> void:
 	await _day()
 	await _stow(["flintAxe", "stonePick", "roastVenison"])
-	await tp(711, -565, 711, -579)
+	await to_green(4, 14.0)
 	await secs(2.0)
 	want(Play.S.c1.has("ruin"), "the ruin seen")
 	var o = Ch1.old_man()
@@ -445,7 +445,7 @@ func _loom() -> void:
 		if not await _a_pelt(): break
 	await _pick("flint", 8, ["flint"], [2, 3, 4, 5])
 	while Play.count("leather") < 8:
-		await tp(378, 122)
+		await tp(green().x, green().y + 15.0)
 		if not await _hunt("deer"): break
 	await _speak("Jorunn")
 	await secs(0.3)
@@ -496,7 +496,7 @@ func _fish() -> void:
 		await fish_one()
 	want(Play.count("fish") >= 10, "%d fish in %d casts, %.0f s" % [Play.count("fish"), casts, secs_played - t0])
 	Fish.stop()
-	await tp(853.0, 700.0, Gamli.FIRE.x, Gamli.FIRE.y)
+	await tp(Gamli.PIER.x - 4.25, Gamli.PIER.y - 36.75, Gamli.FIRE.x, Gamli.FIRE.y)
 	await secs(40.0)
 	await _speak("Gamli")
 	want(Play.S.held.has("l_soup") and Gamli.stage() == "done", "the soup by his fire")
@@ -526,7 +526,7 @@ func _ship() -> void:
 	if Play.count("fiber") < 30: await _pick("fiber", 34, ["bush", "grass"], [1])
 	await _make_n("rope", 3)
 	while Play.count("leather") < 8:
-		await tp(378, 122)
+		await tp(green().x, green().y + 15.0)
 		if not await _hunt("deer"): break
 	await _stow(["woodSword", "stoneAxe", "stonePick", "bow", "torch", "roastVenison", "berryDrink", "wood", "stone", "fiber", "rope", "leather", "wolfPelt", "tar"])      # by now he has more kinds of things than places in his bag
 	say("   he goes to Old Aslak with %s" % bag())

@@ -256,7 +256,7 @@ static func words(fish: bool) -> String:
 	var id := "line.rowers.fishing" if fish else "line.rowers.hail"
 	if Waters.at_home(): return Play.line(id)[0]
 	# in other waters nobody talks of Saltvik and Gamli
-	return Text.lines(id).filter(func(l: String) -> bool: return not ["Saltvik", "Tangholm"].any(func(w: String) -> bool: return w in l)).pick_random()
+	return Text.lines(id).filter(func(l: String) -> bool: return not [Spots.name_("saltvik"), Spots.name_("tangholm")].any(func(w: String) -> bool: return w in l)).pick_random()
 
 ## As the hand goes up it stands over the caller's head, long enough to be read.
 func _calls(dt: float) -> void:

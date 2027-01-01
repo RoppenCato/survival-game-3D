@@ -1,4 +1,4 @@
-"""The highest spot of every island, reckoned from the land as the game has it (docs/state/world.md, "The high places"):   python tools/world/heights.py home|south|north|all
+"""The highest spot of every island, reckoned from the land as the game has it (docs/state/world.md, "The high places"):   python tools/world/heights.py home|south|north|all|home7
 Run after world.sh and water.sh (they do it themselves). Writes heights.json beside the water's other files: where one looks out from, what marks it, the way up from where a boat lands, a faint path where the ground leads there by itself,
 and what draws the eye from there (SIGHTS). Only reads the land. Numbers of the choice are at the top; what is laid at each place is in MARKS."""
 import gzip, heapq, json, math, os, sys
@@ -244,6 +244,38 @@ def sights(w):
     return S + EXTRA[w.name]
 
 
+def of_number(w):
+    """Home water out of a number (home.py): what marks each high place by the part its island plays, and the sights where this world has them."""
+    V = w.home['v_places']
+    with open(os.path.join(w.a, 'spots.json'), encoding='utf-8') as f: at = json.load(f)['at']
+    ground = lambda x, z: float(w.over(np.array([x]), np.array([z]))[0])
+    FAR[w.name], MUCH[V[3]['name']] = FAR['home'], 1.35
+    top = next((m for m in w.home['marks'] if m['k'] == 'varde' and int(m['l']) == 1), None)      # the great cairn on the mountain
+    PLACES[w.name] = P = [{k: v for k, v in q.items() if k != 'at'} for q in PLACES['home']] + [{'mark': k} for k in ('cairn', 'seat', 'stone') * 4]
+    if top: P[1]['at'] = (top['x'], top['z'], 1)
+    else: P[1] = {'mark': 'cairn'}
+    S = [dict(EXTRA['home'][0])]
+    if top: S.append({'k': 'mountain', 'x': round(top['x'], 1), 'z': round(top['z'], 1), 'y': round(ground(top['x'], top['z'])), 'l': 1})
+    S.append({'k': 'ruin', 'x': round(V[4]['x']), 'z': round(V[4]['z']), 'y': round(ground(V[4]['x'], V[4]['z']) + 6), 'l': int(V[4]['l'])})
+    for k, l in (('clamp', 5), ('camp', 6)):
+        if k in at: S.append({'k': k, 'x': at[k][0], 'z': at[k][1], 'y': round(ground(*at[k]) + 26), 'l': l})
+    # two small boats that fish where more than one island sees them, off the ways of nobody: 110 to 190 m from the nearest shore
+    ring = np.concatenate([np.stack([np.sin(q), np.cos(q)], 1) * d for q in [np.arange(20) * .314] for d in (0, 35, 70, 105)])
+    L, R = w.home['lands'], np.random.default_rng([int(''.join(c for c in w.name if c.isdigit())), 5])
+    for k in range(2):
+        best = (-9, 0, 0)
+        for _ in range(900):
+            l = L[int(R.integers(2, len(L)))]
+            a, d = R.uniform(0, 6.28), l['r'] + R.uniform(110, 190)
+            x, z = l['cx'] + math.sin(a) * d, l['cz'] + math.cos(a) * d
+            D = sorted(math.hypot(x - q['cx'], z - q['cz']) - q['r'] for q in L)
+            if (w.over(x + ring[:, 0], z + ring[:, 1]) > -1).any() or any(math.hypot(x - q['x'], z - q['z']) < 420 for q in S if q['k'] == 'boat'): continue
+            v = -max(0, D[1] - 200) / 100 - max(0, D[2] - 300) / 200 + R.uniform(0, .5)
+            if v > best[0]: best = v, x, z
+        if best[0] > -9: S.append({'k': 'boat', 'x': round(best[1]), 'z': round(best[2]), 'y': 6, 'l': -1})
+    EXTRA[w.name] = S
+
+
 MUCH = {'Saltvik': 1.35, "Snaefrid's Hut": .7}
 # boat: a small boat that fishes there (sights.gd), somewhere from more than one island. clamp, camp: a charcoal burner's clamp and a fishing camp, on two islands where nothing else is to be seen from the sea. fire: one that burns there already, before the wreck on Vrakey.
 EXTRA = {
@@ -268,9 +300,10 @@ def choose(s, S):
     I, J = I[k], J[k]
     if len(I) > 900: k = np.unique(np.concatenate([np.arange(300), np.linspace(0, len(I) - 1, 600).astype(int)])); I, J = I[k], J[k]
     best = []
-    for i, j in zip(I, J):
-        if s.level(i, j) > FLAT: continue
-        best.append(s.judge(i, j, S, low, high))
+    for flat in (FLAT, FLAT * 1.7, FLAT * 3):      # a small steep island has nowhere so level: then the most level there is
+        for i, j in zip(I, J):
+            if s.level(i, j) <= flat: best.append(s.judge(i, j, S, low, high))
+        if best: break
     return sorted(best, key=lambda q: -q['score'])
 
 
@@ -333,8 +366,10 @@ def one(s, S):
 
 
 if __name__ == '__main__':
+    if sys.argv[1][:4] == 'home' and sys.argv[1][4:].isdigit(): AT[sys.argv[1]] = (os.path.join(DATA, sys.argv[1]),) * 2
     for name in (list(AT) if sys.argv[1] == 'all' else [n for n in AT if n == sys.argv[1]]):      # another water (the trial) has none
         w = Water(name)
+        if name not in EXTRA: of_number(w)
         S, out = sights(w), []
         for i, l in enumerate(w.home['lands']):
             s = Isle(w, i)

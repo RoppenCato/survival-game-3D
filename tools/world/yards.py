@@ -1186,7 +1186,7 @@ class HomeWater(Water):
     """Home water as water.py's tools know a water: what is set down goes into base.World."""
     def __init__(s, info, w, lands):
         s.world, s.id, s.seed, s.rng = w, 'home', 1000, np.random.default_rng(1231)
-        s.sown, s.by_rule = [0, 0], 1
+        s.sown, s.by_rule, s.firm = [0, 0], 1, False
         n = list(w.rows)
         A = np.vstack([np.array(w.rows[k]).reshape(-1, 16) for k in n])
         k = np.cumsum([0] + [len(w.rows[q]) for q in n])

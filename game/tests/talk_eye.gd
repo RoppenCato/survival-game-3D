@@ -8,7 +8,7 @@ func play() -> void:
 	await _hour(9.5)
 	var L := ["Old Aslak", "Hallveig", "Gorm", "Dagny", "Ketil", "Eyvind"]
 	if str(main.args.get("only", "")) == "inside":   # whoever is at home and up
-		await tp(378, 122, 378, 107)
+		await to_green()
 		for i in 30:         # till two of them are in
 			await secs(3.0)
 			L = Folk.list.filter(func(q): return int(q.v.p.i) == 0 and q.st == "stay" and q.spot != null and q.spot.bed == null and Houses.roof_over(q.x, q.z) < INF).map(func(q): return q.n)

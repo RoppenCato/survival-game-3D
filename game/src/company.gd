@@ -8,8 +8,10 @@ const GUESTS := ["Ketil", "Nanna", "Mundi", "Gunnhild", "Bera"]
 const COMES := 18.0
 const GOES := 21.6
 const TALK := [38.0, 80.0]
-const LAND := Vector2(857.25, 704.0)      ## from here he comes on foot,
-const LAST := Vector2(856.9, 735.0)       ## and here he turns to the bench
+static var LAND: Vector2:                 ## from here he comes on foot,
+	get: return Gamli.PIER + Vector2(0.0, -32.75)
+static var LAST: Vector2:                 ## and here he turns to the bench
+	get: return Gamli.PIER + Vector2(-0.35, -1.75)
 
 static var _is := ""              ## "bench", "feast" or "": what goes on
 static var _who: Array = []       ## [{q: Folk.Soul, at: Folk.Spot, stands}]
@@ -159,7 +161,7 @@ static func _shows(g: Dictionary, dt: float) -> void:
 		g.home = true
 	if _boat and _boat.visible:
 		var t: float = Sky3.time
-		_boat.global_transform = Transform3D(Basis.from_euler(Vector3(0.012 * sin(t * 0.9), 0.06 + 0.02 * sin(t * 0.31), 0.03 * sin(t * 1.1 + 1.0))), Vector3(855.05, 0.03 * sin(t * 0.8), 732.6))
+		_boat.global_transform = Transform3D(Basis.from_euler(Vector3(0.012 * sin(t * 0.9), 0.06 + 0.02 * sin(t * 0.31), 0.03 * sin(t * 1.1 + 1.0))), Vector3(Gamli.PIER.x - 2.2, 0.03 * sin(t * 0.8), Gamli.PIER.y - 4.15))
 
 ## On foot along the jetty, out or home. Who stands in his way is gone round, or waited for a moment.
 static func _walks(g: Dictionary, dt: float) -> void:

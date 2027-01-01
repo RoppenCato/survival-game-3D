@@ -6,9 +6,11 @@ extends RefCounted
 ## feast at Tangholm. The two hooks brought home, two old men sit on one bench (src/company.gd), and Gamli gives his line of horsehair. In Play.S.fishing: seen, gudrun ("let-go", "kept"), hair, feast.
 
 const NAME := "Long Gudrun"
-const HOME := Vector2(663.0, 401.2)      ## where she stands,
+static var HOME: Vector2:                ## where she stands,
+	get: return Spots.at("reeds")
 const CM := 158.0
-const SHORE := Vector2(647.0, 397.5)     ## from the sand here one looks out to her: no reeds stand between
+static var SHORE: Vector2:               ## from the sand here one looks out to her: no reeds stand between
+	get: return Spots.at("reeds_from")
 const REEDS := 44                        ## and the reeds round her
 const REACH := 17.0                      ## a float so near her is one she sees
 const FIGHT := {"great": true, "heavy": 0.30, "stiff": 1.0, "F": {"every": [2.2, 3.2], "what": "run", "runs": [2.2, 3.2], "out": [0.3, 0.9], "then": "hang"}}

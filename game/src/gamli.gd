@@ -4,15 +4,21 @@ extends RefCounted
 ## have that as a quest from a fisherman"). The design: docs/fishing.md, "The fisherman's quest"; the words and which belongs to which moment: studios/lore/fishing.md. The rest of it, Long Gudrun: src/gudrun.gd.
 ## How far he has come with him is Play.S.fishing.lesson: "" (not met), "rod" (he has the word on hazel), "sit" (he is to cast beside him), "turn" (the perch is up, the pike waits), "soup", "done".
 
-const PIER := Vector2(857.25, 736.75)            ## the jetty's end,
-const BENCH := Vector2(857.88, 735.25)           ## the bench at its side, he looks out over the water with rising x
+## The jetty's end, wherever it lies in the world that stands: all of his is laid out from there, x to the east, z to the south (docs/generated-home.md, "The fisherman's set").
+static var PIER: Vector2:
+	get: return Spots.at("jetty")
+static var BENCH: Vector2:                       ## the bench at its side, he looks out over the water to the east
+	get: return PIER + Vector2(0.63, -1.5)
 const YAW := PI / 2.0
 const BEHIND := 0.78                             ## he comes to it from behind, and sits down over it
 const HIGH := 0.44
-const OUT := [Vector2(864.6, 736.6), Vector2(865.4, 738.2)]      ## where his float lies, and Ketil's
+static var OUT: Array:                           ## where his float lies, and Ketil's
+	get: return [PIER + Vector2(7.35, -0.15), PIER + Vector2(8.15, 1.45)]
 const HIS := -0.37                               ## he sits at this end of it, Ketil at the other
-const FIRE := Vector2(855.45, 689.55)            ## his fire before the house
-const ICE := Vector2(864.0, 738.0)               ## in winter he sits out there at a hole,
+static var FIRE: Vector2:                        ## his fire before the house
+	get: return PIER + Vector2(-1.8, -47.2)
+static var ICE: Vector2:                         ## in winter he sits out there at a hole,
+	get: return PIER + Vector2(6.75, 1.25)
 const HOLES := [Vector2(2.3, 0.0), Vector2(1.7, 2.6)]            ## and has cut another beside it (from where he sits)
 const CUTS := 110.0                              ## so near, and they are cut
 const NEAR := 7.0

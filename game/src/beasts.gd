@@ -13,9 +13,9 @@ const HEAR := {"still": 4.0, "sneak": 5.0, "walk": 9.0, "run": 16.0, "sprint": 2
 ## No beast comes nearer the steading's middle than this (less five). There is a steading only in home water.
 const YARD := 30.0
 static var YARD_AT := Vector2(-9, 17)
-## Where they live on the starter island: the woods and the meadows, never the yard.
-const HOMES := {"boar": [[-20, -52], [26, 40], [32, -34], [-62, 68], [64, 52], [-150, 58], [-72, -96], [62, -92]],
-	"deer": [[36, -20], [8, -50], [46, 34], [-84, 92], [-46, -104], [-134, -100], [-176, 58], [84, 82], [-6, -96]]}      ## none on the way from the wreck to the farm: he comes there with nothing in his hands
+## Where they live on the starter island (Spots): the woods and the meadows, never the yard, and none on the way from the wreck to the farm: he comes there with nothing in his hands.
+static var HOMES: Dictionary:
+	get: return Spots.beasts()
 
 ## Where those of a kind live in the water that stands: [[x, z], ...].
 static func homes(k: String) -> Array: return HOMES.get(k, []) if Waters.at_home() else []

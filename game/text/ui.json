@@ -16,10 +16,10 @@
   "place.svanesey": "Svanesey",
   "place.cave": "The old cave",
 
-  "where.pines": "Furuholm, far out east",
+  "where.pines": "Furuholm, far out {way:torsey}",
   "where.flax": "Ulfar's island",
   "where.oldman": "Ulfar's island",
-  "where.ruin": "the island to the north-east",
+  "where.ruin": "the island to the {way:ulfarstad}",
 
   "season.spring": "Spring",
   "season.summer": "Summer",

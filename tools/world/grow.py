@@ -186,6 +186,7 @@ def farms(p, g, r, S, lane_):
     w, l = p.w, p.isle
     many = int(r.integers(S['farms'][0], S['farms'][1] + 1))
     crafts = ['farmer', 'fisher' if g.sea else 'farmer', 'smith' if r.random() < S['smith'] else 'weaver', 'weaver', 'merchant' if many > 6 else 'farmer', 'farmer', 'fisher' if g.sea else '', '', 'farmer']
+    crafts = S.get('crafts') or crafts                                  # (a village whose people are known: home_rest.py)
     Q, done, out = np.array(lane_), [], []
     for n in range(many):
         craft = crafts[n]
@@ -555,7 +556,7 @@ def village(isle, x, z, seed, size='village', place=None):
     people(p, r, [f['lots'] for f in F])
     p.sound('orchard' if not g.sea else 'field', x, z, 36)
     if p.lots:
-        Y = farmyards.dress(p, seed=int(seed) * 31 + 5, south=bool(w.about.get('warm', .5) > .35), stall=S['stall'], maker=functools.partial(Grown, fields=fields))
+        Y = farmyards.dress(p, seed=int(seed) * 31 + 5, south=w.about.get('region') != 'home' and bool(w.about.get('warm', .5) > .35), stall=S['stall'], maker=functools.partial(Grown, fields=fields))
         p.stock = Y.pens + [['hen', round(x + 5, 1), round(z + 4, 1), int(r.integers(2, 6)), 5.]]
         q = Y.open_(18, S['out'] + 12)
         if q[2] > 4: p.stock.append([str(r.choice(('sheep', 'sheep', 'cow'))), round(q[0], 1), round(q[1], 1), int(r.integers(2, 5)), 8.])

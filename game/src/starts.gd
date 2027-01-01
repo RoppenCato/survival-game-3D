@@ -2,7 +2,8 @@ class_name Starts
 extends RefCounted
 ## Games begun further on (Robin, 2026-11-14: a start from each chapter on the start screen). Chapter 1's own is still Play.chapter_one; what he has by then is mine.
 
-const HOME := Vector2(564.0, 243.0)          ## by the big island's south bay: far from every village, on level ground, a beach and deep water before it (looked for by numbers)
+static var HOME: Vector2:                    ## by the big island's shore: far from every village, on level ground, a beach and deep water before it (looked for by numbers)
+	get: return Spots.at("second")
 const BAG := [["flintSpear", 1], ["flintAxe", 1], ["flintPick", 1], ["elmBow", 1], ["cudgel", 1], ["torch", 2], ["roastVenison", 6], ["boarStew", 4], ["angelicaBroth", 6], ["healingDrink", 3], ["rope", 4], ["timber", 4], ["wood", 40]]
 const CHEST := [["wood", 60], ["stone", 60], ["fiber", 40], ["leather", 14], ["sinew", 8], ["salt", 8], ["wolfPelt", 6], ["flint", 20], ["sailcloth", 3], ["elmWood", 12], ["antler", 4], ["healingDrink", 2]]
 const GEAR := {"quiver": "quiver", "shield": "shield", "tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "wolfCloak"}

@@ -448,7 +448,7 @@ def place(w, l, n, c, p):
     if p:
         ashore = (c.x, c.z)
         if n == 'icefisher': ashore = next(((c.x + math.sin(c.yaw) * k, c.z + math.cos(c.yaw) * k) for k in range(2, 40) if q.at(q.go, c.x + math.sin(c.yaw) * k, c.z + math.cos(c.yaw) * k)), ashore)
-        h = to_village(l, p, *ashore, n == 'boat')
+        h = to_village(l, p, *ashore, n == 'boat') if n != 'boat' or p.get('pier') else None
         if h and n == 'boat' and p.get('pier'):
             h, berth = moored(w, l, p, h)
             if berth: o['berth'] = berth
@@ -458,7 +458,7 @@ def place(w, l, n, c, p):
 
 def main():
     name = sys.argv[1]
-    if name.startswith('new'): AT[name] = (os.path.join(DATA, name),) * 2
+    if name not in AT: AT[name] = (os.path.join(DATA, name),) * 2
     w = Water(name)
     from heights import rd
     w.R = np.frombuffer(rd(w.b + '/things.bin'), np.float32).reshape(-1, 16)
@@ -466,7 +466,7 @@ def main():
     except FileNotFoundError: w.high = []
     try: w.water = json.load(open(os.path.join(w.a, 'water.json'), encoding='utf-8'))
     except FileNotFoundError: w.water = {}
-    kinds = OF.get(name, OF['new'])
+    kinds = OF.get(name.rstrip('0123456789'), OF['new'])
     want = {int(p['l']) for k in kinds for p in [the_village(w, KINDS[k]['near'])] if p} or set(range(len(w.home['lands'])))
     isles = []
     for i in sorted(want):

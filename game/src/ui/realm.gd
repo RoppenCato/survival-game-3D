@@ -32,7 +32,7 @@ func _place() -> void:
 		var W := Waters.about(q[0])
 		var half := Vector2(W.reach[0], W.reach[1]) if q[1] else Vector2(520, 300)
 		var way := Vector2(W.way[0], W.way[1])
-		var home := Vector2(Waters.IS.reach[0], Waters.IS.reach[1])
+		var home := Vector2(Spots.is_().reach[0], Spots.is_().reach[1])
 		var mid := way * (home + half + Vector2(GAP, GAP) if way else Vector2.ZERO)
 		at[q[0]] = Rect2(mid - half, half * 2.0)
 		box = at[q[0]] if box.size == Vector2.ZERO else box.merge(at[q[0]])

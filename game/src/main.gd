@@ -128,16 +128,23 @@ func _choose() -> void:
 	if pending.has("arena") or Grounds.kind: Play.keep = false      # before any saved game is read
 	if args.has("chapter") and pending.is_empty() and not Play.keep: pending = {"slot": 0, "name": "Bjarke", "chapter": int(args.chapter)}      # tools/run.sh chapter=2 ...
 	var w: String = args.get("water", Waters.HOME)
-	if pending.has("arena") or pending.has("chapter") or Grounds.kind: w = Grounds.water()
+	var world_ := str(args.get("world", ""))      # tools/run.sh world=7: home water made out of that number
+	if pending.has("arena") or pending.has("chapter") or Grounds.kind:
+		w = Grounds.water()
+		world_ = pending.get("world", world_)
 	elif not args.has("arena"):
 		var launch := pending.is_empty()      # just started: the start screen is what he sees
 		Play.slot = pending.get("slot", _last_slot())
 		if not pending.has("save") and (Play.keep or Play.trial):
 			var d = Play.read(Play.slot)
-			if d: pending.save = d
-		if pending.has("save"): w = pending.save.get("water", Waters.HOME)
+			if d and Worlds.there(str(d.get("world", ""))):
+				if Play.keep: Play.keep_copy(Play.slot)
+				pending.save = d      # never another world under his feet than the one he left
+		if pending.has("save"):
+			w = pending.save.get("water", Waters.HOME)
+			world_ = str(pending.save.get("world", ""))
 		if launch and pending: pending.launch = true
-	Waters.stand(w)
+	Waters.stand(w, world_)
 	Crossing.start()
 
 func light_up() -> void:
@@ -170,6 +177,7 @@ func _parts(glass: CanvasLayer) -> void:
 		if from.chapter == 2: Starts.chapter_two()
 	elif from.has("save"): Play.take_over(from.save)
 	Play.S.water = Waters.now
+	Play.S.world = Waters.world
 	if Waters.at_home():
 		add_child(smith)
 		smith.start()
@@ -236,7 +244,7 @@ func _last_slot() -> int:
 	var when := 0.0
 	for n in [1, 2, 3]:
 		var d = Play.read(n)
-		if d and d.get("when", 0.0) > when:
+		if d and d.get("when", 0.0) > when and Worlds.there(str(d.get("world", ""))):
 			when = d.when
 			best = n
 	return best
@@ -245,15 +253,16 @@ func _last_slot() -> int:
 func saves() -> Array:
 	return [1, 2, 3].map(func(n):
 		var d = Play.read(n)
-		return null if d == null else {"slot": n, "name": d.name, "day": int(d.day.n), "chapter": 2 if d.get("c1", {}).get("sailed") else 1 if d.q in ["east", "done"] else 0, "when": d.when, "played": d.played})
+		return null if d == null else {"slot": n, "name": d.name, "day": int(d.day.n), "chapter": 2 if d.get("c1", {}).get("sailed") else 1 if d.q in ["east", "done"] else 0, "when": d.when, "world": str(d.get("world", "")), "lost": not Worlds.there(str(d.get("world", ""))), "played": d.played})
 
 func load_game(n: int) -> void:
 	pending = {"slot": n}
 	get_tree().reload_current_scene()
 
-func new_game(n: int, name_: String, chapter := 0) -> void:
+## In the world of the game he had last, unless he asks for another (Robin, 2027-01-01: "I think we should keep this world ... New worlds should be a choice").
+func new_game(n: int, name_: String, chapter := 0, world_ := Worlds.ALWAYS) -> void:
 	Play.forget(n)
-	pending = {"slot": n, "name": name_, "chapter": chapter}
+	pending = {"slot": n, "name": name_, "chapter": chapter, "world": world_}
 	get_tree().reload_current_scene()
 
 ## A world of its own for the arena; nothing of it is saved.

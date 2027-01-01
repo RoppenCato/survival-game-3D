@@ -56,10 +56,10 @@ func _leave_and_load(leg: String) -> void:
 func _sea(f: Callable, most := 420) -> Vector2:
 	for a in 90:
 		for r in range(150, most, 2):
-			var q := Vector2(378, 107) + Vector2(sin(a * TAU / 90.0), cos(a * TAU / 90.0)) * r
+			var q := green() + Vector2(sin(a * TAU / 90.0), cos(a * TAU / 90.0)) * r
 			if f.call(q): return q
 	say("!! no such place")
-	return Vector2(378, 107)
+	return green()
 
 func _thick(q: Vector2) -> bool: return Ice.at(q.x, q.y) > 0.75 and Ice.off(q.x, q.y) > 8.0 and Land.height(q.x, q.y) < -2.0
 
@@ -248,7 +248,7 @@ func _heaps() -> void:
 	var y: float = Play.S.lying[0].y
 	want(label().begins_with("Pick up"), "it lies on the ice at %.2f: %s" % [y, label()])
 	_was.heap = Vector2(Play.S.lying[0].x, Play.S.lying[0].z)
-	await tp(378, 107)
+	await tp(green().x, green().y)
 	await _season("spring")
 	var l: Array = Play.S.lying
 	if not want(l.size() == 1, "it is there in spring"): return
@@ -280,7 +280,7 @@ func _fall() -> void:
 	await _season("winter")
 	Play.S.boat = {"x": Boat.b.x, "z": Boat.b.z, "yaw": Boat.b.yaw}
 	var lay := Vector2(Boat.b.x, Boat.b.z)
-	await tp(378, 107)
+	await tp(green().x, green().y)
 	Play.S.hp = 0.0
 	Play.die()
 	await secs(6.0)

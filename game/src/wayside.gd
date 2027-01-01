@@ -583,7 +583,7 @@ static func soul(m: Meet, n: String) -> Folk.Soul:
 ## In a world that is not home nobody speaks of home's places.
 static func _said(L: Array) -> Array:
 	if not Waters.now.begins_with("new"): return L
-	var own := ["Torstensdal", "Brynjasmark", "Dagnysnes", "Saltvik", "Tangholm", "Vigdis", "Ulfar", "Humleby", "Epleton", "Torgnes", "Sildevik", "Kirkholm", "Steinborg", "Skuggaby"]
+	var own: Array = Spots.VILLAGE.map(Spots.name_) + ["Vigdis", "Ulfar", "Humleby", "Epleton", "Torgnes", "Sildevik", "Kirkholm", "Steinborg", "Skuggaby"]
 	return L.filter(func(l: String) -> bool: return not own.any(func(w: String) -> bool: return w in l))
 
 static func _call(m: Meet, l: String) -> void:

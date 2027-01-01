@@ -201,11 +201,14 @@ class Water:
         s.sown, s.by_rule = [0, 0], 0                      # how many things to gather have their number; by_rule: 1 while what was laid by rule is set down (Isle._late), whose numbers begin further up
         s.seed = seed * 1000
         s.stock = Stock()
+        s.spare = ()                                        # what grows by no rule here, by how its name begins: only where somebody has sown it (flint is not on every island of home water)
         s.firm = False                                      # nothing grows or lies out over an edge (a new world: new.py). The waters that stand were laid before it: there the same dice are to give the same
         s.isles, s.places, s.rows = [], [], {}
         s.solids, s.grow, s.walls, s.rooms, s.slabs, s.roofs = [], [], [], [], [], []
         s.v = {k: [] for k in ('v_things', 'v_plots', 'v_fires', 'v_doors', 'v_wells', 'v_seats', 'v_boats', 'v_beds', 'lamps', 'shafts', 'smokes', 'benches', 'tables', 'beds', 'chests', 'marks', 'spots', 'panes', 'lit')}
         s.woke, s.mouth, s.gates, s.told = None, None, [], {}
+        s.way, s.more, s.plain = [], {}, {}                 # the way from where he wakes; and what one water alone has, in the words of home.json and of info.json (home.py)
+        s.apart = False                                     # each island has dice of its own for what grows and lies on it, so that a change on one moves nothing on another (home.py)
 
     def island(s, name, role, outline, **o):
         """An island by the outline of its shore. role: big, town, village, hamlet, farm, wild, skerry ... More: Isle."""
@@ -276,7 +279,9 @@ class Water:
         os.makedirs(os.path.join(TO, s.id), exist_ok=True)
         for f in ('_finish', '_stand', '_late', '_paint'):
             if f == '_late': own = {n: len(L) for n, L in s.rows.items()}       # from which number on a thing was laid by rule (home.json's own word for it: yards)
-            for l in s.isles: getattr(l, f)()
+            for l in s.isles:
+                if s.apart: s.rng = np.random.default_rng([s.seed, l.i, *f.encode()])
+                getattr(l, f)()
         for p in s.places: p._people()
         for f in getattr(s, 'last', []): f(s)      # what a water changes when all of it stands
         import south_kit
@@ -288,12 +293,13 @@ class Water:
         out('far.bin', F.astype(np.float32).tobytes())
         info = {k: v for k, v in s.stock.info.items() if k not in ('lands', 'far', 'walls', 'wreck')}
         info.update(far=far, lands=[a for a, _, _ in lands], walls=[], wreck=[0, 0])
+        info.update(s.plain)
         out('info.json', dump(info))
         json.dump([q for _, _, S in lands for q in S], open(os.path.join(TO, s.id, 'squares.json'), 'w'), separators=(',', ':'))
         if s.woke is None: s.woke = [round(s.isles[0].cx, 2), round(s.isles[0].cz, 2), 0.]
-        lands[0][1]['wake'], lands[0][1]['way'] = s.woke, []
+        lands[0][1]['wake'], lands[0][1]['way'] = s.woke, s.way
         h = {'things': {}, 'grow': s.grow, 'solids': s.solids, 'walls': s.walls, 'rooms': s.rooms, 'slabs': s.slabs, 'roofs': s.roofs, 'fire': None, 'deck': .78, 'mends': [], 'floors': 0, 'lore': {}, 'J': {'P': [1e5, 1e5], 'props': [], 'items': []},
-             'KNOLL': {'x': 1e5, 'z': 1e5, 'r': 1, 'h': 0}, 'mouth': s.mouth or {}, 'rivers': 0, 'v_places': [p.data() for p in s.places], 'gates': s.gates, 'lands': [b for _, b, _ in lands], **s.v}
+             'KNOLL': {'x': 1e5, 'z': 1e5, 'r': 1, 'h': 0}, 'mouth': s.mouth or {}, 'rivers': 0, 'v_places': [p.data() for p in s.places], 'gates': s.gates, 'lands': [b for _, b, _ in lands], **s.v, **s.more}
         f, R = 0, []
         for n in sorted(s.rows):
             L = s.rows[n]
@@ -338,23 +344,28 @@ class Water:
 # ---------------------------------------------------------------- an island
 
 class Isle:
-    def __init__(s, w, i, name, role, outline, step=1., beach=1., rough=1., ragged=7., rise=RISE):
-        """step: metres between the points of its heights; .5 for a small island that is seen close. beach: how broad its shores are. rough: how much the ground swells by itself. ragged: metres by which the shore wanders off the outline."""
+    EVEN = 1.                # its corner lies on a whole number of so many metres
+
+    def __init__(s, w, i, name, role, outline, step=1., beach=1., rough=1., ragged=7., rise=RISE, slack=(0., 0.)):
+        """step: metres between the points of its heights; .5 for a small island that is seen close. beach: how broad its shores are. rough: how much the ground swells by itself. ragged: metres by which the shore wanders off the outline.
+        slack: its square is made up to whole pieces of 96 points; how much of what that adds lies west and north of it (0 to 1), where another island lies close on the other side."""
         s.w, s.i, s.role, s.step = w, i, role, step
         s.key, s.name = named(name)
         P = ring(outline, 2.)
         a, b = P.min(0) - MARGIN - ragged, P.max(0) + MARGIN + ragged
-        s.x0, s.z0 = float(np.floor(a[0])), float(np.floor(a[1]))
+        s.x0, s.z0 = (float(np.floor(q / s.EVEN) * s.EVEN) for q in a)
         fit = 96 * step
         wide, deep = [int(np.ceil((b[k] - (s.x0, s.z0)[k]) / fit)) * fit for k in (0, 1)]
+        s.x0, s.z0 = s.x0 - float(np.floor((wide - (b - a)[0]) * slack[0])), s.z0 - float(np.floor((deep - (b - a)[1]) * slack[1]))
         s.x1, s.z1 = s.x0 + wide, s.z0 + deep
         s.W, s.D = int(wide / step) + 1, int(deep / step) + 1
         s.x, s.z = np.meshgrid(s.x0 + np.arange(s.W) * step, s.z0 + np.arange(s.D) * step)
         s.cx, s.cz, s.r = float((a[0] + b[0]) / 2), float((a[1] + b[1]) / 2), float(np.hypot(*(b - a)) / 2 - MARGIN)
+        if w.about.get('region') == 'home': s.cx, s.cz, s.r = float((P.min(0) + P.max(0))[0] / 2), float((P.min(0) + P.max(0))[1] / 2), float(np.ptp(P, 0).mean() / 2)      # the game goes by it for what lives there (ch1.gd): how far it reaches, as home water's islands have it, and not its square
         s.sd = w.seed + i * 100
         x, z, n = s.x, s.z, s.sd
         wx, wz = x + fbm(x, z, 34, n + 1) * ragged + noise(x, z, 9, n + 2) * ragged * .17, z + fbm(x, z, 34, n + 11) * ragged + noise(x, z, 9, n + 12) * ragged * .17
-        C = coast(np.where(within(wx, wz, P), 1., -1.), step, MARGIN, 47)
+        C = coast(np.where(s._shore(within(wx, wz, P), wx, wz), 1., -1.), step, MARGIN, 47)
         C += noise(x, z, 12, n + 21) * 1.4 * ss(2, 8, np.abs(C))
         broad = C / beach * np.exp(noise(x, z, 58, n + 22) * .6 + noise(x, z, 23, n + 23) * .3)
         s.H = np.where(C > 0, np.interp(np.maximum(broad, 0), *rise), np.interp(C, *zip(*SEA)))
@@ -366,9 +377,14 @@ class Isle:
         s.lakes, s.rivers, s.roads, s.lots, s.todo, s.fences, s.fields, s.plots = [], [], [], [], [], [], [], []
         s.woods, s.wilds, s.open_, s.paints, s.terraces, s.info = [], [], [], [], [], {}
         s.sparse = []                            # f(x, z), 0 to 1: how much of its trees the wild keeps there (the land round a town: grow_town.country)
+        s.sown = []                              # (names, how many, where, metres clear, only there): what is sown by number (sow)
         s.late, s.ghosts, s.settled = [], [], None      # what stands last, and what gives way to it (_late)
 
     # ---- the land
+
+    def _shore(s, m, wx, wz):
+        """Which points are land, before its heights are made (m: those within its outline; wx, wz: where each lies to a shore that wanders). An island of a sort of its own says more (home_start.py)."""
+        return m
 
     def _at(s, F, x, z): return bil(F, (np.asarray(x, float) - s.x0) / s.step, (np.asarray(z, float) - s.z0) / s.step)
 
@@ -535,6 +551,11 @@ class Isle:
         s.wilds.append((mix, thick, where))
         return s
 
+    def sow(s, names, many, where='tree', r=1.2, there=None):
+        """So many of them on the whole island, however large it is: where such a thing likes it, in the words of buildings.MIX, or by a function of x and z (0 to 1); there: only within that place. They have their ground before the woods and the wild."""
+        s.sown.append((names, many, where, r, there))
+        return s
+
     def clear(s, where, all_=False):
         """No trees there; all_: nothing at all."""
         s.open_.append((where, all_))
@@ -611,7 +632,10 @@ class Isle:
     def _finish(s):
         """The land is as it will be: how far from the shore, the lakes' outlines."""
         s.H = np.where((np.abs(s.C) < 1) & (np.abs(s.H) < .02), np.where(s.C > 0, .03, -.03), s.H)
-        s.C = coast(s.H, s.step, MARGIN, 47) + noise(s.x, s.z, 9, s.sd + 95) * .5
+        land = s.H
+        if s.w.about.get('region') == 'home':                           # the bed of a lake that lies low is deeper than the sea is high, and no sea for that
+            for q in s.lakes: land = np.where((np.hypot(s.x - q['x'], s.z - q['z']) < q['r'] * 1.3) & (s.H < q['y'] + .05), 1., land)
+        s.C = coast(land, s.step, MARGIN, 47) + noise(s.x, s.z, 9, s.sd + 95) * .5
         # further out than some twenty metres the bed goes down to where the coarse map of the water has it (_far): a shelf of three metres that ended there was a line drawn across the sea, forty metres off every shore
         s.H = np.where(s.C < -20, s.H + (np.minimum(s.H, np.interp(s.C, *zip(*SEA))) - s.H) * ss(-20, -40, s.C), s.H)
         s.water = []
@@ -1014,7 +1038,7 @@ class Isle:
     # ---- what grows and lies about
 
     def _grow(s):
-        if not (s.woods or s.wilds): return
+        if not (s.woods or s.wilds or s.sown): return
         w, x, z, H, C, n, up = s.w, s.x, s.z, s.H, s.C, s.sd, s.up
         S = Spread(w.rng, x, z)
         near_road = np.full(x.shape, 99.)
@@ -1048,8 +1072,11 @@ class Isle:
         g = noise(x, z, 44, n + 61) + .45 * noise(x, z, 17, n + 62)
         kind = noise(x, z, 60, n + 63) + .3 * noise(x, z, 20, n + 64)
         foot = np.clip((blur(H, 5) - H) / 2, 0, 1)
-        jobs = [(mix, thick, ss(-7, 5, deep_in(x, z, where, 14.)), True) for where, mix, thick in s.woods] + [(mix, thick, np.ones(x.shape) if where is None else ss(-6, 6, deep_in(x, z, where, 12.)), False) for mix, thick, where in s.wilds]
-        for mix, thick, there, wood in jobs:                           # the woods first: they are what was asked for
+        jobs = [(buildings.MIX[mix], thick, ss(-7, 5, deep_in(x, z, where, 14.)), True) for where, mix, thick in s.woods] + [(buildings.MIX[mix], thick, np.ones(x.shape) if where is None else ss(-6, 6, deep_in(x, z, where, 12.)), False) for mix, thick, where in s.wilds]
+        sown = {}
+        for names, many, where, r, there in s.sown: sown.setdefault(id(there), (there, []))[1].append((names, where, r, many))
+        jobs = [(rows, 0., np.ones(x.shape) if there is None else ss(-3, 2, deep_in(x, z, there, 8.)), there is not None) for there, rows in sown.values()] + jobs
+        for rows, thick, there, wood in jobs:                          # what is sown by number, then the woods: they are what was asked for
             grove = np.maximum(ss(-.12, .28, g), .75) if wood else ss(-.12, .28, g)
             glade = ss(.2, -.12, g) * (1 - .7 * wood)
             t = dry * flat * trees
@@ -1063,10 +1090,11 @@ class Isle:
                 if q['k'] == 'lake': like['reed'] = np.maximum(like['reed'], ss(4, 1, np.abs(np.hypot(x - q['x'], z - q['z']) - q['r'])) * flat)
             ha = lambda m: float(m.sum()) * s.step ** 2 / 1e4
             area = ha(there * (C > 6) * ~shut)
-            for names, where, r, many in buildings.MIX[mix]:
-                L = like[where] * there
+            for names, where, r, many in rows:
+                if thick and names[0].startswith(w.spare): continue
+                L = (like[where] if isinstance(where, str) else dry * flat * np.clip(where(x, z), 0, 1)) * there
                 a = ha((L > .2) & ~shut) * (60 if where == 'beach' else 6) if where in ('beach', 'reed', 'wall') else area
-                for _ in range(int(round(many * a * (thick if where in ('tree', 'edge', 'needle', 'leaf', 'fern') else min(1., .4 + thick * .6))))):
+                for _ in range(int(round(many * a * (thick if where in ('tree', 'edge', 'needle', 'leaf', 'fern') else min(1., .4 + thick * .6)))) if thick else int(many)):
                     at = S.place(L, r)
                     if at is None: break
                     s._sow(w.any_of(names), *at, where)
