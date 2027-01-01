@@ -257,6 +257,7 @@ func shipwright(stage := 3) -> bool:
 	if Fleet.at_yard(y) == null:
 		var d := Shipyard.desk(y)
 		await tp(d.x + cos(y.a) * -0.9, d.z - sin(y.a) * -0.9, d.x, d.z)
+		for i in 4: if label() == "Pick up": await use("Pick up")      # a stone or a branch that lies just there is nearer than the yard
 		if not await use("The yard"):
 			say("!! no yard's board: " + label())
 			return false
@@ -358,13 +359,14 @@ func gather(it: String, n: int, kinds: Array, within := 90.0) -> void:
 		look(g.x, g.z)
 		await step(4)
 		var had := Play.count(it)
+		var both := Play.count("wood") + Play.count("stone")      # a branch beside a stone: E says the same of both
 		if not await use(Gather.HAND[g.k][0]):
 			if await fend(): continue      # small things on the ground wait until a fight is over
 			g.lost = true
 			say("!! no prompt for %s at %.1f m, but %s (at %.1f, %.1f, up %.2f, his %.2f, hp %s, hunted %s)" % [g.k, dist(g.x, g.z), label(), g.x, g.z, g.y, h().p.y, g.hp, Fight.hunted(12.0)])
 			await pic("noprompt")
 			continue
-		if g.k != "wreck" and Play.count(it) <= had: say("!! taking %s gave nothing" % g.k)
+		if g.k != "wreck" and Play.count(it) <= had and Play.count("wood") + Play.count("stone") <= both: say("!! taking %s gave nothing" % g.k)
 		await secs(0.2)
 
 ## A beast at him while he does something else: he strikes back until it is over. False if there was none.
@@ -445,7 +447,9 @@ func wood(n: int, it := "wood", sp := "", within := 75.0) -> void:
 			say("!! no more trees")
 			return
 		var g: Dictionary = l[0]
+		var out_of: Vector3 = h().p
 		if not await go(g.x, g.z, 1.5, 25.0):
+			say("   no way from %.1f, %.1f to the %s at %.1f, %.1f: he stands at %.1f, %.1f" % [out_of.x, out_of.z, g.sp, g.x, g.z, h().p.x, h().p.z])
 			g.lost = true
 			continue
 		look(g.x, g.z)

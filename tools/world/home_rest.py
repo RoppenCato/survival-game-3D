@@ -291,7 +291,7 @@ def ruin(s, n, G):
             t = grow.looks(p, u, v, L, R)
             if not free(i, Box(u, v, W + 3, D + 3, t), 8., 2.6, 1.6): continue
             near = min([float(np.hypot(u - q[0], v - q[1]) - (q[3] + W) / 2) for q in stood] or [9.])
-            if near < 2.5: continue
+            if near < 4.: continue
             b = -abs(near - 7) * .05 - far * .03 - .02 * abs(t) + (.3 if k > 2 and near < 9 else 0)
             if b > best[0]: best = b, float(u), float(v), float(t)
         if len(best) < 2: continue

@@ -4,7 +4,7 @@ its three villages, and the islands round them, each with its part to play in ch
 What every world has, which number is which part, and what spots.json says: docs/generated-home.md. Its parts: home_start.py, home_big.py, home_rest.py."""
 import os, subprocess, sys, time
 from water import *
-import home_big, home_names, new, spots
+import grow, home_big, home_judge, home_names, new, spots
 
 START = (-50., -14., 150.)          # the starter island lies where it always has (home_start.py)
 AWAY = 150.                         # metres of open water from it to the big island: the first crossing
@@ -21,7 +21,7 @@ class Dice(new.World):
 
 class Home:
     """n, turn: the number and how many times it was thrown. where: {land: (x, z, r)}. names: {key: name} of those that spots.json names, called: {land: name} of them all. big: what the big island's plan says (home_big.plan), in the
-    water's own measure. at, beasts, skerries: spots.json's. more: what else home.json is to hold. lacks: what is wrong with it."""
+    water's own measure. at, beasts, skerries: spots.json's. more: what else home.json is to hold. rivers: courses for rivers.py. lacks: what is wrong with it."""
     def __init__(s, number, turn=0):
         s.n, s.turn, s.lacks = number, turn, []
         s.at, s.beasts, s.skerries, s.more = {}, {}, [], {}
@@ -46,7 +46,7 @@ class Home:
         x, z = -q['yard'][0], START[1] - q['yard'][1] + d.two(-110, 110)
         gap = lambda x: np.hypot(q['P'][:, 0] + x - START[0], q['P'][:, 1] + z - START[1]).min() - START[2]
         x = next(x for x in np.arange(0, 2000, 4.) if gap(x) > AWAY + d.two(0, 12) and (q['P'][:, 0] + x).min() > START[0])
-        o = np.array([x, z])
+        o = np.round(np.array([x, z]) * 2 + q['yard'] * 2) / 2 - q['yard']      # the yard's corner on a half of a metre
         s.big = {k: [p + o for p in v] if k == 'v' else v + o if k in ('P', 'yard', 'top', 'mouth', 'spring', 'sea', 'line', 'second') else v for k, v in q.items()}
         P = s.big['P']
         land = s.big['yard'] + home_big.BERTH * np.array([1, -1])
@@ -105,13 +105,15 @@ class Home:
 
     def make(s, show=None, only=PARTS):
         s.w = Water(f'home{s.n}', seed=s.n, name='', region='home', sea_ice=True)
-        s.w.firm, s.w.more = True, s.more
-        s.w.spare = 'flint', 'elm_', 'oldPine'           # no mix of the country's brings these: flint lies on the islands round and not on the two first, elms and old pines on their own; each part sows its own (Isle.sow)
+        s.w.firm, s.w.apart, s.w.more, s.rivers = True, True, s.more, []
+        s.w.spare = 'flint', 'elm_', 'oldPine', 'mushrooms'           # no mix of the country's brings these: flint lies on the islands round and not on the two first, elms and old pines on their own; each part sows its own (Isle.sow)
         s.at['yard'] = [round(float(v), 2) for v in s.big['yard']]
         for part in PARTS:
             if part in only: __import__('home_' + part).lay(s)
             else: s._instead(part)
+        home_names.christen(s)
         s.w.save(show=show)
+        if s.rivers: __import__('rivers').there(s.w.id, s.rivers)     # their water is laid into the land when all of it stands
         # the sheet of the map, and how far one may look about on it
         B = np.array([(x - 1.25 * r, z - 1.25 * r, x + 1.25 * r, z + 1.25 * r) for i, (x, z, r) in s.where.items() if i != 1] + [(*s.big['P'].min(0), *s.big['P'].max(0))])
         lo, hi = B[:, :2].min(0), B[:, 2:].max(0)
@@ -121,7 +123,10 @@ class Home:
         about = json.load(open(os.path.join(TO, s.w.id, 'water.json'), encoding='utf-8'))
         about.update(heart=c, reach=far, chart=chart)
         with open(os.path.join(TO, s.w.id, 'water.json'), 'w', encoding='utf-8', newline='\n') as o: json.dump(about, o, indent=1, ensure_ascii=False, default=float)
-        what = {'heart': c, 'reach': far, 'chart': chart, 'seen': chart, 'eye': about['eye'], 'all': c + far}
+        # the map of somebody who knows it all (chapter 2's start, the book's pictures) is an oval: so wide that no island's corner lies out on the bare parchment
+        out = [(x + r * np.cos(a) - c[0], z + r * np.sin(a) - c[1]) for i, (x, z, r) in s.where.items() for a in np.arange(0, 2 * np.pi, .26)]
+        f = max(1., max(float(np.hypot(x / far[0], z / far[1])) for x, z in out) / .85)
+        what = {'heart': c, 'reach': far, 'chart': chart, 'seen': chart, 'eye': about['eye'], 'all': c + [round(q * f) for q in far]}
         spots.write(os.path.join(TO, s.w.id), {'names': s.names, 'at': s.at, 'beasts': s.beasts, 'skerries': s.skerries, 'is': what})
         return s
 
@@ -140,13 +145,19 @@ def main(number, show=None, only=PARTS, tries=4):
     for turn in range(tries):
         t = time.time()
         s = Home(number, turn).make(show, only)
-        print(f'HOME {number}' + (f', dice {turn + 1}' if turn else '') + (': whole' if not s.lacks else ': NOT WHOLE: ' + '; '.join(s.lacks)) + f'. {len(s.w.isles)} islands, {len(s.w.places)} villages; {time.time() - t:.0f} s')
+        for p in s.w.places:
+            if p.lots and p.role != 'ruin': s.lacks += [f'{p.name}: nobody comes to the door of {q[0]} at {q[1]:.0f}, {q[2]:.0f}' for q in grow.reached(p)[1]]
+        s.lacks += home_judge.judge(s.w.id)
+        print(f'HOME {number}' + (f', dice {turn + 1}' if turn else '') + (': whole' if not s.lacks else ': NOT WHOLE: ' + '; '.join(s.lacks)) + f'. {len(s.w.isles)} islands, {len(s.w.places)} villages, level ground in {home_judge.judge.told["sites"]} places; {time.time() - t:.0f} s')
         if not s.lacks: break
-    for f in ('rivers.py', 'heights.py', 'wayside.py'): subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), f), s.w.id])
+    if set(only) == set(PARTS):                                       # the high places and who is met in the wild ask for every island and village
+        for f in ('heights.py', 'wayside.py'): subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), f), s.w.id])
     return not s.lacks
 
 
 if __name__ == '__main__':
     a = [q for q in sys.argv[1:] if not q.startswith('--')]
+    f = os.path.join(TO, 'stock.json')
+    if a and os.path.exists(f) and int(a[0]) in json.load(open(f, encoding='utf-8')): sys.exit(f'HOME {a[0]}: this one is given to players (game/data/stock.json) and somebody may live in it; it is never made again. Take a number nobody has had.')
     o = next((tuple(q[7:].split(',')) for q in sys.argv if q.startswith('--only=')), PARTS)
     sys.exit(0 if main(int(a[0]) if a else 1, a[1] if len(a) > 1 else None, o) else 1)

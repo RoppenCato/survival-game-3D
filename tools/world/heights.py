@@ -10,6 +10,7 @@ AT = {'home': (DATA, os.path.join(DATA, 'home')), 'south': (os.path.join(DATA, '
 
 EYE = 2.3            # metres over the ground: his own eye is behind him and a little over his head
 STEEP = .95          # steeper than this from metre to metre is no way up (the hero manages 1.25)
+SHEER = 1.1          # and where a step of it is steeper than this he goes only if there is no other way, in the worlds made out of a number
 ROOM = 2.6           # so far from anything solid the place itself lies
 TREE = 5.5           # and from a trunk
 FLAT = .42           # the ground there, over three metres
@@ -31,6 +32,11 @@ class Isle:
         a = np.frombuffer(rd(f'{w.a}/land{q["id"]}_h.bin'), np.float32).reshape(q['H'], q['W'], 2)
         k = max(1, round(1 / q['step']))      # a grid of one metre
         s.H, s.C = a[::k, ::k, 0].astype(float), a[::k, ::k, 1].astype(float)
+        s.sheer = np.zeros(s.H.shape, bool)
+        if w.made:                            # between the grid's points too: a crag may be gentle from metre to metre and a wall in between
+            g = np.hypot(*np.gradient(a[..., 0], q['step']))
+            g = np.maximum.reduce([np.roll(g, (i, j), (0, 1)) for i in range(k) for j in range(k)])
+            s.sheer = g[::k, ::k] > SHEER
         s.x0, s.z0, s.d = q['x0'], q['z0'], q['step'] * k
         s.h, s.wd = s.H.shape
         s.X, s.Z = np.meshgrid(s.x0 + np.arange(s.wd) * s.d, s.z0 + np.arange(s.h) * s.d)
@@ -82,6 +88,13 @@ class Isle:
                 x, z = l[0] + (l[2] - l[0]) * k / n, l[1] + (l[3] - l[1]) * k / n
                 s.stamp(stop, x, z, l[4] / 2 + .45)
                 s.stamp(s.taken, x, z, 5)
+        for x0, z0, x1, z1, r, top in s.w.cliffs:
+            for k in range(7):
+                x, z = x0 + (x1 - x0) * k / 6, z0 + (z1 - z0) * k / 6
+                if not s.near(x, z): continue
+                m = np.zeros(stop.shape, bool)
+                s.stamp(m, x, z, r + .45)
+                stop |= m & (s.H < top - .1)                # from above he walks out on it
         for r in s.w.home['rooms']: s.box(s.taken, r['x0'], r['z0'], r['x1'], r['z1'], r.get('a', 0), 9)
         for r in s.w.home['roofs']:
             if s.near(r[0], r[1]): s.box(s.taken, r[0] - r[2] / 2, r[1] - r[3] / 2, r[0] + r[2] / 2, r[1] + r[3] / 2, r[4] if len(r) > 4 else 0, 9)
@@ -94,7 +107,7 @@ class Isle:
         s.edge = np.zeros(s.H.shape, bool)      # by a wall or a drop: he may go there, but no way is laid so close
         for i, j in ((0, 1), (1, 0), (1, 1), (1, -1)):
             H, g = np.roll(s.H, (i, j), (0, 1)), np.roll(s.go, (i, j), (0, 1))
-            bad = (np.abs(H - s.H) / math.hypot(i, j) > 1.2) | ~g | ~s.go
+            bad = (np.abs(H - s.H) / math.hypot(i, j) > (.85 if s.w.made else 1.2)) | ~g | ~s.go
             s.edge |= bad | np.roll(bad, (-i, -j), (0, 1))
         s.cost, s.back = s.spread(zip(*np.where(s.go & (s.C > .5) & (s.C < 2.5) & (s.H < 1.3))))
 
@@ -117,7 +130,7 @@ class Isle:
                 if a and b and not (go[i, x] and go[y, j]): continue      # no slipping through where two walls meet
                 g = abs(H[y, x] - H[i, j]) / (l * s.d)
                 if g > STEEP: continue
-                e = c + l * s.d * (1 + 7 * g * g) * (.75 if s.worn[y, x] > .5 else 1) * (2.2 if s.edge[y, x] else 1)
+                e = c + l * s.d * (1 + 7 * g * g) * (.75 if s.worn[y, x] > .5 else 1) * (9. if s.sheer[y, x] else 2.2 if s.edge[y, x] else 1)
                 if e < cost[y, x] - 1e-6:
                     cost[y, x], back[y, x] = e, k
                     heapq.heappush(heap, (e, y * wd + x))
@@ -135,7 +148,7 @@ class Isle:
         n = max(1, int(l / (s.d / 2)))
         P = [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
         Y = [s.over(*q) for q in P]
-        return all(s.at(s.go, *q) for q in P[1:]) and all(abs(q - p) <= (STEEP + .1) * l / n for p, q in zip(Y, Y[1:]))
+        return all(s.at(s.go, *q) for q in P[1:]) and not any(s.at(s.sheer, *q) for q in P[1:]) and all(abs(q - p) <= (STEEP + .1) * l / n for p, q in zip(Y, Y[1:]))
 
     def over(s, x, z):
         """The ground between the grid's points."""
@@ -224,6 +237,22 @@ class Water:
         q = s.info['far']
         F = np.frombuffer(rd(s.a + '/far.bin'), np.float32).reshape(q['h'], q['w'], 2)
         s.F, s.f = F[..., 0] + np.where(F[..., 1] > 6, np.minimum(8, F[..., 1] * .3), 0), q      # the woods on it too
+
+        s.made = name[4:].isdigit()             # home water out of a number; the waters that stand keep the ways they have
+        s.cliffs = s._cliffs() if s.made else []
+
+    def _cliffs(s):
+        """The cliffs' faces, which stop him from below as Things._cliffs has them: from, to, half as thick, how high up."""
+        with open(os.path.join(DATA, 'home/shapes.json')) as f: size = json.load(f)
+        R = np.frombuffer(rd(s.b + '/things.bin'), np.float32).reshape(-1, 16).astype(float)
+        out = []
+        for n in ('cliff_1', 'cliff_2', 'cliff_3'):
+            (x0, _, _), (x1, _, up) = size[n]['box']
+            first, k = s.home['things'].get(n, (0, 0))
+            for r in R[int(first):int(first + k)]:
+                a, b = (r[9:12] + r[:3] * x * .85 + r[6:9] * .1 for x in (x0, x1))
+                out.append((a[0], a[2], b[0], b[2], .375 * float(np.linalg.norm(r[3:6])), r[10] + up * float(np.linalg.norm(r[3:6])) * .85))
+        return out
 
     def over(s, x, z):
         q = s.f

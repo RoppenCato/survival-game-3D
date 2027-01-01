@@ -207,7 +207,9 @@ func _to_the_butcher(a: Variant) -> void:
 	await secs(1.4)
 	want(Fight.carrying() != null and Offered._lie.is_empty() and Play.S.c1.lain.is_empty(), "on his shoulders, and nothing left on the stones")
 	await pic("on_him_again", {"dist": 5.0, "pitch": 0.25})
-	var t: Variant = Play.near(Things.tables + Play.pieces("butch"), 900.0)
+	var all: Array = Things.tables + Play.pieces("butch")      # (the nearest, however high it lies: Play.near asks for one on his own level)
+	all.sort_custom(func(p: Variant, q: Variant) -> bool: return dist(p.x, p.z) < dist(q.x, q.z))
+	var t: Variant = all[0] if all else null
 	if not want(t != null, "a butcher's table"): return
 	await tp(t.x + sin(t.a) * 1.6, t.z + cos(t.a) * 1.6, t.x, t.z)
 	await secs(0.4)
@@ -260,8 +262,8 @@ func _ground() -> Vector2:
 			if Land.coast(x, z) < 25.0 or Ch1.refuse({"k": "claim", "x": x, "y": Land.height(x, z), "z": z, "a": 0.0}): continue
 			var y := Land.height(x, z)
 			var flat := true
-			for q in [[7, 0], [-7, 0], [0, 7], [0, -7]]:
-				if absf(Land.height(x + q[0], z + q[1]) - y) > 0.9 or not main.clear(x + q[0], z + q[1]): flat = false
+			for q in [[7, 0], [-7, 0], [0, 7], [0, -7], [6, 0], [5, 1], [5, -1], [7, 1], [7, -1]]:      # (the last five: where _arnor builds, and his walls have no footing)
+				if absf(Land.height(x + q[0], z + q[1]) - y) > (0.9 if 0 in q and q[0] != 6 else 0.35) or not main.clear(x + q[0], z + q[1]): flat = false
 			if flat and main.clear(x, z):
 				say("ground at %.0f, %.0f" % [x, z])
 				return Vector2(x, z)
@@ -598,7 +600,13 @@ func _old() -> void:
 	Play.S.slots[0] = {"it": "flintSpear", "n": 1}
 	Play.S.hand = 0
 	Play.wear()
-	await tp(o.x + 14.0, o.z + 6.0, o.x, o.z)
+	var from := Vector2(14.0, 6.0)            # from a side with open ground between: in a made world a burnt house may stand there
+	for k in 12:
+		var v := Vector2(14.0, 6.0).rotated(k * TAU / 12.0)
+		if range(2, 10).any(func(i): return Things.walls_near(o.x + v.x * i / 8.0, o.z + v.y * i / 8.0).any(func(w): return Geometry2D.get_closest_point_to_segment(Vector2(o.x, o.z) + v * i / 8.0, Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(Vector2(o.x, o.z) + v * i / 8.0) < 2.5)): continue
+		from = v
+		break
+	await tp(o.x + from.x, o.z + from.y, o.x, o.z)
 	await secs(1.5)
 	await pic("bear", {"dist": 6.0, "pitch": 0.12})
 	var lost := 0.0
@@ -768,7 +776,7 @@ func _open_way(b: Variant, held := NAN) -> float:
 ## Home again after the first landing: the houses stand whole, and Arnor has a word about it, once.
 func _back() -> void:
 	await _hour(10.0)
-	await to_green()      # on the big island's shore, far from home
+	await tp(green().x, green().y + 15.0, -9.0, 17.0)      # on the big island, far from home, his eyes on it
 	await secs(2.0)
 	want(Play.S.seen.has("landed"), "he has landed elsewhere")
 	want(not Houses.whole, "not while he looks that way")

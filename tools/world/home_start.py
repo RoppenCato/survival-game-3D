@@ -155,9 +155,9 @@ class Start(Isle):
         K, dw = s.K, np.hypot(s.x - s.wreck[0], s.z - s.wreck[1])
         s.H = np.where((s.C > 5) & (K < .5), np.maximum(s.H, .5), s.H)          # no hole down to the sea's height inland
         s.H = s.old.at(s.old.H, s.x, s.z) * K + s.H * (1 - K)
-        u, v = (s.x - s.wreck[0]) / np.maximum(dw, .1), (s.z - s.wreck[1]) / np.maximum(dw, .1)          # the land round her rises or falls to meet the heights of her old shore
+        u, v = (s.x - s.wreck[0]) / np.maximum(dw, .1), (s.z - s.wreck[1]) / np.maximum(dw, .1)          # the land round her rises or falls to meet the heights of her old shore (well in under what is laid over it, or a step is left in the ground)
         rim = s.wreck[0] + u * 18, s.wreck[1] + v * 18
-        s.H += np.where(dw > 16, s.old.at(s.old.H, *s.there(*rim)) - s._at(s.H, *rim), 0) * ss(78, 18, dw) * ss(1, 13, s.C) * (1 - K)
+        s.H += np.where(dw > 9, s.old.at(s.old.H, *s.there(*rim)) - s._at(s.H, *rim), 0) * ss(78, 18, dw) * ss(1, 13, s.C) * (1 - K)
         s.Kw = ss(24, 13, dw)
         s.H = s.old.at(s.old.H, *s.there(s.x, s.z)) * s.Kw + s.H * (1 - s.Kw)
         s.kept = np.maximum(K, s.Kw)
@@ -295,16 +295,26 @@ class Start(Isle):
             if q:
                 s.pond = (*q, r)
                 s.lake(*q, r, deep=2.4)
+        rock = []
         for _ in range(int(R.choice((1, 1, 2)))):                      # bare rock, the only walls there are
             q = s.spot(12, 17, 17, [(W, 48)] + wet(13) + [(c, 60) for c in s.crags], clear(13))
             if not q: continue
-            a, h = two(0, 3.14), two(3.6, 6.)
+            a, h = two(0, 3.14), two(5.2, 6.8)
             s.crags.append(q)
-            s.ridge([(q[0] + np.cos(a) * t * 9, q[1] + np.sin(a) * t * 9, h * k) for t, k in ((-1.2, .5), (-.2, 1.), (.8, .85), (1.5, .45))], 15., rock=1., ledge=3.2)
+            rock.append([(q[0] + np.cos(a) * t * 9 - np.sin(a) * u, q[1] + np.sin(a) * t * 9 + np.cos(a) * u, h * k) for t, u, k in ((-1.5, two(-4, 4), .5), (-.4, 0, 1.), (.7, two(-5, 5), .85), (1.5, two(-6, 6), .5))])
         for _ in range(int(R.integers(3, 6))):
             q = s.spot(10, 16, 16, wet(22) + [(W, 34)])
             if q: s.hill(*q, two(1.3, 2.6), two(32, 46))
         s.H = np.where(s.H > 7.5, s.H + (7.5 + (s.H - 7.5) * .4 - s.H) * (1 - s.kept), s.H)          # the knoll stays the one hill to look out from
+        n = s._own()
+        x, z = s.x + fbm(s.x, s.z, 14, n) * 3.5, s.z + fbm(s.x, s.z, 14, n + 3) * 3.5
+        wander = noise(s.x, s.z, 30, n + 6) * .4
+        for p in rock:                                                 # walls with ledges between, as the crag over the bog has always had them (start.py)
+            high = max(q[2] for q in p)
+            M = start.bumps(x, z, p, 4.6) * min(1., (9.2 - s._at(s.H, *p[1][:2])) / high)      # well under the knoll's top, wherever it stands
+            k = M / 3.4 + wander
+            f = k - np.floor(k)
+            s._add((M + ((np.floor(k) + .35 * f + .65 * ss(.45, .9, f) - wander) * 3.4 - M) * ss(2, 4, M) * .9) * ss(4, 22, s.C))
 
     def ways(s):
         """The way from the wreck to the farm, in bends, round what is wet or steep; and lanes through the woods, where nothing stands and nobody has trodden."""
@@ -375,6 +385,7 @@ class Start(Isle):
             p = out[k] + np.array((t[1], -t[0])) * (1 if n % 2 else -1) * two(9, 13)
             if s._at(s.Kb, *p) < .3: s.wood((*map(float, p), two(6.5, 9)), 'start_thicket', 1.)
         if s.bog: s.wood(s.bog, 'start_bog', 1.)
+        for c in s.crags: s.sow(_G('rockFormation', *range(1, 7)), 7, 'big', 2.6, (*c, 13.)).sow(_G('boulder', *range(1, 7)), 6, 'stone', 1.6, (*c, 17.))
         s.wild(f'start_{q.kind}', 1.)
         e = np.array(s.here(*EYE))                                     # from there the start screen looks along the shore (ui/title.gd): nothing close before it
         a = np.pi - .88 + s.turn
@@ -569,7 +580,8 @@ def lay(s):
     was = ('wreckedBoat', 'fishWeir', 'netTangle')
     w.more['J'] = {**o['J'], 'P': list(i.wreck), 'props': [q for q in o['J']['props'] if q[0] not in was]}
     w.plain.update(walls=i.old.info['walls'], wreck=[round(q, 2) for q in i.wreck])
-    w.last = getattr(w, 'last', []) + [lambda w: s.lacks.extend(f'the starter island: {q}' for q in lack(i))]
+    home = next(dict(q) for q in o['rooms'] if q['l'] == 0)      # Arnor's house is a room, as in the world that has always stood; the last of them, so that no village's room gets another number
+    w.last = getattr(w, 'last', []) + [lambda w: w.rooms.append(home), lambda w: s.lacks.extend(f'the starter island: {q}' for q in lack(i))]
 
 
 def lack(i):
@@ -620,7 +632,7 @@ def lack(i):
     trees = int(((along_ > 8) & (along_ < np.hypot(*(b - a)) - 25) & (by < 1.9)).sum())
     if trees < 5: out.append(f'the farm is seen from the wreck ({trees} trees before it)')
     way = np.array(w.way)
-    near = lambda d, *names: sum(1 for k, R in w.rows.items() if k.startswith(names) and not k.endswith('_bare') for r in R if r[15] < .5 and np.hypot(way[:, 0] - r[9], way[:, 1] - r[11]).min() < d and home[at((r[9], r[11]))])
+    near = lambda d, *names: sum(1 for k, R in w.rows.items() if k.startswith(names) and not k.endswith('_bare') for r in R if r[15] < .5 and i.x0 + 2 < r[9] < i.x1 - 2 and i.z0 + 2 < r[11] < i.z1 - 2 and np.hypot(way[:, 0] - r[9], way[:, 1] - r[11]).min() < d and home[at((r[9], r[11]))])          # (the other islands' are there as well)
     i.has = {k: near(d, *names) for k, d, names in (('branches', 22, ('branch',)), ('stones', 22, ('looseStone',)), ('berries', 45, ('berryBush',)), ('trees', 1e3, ('pine_', 'birch_', 'oak_')), ('bushes', 1e3, ('berryBush',)))}
     for k, least in (('branches', 20), ('stones', 24), ('berries', 14), ('trees', 620), ('bushes', 55)):
         if i.has[k] < least: out.append(f'{i.has[k]} {k}, {least} at the least')

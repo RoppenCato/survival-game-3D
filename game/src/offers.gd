@@ -389,8 +389,9 @@ func _at(t: Errand.Thing, kind: String, p: Vector2, yaw: float, work := "", home
 	return o
 
 ## Open ground, not before a door, and none of a cart's stand.
+## (A square may be free and a fence run through its corner: who fed the hens at Breihaug stood in it, and could not get loose till morning.)
 func _clear(p: Vector2, door := 2.0) -> bool:
-	return net.is_free(p.x, p.y) and Houses.room_at(p.x, p.y) == null and not q.doors.any(func(d: Array) -> bool: return Vector2(d[0], d[1]).distance_to(p) < door) \
+	return net.is_free(p.x, p.y) and not _walled(p + Vector2(0.02, 0.0), p) and Houses.room_at(p.x, p.y) == null and not q.doors.any(func(d: Array) -> bool: return Vector2(d[0], d[1]).distance_to(p) < door) \
 		and not g.has.get("stand", []).any(func(s: Errand.Place) -> bool: return Vector2(s.x - sin(s.yaw), s.z - cos(s.yaw)).distance_to(p) < 2.4)
 
 ## Beside his own door: who sweeps before it stands at its side and looks along the front; and the nail his lantern hangs on, in the wall a pace from the doorpost (not in a town, which has its own lanterns).

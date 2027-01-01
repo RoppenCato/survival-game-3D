@@ -95,7 +95,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T117 | **People in the wild** (`docs/state/wayside.md`): fifteen meetings in the three waters; on the big island about one in ten minutes, at least 8 minutes between two he does not know, none on the starter island. Nothing harms them; a meal given to the poor family by the boat mends their roof. | Keep; one number each. |
 | T118 | **Fishing** (`docs/fishing.md`): no gauge, the line never parts, only doing nothing loses a fish; small ones come in on the left button alone, the great ones are leant against with A and D; health and breath mend while he waits. The old pike is a quest of its own after Gamli's first, let go or kept, both good. | Keep, and feel it by hand. |
 | T119 | **A bed for a guest** in every village, and none for him in a bed somebody lies in; **the city's market** is full from half past nine to two, and quiet the rest of the day. | Keep. |
-| T120 | **What villages ask for, for as long as one plays** (Robin, 2027-01-01: two or three new tasks in near villages every few days): whether I build it next, and in the way `docs/village-tasks.md` has it. | Yes, after the new worlds can be chosen: ten kinds at home first, in the first world. |
+| T120 | **What makes one want to do things in the world without being asked** (Robin, 2027-01-01, instead of many random quests): which of the eight ideas in `docs/reasons-to-play.md`, and whether I begin. | 1 and 2 together: a craft grows in his hands by steps, as with the beasts, and people talk about what he has done. Then things half made that one sees and can finish, one village first. |
 
 **To decide**
 

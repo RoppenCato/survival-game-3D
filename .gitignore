@@ -16,3 +16,6 @@ game/override.cfg
 /game/data/new*/
 /game/data/castles/
 /game/data/home[0-9]*/
+# but those a new game can be given (game/data/stock.json): never made again, for somebody's save stands in them
+!/game/data/home[1-9]/
+!/game/data/home1[0-2]/

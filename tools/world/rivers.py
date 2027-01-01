@@ -624,7 +624,13 @@ def there(water, courses):
         l = Laid(water, info, i)
         W = np.zeros(l.H.shape)
         for c in courses:
-            if c['isle'] == i: W = np.maximum(W, lay(l, w, c)[0])
+            if c['isle'] != i: continue
+            k, course = lay(l, w, c)
+            W = np.maximum(W, k)
+            if 'then' in c:                                                 # what its water makes its own there: a bridge (home_big.py)
+                was = l.H.copy()
+                c['then'](l, w, course)
+                W = np.maximum(W, np.clip(blur((np.abs(l.H - was) > .02).astype(float), 2) * 2, 0, 1))
         l.save()
         far(water, info, l, W)
         k = next(k for k, q in enumerate(sq) if q[0] == i)

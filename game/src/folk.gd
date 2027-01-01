@@ -1503,6 +1503,7 @@ static func near(p: Vector3, yaw: Variant = null, asks := []) -> Variant:
 		var d: float = q.d - (0.5 if q == had else 0.0)
 		var off := 1.0 if yaw == null else cos(angle_difference(yaw, atan2(q.x - p.x, q.z - p.z)))
 		d += (1.0 - off) * 1.4
+		if yaw != null: d -= 1.1 * smoothstep(0.95, 0.985, off)      # whom he looks straight at answers, whoever sits beside that one: Gorm with a quest answered for Old Aslak on the same log
 		if q in asks: d -= 0.9 * smoothstep(0.70, 0.95, off)      # one with a mark comes first only when he faces that one: Bergljot at his side answered for Grima before him (Roy)
 		elif q.st == "stay" and q.spot != null and q.spot == q.at: d -= 0.7 * smoothstep(0.70, 0.95, off)      # and who keeps the stall he looks at before a buyer beside him
 		if d < m:

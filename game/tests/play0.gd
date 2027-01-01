@@ -344,9 +344,10 @@ func _cross() -> void:
 	key(KEY_W)
 	var t := 0
 	var sea := _sea_to(green())      # out of the bay and round its point, then east, as the water lies
+	var there := false
 	while Play.S.aboard == 1 and t < 9000:
 		t += 1
-		var there: bool = sea.get(Vector2i(roundi(bo.x / SEA), roundi(bo.z / SEA)), 99) < 2
+		there = sea.get(Vector2i(roundi(bo.x / SEA), roundi(bo.z / SEA)), 99) < 2 or there and Land.coast(bo.x, bo.z) > -8.0      # (the last metres to the beach are no sea of his)
 		if absf(bo.v) < 1.2 and t > 400 and there and await use("Step ashore"): break
 		var to: float = atan2(green().x - bo.x, green().y - bo.z) if there else _course(sea, bo)
 		var d := wrapf(to - bo.yaw, -PI, PI)

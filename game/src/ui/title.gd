@@ -12,6 +12,9 @@ var _games: Array = []
 var _slot := 1
 var _anew := false                ## another world than the one he had last
 var _worlds: Array[Button] = []
+var _seeds: Array[Button] = []    ## of a new world: any, the first one, or one by its seed (Robin, 2027-01-01: "Arent worlds usually created with seeds?")
+const ANY := "any"
+var _seed := ANY
 var _chapter := 0
 var _sure := -1               ## the game he has been asked about before it is thrown away
 var _first: VBoxContainer
@@ -178,10 +181,31 @@ func _page_new() -> Control:
 		b.size = Vector2(212, 38)
 		b.add_theme_font_size_override("font_size", 18)
 		_worlds.append(b)
+	for w: String in [ANY] + Worlds.stock():
+		var b := button(p, "Any" if w == ANY else Worlds.said(w), func():
+			_seed = w
+			_fill_new(), "Chip")
+		b.toggle_mode = true
+		b.set_meta("seed", w)
+		b.add_theme_font_size_override("font_size", 17)
+		_seeds.append(b)
+	_lay_seeds()
 	var back := button(p, "Back", _turn.bind("first"))
 	back.position = Vector2(60, 402)
 	back.size = Vector2(130, 48)
 	return p
+
+## In one row under the board, for as long as a new world is asked for.
+func _lay_seeds() -> void:
+	var gap := 4.0
+	var wide := _seeds.map(func(b: Button) -> float: return maxf(b.get_combined_minimum_size().x, 70.0 if b.get_meta("seed") == ANY else 38.0))
+	var x := 126.0
+	var left: float = BOARD.x - 54.0 - x - wide.reduce(func(a: float, w: float) -> float: return a + w + gap, 0.0)      # what is over goes to them all
+	if left > 0.0: wide = wide.map(func(w: float) -> float: return w + minf(left / wide.size(), 12.0))
+	for i in _seeds.size():
+		_seeds[i].position = Vector2(x, BOARD.y + 21)
+		_seeds[i].size = Vector2(wide[i], 38)
+		x += wide[i] + gap
 
 func _name_him(new := false) -> void:
 	if new or _name.text.strip_edges() == "":
@@ -207,6 +231,9 @@ func _fill_new() -> void:
 	for i in 2:
 		_worlds[i].visible = Worlds.stock().size() > 1
 		_worlds[i].set_pressed_no_signal(_anew == (i == 1))
+	for b in _seeds:
+		b.visible = _anew and _worlds[1].visible
+		b.set_pressed_no_signal(b.get_meta("seed") == _seed)
 	_begin.disabled = _name.text.strip_edges() == ""
 	_show.queue_redraw()
 
@@ -215,7 +242,7 @@ func _start() -> void:
 	var who := _name.text.strip_edges()
 	var c := _chapter
 	var last = _last()
-	var w: String = Worlds.draw(n) if _anew else last.world if last else Worlds.ALWAYS
+	var w: String = Worlds.draw(n, null if _seed == ANY else _seed) if _anew else last.world if last else Worlds.ALWAYS
 	UI.leave_for(func(): Main.it.new_game(n, who, c, w))
 
 # ---- the other games ----
@@ -285,6 +312,11 @@ func _paint(c: Control) -> void:
 		UiLook.box_on(c.get_canvas_item(), Rect2(o + Vector2(36, 26), Vector2(BOARD.x - 72, 338)), "vellum", "card", false)
 		UiLook.write(c, STARTS[_chapter][2], Vector2(mid, o.y + 214), 21, UiLook.INK, UiLook.italic, 0.5)
 		var g = _games[_slot - 1]
+		if _anew and _worlds[1].visible:
+			var r := Rect2(o + Vector2(36, BOARD.y + 8), Vector2(BOARD.x - 72, 64))
+			UiLook.nine(c, "shadow", r.grow(16.0))
+			UiLook.nine(c, "well", r)
+			UiLook.write(c, "Seed", Vector2(r.position.x + 24, r.get_center().y + 7), 20, Color("fbeecb"), UiLook.medium)
 		if g: UiLook.write(c, "%s's game is lost when this one begins" % (g.name if g.name else "That"), Vector2(mid, o.y + 352), 19, UiLook.RUBRIC, UiLook.medium, 0.5)
 	elif _page == "others":
 		for i in 3:
@@ -298,6 +330,6 @@ func _paint(c: Control) -> void:
 			var x := r.get_center().x
 			UiLook.put(c, "sign_home" if g.chapter else "sign_wreck", Vector2(x, r.position.y + 78), 2.2)
 			UiLook.write(c, g.name if g.name else "Nameless", Vector2(x, r.position.y + 166), 30, UiLook.INK, UiLook.bold, 0.5)
-			UiLook.write(c, "Its world is not here" if g.lost else "Day %d" % g.day, Vector2(x, r.position.y + 198), 21, UiLook.SOFT, UiLook.italic, 0.5)
+			UiLook.write(c, "Its world is not here" if g.lost else "Day %d%s" % [g.day, ", seed " + g.world if g.world else ""], Vector2(x, r.position.y + 198), 21, UiLook.SOFT, UiLook.italic, 0.5)
 			var m := int(g.get("played", 0.0) / 60.0)
 			UiLook.write(c, "%d h %02d min" % [m / 60, m % 60], Vector2(x, r.position.y + 226), 19, UiLook.SOFT, UiLook.italic, 0.5)

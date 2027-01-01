@@ -191,7 +191,7 @@ def farms(p, g, r, S, lane_):
     for n in range(many):
         craft = crafts[n]
         rank = 2 if n == 0 else int(r.choice((0, 1, 1, 2))) if n < 4 else int(r.choice((0, 0, 1, 1)))
-        F = farm(w, r, craft, rank, n == 0, n == 0 and many > 6)
+        F = farm(w, r, craft, rank, n == 0, n == 0 and many > 6 and S.get('hall', True))
         W, D = (w.building(F[0][0], F[0][5])[k] for k in 'wd')
         yard = [(u * W, D / 2 + v) for u in (-.35, 0, .35) for v in (3, 6)]
         best, at = -1e9, None
@@ -533,9 +533,10 @@ def people(p, r, F):
 
 # ---------------------------------------------------------------- all of it
 
-def village(isle, x, z, seed, size='village', place=None):
-    """Lets a village grow about (x, z). isle: an island whose land is shaped and has no wild yet. place: one that is there already (its name, who lives there), or None. Gives the place."""
-    S = SIZES[size]
+def village(isle, x, z, seed, size='village', place=None, down=None, first=None):
+    """Lets a village grow about (x, z). isle: an island whose land is shaped and has no wild yet. place: one that is there already (its name, who lives there), or None. Gives the place.
+    size: a row of SIZES by its name, or a row of one's own. down: where its lane goes from the middle, if not to the nearest shore: then it has no jetty. first(place, its lane): sets down what is to have its ground before the farms."""
+    S = SIZES[size] if isinstance(size, str) else size
     r = np.random.default_rng(int(seed) * 10007 + 71)
     w = isle.w
     g = Ground(isle, x, z, S['out'])
@@ -543,25 +544,30 @@ def village(isle, x, z, seed, size='village', place=None):
     p.focus = (x, z)
     n0 = len(isle.todo)
     p.hearth(x, z, seats=4 if size == 'farm' else 6)
-    inn, down = lane(g, r, S['out'])
+    given = down is not None
+    if given: g.to = np.subtract(down[-1], (x, z)) / max(1., float(np.hypot(*np.subtract(down[-1], (x, z)))))
+    inn, to = lane(g, r, S['out'])
+    down = down or to
     wide = 2.0 if size == 'farm' else 2.6
     if down is None: isle.road(inn, wide, 'earth', steep=.2, keep=False)
     else: isle.road(inn + down[1:], wide, 'earth', steep=.22, keep=False)
     L = along(np.array(inn + (down[1:] if down else []), float), 3.)[:, :2]
     isle.busy |= np.hypot(isle.x - x, isle.z - z) < (6.5 if size == 'farm' else 9.5)      # the middle stays open
-    if down and g.sea and g.sea < S['out'] + 60: shore_front(p, g, r, S, down)
+    p.lane = L
+    if first: first(p, L)
+    if down and not given and g.sea and g.sea < S['out'] + 60: shore_front(p, g, r, S, down)
     F = farms(p, g, r, S, L)
     fields = land(p, g, r, S, F)
-    if size != 'farm': p.put('butcherTable', x + float(r.uniform(4.2, 5)), z + float(r.uniform(2.6, 3.6)), 210 + float(r.uniform(-20, 20)))
+    if size != 'farm' and not S.get('table'): p.put('butcherTable', x + float(r.uniform(4.2, 5)), z + float(r.uniform(2.6, 3.6)), 210 + float(r.uniform(-20, 20)))
     people(p, r, [f['lots'] for f in F])
     p.sound('orchard' if not g.sea else 'field', x, z, 36)
     if p.lots:
-        Y = farmyards.dress(p, seed=int(seed) * 31 + 5, south=w.about.get('region') != 'home' and bool(w.about.get('warm', .5) > .35), stall=S['stall'], maker=functools.partial(Grown, fields=fields))
+        Y = farmyards.dress(p, seed=int(seed) * 31 + 5, south=not w.id.startswith('home') and bool(w.about.get('warm', .5) > .35), stall=S['stall'], maker=functools.partial(Grown, fields=fields))
         p.stock = Y.pens + [['hen', round(x + 5, 1), round(z + 4, 1), int(r.integers(2, 6)), 5.]]
         q = Y.open_(18, S['out'] + 12)
         if q[2] > 4: p.stock.append([str(r.choice(('sheep', 'sheep', 'cow'))), round(q[0], 1), round(q[1], 1), int(r.integers(2, 5)), 8.])
     p.farms = len(F)
-    print(f'{p.name}: {size}, {len(F)} farms, {len(p.lots)} houses' + ('' if not g.sea else f', the water {g.sea:.0f} m off'))
+    print(f'{p.name}: {size if isinstance(size, str) else S["role"]}, {len(F)} farms, {len(p.lots)} houses' + ('' if not g.sea else f', the water {g.sea:.0f} m off'))
     return p
 
 

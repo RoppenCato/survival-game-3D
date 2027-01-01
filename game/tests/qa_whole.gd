@@ -50,6 +50,11 @@ func _day() -> void:
 func _night() -> void:
 	Play.S.day.t = 21.0
 	var b: Dictionary = Village.beds[0]
+	await tp(b.x + 1.0, b.z + 0.4, b.x, b.z)
+	await secs(2.0)
+	for q: Dictionary in Village.beds.slice(0, 20):      # one nobody lies in: a traveller looks for a free bed
+		if not Rest.rows(b, true)[0].why: break
+		b = q
 	if Ch1.home(): b = Ch1.home().bed
 	await tp(b.x + 1.0, b.z + 0.4, b.x, b.z)
 	for a in 8:
@@ -545,7 +550,7 @@ func _ship() -> void:
 	await tp(g.x + 2.0, g.z, g.x, g.z)
 	say("   a slip costs %s" % [Builder.price("slip")])
 	await _pick("stone", 4, ["loose"], [1])
-	if not await _lay("slip", g.x, g.z, g.a): return
+	if not await _lay("slip", g.x, g.z, g.a, g.y): return
 	for i in 2:
 		if Play.count("wood") < 8: await wood(14, "wood", "", 0.0)
 		await idle()

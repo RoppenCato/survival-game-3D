@@ -645,6 +645,7 @@ static func _let_live(R: RandomNumberGenerator, l: Dictionary, n: int, kind: Str
 		var z: float = l.cz + (R.randf() - 0.5) * 2.0 * l.r
 		if Land.coast(x, z) < 14.0 or Village.place_at(x, z, 75 if kind == "deer" else 62) or mouth and _dist(mouth, {"x": x, "z": z}) < 40.0: continue
 		if Things.near(x, z).any(func(q): return absf(q[0] - x) < 2.0 and absf(q[1] - z) < 2.0): continue
+		if Waters.world != "" and Heights.high.any(func(q): return q.mark == "varde" and Vector2(q.x - x, q.z - z).length() < 45.0): continue      # none has its bed by the mountain's varde, where he stands and looks out
 		var y := Land.height(x, z)
 		if [Vector2(4, 0), Vector2(-4, 0), Vector2(0, 4), Vector2(0, -4)].any(func(o): return absf(Land.height(x + o.x, z + o.y) - y) > 3.4): continue
 		var apart := 34.0 if t < 500 else 22.0

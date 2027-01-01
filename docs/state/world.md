@@ -25,6 +25,7 @@ mountain and the starter island, which are shaped here ("How the land is made");
 
 ## How the land is made (2026-12-28)
 
+**The first world is Robin's and stays** (2027-01-01): `world.sh` goes only with `FIRST=yes` before it, for what it makes is no longer quite what stands (Gordon, 2027-01-01: 97 rows on the big island differ).
 `sh tools/world/world.sh` (half a minute) makes the whole of home water anew out of `assets/world/` (the lands as they were taken over; since 2026-12-28 the source of every island, changed only by these scripts) and lays it in `game/data/`; then `settle.sh` (it wants the gate: `LIGHT=1 GODOT="--headless" sh tools/world/world.sh` goes while somebody plays), `heights.py` and last `keep.py`, by which whatever can be gathered keeps its number.
 **To change a land, change its script and run that;** nothing of the land in `game/data/` is edited, and what `pack.js` and `pack_home.js` write there is no longer what the game has.
 

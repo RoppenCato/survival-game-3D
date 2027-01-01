@@ -17,6 +17,17 @@ KEPT = [('oak_1', 140)]                           # it stands on the bank over t
 OLD = [(362.4, 48.4), (361.2, 45.2)]              # a scrap of the old bare way straight up the bank
 
 EARTH = (.96, .95, .95)
+DX = DZ = 0.                                      # how far all this is moved: to where the corner of his house is in a world out of a number (home_big.py)
+
+
+def moved(x, z):
+    """His yard laid out elsewhere, the house's north-western corner at x, z; never turned. Every number here is as it is in the world that has always stood."""
+    global DX, DZ, MID, SLIP, TAR, WAY, KEPT, OLD
+    u, v = x - (MID[0] - WIDE / 2), z - (MID[1] - DEEP / 2)
+    DX, DZ = DX + u, DZ + v
+    MID, TAR = (MID[0] + u, MID[1] + v), (TAR[0] + u, TAR[1] + v)
+    SLIP = SLIP[0] + u, SLIP[1] + v, SLIP[2] + v
+    WAY, KEPT, OLD = [(a + u, b + v, y) for a, b, y in WAY], [], []
 
 
 def yaw(a): return np.array([[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]])
@@ -155,6 +166,9 @@ def raise_it(w):
 def out_of(x, z, x0, x1, z0, z1): return np.hypot(np.maximum(np.maximum(x0 - x, x - x1), 0), np.maximum(np.maximum(z0 - z, z - z1), 0))
 
 
+def by(x0, x1, z0, z1): return x0 + DX, x1 + DX, z0 + DZ, z1 + DZ
+
+
 def yard(z): return FOOT + (FLOOR - .05 - FOOT) * np.clip((z - SLIP[1]) / (SLIP[2] - SLIP[1]), 0, 1)
 
 
@@ -167,7 +181,7 @@ def shaped(l):
         """T within d <= 0, and over the breadth its own height wants into H."""
         k = 1 - ss(0, 1, d / np.minimum(least + steep * np.abs(T - H), 8))
         return H + (T - H) * k
-    H = lay(H, yard(z), np.maximum(0, out_of(x, z, 348.2, 356.3, 44.5, 56) + n * .6))
+    H = lay(H, yard(z), np.maximum(0, out_of(x, z, *by(348.2, 356.3, 44.5, 56)) + n * .6))
     P = along(np.array(WAY), .4)
     D, K = to_line(x, z, P, 14)
     H = lay(H, P[K, 2], np.maximum(0, np.minimum(D, 40) - 1.0 + n * .3), 1.6, 1.2)
@@ -178,7 +192,7 @@ def taken(x, z):
     """How far a place is from what the yard uses."""
     P = along(np.array(WAY), .5)
     d = np.min([np.hypot(x - p[0], z - p[1]) for p in P], 0) - 1.3
-    return np.minimum(np.minimum(d, out_of(x, z, 340, 356, 53.0, 64.2)), out_of(x, z, 347, 357, 40, 56))
+    return np.minimum(np.minimum(d, out_of(x, z, *by(340, 356, 53.0, 64.2))), out_of(x, z, *by(347, 357, 40, 56)))
 
 
 def ground(l, w):
@@ -228,11 +242,11 @@ def trodden(l):
     """Bare earth where he works and walks, over the grass; the old way straight up the bank is grass again."""
     x, z = l.grid_s()
     e = noise(x, z, 2.7, 511) * .5 + noise(x, z, 8, 512) * .4 + noise(x, z, 1.1, 513) * .18
-    E = l.S[..., 0] * ss(2.4, 4.5, np.min([np.hypot(x - a, z - b) for a, b in OLD], 0))
+    E = l.S[..., 0] * (ss(2.4, 4.5, np.min([np.hypot(x - a, z - b) for a, b in OLD], 0)) if OLD else 1.)
     D, _ = to_line(x, z, along(np.array(WAY)[:, :2], .4), 6)
     E = np.maximum(E, 215 * (1 - ss(.55, 1.55, np.minimum(D, 99) + e * .8 - .35)))
-    E = np.maximum(E, 228 * (1 - ss(-.4, 1.5, out_of(x, z, 341, 355.8, 56, 62.8) + e * 1.3)))                       # the house, and a broad threshold before it
-    E = np.maximum(E, 222 * (1 - ss(.2, 2.6, out_of(x, z, 350.4, 354.8, 47.5, 56) + e * 2.2)))                     # round the ship
+    E = np.maximum(E, 228 * (1 - ss(-.4, 1.5, out_of(x, z, *by(341, 355.8, 56, 62.8)) + e * 1.3)))                       # the house, and a broad threshold before it
+    E = np.maximum(E, 222 * (1 - ss(.2, 2.6, out_of(x, z, *by(350.4, 354.8, 47.5, 56)) + e * 2.2)))                     # round the ship
     E = np.maximum(E, 225 * (1 - ss(.7, 2.0, np.hypot(x - TAR[0], z - TAR[1]) + e * 1.2)))                                # round the tar
     E *= ss(.75, 1.25, l.at(l.H, x, z) + e * .1)                                                                      # the beach is sand
     l.S[..., 0] = np.clip(np.round(E), 0, 255)

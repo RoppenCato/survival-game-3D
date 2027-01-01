@@ -84,6 +84,7 @@ func _load_after() -> void:
 	for i in 60:
 		await step()
 		if h().swim or h().p.y < -0.3: under += 1
+	say("at %.1f, %.1f (left at %.1f, %.1f), world \"%s\", the ground %.2f, ice %.2f, on %s" % [h().p.x, h().p.z, _was.at.x, _was.at.y, Waters.world, Land.height(h().p.x, h().p.z), Ice.at(h().p.x, h().p.z), h().get("on")])
 	want(under == 0 and Ice.over(), "loaded, he stands on the ice he stood on (%d frames of 60 in the water): y %.2f, health %.0f of %.0f" % [under, h().p.y, Play.S.hp, _was.hp])
 	want(dist(_was.at.x, _was.at.y) < 0.5, "and where he stood")
 	want(Ice._job < 0 or Ice.it._mat != null, "the ice is drawn")
@@ -231,7 +232,7 @@ func _carried() -> void:
 		key(KEY_W, false)
 		want(h().swim, "through the ice with it")
 		await secs(0.5)
-		want(Fight.carrying() == null and b.p.y > -0.3, "it lies on the ice: y %.2f, ice %.2f, %.1f m from him" % [b.p.y, Ice.at(b.p.x, b.p.z), b.p.distance_to(h().p)])
+		want(Fight.carrying() == null and b.p.y > -0.3, "it lies on the ice: y %.2f, ice %.2f, %.1f m from him%s" % [b.p.y, Ice.at(b.p.x, b.p.z), b.p.distance_to(h().p), ", still on his shoulders" if Fight.carrying() else ""])
 	Play.S.season = "spring"
 	await secs(14.0)
 	say("in spring it lies at y %.2f (sea bed %.2f), state %s" % [b.p.y if is_instance_valid(b) else NAN, Land.height(q.x, q.y), b.st if is_instance_valid(b) else "gone"])

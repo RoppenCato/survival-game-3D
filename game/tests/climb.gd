@@ -29,6 +29,6 @@ func play() -> void:
 	if home:
 		want(stuck == 0, "from the wreck to the farm in %.0f s, stuck %d times" % [secs_played - t, stuck])
 		return
-	want(stuck == 0 and h().p.y > 130.0, "on the top, %.0f m, after %.0f s, stuck %d times" % [h().p.y, secs_played - t, stuck])
+	want(stuck == 0 and h().p.y > (130.0 if Waters.world == "" else 112.0), "on the top, %.0f m, after %.0f s, stuck %d times" % [h().p.y, secs_played - t, stuck])
 	want(Vector2(h().p.x, h().p.z).distance_to(Ch1.LOOKOUT) < 6.0, "the great cairn is there: " + label())
 	await pic("top", {"dist": 7.0, "pitch": 0.1})

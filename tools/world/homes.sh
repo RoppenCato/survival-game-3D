@@ -13,4 +13,4 @@ else
   LIGHT=1 GODOT="--headless" bake bake=join | tee "$o/said.txt"      # a house left out of the three lists above is named here
 fi
 grep -q "^\[.*written:" "$o/said.txt" || { echo "HOMES: nothing written, the world is as it was"; exit 1; }
-python tools/world/homes.py shapes && sh tools/world/world.sh
+python tools/world/homes.py shapes && sh tools/world/world.sh      # the last lays Robin's own world anew: only with FIRST=yes before the command

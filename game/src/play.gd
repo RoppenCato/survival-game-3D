@@ -879,6 +879,7 @@ static func save() -> void:
 ## What the parts of the world know of themselves is written into S.
 static func pack() -> void:
 	var h = hero()
+	S.world = Waters.world      # the world he stands in, whoever made S: a save never leads into another
 	if not S.aboard and not h.fixed and not Cave.inside() and not Ship.on_deck(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
 	S.helm = [Ship.at().x, Ship.at().z, Ship.at().yaw] if S.aboard == 3 and Ship.at() else null      # saved under way he is at her helm again, not back on the quay he left from
 	S.fog = UI.fog()

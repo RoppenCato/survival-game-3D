@@ -394,7 +394,7 @@ static func ground(net: Net, l: Land.Isle, s: Site) -> Errand.Ground:
 	o.l = l
 	o.g = Errand.Ground.new()
 	o.g.net = net
-	o.q = {"homes": [], "things": s.uses.map(func(t: Array) -> Array: return t + [Land.high_on(l, t[1], t[2])])}
+	o.q = {"homes": [], "more": {}, "things": s.uses.map(func(t: Array) -> Array: return t + [Land.high_on(l, t[1], t[2])])}
 	o._things()
 	for e: Array in s.spots:
 		var p: Errand.Place = e[1]
