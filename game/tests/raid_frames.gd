@@ -1,6 +1,6 @@
 extends RaidBot
 ## The frame rate with a whole place awake and men at each other all round him, in real time, the eye going round:
-##   W=3440 H=1440 T=160 sh tools/run.sh ground=raid place=vesterborg crew=12 hour=13 bot=raid_frames most=120 [out=C:/folder]      (nobody else on the card)
+##   W=3440 H=1440 T=160 sh tools/run.sh ground=raid place=vesterborg crew=12 hour=13 bot=raid_frames most=120 [out=C:/folder] [slow=1: tells of each slow frame]      (nobody else on the card)
 
 func play() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -41,6 +41,7 @@ func _spell(name_: String, s: float, shot := false) -> void:
 		main.step(minf(dt, 0.05))
 		L.append(dt * 1000.0)
 		C.append((Time.get_ticks_usec() - u) / 1000.0)
+		if main.args.has("slow") and dt > 0.025: say("    slow: %.0f ms at %.2f s of it; our code the frame before %.1f, this one %.1f; on the processor for drawing %.1f, setting up %.1f; sets of pipelines %s" % [dt * 1000.0, (u - t0) / 1e6, C[-2] if C.size() > 1 else 0.0, C[-1], RenderingServer.viewport_get_measured_render_time_cpu(id), RenderingServer.get_frame_setup_time_cpu(), [Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)]])
 		card += RenderingServer.viewport_get_measured_render_time_gpu(id)
 		close = maxi(close, Raid.fighters().filter(func(m: RaidMen) -> bool: return m.b.st in ["wind", "strike", "close"]).size())
 	var n := L.size()

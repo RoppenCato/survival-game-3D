@@ -75,7 +75,7 @@ beast that hunts him chooses them. A child is never struck at by anything. In a 
 9. A new world has whichever of home's seven its land has room for (world 7: four of them).
 
 **What it costs:** 0.05 to 0.8 ms a picture beside them, a hundredth of that from afar; 4 to 10 ms in the one picture in which their ground is laid, 185 m off. At 3440 by 1440 with and without them by turns, three times each, the card shared with others' games: camp 96, 55, 99 a second with, 56, 58, 111 without; the heap 112, 62, 116
-and 62, 63, 94; the woodcutter 80, 46, 80 and 46, 47, 45. What the others did outweighs what these cost; with the card free it is not measured.
+and 62, 63, 94; the woodcutter 80, 46, 80 and 46, 47, 45. What the others did outweighs what these cost; measured since with the card free: `CLAUDE.md`, "Frame time".
 
 **The boat's evening** (`WaysideBoat`): the line and the rope are taken in, they row home by `home`, she is laid at the free side of the jetty (`berth`, chosen by `tools/world/wayside.py`: deep enough, clear of the boats that lie there, never under the boards), the oars laid in 5 m before; Halli steps up first,
 then Ref with the basket of fish, and both walk to the village's fire. She lies there until he is away or has slept. Lies one of his own boats in her place, they stay off it. Others' rowing boats, those met at sea too, leave a faint wake (`boat_wake.gdshader`).

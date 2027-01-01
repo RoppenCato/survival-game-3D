@@ -53,7 +53,9 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 - The lair under Skuggaby is hard in chapter 1's gear: a player of script stood in 17 of 24 tries. If it is too hard, the first crawler's `dm` is the number to lower.
 - The byres at home stand empty: no cow comes home.
 - **The cave's wolves go round the stones to him since 2027-01-01** and two at once bite harder than before: who only hammers wins two times of three, it was nearly always. `kin.gd` has the numbers.
-- **Life in the villages, small things**: nobody milks yet; no errand has a sound of its own; a dog may walk between two who wrestle; frame time in the villages and the city not measured with the card free since the people came.
+- **Life in the villages, small things**: nobody milks yet; no errand has a sound of its own; a dog may walk between two who wrestle.
+- **Frame rate measured with the card free on 2027-01-01** (`CLAUDE.md`, "Frame time"): as fast as before the people came; the slowest is the north's thickest wood, 65 a second.
+- **One of the longer tests is out of date**: `wayne3 night` walks the south by streets that were moved when the city was built anew (2026-12-31), and loses its way. `play2` covers the same errands and is right.
 - **Off a moored ship at a walk** (X) one leap does not always carry him over her high side (Dagnysnes, `bot=tops_test only=boat`); at a run it does. So since before 2026-12-31.
 
 ## After this, when Robin has played
