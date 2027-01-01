@@ -36,6 +36,7 @@ func _ground(n: int, wide: float, times: int) -> Errand.Ground:
 			T.full = o.get("full", false)
 			var at := Vector2(r.randf_range(-wide, wide), r.randf_range(-wide, wide)) / 2.0
 			if home: at = Vector2(home.x, home.z) + Vector2(r.randf_range(-3, 3), r.randf_range(-3, 3))
+			T.at = at      # as Offers does: nobody is set down for a talk where goods are sold
 			for j in o.get("at", 2):
 				var p := Errand.Place.new()
 				p.x = at.x + j * 0.9
@@ -214,4 +215,4 @@ func _look(g: Errand.Ground, what: String) -> void:
 			if a.place == b.place: _fault("%s: two at one place, %s and %s" % [what, a.act, b.act])
 			var d := Vector2(a.place.x, a.place.z).distance_to(Vector2(b.place.x, b.place.z))
 			if a.here and b.here and d < 0.6 and a.mate != b: _fault("%s: two in one another, %s and %s" % [what, a.act, b.act])
-			if a.act == b.act and a.act != "stroll" and a.fellow != b and int(Acts.ALL[a.act].get("with", 1)) < 2 and not (a.act == "wares" and g.stalls.size() > 2) and a.here and b.here and d < Acts.ALIKE and a.place == Errand._main(a.steps, a.at) and b.place == Errand._main(b.steps, b.at): _fault("%s: two alike within sight, %s" % [what, a.act])
+			if a.act == b.act and a.act != "stroll" and a.fellow != b and int(Acts.ALL[a.act].get("with", 1)) < 2 and not (a.act in ["wares", "market"] and g.stalls.size() > 2) and a.here and b.here and d < Acts.ALIKE and a.place == Errand._main(a.steps, a.at) and b.place == Errand._main(b.steps, b.at): _fault("%s: two alike within sight, %s" % [what, a.act])

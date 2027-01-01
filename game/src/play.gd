@@ -710,8 +710,7 @@ static func new_day(p: Variant) -> void:
 static func sleep(b: Dictionary) -> void:
 	var h = hero()
 	hush()
-	var a := Rest.along(b)
-	h.fixed = {"x": b.x + sin(a) * 0.9, "y": b.y + Rest.high(b), "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
+	h.fixed = Rest.laid(b)
 	S.away = true
 	wear()
 	S.bed = {"x": b.x, "y": b.y, "z": b.z}

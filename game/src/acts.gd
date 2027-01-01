@@ -8,6 +8,7 @@ extends RefCounted
 ##   own    whose work it is before others': three times as often
 ##   w      how often by day, against the others (1 is usual); eve: how often of an evening; wet: how often in the rain; 0 (never) if it does not say
 ##   h      the hours it may begin, by each one's own clock; best: the hours it mostly does, three times as often
+##   fair   how often in the market's hours, where there is a market (Errand.fair); with it the row is only that hour's when w is 0
 ##   when   the seasons, if not all
 ##   again  hours before the same one does it again (3); day: how often a day at the most
 ##   with   so many may be at it at once in one view, together; else one within ALIKE metres. Whoever sees others at it comes rather
@@ -158,11 +159,20 @@ const ALL := {
 		{"to": "wares", "do": "", "t": [3.4, 4.6]},
 		{"to": "behind", "later": true, "do": "show_wares", "t": [22, 36]},
 		{"to": "stool", "later": true, "t": [40, 70], "maybe": true}]},
-	"wares": {"who": ["all"], "not": ["keeper", "arms", "child"], "own": ["great", "woman"], "w": 1.0, "h": [8.4, 18.4], "best": [9.6, 12.0], "again": 3.5, "steps": [
+	"wares": {"who": ["all"], "not": ["keeper", "arms", "child"], "own": ["great", "woman"], "w": 1.0, "fair": 0.0, "h": [8.4, 18.4], "best": [9.6, 12.0], "again": 3.5, "steps": [
 		{"to": "wares", "load": "basket", "t": [16, 26], "r": 170},
 		{"to": "deal", "by": "last", "r": 4, "do": "bargain", "asks": ["behind", "mine"], "t": [4, 8], "maybe": true},
 		{"to": "wares", "by": "last", "load": "basket", "other": true, "t": [14, 22], "maybe": true, "r": 40},
 		{"to": "door", "own": true, "load": "basket", "do": "set_down", "t": [1.2, 1.8], "maybe": true}]},
+	# ---- the market's hours (Errand.fair): out on the paving, where there are so many stalls that it is a market
+	"market": {"who": ["all"], "not": ["keeper", "arms", "child"], "w": 0.0, "fair": 15.0, "h": [8.6, 14.4], "again": 0.0, "twice": true, "key": "wares", "steps": [
+		{"to": "wares", "load": "basket", "t": [22, 36], "r": 170},
+		{"to": "deal", "by": "last", "r": 4, "do": "bargain", "asks": ["behind", "mine"], "t": [4, 8], "maybe": true},
+		{"to": "wares", "by": "last", "load": "basket", "other": true, "t": [20, 32], "maybe": true, "r": 50}]},
+	"knot": {"who": ["all"], "not": ["keeper", "arms", "child"], "w": 0.0, "fair": 10.0, "h": [8.6, 14.4], "again": 0.0, "twice": true, "with": 99, "key": "word", "steps": [{"to": "paving", "do": "chat", "t": [30, 54], "r": 170}]},      # two or three together, wherever there is room
+	"bite": {"who": ["all"], "not": ["keeper", "arms"], "w": 0.0, "fair": 0.8, "h": [9.0, 14.4], "again": 2.0, "with": 6, "key": "meal", "steps": [
+		{"to": "wares", "do": "", "t": [4, 7], "r": 170},
+		{"to": "paving", "by": "last", "do": "eat_stand", "t": [26, 40], "r": 60}]},      # bought hot, and eaten on one's feet
 	"goods": {"who": ["man"], "not": ["great", "old", "iron", "arms", "keeper"], "own": ["sea", "merchant", "trader", "carter"], "w": 0.9, "wet": 0.7, "h": [6.8, 18.0], "with": 2, "again": 3.0, "steps": [
 		{"to": "ship", "do": "take_up", "t": [2, 3]},
 		{"to": "store", "by": "last", "load": "sack", "do": "set_down", "t": [2, 3], "r": 130},
@@ -175,7 +185,7 @@ const ALL := {
 		{"to": "store", "or": ["door"], "by": "last", "load": "sack", "do": "set_down", "t": [2, 3], "r": 90},
 		{"to": "cartside", "same_as": 2, "do": "take_up", "t": [2, 3]},
 		{"to": "store", "same_as": 3, "load": "sack", "do": "set_down", "t": [2, 3]}]},
-	"deliver": {"who": ["man"], "not": ["great", "old", "iron", "arms", "keeper"], "own": ["merchant", "trader", "carter", "sea"], "w": 1.0, "h": [7.0, 17.6], "with": 3, "again": 2.0, "steps": [      # what is sold has to be brought to the stalls
+	"deliver": {"who": ["man"], "not": ["great", "old", "iron", "arms", "keeper"], "own": ["merchant", "trader", "carter", "sea"], "w": 1.0, "fair": 2.0, "h": [7.0, 17.6], "with": 3, "again": 2.0, "steps": [      # what is sold has to be brought to the stalls
 		{"to": "store", "or": ["door"], "do": "take_up", "t": [2, 3], "r": 130},
 		{"to": "deal", "load": "sack", "do": "set_down", "t": [3, 4], "r": 170},
 		{"to": "store", "same_as": 0, "do": "take_up", "t": [2, 3]},
@@ -189,7 +199,7 @@ const ALL := {
 	# ---- rest, and one another
 	"sun": {"who": ["old"], "w": 2.6, "h": [7.0, 18.0], "again": 1.5, "steps": [{"to": "seat", "do": "sun", "t": [60, 95], "open": true}]},
 	"comb": {"who": ["all"], "not": ["child"], "w": 0.8, "wet": 0.5, "h": [5.4, 21.0], "best": [5.4, 8.0], "again": 9.0, "day": 1, "steps": [{"to": "seat", "do": "comb", "t": [18, 28]}]},
-	"rest": {"who": ["all"], "with": 2, "w": 0.7, "wet": 0.6, "h": [10.0, 20.6], "best": [12.0, 13.3], "again": 2.5, "steps": [{"to": "seat", "t": [24, 40]}]},
+	"rest": {"who": ["all"], "with": 2, "w": 0.7, "fair": 2.5, "wet": 0.6, "h": [10.0, 20.6], "best": [12.0, 13.3], "again": 2.5, "steps": [{"to": "seat", "t": [24, 40]}]},
 	"doze": {"who": ["old", "man"], "not": ["great", "arms", "keeper"], "own": ["old"], "w": 0.8, "h": [12.2, 17.4], "best": [12.4, 14.4], "when": ["spring", "summer", "autumn"], "again": 9.0, "day": 1, "steps": [{"to": "seat", "do": "doze", "t": [70, 110], "open": true}]},
 	"wake": {"who": ["woman", "big", "old"], "not": ["great"], "w": 9.0, "h": [12.6, 18.6], "again": 5.0, "key": "word", "steps": [      # a hand on the shoulder of one who has dozed off, and a word when he has his eyes open
 		{"to": "one", "wakes": true, "do": "shoulder", "t": [5, 5.4]},

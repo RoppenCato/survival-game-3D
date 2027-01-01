@@ -13,6 +13,8 @@ const REACH := 42.0          ## and within which they use a thing. Grass, shore 
 const NIGH := 32.0           ## of a view or a landing further off than this only the three nearest are used
 const STEP := 0.95           ## a floor higher than this over the land is no floor of theirs: they know no stairs
 const STEP_UP := 0.5         ## what is no higher than this over the land one steps up on
+const SIDE := 0.2            ## and no thicker than this: a footing's side, not a bench
+const HEAD := 1.9            ## so much room he needs to go under a stair
 const RING := 1.95           ## so far from the middle of a fire they sit
 const APART := 0.78          ## half of what is between two who practise
 const SEAT := 0.55           ## and from the middle of a table to him who sits at it (src/doings_more.gd, "tafl")
@@ -43,9 +45,9 @@ static func asks(s: Vector2, boats: Array) -> Dictionary:
 		if Uses.PIECE.has(p.k): things.append([Uses.PIECE[p.k], p.x, p.z, p.a])
 		if pier or FIRE.has(p.k) or leaf(p.k) or POURS.has(p.k) or STORES.has(p.k) or p.k in TABLES or p.k in ["smithHearth", "stair", "stackA", "stackB"]:
 			var on := Vector2(sin(p.a), cos(p.a)) * 1.3
-			rows.append({"k": p.k, "at": Vector2(p.x, p.z), "a": p.a, "fore": leaf(p.k) and Build.ceiling(p.x + on.x, p.z + on.y, p.y + 0.3) < 1e8, "back": leaf(p.k) and Build.ceiling(p.x - on.x, p.z - on.y, p.y + 0.3) < 1e8})
+			rows.append({"k": p.k, "at": Vector2(p.x, p.z), "a": p.a, "deck": p.y - Land.height(p.x, p.z) > 0.12, "fore": leaf(p.k) and Build.ceiling(p.x + on.x, p.z + on.y, p.y + 0.3) < 1e8, "back": leaf(p.k) and Build.ceiling(p.x - on.x, p.z - on.y, p.y + 0.3) < 1e8})
 	var leaves := rows.filter(func(r: Dictionary) -> bool: return leaf(r.k))
-	var low := func(w: Array) -> bool: return w[5] < Land.height((w[0] + w[2]) / 2.0, (w[1] + w[3]) / 2.0) + STEP_UP      # the side of a footing laid before a door is a step, no wall: nobody of his came into his own house for it
+	var low := func(w: Array) -> bool: return w[4] < SIDE and w[5] < Land.height((w[0] + w[2]) / 2.0, (w[1] + w[3]) / 2.0) + STEP_UP      # the side of a footing laid before a door is a step, no wall: nobody of his came into his own house for it. A bench is as low and no step: a post was laid in the middle of one
 	var walls := Things.walls_in(box).filter(func(w: Array) -> bool: return not low.call(w) and (w[4] > 0.08 or not leaves.any(func(r: Dictionary) -> bool: return Vector2((w[0] + w[2]) / 2.0, (w[1] + w[3]) / 2.0).distance_to(r.at) < (1.1 if r.k != "gate" else 2.2))))      # a door is no wall to those who open it: their ways ended before every shut one of his
 	var solids := Things.solids.filter(func(q: Array) -> bool: return box.has_point(Vector2(q[0], q[1])) and q[4] < Land.height(q[0], q[1]) + 1.6 and (q.size() < 6 or not str(q[5]) in ["arnor", "folk"]))
 	var doors := leaves.map(func(r: Dictionary) -> Vector3: return Vector3(r.at.x, r.at.y, r.a))
@@ -53,10 +55,17 @@ static func asks(s: Vector2, boats: Array) -> Dictionary:
 	var what := Offers.now(box, l, [home], [], walls, {"things": things, "solids": solids, "boats": boats, "mid": s})
 	what.things = what.things.filter(func(t: Array) -> bool: return things.any(func(o: Array) -> bool: return o[0] == t[0] and o[1] == t[1] and o[2] == t[2]))      # what stands about by itself is the wild's, or a village's
 	what.doors = []
+	var steep := PackedVector2Array()      # the steps of a stair too high to step on and too low to go under: their ways led up one and off its side
+	for p: Dictionary in Build.pieces:
+		if p.k != "stair" or Vector2(p.x, p.z).distance_to(s) > REACH: continue
+		for i in range(-8, 9): for j in range(-8, 9):
+			var c := Vector2(p.x + i * 0.2, p.z + j * 0.2)
+			var up: float = Build.deck(c.x, c.y, p.y + HEAD) - p.y
+			if up > STEP_UP and up < HEAD: steep.append(c)
 	var large: Array[Vector3] = []      # what stands there and how far round it the ground is felt over: Net.feel goes over every square of it all, two seconds of work in small pieces after each thing he set down
 	for q: Array in solids: if q[2] > 0.25: large.append(Vector3(q[0], q[1], q[2] + 1.2))
 	for p: Dictionary in Build.pieces: if not Build.FAMILY.get(p.k, "") in FLAT and Vector2(p.x, p.z).distance_to(s) < REACH: large.append(Vector3(p.x, p.z, 1.6))
-	return {"s": s, "home": home, "large": large, "rows": rows, "what": what, "net": [l, box, walls, solids, slabs, doors, s + Vector2(1.5, 1.5)]}
+	return {"s": s, "home": home, "large": large, "rows": rows, "what": what, "steep": steep, "net": [l, box, walls, solids, slabs, doors, s + Vector2(1.5, 1.5)]}
 
 # ---------------------------------------------------------------- the worker's
 
@@ -71,6 +80,9 @@ static func lay(q_: Dictionary) -> Errand.Ground:
 	var o := HomeGround.new()
 	o.q = q_
 	o.net = Net.new.callv(q_.net)
+	for c: Vector2 in q_.steep:
+		var k := o.net.at(c.x, c.y)
+		if k >= 0 and o.net.free[k]: o.net.solid(k, true)
 	o.g = Offers.lay(o.net, q_.what)
 	o._walls = q_.what.walls
 	o._only_his()
@@ -87,6 +99,7 @@ static func lay(q_: Dictionary) -> Errand.Ground:
 	o._yard()
 	o._strolls()
 	o._out_of_the_way()
+	o._lairs()
 	Errand.neighbours(o.g)
 	o.g.set_meta("feel", o._to_feel())
 	took = (Time.get_ticks_usec() - from) / 1000.0
@@ -179,6 +192,48 @@ func _fire(r: Dictionary) -> void:
 		if p:
 			p.up = 0.14
 			p.more = {"fire": r.at}
+
+## Room to lie on the ground round his fires, for those who have no bed: the flattest there is of it first, nobody across another, nobody in the way of a door. Each: [the middle, which way the feet point, how steep].
+func _lairs() -> void:
+	var L: Array = []
+	var watch: Array = g.has.get("logs", []).slice(0, 1)      # room for the one who keeps awake: a seat by the fire, or the first place on the ground
+	for r: Dictionary in q.rows:
+		if not FIRE.has(r.k): continue
+		for i in 96:
+			var a: float = r.a + i % 24 * TAU / 24.0
+			if r.k in Hearths.WALLED and absf(wrapf(a - r.a, -PI, PI)) > 1.1: continue
+			var out := Vector2(sin(a), cos(a))
+			var mid: Vector2 = r.at + out * (2.35 + 0.35 * (i / 24))
+			var side := Vector2(out.y, -out.x)
+			if not along(mid, a).all(func(p: Vector2) -> bool: return net.is_free(p.x, p.y) and not _in_a_way(p) and not watch.any(func(w: Errand.Place) -> bool: return p.distance_to(Vector2(w.x, w.z)) < 0.7)): continue
+			if not [0.55, -0.55].all(func(u: float) -> bool: return net.is_free(mid.x + out.x * u + side.x * 0.3, mid.y + out.y * u + side.y * 0.3) and net.is_free(mid.x + out.x * u - side.x * 0.3, mid.y + out.y * u - side.y * 0.3)): continue
+			if _walled(r.at.move_toward(mid, 0.75), mid + out * 0.9): continue
+			var h := func(v: Vector2) -> float: return 0.0 if r.deck else Land.high_on(q.what.l, v.x, v.y)
+			var rise: float = (h.call(mid + out * 0.8) - h.call(mid - out * 0.8)) / 1.6
+			var bank: float = (h.call(mid + side * 0.35) - h.call(mid - side * 0.35)) / 0.7
+			var hump: float = absf(h.call(mid) - (h.call(mid + out * 0.8) + h.call(mid - out * 0.8)) / 2.0)
+			L.append([mid, a + PI if rise > -0.04 else a, Vector2(rise, bank * 1.5).length() + hump * 2.0, 0.02 * (i / 24)])      # his feet to the fire, but never his head downhill
+	L.sort_custom(func(a: Array, b: Array) -> bool: return a[2] + a[3] < b[2] + b[3])
+	var best: Array = []
+	for o: Array in L:
+		if best.size() < 14 and best.all(func(b: Array) -> bool: return apart(o[0], o[1], b[0], b[1]) > ELBOW): best.append(o)
+	g.set_meta("lairs", best)
+
+const ELBOW := 0.68          ## so far from one another those who sleep on the ground lie
+## Five points of one who lies, from his head to his feet.
+static func along(mid: Vector2, a: float) -> Array: return [-0.9, -0.45, 0.0, 0.45, 0.9].map(func(u: float) -> Vector2: return mid + Vector2(sin(a), cos(a)) * u)
+static func apart(m: Vector2, a: float, n: Vector2, b: float) -> float:
+	var least := INF
+	if m.distance_to(n) > 3.0: return least
+	for p: Vector2 in along(m, a): for o: Vector2 in along(n, b): least = minf(least, p.distance_to(o))
+	return least
+
+func _in_a_way(p: Vector2) -> bool:
+	return q.rows.any(func(r: Dictionary) -> bool:
+		if r.k == "stair" and p.distance_to(r.at) < 1.9: return true
+		if not leaf(r.k) or p.distance_to(r.at) > 3.0: return false
+		var o: Vector2 = (p - r.at).rotated(r.a)
+		return absf(o.x) < (1.6 if r.k == "gate" else 0.9) and absf(o.y) < 1.9)
 
 ## Where they gather: the seats by his fires that look into them, then the ground round them, as many as there may ever be of them.
 func _round_the_fire() -> void:

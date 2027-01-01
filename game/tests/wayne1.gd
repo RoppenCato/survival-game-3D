@@ -578,12 +578,12 @@ func bed() -> void:
 		if not await indoors(b): continue
 		look(b.x, b.z)
 		await step(5)
-		if label() != "Sleep":
+		if not label().begins_with("Sleep"):
 			say("   at a bed: %s, %.1f o'clock" % [label(), Play.S.day.t])
 			if label() != "Talk": break
 			continue
 		await eye("bed")
-		await use("Sleep")
+		await use(label())
 		await until(func(): return UI.fading == null and Play.S.day.t < 9.0 and Play.S.day.t > 5.9, 14.0)
 		await secs(4.0)
 		say("   he slept at %.0f, %.0f, found in %.0f s; day %d, %.1f o'clock" % [b.x, b.z, secs_played - t, Play.S.day.n, Play.S.day.t])

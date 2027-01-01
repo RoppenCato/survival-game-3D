@@ -286,7 +286,9 @@ static func _speaks(add: Callable, p: Vector3, h: Variant) -> void:
 	var asks: Array = Quests.marks().map(func(m): return m.get("q")) if Folk.near(p) else []
 	var q = Folk.near(p, h.yaw, asks)
 	if q and not riting() and not Houses.between(p.x, p.z, q.x, q.z, p.y):
-		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if q in asks else q.d * 0.7, talk_to.bind(q), {"who": q})
+		# who has a mark comes before all else when he turns to that one: Gunnhild at breakfast answered for the pot he stood at
+		var turned := smoothstep(0.70, 0.95, cos(angle_difference(h.yaw, atan2(q.x - p.x, q.z - p.z)))) if q in asks else 0.0
+		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, lerpf(q.d * 0.7, -1.2, turned), talk_to.bind(q), {"who": q})
 		return
 	# he comes back by night to one who has a mark over the head, and E would do nothing at all (Wayne, QA: Onund, after a raid)
 	var z = Folk.asleep(p)

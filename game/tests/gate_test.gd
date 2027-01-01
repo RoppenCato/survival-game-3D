@@ -1,7 +1,7 @@
 extends Bot
 ## The gate in play (Robin, 2026-12-31: "Do a big update on castle looks and castle towns"): at his home in chapter 2, in a wall of stone round a yard; open and shut: he, a fellow of his, a wolf and a boar that hunt him, and he with a deer on his shoulders; and he up a stair to a terrace behind a wall of stone.
 ## Told is who gets through, and how long it took.
-##   T=170 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh chapter=2 bot=gate_test most=160 [part=he,fellow,beasts,load,stair]
+##   T=170 L=900 GODOT="--fixed-fps 60 --headless" LIGHT=1 sh tools/run.sh chapter=2 bot=gate_test most=160 [part=he,fellow,beasts,arnor,load,stair]
 
 var c := Vector3.ZERO
 var g: Build.Piece
@@ -48,7 +48,7 @@ func play() -> void:
 	if not want(g != null and g.skin == "stone", "the yard and its gate stand: %d pieces" % Build.parts.size()): return
 	await tp(c.x, c.z + 6.0, c.x, c.z)
 	await secs(4.0)
-	for q: String in str(main.args.get("part", "he,fellow,beasts,load,stair")).split(","): await call("_" + q)
+	for q: String in str(main.args.get("part", "he,fellow,beasts,arnor,load,stair")).split(","): await call("_" + q)
 
 func goes(z: float, x := 0.0, t := 8.0) -> bool:
 	var ok := await until(func() -> bool:
@@ -97,6 +97,7 @@ func _beasts() -> void:
 	Fellow.crew = []
 	for k: String in ["wolf", "boar"]:
 		for open: bool in [false, true]:
+			_arnor_stays()
 			await gate(open)
 			h().place(Vector3(c.x + 1.0, c.y, c.z - 7.0), 0.0)
 			main.view.y = NAN
@@ -113,14 +114,65 @@ func _beasts() -> void:
 					in_ = true
 					break
 			say("   a %s, the gate %s: it %s after %.1f s, at %s (%s); the gate stands %s, home %s, %d fellows" % [k, "open" if open else "shut", "is in" if in_ else "is without", main.clock - t, at(b.p), b.st, "open" if g.open else "shut", HirdHome.on(), Fellow.crew.size()])
-			if not open: want(not in_, "a shut gate keeps a %s out" % k)
+			if not open: want(not in_, "a shut gate keeps a %s out; %s" % [k, _by_it()])
 			elif k == "wolf": want(in_, "through an open one it comes")
 			Beasts.gone(b)
 			await step(4)
 
+## Arnor lives here, and opens the gate when it is in his way: while it is to stand shut he stays where he is, a little way off.
+func _arnor_stays() -> void:
+	var l: HomeLife = HirdHome.lives.get(HirdHome.ARNOR)
+	if l == null: return
+	l.breaks()
+	if Vector2(l.x - c.x, l.z - c.z).length() < 4.0: l._moved(Vector2(c.x - 9.0, c.z + 9.0))
+	l.t = 1000.0
+
+## How the gate stands, and where he is.
+func _by_it() -> String:
+	var l: HomeLife = HirdHome.lives.get(HirdHome.ARNOR)
+	return "it stands %s, Arnor %s" % ["open" if g.open else "shut", "is not at home" if l == null else "%s, %s" % [l.st, at(Vector3(l.x, 0.0, l.z))]]
+
+## He opens it on his way in when all is quiet, and not to a boar that hunts before it.
+func _arnor() -> void:
+	Play.S.hird = {}
+	Play.S.hird_home = 0
+	for f: Fellow in Fellow.crew.duplicate(): if is_instance_valid(f.b): Beasts.gone(f.b)
+	Fellow.crew = []
+	var l: HomeLife = HirdHome.lives.get(HirdHome.ARNOR)
+	if not want(l != null, "Arnor lives here"): return
+	for quiet: bool in [true, false]:
+		await gate(false)
+		h().place(Vector3(c.x + 1.0, c.y, c.z - 7.0), 0.0)
+		main.view.y = NAN
+		l.breaks()
+		l._moved(Vector2(c.x, c.z + 3.0))
+		await step(4)
+		var b: Foe = null
+		if not quiet:
+			b = Beasts.make("boar", c.x + 0.4, c.z + 7.0, {"once": true, "yaw": PI})
+			b.p.y = Land.height(b.p.x, b.p.z)
+			b.hurt(1.0, h().p, 0.0)
+		var to := Errand.Place.new()
+		to.x = c.x
+		to.z = c.z - 3.0
+		to.is_ = "stroll"
+		l.sets_out(to, null)
+		var opened := false
+		for i in 360:
+			Play.S.hp = 100.0
+			await step()
+			if b and (b.calm() or b.p.distance_to(g.at) > 14.0):      # it has given him up, or run off: then he may open
+				say("   the boar hunted for %.1f s, then %s, %.1f m off" % [i / 60.0, b.st, b.p.distance_to(g.at)])
+				break
+			opened = opened or g.open == 1
+		want(opened == quiet and (at(Vector3(l.x, 0.0, l.z)).y < 0.0) == quiet, "%s: %s; %s" % ["all quiet, he opens it and goes in" if quiet else "a boar hunts before it, he leaves it shut", "opened" if opened else "not opened", _by_it()])
+		if b: Beasts.gone(b)
+		await step(4)
+
 func _load() -> void:
 	await gate(false)
 	for k: String in ["deer", "boar"]:
+		_arnor_stays()
 		await tp(c.x, c.z + 7.0, c.x, c.z)
 		var b := Beasts.make(k, h().p.x + 1.0, h().p.z, {"once": true})
 		await step(5)
@@ -130,7 +182,7 @@ func _load() -> void:
 		await secs(1.6)
 		if not want(Fight.carrying() != null, "he has a %s on his shoulders" % k): continue
 		if g.open: await gate(false)
-		want(not await goes(-4.0, 0.0, 4.0), "the shut gate holds him: %s" % at(h().p))
+		want(not await goes(-4.0, 0.0, 4.0), "the shut gate holds him: %s; %s" % [at(h().p), _by_it()])
 		want(label() == "Open", "it says %s, with the beast on him too" % label())
 		tap(KEY_E)
 		await secs(0.6)

@@ -128,6 +128,7 @@ func _empty() -> void:
 
 func _wake() -> void:
 	lies = false
+	if is_instance_valid(fig): Bedclothes.off(fig)
 	if is_instance_valid(hide): hide.queue_free()
 	hide = null
 
@@ -174,6 +175,9 @@ func _goes_on() -> void:
 	var was := spot
 	if spot and spot.by == e and e.act == "": spot.by = null
 	var s := _next()
+	if s and s.is_ == "one" and HirdHome.in_door(Vector2(s.x, s.z)):      # a word with one who stands by a door is not had in the doorway
+		Errand.end(HirdHome.ground, e)
+		s = null
 	if s == null: s = HirdHome.aside(self)
 	if s == null:
 		t = randf_range(3.0, 8.0)
@@ -200,19 +204,43 @@ func sets_out(s: Errand.Place, was: Errand.Place) -> void:
 		if here().distance_to(_off) < 1.7: st = "out"
 	if was == s: st = "in"
 	if st == "go" and not HirdHome.ground.net.is_free(x, z):      # something stands where he does since a moment ago: off it first, there is no way out of a square that is taken
-		var k := HirdHome.ground.net.near(x, z, 2.0)
-		if k >= 0:
-			_off = HirdHome.ground.net.place(k)
+		var to := _free_by(here(), 2.0)
+		if to != Vector2.INF:
+			_off = to
 			st = "out"
 	load = Acts.carries(e.load if e.load else e.hold) if e.act else str(s.more.get("load", ""))
+
+## The nearest free ground on this side of every wall; Vector2.INF if there is none so near. One who stood by his house outside was led off through its wall, for the floor within was nearer than the yard.
+static func _free_by(at: Vector2, r: float) -> Vector2:
+	var net: Net = HirdHome.ground.net
+	var high := maxf(Land.height(at.x, at.y), Build.deck(at.x, at.y, Land.height(at.x, at.y) + HomeGround.STEP))
+	var walls := Things.walls_in(Rect2(at, Vector2.ZERO).grow(r)).filter(func(w: Array) -> bool: return w[5] > high + HomeGround.STEP_UP and w[6] < high + 1.5)
+	var best := Vector2.INF
+	var least := r
+	var n := ceili(r / 0.25)
+	for j in range(-n, n + 1): for i in range(-n, n + 1):
+		var k := net.at(at.x + i * 0.25, at.y + j * 0.25)
+		if k < 0 or net.free[k] == 0: continue
+		var to := net.place(k)
+		var off := at.distance_to(to)
+		if off >= least or walls.any(func(w: Array) -> bool: return Geometry2D.segment_intersects_segment(at, to, Vector2(w[0], w[1]), Vector2(w[2], w[3])) != null): continue
+		least = off
+		best = to
+	return best
 
 ## Where he stands before he sits down there.
 func _before(s: Errand.Place) -> Vector2:
 	if s.from != Vector2.INF:
 		if HirdHome.ground.net.is_free(s.from.x, s.from.y): return s.from
-		var o := HirdHome.ground.net.near(s.from.x, s.from.y, 0.8)      # what stands there is larger than the ways knew (Net.feel)
-		return HirdHome.ground.net.place(o) if o >= 0 else s.from
-	if not s.sit or s.work == "sit_low": return Vector2(s.x, s.z)
+		var o := _free_by(s.from, 0.8)      # what stands there is larger than the ways knew (Net.feel)
+		return o if o != Vector2.INF else s.from
+	if not s.sit or s.work == "sit_low":
+		if not HirdHome.ground.net.is_free(s.x, s.z):      # a post by a door was laid where a bench stands, and he stood against it a hand's breadth from his place: the post is moved off it
+			var to := _free_by(Vector2(s.x, s.z), 1.2)
+			if to != Vector2.INF and to.distance_to(Vector2(s.x, s.z)) > 0.3:
+				s.x = to.x
+				s.z = to.y
+		return Vector2(s.x, s.z)
 	var k := HirdHome.ground.net.near(s.x + sin(s.yaw) * 0.6, s.z + cos(s.yaw) * 0.6, 0.9)
 	return HirdHome.ground.net.place(k) if k >= 0 else Vector2(s.x, s.z)
 
@@ -225,7 +253,7 @@ func _there() -> void:
 		return
 	var under := _before(spot)
 	_level = maxf(Land.height(under.x, under.y), Build.deck(under.x, under.y, Land.height(under.x, under.y) + HomeGround.STEP))
-	load = str(spot.more.get("load", "")) if e.act == "" and not on_ground() else ""      # (by the fire he puts his torch out)
+	load = str(spot.more.get("load", "")) if e.act == "" and not spot.sit else ""      # (where he sits by the fire he puts his torch out)
 	t = randf_range(8.0, 20.0)
 	if e.act:
 		e.x = x
@@ -234,7 +262,7 @@ func _there() -> void:
 		Errand.arrives(HirdHome.ground, e)
 		t = e.stay
 	elif spot.more.has("t"): t = spot.more.t
-	if spot.bed != null: _lies_down()
+	if spot.bed != null: _ondown()
 	var w := Acts.held(e.does, e.tool) if e.act else ""
 	if w:
 		_tool = w
@@ -246,13 +274,14 @@ func _there() -> void:
 		stool.position = Vector3(spot.x, _level, spot.z)
 	HirdHome.at_it(self)
 
-func _lies_down() -> void:
+func _ondown() -> void:
 	lies = true
+	if a: Fig.lend("arnor", "people", "lie")      # he had never learnt to lie: he stood in his bed, one leg before the other
 	if not spot.bed.get("hide"): return
 	hide = Main.it.things.one("iHide_2")
 	Main.it.add_child(hide)
-	hide.position = Vector3(spot.bed.x, spot.bed.y + 0.02, spot.bed.z)
-	hide.rotation.y = spot.bed.a
+	var T: Transform3D = spot.bed.lie
+	hide.transform = Transform3D(Basis(T.basis.x, T.basis.z, -T.basis.y), T.origin + T.basis.z * 0.02)
 
 # ---------------------------------------------------------------- how he goes: [how fast, which way, how quickly he turns], as his Foe asks it
 
@@ -277,6 +306,9 @@ func steps(dt: float) -> Array:
 			elif _lets < 3.0:
 				_lets += dt
 				_held = 0.0
+				v = 0.0
+				return [0.0, yaw, 3.0]
+			if a and _held <= 4.0 and HirdHome.held_by_door(self):
 				v = 0.0
 				return [0.0, yaw, 3.0]
 			var to := _before(spot)
@@ -311,17 +343,26 @@ func _no_way() -> void:
 	if HirdHome.ground.net.is_free(x, z): HirdHome.closed(spot, self)
 	_gives_up()
 
+var _cannot := {}      ## kind and place: how often he gave it up with something in the way
+
 func _gives_up() -> void:
+	var barred := _held > 4.0
+	if spot and barred:
+		var k := "%s %.1f %.1f" % [spot.is_, spot.x, spot.z]
+		HirdHome.missed[k] = HirdHome.missed.get(k, 0) + 1
+		_cannot[k] = _cannot.get(k, 0) + 1
+		if _cannot[k] > 2: HirdHome.closed(spot, self)      # something the ways do not know of stands between: Arnor tried for one spot in the meadow for half a day
 	if spot and spot.bed != null:      # another place to lie, then
 		shunned.append(Vector2(spot.bed.x, spot.bed.z))
 		bed = null
+	var was := spot
 	Errand.end(HirdHome.ground, e)
 	if spot and spot.by == e: spot.by = null
 	spot = null
 	st = "stay"
 	t = 1.0
 	v = 0.0
-	var o := HirdHome.aside(self) if HirdHome.in_door(here()) else null      # never a post in a doorway: out of it, and then he thinks again
+	var o := HirdHome.aside(self, was) if barred or HirdHome.in_door(here()) else null      # somebody stands before the place, or he himself in a doorway: a few steps off, and then he thinks again (he chose the same seat again at once and stood behind the other)
 	if o: sets_out(o, null)
 
 func _stays(dt: float) -> Array:
@@ -363,6 +404,9 @@ func rises() -> void:
 	t = 6.0
 
 ## Along the ways, for one who has no Wits.
+var _round := 0.0      ## he goes round the hero for so long yet, on that side
+var _side := 1.0
+
 func _walks(to: Vector2, speed: float, dt: float) -> Array:
 	var net := HirdHome.ground.net
 	if _to != to:
@@ -382,7 +426,15 @@ func _walks(to: Vector2, speed: float, dt: float) -> Array:
 	var way := atan2(next.x - x, next.y - z)
 	var h: Hero = Main.it.hero
 	var him := Vector2(h.p.x - x, h.p.z - z)
-	if him.length() < 0.9 and him.normalized().dot(Vector2(sin(way), cos(way))) > 0.5: return [0.0, way, 5.0]      # he lets him by
+	_round -= dt
+	if him.length() < 0.9 and him.normalized().dot(Vector2(sin(way), cos(way))) > 0.5 and _round < 0.0:      # he lets him by; and goes round him if he only stands there
+		if _held < 1.2: return [0.0, way, 5.0]
+		_round = 2.5
+		_side = 1.0 if angle_difference(atan2(him.x, him.y), way) > 0.0 else -1.0
+		if not net.is_free(x + sin(way + _side * 1.4) * 0.7, z + cos(way + _side * 1.4) * 0.7): _side = -_side
+	if _round > 0.0 and him.length() < 1.15 and him.normalized().dot(Vector2(sin(way), cos(way))) > -0.1:
+		var by := atan2(him.x, him.y) + _side * (1.5 if him.length() > 0.8 else 2.0)
+		if net.is_free(x + sin(by) * 0.35, z + cos(by) * 0.35): way = by
 	var off := absf(angle_difference(yaw, way))
 	speed *= 0.25 if off > 1.2 else 0.65 if off > 0.6 else 1.0
 	_moved(here() + Vector2(sin(yaw), cos(yaw)) * speed * dt)
@@ -440,9 +492,9 @@ var _flame: Array = []      ## [the flame, its light]
 func _burns(on: bool) -> void:
 	if on == _flame.is_empty():
 		if on:
-			var n := Flame.make(0.36)
+			var n := Flame.make(0.36, true)
 			fig.add_child(n)
-			n.position = Ways.LOAD.torch.at + Vector3(0, 0.40, 0)
+			n.position = Ways.burns_at()
 			_flame = [n, Lights.source(Vector3(x, 1.8, z), 2.0, 13.0, Lights.FIRE, 0.0)]
 		else:
 			if is_instance_valid(_flame[0]): _flame[0].queue_free()
@@ -514,12 +566,25 @@ func _in_bed(dt: float) -> void:
 	var b: Dictionary = spot.bed
 	var m := Man.of(fig)
 	m.ask()
-	m.p = Vector3(b.x + sin(b.a) * 0.9, b.y + (0.13 if b.get("hide") else Rest.high(b)), b.z + cos(b.a) * 0.9)
-	m.yaw = b.a
-	m.tilt = -PI / 2.0
+	m.empties()
+	var made := false
+	if b.get("hide"):      # along the ground, as it slopes: on the level one leg stood in the air
+		var T: Transform3D = b.lie
+		var turn := T.basis.get_euler()
+		m.p = T * Vector3(0, -0.9, 0.13)
+		m.tilt = turn.x
+		m.yaw = turn.y
+		m.roll = turn.z
+	else:
+		var on := Bedclothes.place(b, b.a, Rest.high(b))
+		m.p = on.p
+		m.yaw = b.a
+		m.tilt = on.tilt
+		made = on.made
 	m.clip = "lie"
 	m.reach_r = Hero.LIE.R
 	m.reach_l = Hero.LIE.L
 	m.rate = 0.5
 	m.rigid = true
 	m.tick(dt)
+	Bedclothes.over(fig, b, dt, made)

@@ -7,13 +7,14 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 instance uniform float size = 1.;
 instance uniform float turn = 0.;
 instance uniform float tall = 1.;       // lower under a kettle, or its tongues came up through the bottom
+instance uniform float borne = 0.;      // 1: in somebody's hand, who does not thin out before the eye either
 instance uniform float upright = .75;   // how much it rises straight up whatever carries it leans
 varying vec2 v; varying flat float k; varying flat float spark; varying flat float sort; varying flat float there;
 void vertex(){
   vec4 a=CUSTOM0; v=vec2(VERTEX.x+.5,VERTEX.y); k=fract(a.z+turn); spark=0.; sort=0.;
   vec3 at=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz; mat3 vm=mat3(VIEW_MATRIX); vec3 up=normalize(MODEL_MATRIX[1].xyz); up=normalize(mix(up,vec3(0.,1.,0.),upright));
   /* a fire on a post or in a basket over his head thins out before the eye with what bears it (thing.gdshaderinc, THIN): it hung in the air alone */
-  { vec3 fp=at-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; float cl=max(length(ch),.1); there=at.y<uHero.y+1.5?1.:max(clamp((length(fp)-3.)/.9,0.,1.),smoothstep(cl-.9,cl-.25,dot(fp,ch)/cl)); }
+  { vec3 fp=at-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; float cl=max(length(ch),.1); there=borne>.5||at.y<uHero.y+1.5?1.:max(clamp((length(fp)-3.)/.9,0.,1.),smoothstep(cl-.9,cl-.25,dot(fp,ch)/cl)); }
   if(a.w<2.){ vec3 c=at+(MODEL_MATRIX*vec4(a.x*size,0.,a.y*size,0.)).xyz; vec3 r=vec3(VIEW_MATRIX[0].x,VIEW_MATRIX[1].x,VIEW_MATRIX[2].x);
     c+=r*VERTEX.x*.74*(.45+.55*a.w)*size+up*(VERTEX.y*1.18*tall-.05)*a.w*size; VERTEX=(VIEW_MATRIX*vec4(c,1.)).xyz; }
   else if(a.w<3.5){ /* a spark: born in the fire, drawn up and aside, gone after a second or two */

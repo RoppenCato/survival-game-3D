@@ -451,6 +451,23 @@ in a hundred, now 0.8; posed in every picture 0.4). Beyond 38 m he stands or sit
 - `joins=1`: the same where one part follows another. There a hand that had far to go was there in a tenth of a second (the rake 23 cm in one picture); now it sets off gently for half a second (`Doings._sets_off`).
 - `loads=1`, `hats=1`, `kids=1`, `far=1` (twelve metres off), `right=1` (from his right), `things=life_rake,...`: sheets.
 
+## Asleep (`game/src/bedclothes.gd`, 2027-01-01; Built, not Checked)
+
+They lay on their beds in coat and boots with nothing over them, their eyes open, and in a bed with a fur a patch of tunic came up through it. Now:
+
+- **What lies over one who sleeps is a garment of his own**, `coverWool` or `coverFell` in `armoury.glb` (`tools/sculpt/armoury.py`, "what lies over one who sleeps"): cut as a cloth falls over a man who lies (`drape.arms_down(clip='lie')`), from his breast over his feet and down over the sides of the bed, then taken back to the pose
+  the figures are kept in and skinned to his hips and back. So it is as long as he is (a child's for a child, `Young`), and lifts as he breathes. No thing in the world, nothing kept in a save.
+- **It comes where he lies and is gone where he rises**: 0.45 s after he has lain down it melts in within 0.35 s, and it is away in the moment he is anything but asleep (`Bedclothes.off`; killed in his bed as well: `Fig.die`). It never goes through the air with him. More than 30 m off it is there at once.
+- **What he wears under it is pressed flat** by the figures' shader (`abed`, an instance's own: how far up from his soles, in the model's metres; 0 for whoever is awake): everything below the hem of the cover lies at most a hand's breadth high, so no coat, knee or boot comes through, neither through this nor through the fur of a bed.
+- **His eyes are shut** (`Fig.shut`): a copy of his head whose eyeballs are drawn over with a lid in his cheek's colour and a line of lashes along its lower edge, and the dark rim of the open eye, with its upper lashes, is skin as well (with it they looked out through half shut lids); made once a head. The hero shuts his own as he did.
+- **What he holds or has hanging on him is laid by until he rises** (`Bedclothes.lays_by` for what hangs in his hands and on him, `Man.empties` for what he has in his arms and was at): a basket, a torch he had come home by, Old Aslak's staff, the hero's shield and quiver lay on top of the blanket.
+- **The rim of light round a bed** he may use keeps to the outside of its whole shape (`Glow._by`, the mask without a depth test); before, it ran in ragged lines over the bedclothes of whoever slept in it.
+- **Which cover** goes by where the bed stands, so it is the bed's and the same every night (all mine): on straw and benches two in five a fell, on a hide on the floor four in five, in a bed with a fur and in Skuggaby's always; wool in linen, walnut, slate, madder, woad and moss (the dyes of `garb.gd`: `shades.gd` has only what one builds with),
+  fells of sheep, wolf, bear and deer. A dyed blanket has two bands woven in, one undyed is without.
+- **How he lies** is one table for all, `Bedclothes.place`: the people of the villages (`Folk._in_bed`), the men asleep at a raid (`raid_men.gd`), the hero in a bed of a village or in the carved bed he built (`Rest.laid`) and his own hird (`home_life.gd`).
+  In a bed with a fur he is half sunk in it, his head up on the pillow (raised more where two share it, and for a child, whose face lay in the fur), and the fur is drawn up over him; two in one bed have one cover's colour between them and keep their arms to themselves (`CLOSE`).
+- `GODOT="--fixed-fps 60" T=280 W=1100 H=900 sh tools/run.sh bot=covers most=270 out=C:/folder` : eight people and he himself in six kinds of bed, from the foot and from the side (`side=in,face` closer, `who=`, `bed=`). In their own houses: `bot=sleepers`.
+
 ## Those further off (`game/src/glide.gd`, 2026-12-31)
 
 Robin, 2026-12-31: "I notice when you look at people walking further away, their frame rate seem to be a lot lower ( i guess to save graphics), but its making me a bit nauseous to look at. Is there another solution for that? Look online for best practice."

@@ -3,6 +3,7 @@ extends Bot
 ## called and take up their weapons when something hunts them, that nothing of his is moved or used, and what it costs.
 ##   T=900 L=600 LIGHT=1 GODOT="--headless --fixed-fps 60" sh tools/run.sh chapter=2 bot=home_life most=880                the start of chapter 2 with eight men
 ##   ... hird=0 (only Arnor), hird=3, save=C:/a/copy.save (a COPY of a save, laid among the trial saves), what=ground (what the home offers, and nothing more), what=cost
+##   ground=build houses=loft:-15:-9,farm:15:-12,cottage:2:16      a home of several houses, some of them with two storeys
 ##   what=shots clock=12 out=C:/folder name=a      pictures of it at that hour (without --headless); eye="x,z,height,yaw,pitch,lens" from the stone, or near=gro one of them
 
 static var _loaded := false
@@ -11,6 +12,23 @@ var s: Vector2
 func _put_hird(n: int) -> void:
 	for id: String in ["gro", "eskil", "sven", "hervor", "stig", "tola", "dunstan", "skuli", "signe", "hrafn", "vagn", "wilfred"].slice(0, n): Play.S.get_or_add("hird", {})[id] = {"n": 1, "day": 1}
 	if n: Play.S.hird_home = 1
+
+## A home of several houses of those that stand built in tries_plans.gd, round a claim stone: houses=loft:-14:-10,farm:14:-12 (what, and how far east and south of it); with ground=build, the empty island.
+func _put_houses() -> void:
+	var o: Vector2 = Grounds.at if Grounds.on() else HirdHome.stone()
+	if Ch1.land() == null: Build.place("claim3", o.x, Land.height(o.x, o.y), o.y, 0.0)
+	for q: String in main.args.houses.split(","):
+		var h := q.split(":")
+		var T: Node = load("res://tests/tries_plans.gd").new()
+		T.main = main
+		T.call("_" + h[0])      # (it lays its rows round a middle of its own)
+		T.O = Vector3(o.x + float(h[1]), 0.0, o.y + float(h[2]))
+		T.O.y = Land.height(T.O.x, T.O.z) + 0.25
+		T.stand_all()
+		say("%s: %d pieces, %d not laid" % [h[0], T.rows.size(), T.lost])
+		T.free()
+	main.building(false)
+	Grounds.part = null      # nobody lives on the building ground; as far as they know this is home
 
 func play() -> void:
 	if main.args.has("save") and not _loaded:
@@ -22,6 +40,7 @@ func play() -> void:
 		f.close()
 		main.load_game(74)
 		return
+	if main.args.has("houses"): _put_houses()
 	s = HirdHome.stone()
 	Weather.set_kind(main.args.get("sky", "clear"))
 	_put_hird(int(main.args.get("hird", "8")))
@@ -34,6 +53,8 @@ func play() -> void:
 		"ground": _tells_ground()
 		"shots": await _shots()
 		"cost": await _cost()
+		"night": await _night()
+		"at": await _at()
 		"acts": await _acts()
 		_: await _days()
 
@@ -71,6 +92,9 @@ func _days() -> void:
 	var moved := {}
 	var going := {}
 	var stood := {}
+	var level := {}
+	var hangs := {}
+	var beds := {}
 	var steps_ := int(float(main.args.get("hours", "26")) * 96.0)
 	for step_ in steps_:
 		var was := {}
@@ -90,6 +114,17 @@ func _days() -> void:
 				going[l.id] = 0.0
 			going[l.id] += 0.5
 			if going[l.id] == 8.0: bad.get_or_add("%s got no further for 8 s: %s, %s %s, from %.1f %.1f to %.1f %.1f, %.1f left; by him %s" % [l.n, l.st, l.e.act, l.spot.is_, l.x - s.x, l.z - s.y, l.spot.x - s.x, l.spot.z - s.y, l._left, L.filter(func(o: HomeLife) -> bool: return o != l and o.here().distance_to(l.here()) < 2.0).map(func(o: HomeLife) -> String: return "%s %s %.1f %.1f" % [o.n, o.e.act, o.x - s.x, o.z - s.y])], []).append(Play.S.day.t)
+			var y_: float = l.f.b.position.y if l.f else l.a.y
+			if not l.lies and level.get(l.id, y_) - y_ > 0.9: bad.get_or_add("%s fell %.1f m at %.1f %.1f, %s %s" % [l.n, level[l.id] - y_, l.x - s.x, l.z - s.y, l.st, l.e.act], []).append(Play.S.day.t)
+			if l.lies: level.erase(l.id)
+			else: level[l.id] = y_
+			var under := maxf(Land.height(l.x, l.z), Build.deck(l.x, l.z, y_ + 0.5))
+			hangs[l.id] = hangs.get(l.id, 0) + 1 if not l.lies and not l.sits() and absf(y_ - under) > 0.3 else 0
+			if hangs[l.id] == 4: bad.get_or_add("%s goes %.2f over what is under him at %.1f %.1f, %s" % [l.n, y_ - under, l.x - s.x, l.z - s.y, l.e.act], []).append(Play.S.day.t)
+			if l.lies and l.t < 100.0 and is_instance_valid(l.fig):
+				beds[l.n] = "%s%.1f %.1f" % ["a hide, " if l.spot.bed.get("hide") else "a bed, ", l.spot.bed.x - s.x, l.spot.bed.z - s.y]
+				var no := _lies_ill(l)
+				if no: bad.get_or_add("%s lies %s at %s" % [l.n, no, beds[l.n]], []).append(Play.S.day.t)
 			if l.st == "stay" and l.e.act: acts.get_or_add(l.e.act, {})[l.n] = true
 			if l.st != "stay" or l.lies: continue
 			for o: HomeLife in L:
@@ -99,16 +134,78 @@ func _days() -> void:
 				if absf(e.x) < 0.55 and absf(e.y) < 0.9: bad.get_or_add("%s stands in a door (%s, %s)" % [l.n, l.e.act, l.spot.is_ if l.spot else "-"], []).append(Play.S.day.t)
 			if l.sits() and absf(l.y - l.lay - Land.height(l.x, l.z)) > 1.0: bad.get_or_add("%s sits %.2f over the land at %s" % [l.n, l.y - l.lay - Land.height(l.x, l.z), l.e.act], []).append(Play.S.day.t)
 		if step_ % 48 == 0: say("%5.2f %s" % [Play.S.day.t, _who()])
+	say("given up, somebody or something in the way: %s" % [HirdHome.missed])
+	for k: String in HirdHome.missed: if HirdHome.missed[k] >= 4: bad["%s (of the whole world) was given up %d times: what stands there?" % [k, HirdHome.missed[k]]] = [Play.S.day.t]
 	say("no way to: %s" % str(HirdHome.shut.map(func(q: Array) -> String: return "%s %.1f %.1f (%s)" % [q[0], q[1] - s.x, q[2] - s.y, q[3]])))
+	for k: String in bad.keys(): if "posed as one who stands" in k and bad[k].size() < 2:
+		say("   for a moment: " + k)
+		bad.erase(k)
 	for k: String in bad.keys(): if (" stand in one another" in k or " in a door" in k) and bad[k].size() < 3: bad.erase(k)      # they pass
 	for k: String in bad: say("BAD %s (%d times, first at %.2f)" % [k, bad[k].size(), bad[k][0]])
 	want(bad.is_empty(), "nobody stood where he should not, in %d half seconds" % steps_)
+	say("slept: %s" % beds)
 	say("errands: %s" % str(acts.keys().map(func(k: String) -> String: return "%s %s" % [k, "/".join(acts[k].keys())])))
 	say("metres each has gone: %s" % moved)
 	want(acts.size() >= mini(9, 5 + HirdHome.lives.size()), "%d different errands in that day" % acts.size())
 	want(str([Play.S.get("items"), Play.S.get("inv"),  Play.S.get("chests", {}), Build.pieces.size()]) == g0, "nothing of his is gone or moved")
 	await _makes_room()
 	if Hird.all().size(): await _wanted()
+
+## What is round one point of his ground: the squares his people may stand on (., # shut), how high it is there, what walls and posts are laid, and one sent there. at=17.7,-11.1
+func _at() -> void:
+	var q: PackedStringArray = str(main.args.get("at", "0,0")).split(",")
+	var m := s + Vector2(float(q[0]), float(q[1]))
+	await secs(6.0)
+	var net: Net = HirdHome.ground.net
+	for j in range(-8, 9):
+		var row := ""
+		for i in range(-8, 9):
+			var c := m + Vector2(i, j) * 0.25
+			row += " %s%5.2f" % ["." if net.is_free(c.x, c.y) else "#", Build.deck(c.x, c.y, Land.height(c.x, c.y) + 1.0) - Land.height(m.x, m.y)]
+		say("%6.2f |%s" % [m.y + j * 0.25 - s.y, row])
+	for w: Array in Things.walls_in(Rect2(m - Vector2(1.5, 1.5), Vector2(3, 3))): say("   wall %.2f %.2f to %.2f %.2f, thick %.2f, %.2f to %.2f" % [w[0] - s.x, w[1] - s.y, w[2] - s.x, w[3] - s.y, w[4], w[5] - Land.height(m.x, m.y), w[6] - Land.height(m.x, m.y)])
+	for b: Dictionary in Build.pieces: if Vector2(b.x, b.z).distance_to(m) < 2.0: say("   piece %s %.2f %.2f, %.2f up" % [b.k, b.x - s.x, b.z - s.y, b.y - Land.height(m.x, m.y)])
+	for k: String in HirdHome.ground.has: for p: Errand.Place in HirdHome.ground.has[k]: if Vector2(p.x, p.z).distance_to(m) < 1.2: say("   post %s %.2f %.2f, from %s" % [k, p.x - s.x, p.z - s.y, p.from - s if p.from != Vector2.INF else "-"])
+	var l: HomeLife = HirdHome.lives.values().filter(func(o: HomeLife) -> bool: return o.f != null)[0]
+	l.breaks()
+	var to := Errand.Place.new()
+	to.x = m.x
+	to.z = m.y
+	to.is_ = "gate"
+	to.more = {"t": 30.0}
+	l.sets_out(to, null)
+	for i in 240:
+		await secs(0.25)
+		if l.spot != to: break
+		if l.here().distance_to(m) < 2.5 and i % 2 == 0: say("   %s %s at %.2f %.2f, %.2f up, held %.1f, to %.2f %.2f" % [l.n, l.st, l.x - s.x, l.z - s.y, l.f.b.p.y - Land.height(m.x, m.y), l._held, l._before(to).x - s.x, l._before(to).y - s.y])
+		if l.st == "stay": break
+
+## Only the going to bed: where each lies, and whether he lies well. clock=23.3 wait=50
+func _night() -> void:
+	await secs(float(main.args.get("wait", "50")))
+	for l: HomeLife in HirdHome.lives.values(): say("%s %s: %s %s%s" % [l.n, "lies" if l.lies else l.st + " " + l.spot.is_ if l.spot else "", "a hide" if l.lies and l.spot.bed.get("hide") else l.spot.bed.k if l.lies else "", "%.1f %.1f, feet to %.2f" % [l.spot.bed.x - s.x, l.spot.bed.z - s.y, l.spot.bed.a] if l.lies else "", " BAD " + _lies_ill(l) if l.lies and _lies_ill(l) else ""])
+	for l: HomeLife in HirdHome.lives.values(): if l.lies: say("   %s: feet %s, head %s" % [l.n, _lie_of(l).origin - Vector3(s.x, 0, s.y), _lie_of(l) * Vector3(0, 1.7, 0) - Vector3(s.x, 0, s.y)])
+
+## Where his last pose has him, seen or not: one out of the picture is left where his feet stood until somebody looks (Foe._show_man).
+func _lie_of(l: HomeLife) -> Transform3D:
+	var m := Man.of(l.fig)
+	return Transform3D(Basis.from_euler(Vector3(m.tilt, m.yaw, m.roll)), m.p)
+
+## In a wall, in something, in the air or under the ground; "" if he lies as he should. A bed is measured from its top.
+func _lies_ill(l: HomeLife) -> String:
+	if Man.of(l.fig).clip != "lie": return "posed as one who stands"      # he has just lain down and nobody sees him: his next pose is up to a sixth of a second off
+	var T := _lie_of(l)
+	for i in 5:
+		var p := T * Vector3(0, 0.1 + 0.4 * i, 0)
+		var at := Vector2(p.x, p.z)
+		for w: Array in Things.walls_in(Rect2(at, Vector2.ZERO).grow(1.5)):
+			if w[5] > p.y + 0.12 and w[6] < p.y + 0.3 and at.distance_to(Geometry2D.get_closest_point_to_segment(at, Vector2(w[0], w[1]), Vector2(w[2], w[3]))) < w[4] + 0.12: return "with his %s in a wall %s" % [["feet", "shins", "thighs", "breast", "head"][i], str([w[0] - s.x, w[1] - s.y, w[2] - s.x, w[3] - s.y, w[4], w[5] - p.y, w[6] - p.y].map(func(v: float) -> float: return snappedf(v, 0.01)))]
+		if not l.spot.bed.get("hide"): continue
+		for q: Array in Things.near(at.x, at.y):
+			if at.distance_to(Vector2(q[0], q[1])) < q[2] + 0.1 and q[3] > p.y + 0.15 and q[4] < p.y + 0.3 and not (q.size() > 5 and str(q[5]) in ["arnor", "folk"]): return "in something %s" % str(q)
+		var over := p.y - maxf(Land.height(p.x, p.z), Build.deck(p.x, p.z, p.y + 0.35))
+		if over < 0.0 or over > 0.32: return "%.2f over the ground" % over
+	return ""
 
 func _makes_room() -> void:
 	Play.S.day.n += 1
@@ -201,11 +298,20 @@ func _shots() -> void:
 		var near: String = main.args.get("near", "")
 		if near:
 			var l: HomeLife = HirdHome.lives.get(near)
-			if l == null: return
+			var those := HirdHome.lives.values().filter(func(o: HomeLife) -> bool: return o.load == "torch" if near == "watch" else o.lies and o.spot.bed.get("hide", false))      # near=watch: he who keeps awake; near=hide: each who lies on one, in turn
+			if l == null and those.size(): l = those[i % those.size()]
+			if l == null:
+				say("nobody yet at %.1f: %s" % [Play.S.day.t, _who()])
+				await secs(3.0)
+				continue
 			main.cam.fov = 40
 			var a: float = l.yaw + float(main.args.get("turn", "0.7"))
 			main.cam.global_position = Vector3(l.x + sin(a) * 3.6, l.y + 1.5, l.z + cos(a) * 3.6)
-			main.cam.look_at(Vector3(l.x, l.y + 0.8, l.z))
+			main.cam.look_at(Vector3(l.x, l.y + (0.8 if near != "watch" else 1.1), l.z))
+			if near == "hide":
+				var a_: float = l.spot.bed.a + PI / 2.0 * (1.0 if i / those.size() % 2 == 0 else -1.0)
+				main.cam.global_position = Vector3(l.spot.bed.x + sin(a_) * 3.0, l.spot.bed.y + 0.9, l.spot.bed.z + cos(a_) * 3.0)
+				main.cam.look_at(Vector3(l.spot.bed.x, l.spot.bed.y + 0.15, l.spot.bed.z))
 		else:
 			var e: PackedStringArray = main.args.get("eye", "18,16,7,225,-14,40").split(",")
 			main.cam.fov = float(e[5])

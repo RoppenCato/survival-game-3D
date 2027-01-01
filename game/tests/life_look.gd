@@ -255,7 +255,7 @@ func _beds() -> void:
 		if had.any(func(o: Dictionary) -> bool: return is_same(o, of)): continue
 		had.append(of)
 		var what := "hide" if b.get("hide") else "two" if two.size() > 1 else "child" if q.more.has("child") else "one"
-		say("%d %s: %s%s" % [had.size(), what, " and ".join(two.map(func(o: Folk.Soul) -> String: return "%s (%s%s)" % [o.n, o.more.get("calling", o.role), ", %d years" % o.more.child if o.more.has("child") else ""])), "" if b.get("made", Folk._made_bed(b)) else ", no fur"])
+		say("%d %s: %s%s" % [had.size(), what, " and ".join(two.map(func(o: Folk.Soul) -> String: return "%s (%s%s)" % [o.n, o.more.get("calling", o.role), ", %d years" % o.more.child if o.more.has("child") else ""])), "" if b.get("made", Bedclothes.made(b)) else ", no fur"])
 		if two.size() > 2: say("!! more than two in it")
 		if had.size() > int(main.args.get("n", "8")) or out == "": continue
 		await tp(of.x + sin(of.a) * 1.6, of.z + cos(of.a) * 1.6)

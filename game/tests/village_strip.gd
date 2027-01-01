@@ -1,6 +1,6 @@
 extends Bot
 ## One place looked at for some minutes, a picture every so often, side by side on a sheet; or somebody followed from so many metres:
-##   W=3440 H=1440 sh tools/run.sh bot=village_strip name=bryn eye=352,140,2 to=384,100,2 hour=9.5 every=12 n=12 out=C:/folder [water=south] [kind=rain] [season=winter]
+##   W=3440 H=1440 sh tools/run.sh bot=village_strip name=bryn eye=352,140,2 to=384,100,2 hour=9.5 every=12 n=12 out=C:/folder [water=south] [kind=rain] [season=winter] [before=90: seconds of their day that pass first: who comes from elsewhere has arrived]
 ##   ... act=sweep: he is set on that errand; any=1: or whoever of his village can go on it; after=60: the first picture so many seconds in; side=1.6: from which side of him, in radians
 ##   ... who=Gorm off=5 (metres; he is looked at from before and beside him, over free ground) every=5 n=16
 ##   ... eye= to= off=16 crop=260 every=0.0167 n=24 cols=12: out of the full picture, one who stands at something about 16 m from the eye, picture for picture (does=net,spin: only one at these), to see whether he moves evenly
@@ -45,6 +45,10 @@ func play() -> void:
 			if i % 40 == 0: await get_tree().process_frame
 		if who and who.v == v and who.bed: say("his bed: %s, house %s" % [who.bed.bed, who.spot.bed if who.spot else {}])
 		if a.has("act") and who and who.v == v: say("%s sets out: %s" % [a.act, p != null])
+	for i in int(10.0 * float(a.get("before", "0"))):
+		Folk.tick(0.1, main.hero)
+		Play.S.day.t += 0.1 / 95.0
+		if i % 20 == 0: await get_tree().process_frame
 	main.free_eye = true
 	main.hero.visible = false
 	var far := float(a.get("off", "5"))

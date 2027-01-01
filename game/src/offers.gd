@@ -43,6 +43,7 @@ static func lay(net: Net, q: Dictionary) -> Errand.Ground:
 	o._land()
 	o._eaves()
 	o._landing()
+	o._paving()
 	o._room()
 	return o.g
 
@@ -312,6 +313,41 @@ func _eaves() -> void:
 					var k := net.near(two[i].x + face.normalized().x * 0.6, two[i].y + face.normalized().y * 0.6, 0.6)
 					if not net.is_free(two[i].x, two[i].y) and k >= 0: o.from = net.place(k)
 
+## Out on a market's paving, where it is wide and near the middle of the stalls: threes in a ring, where people stand together, clear of the goods, the seats and the doors.
+func _paving() -> void:
+	var stalls := {}
+	for p: Errand.Place in g.has.get("behind", []): if p.thing: stalls[p.thing] = true
+	if stalls.size() < Errand.STALLS or not q.more.has("mid"): return
+	var had: Array[Vector2] = []
+	for k: String in ["wares", "deal", "behind", "seat", "water", "pour", "tub", "fire", "logs", "board"]: for p: Errand.Place in g.has.get(k, []): had.append(Vector2(p.x, p.z))
+	for d: Array in q.doors: had.append(Vector2(d[0], d[1]))
+	var mid := Vector2.ZERO
+	for T: Errand.Thing in stalls: mid += T.at / stalls.size()
+	var wide := {}      # how wide it is round each, in metres, and how near the middle
+	for i in range(-19, 20): for j in range(-19, 20):
+		var p := mid + Vector2(i, j)
+		if Vector2(i, j).length() > 19.0 or Houses.room_at(p.x, p.y) != null or _near(had, p, 1.9): continue
+		var m := 1.3
+		while m < 3.6 and range(12).all(func(n: int) -> bool: return net.is_free(p.x + cos(n * PI / 6.0) * m, p.y + sin(n * PI / 6.0) * m)): m += 0.6
+		if m > 1.3: wide[p] = m - 0.14 * Vector2(i, j).length() + r.randf() * 0.4
+	var L: Array = wide.keys()
+	L.sort_custom(func(a: Vector2, b: Vector2) -> bool: return wide[a] > wide[b])
+	var on: Array[Vector2] = []
+	for p: Vector2 in L:
+		if on.size() >= 8: break
+		if _near(on, p, 4.0): continue
+		on.append(p)
+		var T := Errand.Thing.new()
+		T.n = "paving"
+		T.at = p
+		T.most = 3
+		var turned := r.randf() * TAU
+		for n in 3:
+			var a := turned + n * TAU / 3.0
+			var o := _put("paving", p.x + sin(a) * 0.62, p.y + cos(a) * 0.62, a + PI)
+			o.thing = T
+			T.kin.append(o)
+
 func _landing() -> void:
 	for b: Dictionary in q.more.get("boats", []):
 		var k := net.near(b.x, b.z, 7.0)
@@ -401,7 +437,7 @@ func _room() -> void:
 	for kind: String in APART: _pairs(kind, mid)
 	_table(mid)
 	_ring(mid)
-	for k: String in ["stroll", "meadow"]: if g.has.has(k): g.has[k] = g.has[k].filter(func(p: Errand.Place) -> bool: return net.is_free(p.x, p.z))
+	for k: String in ["stroll", "meadow", "paving"]: if g.has.has(k): g.has[k] = g.has[k].filter(func(p: Errand.Place) -> bool: return net.is_free(p.x, p.z))
 	var e: Variant = q.more.get("pier")
 	if e:
 		for far: float in [3.4, 5.0, 2.2]:

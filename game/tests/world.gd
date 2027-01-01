@@ -191,7 +191,8 @@ func folk() -> void:
 		var n := 0
 		var clock := 5.0
 		while clock < 25.2:      # some sit by the fire till towards midnight
-			var before := v.who.map(func(q): return Vector2(q.x, q.z))
+			var before := {}      # by person: in a town some go over to the market's quarter and home again
+			for q in v.who: before[q] = Vector2(q.x, q.z)
 			var from := Time.get_ticks_usec()
 			Folk.tick(0.1, h)
 			cost += Time.get_ticks_usec() - from
@@ -199,7 +200,8 @@ func folk() -> void:
 			clock += 0.1 / 50.0
 			Play.S.day.t = fposmod(clock, 24.0)
 			for q in v.who:
-				var a: Vector2 = before[q.i]
+				if not before.has(q): continue
+				var a: Vector2 = before[q]
 				var b := Vector2(q.x, q.z)
 				var k: String = q.st if q.st == "walk" else "bed" if q.spot and q.spot.bed != null else "sit" if q.sits else "talk" if q.mate else q.spot.work if q.spot and q.spot.work else "stand"
 				doing[k] = doing.get(k, 0) + 1

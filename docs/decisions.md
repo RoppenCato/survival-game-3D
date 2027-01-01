@@ -94,6 +94,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T116 | **Names over people:** one at a time, the nearest he faces, in at 6 m and out at 7.5; a stranger in the wild shows only what he does until you have talked; a choice in the settings. | Keep. |
 | T117 | **People in the wild** (`docs/state/wayside.md`): fifteen meetings in the three waters; on the big island about one in ten minutes, at least 8 minutes between two he does not know, none on the starter island. Nothing harms them; a meal given to the poor family by the boat mends their roof. | Keep; one number each. |
 | T118 | **Fishing** (`docs/fishing.md`): no gauge, the line never parts, only doing nothing loses a fish; small ones come in on the left button alone, the great ones are leant against with A and D; health and breath mend while he waits. The old pike is a quest of its own after Gamli's first, let go or kept, both good. | Keep, and feel it by hand. |
+| T119 | **A bed for a guest** in every village, and none for him in a bed somebody lies in; **the city's market** is full from half past nine to two, and quiet the rest of the day. | Keep. |
 
 **To decide**
 

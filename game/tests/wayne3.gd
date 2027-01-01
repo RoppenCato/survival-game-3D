@@ -413,6 +413,13 @@ func leg_blot() -> void:
 	look(S.at.x, S.at.z)
 	await secs(1.0)
 	await eye("before_stone")
+	for k in 20:      # the last steps straight to it with the key: the ways give up before a stone that has just come out of the ground
+		if Rite._far(S.at, h().p) < 1.5: break
+		look(S.at.x, S.at.z)
+		key(KEY_W, true)
+		await secs(0.25)
+		key(KEY_W, false)
+	await secs(0.3)
 	say("   at a stone: '%s'" % label())
 	if not want(await use("Take"), "he takes %s: %s" % [S.id, label()]): return
 	await secs(1.2)

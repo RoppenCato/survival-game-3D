@@ -84,6 +84,8 @@ class Soul:
 	var hood := false             ## he has drawn it up against the rain
 	var by: Soul = null           ## whom he nods to as they pass, and for how long yet
 	var by_t := 0.0
+	var aims := Vector2.ZERO     ## where he sets his foot (_aim), worked out once a frame
+	var alone := 0.0             ## so many seconds nobody can come near him: as far off as the nearest was
 	var lay_up := 0.0             ## how much higher than a bench the seat is he sits on
 	var due := 0.0                ## seconds since his figure was posed last,
 	var fully := false            ## near enough for his feet and his hands (WHOLE)
@@ -132,6 +134,7 @@ static func start() -> void:
 	_was = ""
 	UiSays.hush = func() -> bool: return Murmurs.who != null      # what people say in passing and what one says beside him at the water (src/ui/says.gd): never both at once
 	_feast_till = -1.0
+	Fair.forget()
 	Watch.forget()
 	_rooms = {}
 	_beds = {}
@@ -552,6 +555,7 @@ static func _rod(q: Soul, o := {}) -> void:
 
 func _exit_tree() -> void:
 	Murmurs.forget()
+	Fair.forget()
 	for v in _places:
 		if v.task >= 0: WorkerThreadPool.wait_for_task_completion(v.task)
 		v.task = -1
@@ -598,6 +602,7 @@ static func _spots(v: Place) -> Array[Callable]:
 	for q: Dictionary in Village.seats: if q.has("y"): for l: Dictionary in _round_it(by, q): seats.get_or_add(Vector2(l.x, l.z), []).append(q)
 	for o: Dictionary in Village.fires: if o.high > 0.2 and not o.get("forge") and _is_of(p, o): L.append(_by_hearth.bind(v, o, by, seats))
 	for q in v.who: if not q.post and not q.more.has("beat"): L.append(_his_bed.bind(v, q, lots))      # at a post he stands by night too: the bed is somebody else's
+	L.append(_for_a_guest.bind(v, lots))
 	return L
 
 ## Where one stands of an evening by a door under a street's lantern.
@@ -635,6 +640,40 @@ static func _by_hearth(v: Place, o: Dictionary, by: Dictionary, seats: Dictionar
 		for l: Dictionary in _round_it(by, {"x": s.x, "z": s.z}): s.home = l
 		v.home.append(s)
 
+## One bed of every village is kept for a guest: where all are taken, a grown one who has his alone lies with another, or on a hide.
+static func _for_a_guest(v: Place, lots: Array) -> void:
+	var some := false
+	for o: Dictionary in lots:
+		var b := _bed_in(v, o)
+		if b and b.bed in Village.beds: return
+		some = some or _beds_in(o) > 0
+	if not some: return
+	for i in range(v.who.size() - 1, -1, -1):
+		var q: Soul = v.who[i]
+		if q.bed == null or not q.bed.bed in Village.beds or q.role == "elder" or q.more.has("child") or q.more.has("wed") or q.e.young.size(): continue
+		var had := q.bed
+		q.bed = null      # (neither is to find his own)
+		var to := _share(v, q, true)
+		if to == null: to = _hide_down(v, q)
+		q.bed = to if to else had
+		if to: return
+	for q in v.who:      # two in every bed: two grown men, or women, who share one lie by the hearth
+		var L := v.who.filter(func(w: Soul) -> bool: return q.bed != null and q.bed.bed.has("of") and w.bed != null and is_same(w.bed.bed.get("of"), q.bed.bed.of))
+		if L.size() != 2 or L.any(func(w: Soul) -> bool: return w.role == "elder" or w.more.has("child") or w.more.has("wed")): continue
+		var had := [L[0].bed, L[1].bed]
+		for w: Soul in L:
+			w.bed = null
+			w.bed = _hide_down(v, w, true)
+		if L[0].bed and L[1].bed: return
+		for i in 2: L[i].bed = had[i]
+
+## Who lies in one of a village's beds just now, or null.
+static func sleeper(b: Dictionary) -> Soul:
+	for v in _places:
+		if not v.laid or Vector2(v.p.focus[0] - b.x, v.p.focus[1] - b.z).length() > 400.0: continue
+		for q in v.who: if q.st == "stay" and q.spot and q.spot.bed != null and is_same(q.spot.bed.get("of", q.spot.bed), b): return q
+	return null
+
 static func _his_bed(v: Place, q: Soul, lots: Array) -> void:
 	var small: bool = q.more.get("child", 99) < 8
 	if q.more.has("wed") or small: q.bed = _share(v, q)
@@ -659,11 +698,18 @@ static func _share(v: Place, q: Soul, any := false) -> Spot:
 		if w == q or w.bed == null or w.bed.bed.has("of") or w.bed.bed.get("hide"): continue
 		if not (any and _same(w.home, q.home) and w.woman == q.woman and not w.more.has("child") and not w.more.has("wed") or w.n == q.more.get("wed", "") or w.more.get("wed", "") == q.n or q.more.has("child") and w.e in q.e.kin): continue
 		var b: Dictionary = w.bed.bed
+		var its := Bedclothes.bunk(b)
+		if its and its.other >= 0:      # there it has two places already
+			if v.who.any(func(o: Soul) -> bool: return o.bed != null and is_same(o.bed.bed, Village.beds[its.other])): continue
+			var at := _here(w.bed.x, w.bed.z, w.bed.yaw)
+			at.bed = Village.beds[its.other]
+			return at
 		var side := Vector2(cos(b.a), -sin(b.a)) * APART
 		var two: Array[Spot] = []
 		for k: float in [-1.0, 1.0]:
 			var s := _here(w.bed.x, w.bed.z, w.bed.yaw)
-			s.bed = {"x": b.x + side.x * k, "z": b.z + side.y * k, "y": b.y, "a": b.a, "of": b, "made": _made_bed(b)}
+			s.bed = {"x": b.x + side.x * k, "z": b.z + side.y * k, "y": b.y, "a": b.a, "of": b, "made": Bedclothes.made(b)}
+			if b.has("h"): s.bed.h = b.h
 			two.append(s)
 		w.bed = two[0]
 		return two[1]
@@ -709,7 +755,7 @@ static func _lie_in(v: Place, b: Dictionary) -> Spot:
 	return s
 
 ## Where there are more people than beds, one sleeps on a hide by the hearth.
-static func _hide_down(v: Place, q: Soul) -> Spot:
+static func _hide_down(v: Place, q: Soul, close := false) -> Spot:      # close: with an arm's length between them, where there is little room
 	for s in v.home:
 		if q.home != null and not _same(s.home, q.home) or _anothers(q, s.home): continue
 		for i in 48:
@@ -721,7 +767,7 @@ static func _hide_down(v: Place, q: Soul) -> Spot:
 				var p := Vector2(x, z) + along * n * 0.25
 				return v.net.is_free(p.x, p.y) and not v.home.any(func(o): return Vector2(o.x, o.z).distance_to(p) < 0.6)
 			if not range(-4, 5).all(lies): continue
-			if v.who.any(func(w): return w.bed != null and Vector2(w.bed.x - x, w.bed.z - z).length() < 2.2): continue
+			if v.who.any(func(w): return w.bed != null and (_side_by_side(w.bed.bed, x, z, a) < 0.85 if close else Vector2(w.bed.x - x, w.bed.z - z).length() < 2.2)): continue
 			var y := Things.slab_at(x, z, Land.height(x, z) + 0.6)
 			if Houses.room_at(x, z) == null: continue
 			Things.put("iHide_2", x, z, {"y": y + 0.02, "ry": a})
@@ -733,6 +779,14 @@ static func _hide_down(v: Place, q: Soul) -> Spot:
 			o.bed = {"x": x, "z": z, "y": y - 0.42, "a": a, "hide": true}
 			return o
 	return null
+
+## How far two who lie are from each other at the nearest.
+static func _side_by_side(b: Dictionary, x: float, z: float, a: float) -> float:
+	var m := Vector2(b.x, b.z)
+	var u := Vector2(sin(b.a), cos(b.a)) * 0.95
+	var o := Vector2(sin(a), cos(a)) * 0.95
+	var L := Geometry2D.get_closest_points_between_segments(m - u, m + u, Vector2(x, z) - o, Vector2(x, z) + o)
+	return L[0].distance_to(L[1])
 
 ## The logs that lie round the fire, and a few more where there are none; the side away from the wood is left open.
 static func _on_logs(v: Place, f: Dictionary) -> void:
@@ -826,6 +880,11 @@ static func _pick(q: Soul, mid := false) -> Spot:
 		_off(q)
 		return s
 	_now(v)
+	if q.more.has("fair") and not mid:
+		s = Fair.sends(q)
+		if s:
+			_off(q)
+			return s
 	q.e.x = q.x
 	q.e.z = q.z
 	s = Errand.midway(v.ground, q.e) if mid else Errand.next(v.ground, q.e)
@@ -851,6 +910,7 @@ static func _off(q: Soul) -> void:
 
 ## He is where his step is done.
 static func _there(q: Soul) -> void:
+	if q.spot and q.spot.is_ == "goes_over": return Fair.comes(q)
 	if q.e == null or q.e.act == "": return _take(q, q.spot.tool if q.spot else "")
 	q.e.x = q.x
 	q.e.z = q.z
@@ -997,6 +1057,7 @@ static func tick(dt: float, h: Hero) -> void:
 			elif turns and q.st == "stay" and not Errand.turns(v.ground, q.e): q.t = minf(q.t, randf() * 5.0)
 			if looks and q.more.has("child"): _runs_in(q)
 			_one(q, dt, h)
+	Fair.tick(dt)
 	Murmurs.tick(dt)
 
 ## The children of a village run in when he comes near with a blade in his hand, or with something after him, and stay there till it is put away (an axe or a knife is a tool: everybody carries one).
@@ -1052,7 +1113,8 @@ static func _floor(q: Soul) -> float:
 		var up := Things.slab_at(q.x, q.z, q.more.y + 0.2)
 		return up if up > q.more.y - 1.5 else q.more.y
 	var g := WaysideSets.level(q.x, q.z)      # the ground, or a lake's ice in winter
-	return maxf(g, Things.slab_at(q.x, q.z, q.y + 0.2 if q.y else g + 0.8))
+	var from := q.y + 0.2 if q.y else g + 0.8
+	return maxf(g, Things.slab_at(q.x, q.z, from if g > 0.0 else maxf(from, 2.0)))      # over water he stands on the jetty, never on the bottom under it (Palne on the Long Quay, as the town woke)
 
 static func _one(q: Soul, dt: float, h: Hero) -> void:
 	var dx := h.p.x - q.x
@@ -1065,7 +1127,7 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 		if q.d > 5.0: q.talk = 0
 	elif q.st == "walk":
 		goes = _walk(q, dt, atan2(dx, dz))
-		if q.st == "walk": want = _way(q)
+		if q.st == "walk": want = atan2(q.aims.x - q.x, q.aims.y - q.z)
 		if q.held > 0.0 and q.held < 2.2: want = atan2(dx, dz)
 	else:
 		q.t -= dt
@@ -1155,7 +1217,8 @@ static func _walk(q: Soul, dt: float, to_him: float) -> float:
 	var s := q.pace * (q.e.gait if q.e else 1.0)
 	if q.e and q.e.runs: s = RUNS
 	if _was_wet and q.spot and q.post == null and q.role != "elder" and not q.load in ["yoke", "bucket"]: s = maxf(s, 2.6 if not q.spot.open or q.spot.home != null else 1.9)      # in out of the rain; and nobody takes his time in it
-	var want := _way(q)
+	q.aims = _aim(q)
+	var want := atan2(q.aims.x - q.x, q.aims.y - q.z)
 	var ahead := q.d < 1.25 and absf(wrapf(to_him - want, -PI, PI)) < 0.8
 	q.held = q.held + dt if ahead else 0.0
 	if ahead and q.held < 2.2: return 0.0
@@ -1163,7 +1226,7 @@ static func _walk(q: Soul, dt: float, to_him: float) -> float:
 	var l := q.path[q.pi].distance_to(Vector2(q.x, q.z))
 	var m := minf(l, s * dt)
 	if l > 1e-4:
-		var u := Vector2(q.x, q.z).direction_to(_aim(q))
+		var u := Vector2(q.x, q.z).direction_to(q.aims)
 		q.x += u.x * m
 		q.z += u.y * m
 	if q.d < 40.0:
@@ -1176,12 +1239,21 @@ static func _walk(q: Soul, dt: float, to_him: float) -> float:
 			q.path = PackedVector2Array()
 			q.load = ""
 			_there(q)
+		else: q.aims = _aim(q)
 	return m / maxf(dt, 1e-4)
 
 ## Somebody is in his way: he goes by on the right of him.
 static func _give_way(q: Soul, dt: float) -> void:
 	q.by_t = move_toward(q.by_t, -12.0, dt)
+	q.alone -= dt
+	if q.alone > 0.0: return
+	var near := 30.0
 	for o in q.v.who:
+		var apart := maxf(absf(o.x - q.x), absf(o.z - q.z))
+		if apart > 3.4:
+			near = minf(near, apart)
+			continue
+		if o != q: near = 0.0
 		if o != q and q.by_t < -5.0 and (o != q.by or q.by_t < -11.0) and o.st == "walk" and absf(o.x - q.x) < 3.4 and absf(o.z - q.z) < 3.4 and absf(o.y - q.y) < 1.0 and absf(wrapf(atan2(o.x - q.x, o.z - q.z) - q.yaw, -PI, PI)) < 0.7 and absf(wrapf(o.yaw - q.yaw, -PI, PI)) > 2.0:
 			for w: Array in [[q, o], [o, q]]:      # two who meet: a look and a nod, and both walk on
 				w[0].by = w[1]
@@ -1198,6 +1270,7 @@ static func _give_way(q: Soul, dt: float) -> void:
 			q.x += to.x
 			q.z += to.y
 		return
+	q.alone = (near - 3.4) / (2.0 * RUNS)      # both at a run, the one toward the other
 
 ## Whether he would come more than an arm's length off his way: in a throng one step aside follows another.
 static func _astray(q: Soul, to: Vector2) -> bool:
@@ -1276,6 +1349,7 @@ static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
 	m.paces(0.0 if out else q.every, dt, at, q.yaw)
 	if lies: _in_bed(q)
 	else:
+		Bedclothes.off(q.fig)
 		if q.fully: off *= 0.93
 		var does := _does(q) if q.st == "stay" and off > WHOLE else ""
 		q.fully = off < (WHOLE if does == "" else 70.0 if does in Acts.WIDE else Man.NEAR)
@@ -1285,36 +1359,22 @@ static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
 		Man.worker(q, q.due, h, o)
 	q.due = 0.0
 
-## Whether this is a bed with a fur and pillows, asked once of each.
-static func _made_bed(b: Dictionary) -> bool:
-	if not b.has("made"):
-		b.made = false
-		for i in Things.count("bedV"):
-			var at := Things.xf(Things.index("bedV", i)).origin
-			if absf(at.x - b.x) < 1.3 and absf(at.z - b.z) < 1.3 and absf(at.y - b.y) < 1.2: b.made = true
-	return b.made
-
-const CLOSE := {"R": {"p": Vector3(-0.15, 0.86, 0.01), "y": Vector3(0.6, -0.8, 0), "x": Vector3(-0.8, -0.6, -0.1), "k": 8.0, "e": Vector3(-0.25, -1, -0.1)},      # two in a bed keep their arms to themselves
-	"L": {"p": Vector3(0.15, 0.86, 0.01), "y": Vector3(-0.6, -0.8, 0), "x": Vector3(-0.8, 0.6, -0.1), "k": 8.0, "e": Vector3(0.25, -1, -0.1)}}
-
 static func _in_bed(q: Soul) -> void:
 	var b: Dictionary = q.spot.bed
 	var m := Man.of(q.fig)
 	m.ask()
-	var grown := q.tall > 0.85
-	var made := _made_bed(b)      # with a fur to lie under; on straw or a hide he lies on top
-	var long := 0.9 if grown else 0.9 * q.tall if b.get("hide") else 1.8 * q.tall - 0.88      # the head on the pillow, however short he is
-	var two: bool = made and b.has("of")
-	if two: long += 0.13      # each has a pillow before him and not a dip between two: against its foot, not in it
-	m.p = Vector3(b.x + sin(b.a) * long, b.y + (float(b.get("h", 0.55)) if not made else 0.15 if grown else 0.31 if two else 0.32), b.z + cos(b.a) * long)
+	m.empties()
+	var lies := Bedclothes.place(b, b.a, float(b.get("h", 0.55)), q.tall)
+	m.p = lies.p
 	m.yaw = b.a
-	m.tilt = -PI / 2.0 + (0.0 if not made else 0.26 if grown else 0.22)      # in under the fur, with the head up on the pillow
+	m.tilt = lies.tilt
 	m.clip = "lie"
-	m.reach_r = CLOSE.R if two else Hero.LIE.R
-	m.reach_l = CLOSE.L if two else Hero.LIE.L
+	m.reach_r = lies.R
+	m.reach_l = lies.L
 	m.rate = 0.5
 	m.rigid = true
 	m.tick(q.due)
+	Bedclothes.over(q.fig, b, q.due, lies.made)
 
 ## What Man is told of him: what he is at, whom he looks at. Him who speaks with him, the one he stands and talks with, and whoever comes near, a while at a time.
 static func _asked(q: Soul, h: Hero, near: bool) -> Dictionary:
@@ -1444,6 +1504,7 @@ static func near(p: Vector3, yaw: Variant = null, asks := []) -> Variant:
 		var off := 1.0 if yaw == null else cos(angle_difference(yaw, atan2(q.x - p.x, q.z - p.z)))
 		d += (1.0 - off) * 1.4
 		if q in asks: d -= 0.9 * smoothstep(0.70, 0.95, off)      # one with a mark comes first only when he faces that one: Bergljot at his side answered for Grima before him (Roy)
+		elif q.st == "stay" and q.spot != null and q.spot == q.at: d -= 0.7 * smoothstep(0.70, 0.95, off)      # and who keeps the stall he looks at before a buyer beside him
 		if d < m:
 			m = d
 			best = q

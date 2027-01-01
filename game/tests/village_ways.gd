@@ -50,6 +50,15 @@ func play() -> void:
 		var lost := []
 		for s in v.spots: if N.path(mid, Vector2(s.x, s.z)).is_empty(): lost.append("%.1f, %.1f %s" % [s.x, s.z, s.role])
 		want(lost.is_empty(), "%s: %d places to be, each can be come to %s" % [v.p.name, v.spots.size(), lost])
+		var under := []      # whoever is set down on a jetty as the place wakes stands on it, not on the bottom beneath
+		var q: Folk.Soul = v.who[0] if v.who.size() else null
+		for kind: String in v.ground.has if v.ground and q else {}: for s: Errand.Place in v.ground.has[kind]:
+			if Land.height(s.x, s.z) > -0.3: continue
+			q.x = s.x
+			q.z = s.z
+			q.y = 0.0
+			if Folk._floor(q) < 0.0: under.append("%.1f, %.1f %s" % [s.x, s.z, kind])
+		want(under.is_empty(), "%s: nobody stands under a jetty %s" % [v.p.name, under])
 
 ## Where a square they take for free has its middle in a wall, or the step from one to the next goes through one: an opening close by a corner let Saltvik's people out through the corner (2026-12-31).
 func _through(N: Net) -> Array:

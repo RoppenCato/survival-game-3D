@@ -399,6 +399,7 @@ func tick(dt: float) -> void:
 	var I: Hands = Main.it.hands
 	real = dt / 0.03 if dt < 0.0016 else dt    # a blow that lands holds his time an instant (src/fight.gd)
 	if shove is Dictionary: shove = Vector3(shove.x, 0, shove.z)
+	if fig.cover and not (fixed and fixed.get("lie")): Bedclothes.off(fig)
 	if fixed != null:
 		_fixed(dt)
 		return
@@ -1163,7 +1164,10 @@ func _fixed(dt: float) -> void:
 	stance = null
 	hold = {"name": F.clip, "rate": F.get("rate", 1.0), "full": true, "k": F.get("k", 9.0)}
 	if F.has("at"): hold.at = F.at
-	if F.get("lie"): reach = LIE.duplicate()
+	if F.get("lie"):
+		reach = LIE.duplicate()
+		Bedclothes.over(fig, F, dt, F.get("made", false))
+		for l in [sling.shield, sling.quiver]: fig.cover.lays_by(l.node)
 	clip = F.clip
 	_clips(dt, hold.rate, hold.k, false, I)
 	_light(dt)

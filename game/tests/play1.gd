@@ -41,7 +41,8 @@ func _to(who: String) -> Variant:
 			await tp(q.x + sin(q.yaw + a) * 1.4, q.z + cos(q.yaw + a) * 1.4, q.x, q.z)
 			if dist(q.x, q.z) < 2.3 and label() == "Talk" and _answers() == q: return q
 		await secs(2.0)
-	say("!! cannot reach %s: %.1f m, %s" % [who, dist(q.x, q.z), label()])
+	var o = _answers()
+	say("!! cannot reach %s: %.1f m, %s; he is at %s (%s, %s) at %.1f, %.1f, %.1f high, the hero %.1f, %.1f, %.1f high; who would answer: %s; %.1f o'clock" % [who, dist(q.x, q.z), label(), q.e.act if q.e else "-", q.st, q.spot.is_ if q.spot else "-", q.x, q.z, q.y, h().p.x, h().p.z, h().p.y, o.n if o else "nobody", Play.S.day.t])
 	return q
 
 ## Whom E would speak to: one with a mark over his head comes before one who stands nearer (Bergljot and her berries, beside Grima).
@@ -73,7 +74,8 @@ func _village() -> void:
 	if fires:
 		var f: Dictionary = fires[0]
 		await tp(f.x + 1.9, f.z + 0.6, f.x, f.z)
-		say("by the pot: " + label())
+		var by = _answers()
+		say("by the pot: " + label() + ("" if by == null else "; %s is there, %.1f m off, at %s (%s), %s" % [by.n, by.d, by.e.act if by.e else "-", by.st, "asks for something" if Quests.marks().any(func(m): return is_same(m.get("q"), by)) else "asks for nothing"]))
 		await talk("Taste")
 		UI.shut()
 		want(Play.S.did.has("learnt:dish"), "a dish learnt")

@@ -9,12 +9,13 @@ static var _smoke_mesh: ArrayMesh
 static var _fire_mat: ShaderMaterial
 static var _smoke_mat: ShaderMaterial
 
-## A flame some size metres high, its foot where it is set.
-static func make(size := 1.0) -> MeshInstance3D:
+## A flame some size metres high, its foot where it is set. borne: a torch in somebody's hand.
+static func make(size := 1.0, borne := false) -> MeshInstance3D:
 	if _fire_mesh == null: _fire_made()
 	var m := _instance(_fire_mesh, _fire_mat)
 	m.set_instance_shader_parameter("size", size)
 	m.set_instance_shader_parameter("turn", randf())
+	if borne: m.set_instance_shader_parameter("borne", 1.0)      # (over higher ground his torch was out and its light went on)
 	m.custom_aabb = AABB(Vector3(-1.4, -0.2, -1.4) * size, Vector3(2.8, 4.2, 2.8) * size)
 	return m
 

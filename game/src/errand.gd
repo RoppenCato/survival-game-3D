@@ -217,7 +217,7 @@ static func arrives(g: Ground, q: One) -> void:
 			q.stay = 0.5
 		elif q.to.here and q.to.does == "bargain": _agree(q, q.to)
 	elif q.does == "chat":
-		var s := _by(g, q, 2.2, func(w: One) -> bool: return w.act == q.act)
+		var s := _by(g, q, 2.2, func(w: One) -> bool: return w.act == q.act or _of_one(w, q.place))
 		if s: _pair(q, s)
 		else: q.does = _alone(q)
 
@@ -249,7 +249,7 @@ static func _free_for(g: Ground, q: One, n: String, at: Vector2) -> One:
 static func _calls(g: Ground, q: One, s: Dictionary) -> bool:
 	var at: Place = q.at[q.k]
 	var to: Place = null
-	for p: Place in at.thing.kin if at.thing else []: if p != at and p.is_ == at.is_ and (p.by == null or p.by == q): to = p
+	for p: Place in at.thing.kin if at.thing else []: if p != at and p.is_ == at.is_ and (p.by == null or p.by == q) and not g.who.any(func(o: One) -> bool: return o != q and _in_his_way(o, p)): to = p
 	var w := _free_for(g, q, q.act, Vector2(at.x, at.z)) if to else null
 	if w == null: return false
 	end(g, w)
@@ -301,7 +301,9 @@ static func _keeper(g: Ground, q: One, s: Dictionary) -> One:
 	return null
 
 ## What the hands do at a lantern or under the eaves till somebody comes.
-static func _alone(q: One) -> String: return "spin" if q.tags.has("woman") else "mend"
+static func _alone(q: One) -> String: return "spin" if q.tags.has("woman") else "drink" if q.place and q.place.is_ == "paving" else "mend"
+
+static func _of_one(w: One, p: Place) -> bool: return p.thing != null and w.place != null and w.place.thing == p.thing
 
 ## Two at play have come to a turn of their way: who is there first waits for the other. Then one runs and the other after, close behind; at every third turn he is caught, and it is the other way about.
 static func _turn(q: One) -> void:
@@ -413,13 +415,14 @@ static func _go_on(g: Ground, q: One, leaves := true) -> Place:
 		var s: Dictionary = q.steps[q.k + 1]
 		var p: Place = q.at[q.k + 1] if not s.to in BESIDE else _find(g, q, s, Vector2(q.x, q.z), [])
 		if p and s.has("asks") and _keeper(g, q, s) == null: p = null      # nobody there to bargain with
-		if p and p.by != q and not q.row.has("game") and _taken(g, q, p):
+		if p and p.by != q and not q.row.has("game") and (_taken(g, q, p) or s.to in NOT_YET and g.who.any(func(o: One) -> bool: return o != q and _in_his_way(o, p))):
 			var o := _find(g, q, s, _by_what(q, s), q.at.slice(0, q.k + 1))
 			if o: p = o
 			elif q.waited < WAIT and q.k >= 0 and q.place and p.thing != null:      # it is taken: he stands a moment where he is
 				q.waited += 2.0
 				q.stay = 2.0
 				q.does = ""
+				q.here = false      # until he is told that he has come: else he could be called away in between, with no place to come to
 				return q.place
 			else:
 				p = null
@@ -475,14 +478,20 @@ static func _choose(g: Ground, q: One) -> Place:
 	var kept := _to_the_stall(g, q, t)
 	if kept == null: kept = _to_the_pot(g, q, t)
 	if kept: return kept
+	var market := fair(g)
+	if market and q.tags.has("keeper") and "stall" in q.can and rnd.randf() < 0.9:      # everybody is out to buy: they stay by their goods
+		var s := _begin(g, q, "stall")
+		if s: return s
 	for p: Array in q.plan:
 		if p[2] == g.day or t < p[0] or t > p[0] + LATE: continue
 		var eats: bool = p[1] in ["up", "meal", "supper"]
+		if market and not eats and _midmost(g, Acts.row(p[1])) < NEAR_IT: continue
 		if not eats and g.want >= 1.0 and t < p[0] + LATE * 0.6 and _midmost(g, Acts.row(p[1])) < 0.3: continue      # nobody at all is in the middle: what leads away can wait a little
 		if not eats: p[2] = g.day      # a habit that cannot be is left for the day; a meal is waited for
 		if g.wet and not eats and Acts.row(p[1]).get("wet", 0.0) == 0.0: continue
 		var s: Place = null
-		if p[1] in ["meal", "supper"] and g.has.has("bowls") and rnd.randf() < 0.5: s = _begin(g, q, "bowl")      # out of the pot that is for all, standing round it
+		if market and p[1] == "meal" and rnd.randf() < 0.8: s = _begin(g, q, "bite")
+		if s == null and p[1] in ["meal", "supper"] and g.has.has("bowls") and rnd.randf() < 0.5: s = _begin(g, q, "bowl")      # out of the pot that is for all, standing round it
 		if s == null and _in_season(g, Acts.row(p[1])): s = _begin(g, q, p[1])
 		if s:
 			p[2] = g.day
@@ -516,12 +525,21 @@ static func _choose(g: Ground, q: One) -> Place:
 static func _lacks(g: Ground, q: One) -> float:
 	if g.aim == 0 or g.mid == Vector2.INF: return 0.0
 	var n := 0
+	var market := fair(g)
 	for o in g.who:
-		if o == q or o.tags.has("keeper"): continue
+		if o == q or not market and o.tags.has("keeper"): continue
 		var at := Vector2(o.place.x, o.place.z) if o.place else Vector2(o.x, o.z)
 		n += int(at.distance_squared_to(g.mid) < NIGH * NIGH)
-	return clampf(1.2 * (1.0 - float(n) / g.aim), 0.0, 1.0)
+	return clampf(1.2 * (1.0 - float(n) / (FILL if market else g.aim)), 0.0, 1.0)
 const NIGH := 22.0
+
+## The market's hours (Angus, GD, after what Robin asked of the towns): where so many stalls stand together the whole town is out from half past nine to two, and most of what leads away from the middle waits. Those of the quarters round it come as well (src/fair.gd).
+const FAIR := [9.5, 14.0]
+const STALLS := 8                 ## so many make a market
+const FILL := 24                  ## and so many belong there then
+const NEAR_IT := 0.4              ## what lies nearer the middle than that (Place.pull) is in it
+
+static func fair(g: Ground) -> bool: return not g.wet and g.hour > FAIR[0] - 0.3 and g.hour < FAIR[1] and g.stalls.size() >= STALLS
 
 ## Whether the errand's longest step can be done in the middle.
 static func _midmost(g: Ground, r: Dictionary) -> float:
@@ -611,7 +629,9 @@ const DRAWS := 3.0                ## how much more gladly one goes where the mid
 ## How gladly he does it now.
 static func _weight(g: Ground, q: One, n: String, t: float, called := false) -> float:
 	var r: Dictionary = Acts.row(n)
-	var w: float = r.get("wet", 0.0) if g.wet else r.get("eve", 0.0) if t > 18.7 else r.w
+	var market := fair(g)
+	var w: float = r.get("wet", 0.0) if g.wet else r.get("eve", 0.0) if t > 18.7 else r.fair if market and r.has("fair") else r.w
+	if market and not r.has("fair") and not r.has("game") and n != "word" and _midmost(g, r) < NEAR_IT: w *= 0.3
 	if w <= 0.0 or not _in_season(g, r): return 0.0
 	var h: Array = r.wet_h if g.wet and r.has("wet_h") else r.h
 	if t < h[0] or t > h[1]: return 0.0
@@ -643,7 +663,9 @@ static func _begin(g: Ground, q: One, n: String) -> Place:
 		if o == q or o.act != n and Acts.row(o.act).get("key", o.act) != r.get("key", n): continue
 		var p := _main(o.steps, o.at)
 		if p and Vector2(p.x, p.z).distance_to(Vector2(main.x, main.z)) < Acts.ALIKE: many += 1
-	if many >= (maxi(1, (g.stalls.size() + 1) / 2) if n == "wares" else int(r.get("with", 1))): return null      # (as many buyers as there are goods to look at)
+	var room := int(r.get("with", 1))
+	if r.get("key", n) == "wares": room = g.stalls.size() if n == "market" else maxi(1, (g.stalls.size() + 1) / 2)      # (as many buyers as there are goods to look at)
+	if many >= room: return null
 	q.act = n
 	q.row = r
 	q.steps = r.steps
@@ -830,7 +852,7 @@ static func _nearest(g: Ground, q: One, s: Dictionary, from: Vector2, before: Ar
 				var off := g.him.distance_to(Vector2(p.x, p.z))
 				if off > 5.0: d *= lerpf(0.65, 1.0, smoothstep(8.0, 45.0, off))
 			if q.stall and s.to in ["behind", "stool", "wares"] and p.thing != q.stall: continue
-			if s.get("do") == "chat" and g.who.any(func(o: One) -> bool: return o != q and o.act == q.act and o.here and o.mate == null and absf(o.x - p.x) < 1.6 and absf(o.z - p.z) < 1.6): d *= 0.2      # where one stands alone already
+			if s.get("do") == "chat" and g.who.any(func(o: One) -> bool: return o != q and (o.act == q.act or _of_one(o, p)) and o.here and o.mate == null and absf(o.x - p.x) < 1.6 and absf(o.z - p.z) < 1.6): d *= 0.2      # where one stands alone already
 			if d >= m: continue
 			if s.get("own"):
 				if not same(p.home, q.home): continue

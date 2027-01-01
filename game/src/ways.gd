@@ -313,10 +313,13 @@ const HANDS := {"merchant": ["belt", "fold", "clasp"], "smith": ["fold", "belt",
 
 ## Carried in the arms from one place to another: where it is before him, how big, how many, and the hands under it.
 static var LOAD := {
-	"torch": {"at": Vector3(-0.27, 1.10, 0.36), "R": led(_to("R", -0.27, 1.06, 0.36, UPT))},      # the watch by night (watch.gd)
+	"torch": {"at": Vector3(-0.42, 1.12, 0.27), "tip": Vector3(0.14, 0, 0.26), "R": led(_to("R", -0.41, 1.08, 0.265, {"y": [-0.25, 0.95, 0.14], "x": [0, -0.14, 1]}, [-0.9, -0.6, -0.3]))},      # by night (watch.gd, home_life.gd): out to the side and a little forward, or the flame is before his face
 	"basket": {"at": Vector3(0, 0.90, 0.36), "R": led(_to("R", -0.23, 1.03, 0.34, UPT)), "L": led(_to("L", 0.23, 1.03, 0.34, UPT))},
 	"firewood": {"at": Vector3(0, 1.06, 0.34), "k": 1.5, "n": 3, "R": led(_to("R", -0.17, 0.99, 0.36, _palm("R"))), "L": led(_to("L", 0.17, 0.99, 0.36, _palm("L")))},
 	"bucket": {"at": Vector3(-0.31, 0.36, 0.06), "R": led(_to("R", -0.31, 0.80, 0.06, {"y": [0, 0.1, 1], "x": [0, -1, 0.1]}, [-0.8, 0, -0.6]))},
 }
+## Where the flame of that torch burns, from his feet.
+static func burns_at() -> Vector3: return LOAD.torch.at + Basis.from_euler(LOAD.torch.tip) * Vector3(0, 0.40, 0)
+
 static var PALM_R := {"y": Body.v3(_palm("R").y), "x": Body.v3(_palm("R").x)}
 static var PALM_L := {"y": Body.v3(_palm("L").y), "x": Body.v3(_palm("L").x)}

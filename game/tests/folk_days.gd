@@ -31,7 +31,8 @@ func play() -> void:
 			var n := 0
 			while Play.S.day.t < 23.4:
 				if main.args.has("rain") and n % 100 == 0: Sky3.now.rain = 0.7 if day % 2 and Play.S.day.t > 9.0 and Play.S.day.t < 13.0 else 0.0
-				var at := v.who.map(func(q: Folk.Soul) -> Array: return [Vector2(q.x, q.z), q.st])
+				var at := {}
+				for q in v.who: at[q] = [Vector2(q.x, q.z), q.st]
 				var from := Time.get_ticks_usec()
 				Folk.tick(0.1, h())
 				_done.cost += Time.get_ticks_usec() - from
@@ -42,22 +43,22 @@ func play() -> void:
 				if Murmurs.who and Murmurs._said != _words[-1]:
 					_words.append(Murmurs._said)
 					if main.args.has("words"): say("    %05.2f %s (%s, %.0f m)%s: %s" % [Play.S.day.t, Murmurs.who.n, Murmurs.who.e.act if Murmurs.who.e else "-", Murmurs.who.d, " to " + Murmurs._to.n if Murmurs._to else "", Murmurs._said])
-				for i in v.who.size():
-					var q: Folk.Soul = v.who[i]
-					if q.st == "walk" and at[i][1] != "walk": was[i] = at[i][0]
+				for q: Folk.Soul in v.who:
+					if not at.has(q): continue      # he has just come over from another quarter (src/fair.gd)
+					if q.st == "walk" and at[q][1] != "walk": was[q] = at[q][0]
 					var b := Vector2(q.x, q.z)
-					if b.distance_to(at[i][0]) > 0.9: say("!! %s jumped %.1f m at %.2f" % [q.n, b.distance_to(at[i][0]), Play.S.day.t])
+					if b.distance_to(at[q][0]) > 0.9: say("!! %s jumped %.1f m at %.2f" % [q.n, b.distance_to(at[q][0]), Play.S.day.t])
 					if main.args.has("trail"):
-						if not trail.has(i): trail[i] = []
-						trail[i].append("%.2f %.2f %s%d%s" % [b.x, b.y, q.st, q.pi, v.who.filter(func(o: Folk.Soul) -> bool: return o != q and Vector2(o.x, o.z).distance_to(b) < 0.8).map(func(o: Folk.Soul) -> String: return " %s %.2f %.2f" % [o.n, o.x, o.z])])
-						if trail[i].size() > 40: trail[i].pop_front()
-					if n % 5 or at[i][0] == b or not _in_something(q): continue
+						if not trail.has(q): trail[q] = []
+						trail[q].append("%.2f %.2f %s%d%s" % [b.x, b.y, q.st, q.pi, v.who.filter(func(o: Folk.Soul) -> bool: return o != q and Vector2(o.x, o.z).distance_to(b) < 0.8).map(func(o: Folk.Soul) -> String: return " %s %.2f %.2f" % [o.n, o.x, o.z])])
+						if trail[q].size() > 40: trail[q].pop_front()
+					if n % 5 or at[q][0] == b or not _in_something(q): continue
 					met += 1
 					var k := "%s %.0f %.0f" % [q.n, q.x, q.z]
 					if seen.has(k): continue
 					seen[k] = true
-					say("%s %s, %s (%s %d) at %.2f, %.2f in %s; %.0f m from him; set off from %s; corner %d of %s" % [v.p.name, q.n, q.st, q.e.act, q.e.k, b.x, b.y, _what, q.d, was.get(i), q.pi, Array(q.path).map(func(p: Vector2) -> String: return "%.1f %.1f" % [p.x, p.y])])
-					if main.args.has("trail"): for l: String in trail[i]: print("TRAIL ", l)
+					say("%s %s, %s (%s %d) at %.2f, %.2f in %s; %.0f m from him; set off from %s; corner %d of %s" % [v.p.name, q.n, q.st, q.e.act, q.e.k, b.x, b.y, _what, q.d, was.get(q), q.pi, Array(q.path).map(func(p: Vector2) -> String: return "%.1f %.1f" % [p.x, p.y])])
+					if main.args.has("trail"): for l: String in trail[q]: print("TRAIL ", l)
 			all += 1
 		_tell(v, int(main.args.get("days", "4")))
 	want(met == 0, "%d days: somebody in something %d half seconds" % [all, met])
@@ -88,7 +89,7 @@ func _count(v: Folk.Place, dt: float) -> void:
 	if _done.n % 50: return
 	for i in v.who.size():
 		var a: Errand.One = v.who[i].e
-		if a.act in ["", "stroll"] or a.act == "wares" and v.ground.stalls.size() > 2 or not a.here or int(Acts.ALL[a.act].get("with", 1)) > 1 or a.place != Errand._main(a.steps, a.at): continue
+		if a.act in ["", "stroll"] or a.act in ["wares", "market"] and v.ground.stalls.size() > 2 or not a.here or int(Acts.ALL[a.act].get("with", 1)) > 1 or a.place != Errand._main(a.steps, a.at): continue
 		for j in i:
 			var b: Errand.One = v.who[j].e
 			if b.fellow == a: continue      # the two of them play together

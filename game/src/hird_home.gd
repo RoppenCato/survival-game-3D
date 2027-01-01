@@ -491,11 +491,11 @@ static func passes(f: Fellow, dt: float) -> void:
 		l._moved(l.here() + right * (1.0 if side >= 0.0 else -1.0) * minf(PASS - e.length(), 0.9 * dt))
 
 ## There is nothing for him just now: a few steps off, and a look about him, never a post in a doorway.
-static func aside(l: HomeLife) -> Errand.Place:
+static func aside(l: HomeLife, but: Errand.Place = null) -> Errand.Place:
 	var best: Errand.Place = null
 	for p: Errand.Place in ground.has.get("stroll", []) + ground.has.get("meadow", []):
 		var m := Vector2(p.x, p.z).distance_to(l.here())
-		if p.by == null and m > 2.0 and m < 18.0 and (best == null or m < Vector2(best.x, best.z).distance_to(l.here())): best = p
+		if p != but and p.by == null and m > 2.0 and m < 18.0 and (best == null or m < Vector2(best.x, best.z).distance_to(l.here())): best = p
 	if best == null: return null
 	best.by = l.e
 	best.more = best.more.merged({"t": randf_range(5.0, 12.0), "load": ""}, true)
@@ -503,6 +503,7 @@ static func aside(l: HomeLife) -> Errand.Place:
 
 ## There is no way to it: nobody tries again until the ground is laid anew.
 static var shut: Array = []      ## [kind, x, z, who]: the tests ask
+static var missed := {}      ## kind and place: how often somebody gave it up because he could not come to it: the tests ask
 static func closed(p: Errand.Place, l: HomeLife) -> void:
 	if p == null or ground == null: return
 	shut.append([p.is_, p.x, p.z, l.n])
@@ -516,13 +517,13 @@ static func _keeps_watch(l: HomeLife) -> bool:
 
 static func by_night(l: HomeLife) -> Errand.Place:
 	if _keeps_watch(l):
-		var fires: Array = ground.has.get("ring", [])
-		var L: Array = fires if fires.size() and randf() < 0.65 else ground.has.get("gate", []) + ground.has.get("view", []) + ground.has.get("stroll", [])
-		L = L.filter(func(p: Errand.Place) -> bool: return p.by == null and Vector2(p.x, p.z).distance_to(l.here()) < 45.0)
+		var free := func(L: Array) -> Array: return L.filter(func(p: Errand.Place) -> bool: return p.by == null and Vector2(p.x, p.z).distance_to(l.here()) < 45.0 and not lives.values().any(func(o: HomeLife) -> bool: return o.bed != null and HomeGround.along(Vector2(o.bed.x, o.bed.z), o.bed.a).any(func(v: Vector2) -> bool: return v.distance_to(Vector2(p.x, p.z)) < 0.6)))
+		var L: Array = free.call(ground.has.get("logs", []) + ground.has.get("ring", [])) if randf() < 0.65 else []
+		if L.is_empty(): L = free.call(ground.has.get("gate", []) + ground.has.get("view", []) + ground.has.get("stroll", []))
 		if L.is_empty(): return null
 		var p: Errand.Place = L[randi() % L.size()]
 		p.by = l.e
-		p.more = p.more.merged({"t": randf_range(25.0, 50.0) if p.is_ == "ring" else randf_range(6.0, 12.0), "load": "torch", "doze": false}, true)
+		p.more = p.more.merged({"t": randf_range(25.0, 50.0) if p.sit else randf_range(6.0, 12.0), "load": "torch", "doze": false}, true)
 		return p
 	if l.lies and l.spot: return l.spot
 	if l.bed == null: l.bed = _bed_for(l)
@@ -538,7 +539,7 @@ static func by_night(l: HomeLife) -> Errand.Place:
 	s.more = {"t": randf_range(60.0, 120.0)}
 	return s
 
-## A bed that is not his man's own and nobody's yet; else room by the fire for one lying, his feet to it.
+## A bed that is not his man's own and nobody's yet; else the flattest ground by the fire there is for one lying (HomeGround._lairs), or the floor of his house where all of it slopes.
 static func _bed_for(l: HomeLife) -> Variant:
 	var free := func(x: float, z: float, r: float) -> bool: return not l.shunned.any(func(v: Vector2) -> bool: return v.distance_to(Vector2(x, z)) < 0.4) and not lives.values().any(func(o: HomeLife) -> bool: return o != l and o.bed != null and Vector2(o.bed.x - x, o.bed.z - z).length() < r)
 	var his: Variant = Play.S.get("bed")
@@ -548,11 +549,11 @@ static func _bed_for(l: HomeLife) -> Variant:
 		for side: float in [1.0, -1.0]:
 			var k := ground.net.near(b.x + sin(b.a) * 1.1 * side, b.z + cos(b.a) * 1.1 * side, 0.8)
 			if k >= 0: return {"x": b.x, "y": b.y, "z": b.z, "a": float(b.a) + PI / 2.0, "k": b.k, "at": ground.net.place(k)}
-	for p: Errand.Place in ground.has.get("ring", []):
-		var on := Vector2(sin(p.yaw), cos(p.yaw))
-		var mid := Vector2(p.x, p.z) - on * 0.55
-		if p.by != null and p.by != l.e or not free.call(mid.x, mid.y, 1.15) or not [0.9, 0.4, -0.4, -0.9].all(func(u: float) -> bool: return ground.net.is_free(mid.x + on.x * u, mid.y + on.y * u)): continue
-		return {"x": mid.x, "y": maxf(Land.height(mid.x, mid.y), Build.deck(mid.x, mid.y, Land.height(mid.x, mid.y) + 0.8)), "z": mid.y, "a": p.yaw + PI, "hide": true, "at": Vector2(p.x, p.z) - on * 0.3}
+	var lairs: Array = ground.get_meta("lairs", [])
+	for o: Array in lairs:
+		if o[2] > STEEP: break
+		var b := _lain(l, o[0], o[1])
+		if b: return b
 	# no more room by the fire: along the floor of his house, out of the way of its doors
 	for p: Errand.Place in ground.has.get("eaves", []):
 		for n in 36:
@@ -562,8 +563,42 @@ static func _bed_for(l: HomeLife) -> Variant:
 			if ground.net._doors.any(func(d: Vector3) -> bool: return Vector2(d.x, d.y).distance_to(mid) < 1.9): continue
 			var y := maxf(Land.height(mid.x, mid.y), Build.deck(mid.x, mid.y, Land.height(mid.x, mid.y) + HomeGround.STEP))
 			if not [0.9, 0.0, -0.9].all(func(u: float) -> bool: return Build.ceiling(mid.x + on.x * u, mid.y + on.y * u, y + 0.6) < 1e8 and absf(Build.deck(mid.x + on.x * u, mid.y + on.y * u, y + 0.4) - y) < 0.05): continue
-			return {"x": mid.x, "y": y, "z": mid.y, "a": atan2(on.x, on.y), "hide": true, "at": mid}
+			var b := _lain(l, mid, atan2(on.x, on.y))
+			if b: return b
+	for o: Array in lairs:
+		var b := _lain(l, o[0], o[1]) if o[2] > STEEP and o[2] < 2.0 * STEEP else {}
+		if b: return b
 	return null
+
+const STEEP := 0.16           ## the most the ground may slope under a sleeper while there is a floor to be had
+## A hide laid there, along the ground as it slopes: {} if somebody lies or stands there, or the ground is no plane one can lie on.
+static func _lain(l: HomeLife, mid: Vector2, a: float) -> Dictionary:
+	if l.shunned.any(func(v: Vector2) -> bool: return v.distance_to(mid) < 0.4): return {}
+	for o: HomeLife in lives.values():
+		if o == l: continue
+		if o.bed != null and HomeGround.apart(mid, a, Vector2(o.bed.x, o.bed.z), o.bed.a) < HomeGround.ELBOW: return {}
+		if not o.lies and o.st == "stay" and HomeGround.along(mid, a).any(func(p: Vector2) -> bool: return p.distance_to(o.here()) < 0.55): return {}
+	var base := Land.height(mid.x, mid.y)
+	var h := func(v: Vector2) -> Vector3: return Vector3(v.x, maxf(Land.height(v.x, v.y), Build.deck(v.x, v.y, base + HomeGround.STEP)), v.y)
+	var out := Vector2(sin(a), cos(a))
+	var side := Vector2(out.y, -out.x)
+	var feet: Vector3 = h.call(mid + out * 0.8)
+	var head: Vector3 = h.call(mid - out * 0.8)
+	var up := (head - feet).normalized()      # along his back,
+	var one: Vector3 = h.call(mid + side * 0.35)
+	var other: Vector3 = h.call(mid - side * 0.35)
+	var n := (one - other).cross(up).normalized()
+	n *= signf(n.y)                                # and out of the ground
+	var x := up.cross(n).normalized()
+	var at := (feet + head) / 2.0
+	var over := 0.0
+	for p: Vector2 in HomeGround.along(mid, a):
+		var on_: Vector3 = h.call(p)
+		var d := (on_ - at).dot(n)
+		if absf(d) > 0.10: return {}
+		over = maxf(over, d)
+	at += n * over * 0.6
+	return {"x": mid.x, "y": at.y, "z": mid.y, "a": a, "hide": true, "at": mid, "lie": Transform3D(Basis(x, up, x.cross(up)), at)}
 
 ## Not a bed left, and no floor: he sits it out on a bench or by the embers.
 static func _dozes(l: HomeLife) -> Errand.Place:
@@ -695,6 +730,20 @@ static func spars(m: Man, l: HomeLife, o: HomeLife) -> void:
 static var _opened: Array = []     ## [the piece, how long nobody has stood in it]
 static var _blink := 0.0
 
+## A beast hunts before it. Arnor is no fighter and leaves it shut; his fellows open it and go out to the beast.
+static func _besieged(p: Build.Piece) -> bool:
+	return Beasts.list.any(func(b: Foe) -> bool: return b.team == 0 and b.alive and b.K.has("foe") and not b.calm() and b.p.distance_to(p.at) < 14.0)
+
+## Such a door right before Arnor: no wall stops him, who has no fighter's body, so he stops by himself.
+static func held_by_door(l: HomeLife) -> bool:
+	var at := Vector3(l.x, l.a.y, l.z)
+	var on_ := Vector3(sin(l.yaw), 0, cos(l.yaw))
+	for p in Build.near(l.x, l.z, 3.4):
+		if not p.K.leaf or p.open: continue
+		var o := p.inv * at
+		if absf(o.y) < 1.2 and absf(o.z) < 1.2 and absf(o.x) < (1.8 if p.k == "gate" else 0.9) and (p.inv.basis * on_).z * o.z < 0.0 and _besieged(p): return true
+	return false
+
 static func _doors(dt: float) -> void:
 	_blink -= dt
 	if _blink > 0.0: return
@@ -705,7 +754,9 @@ static func _doors(dt: float) -> void:
 		if not is_instance_valid(f.b) or f.mood == "down": continue
 		L.append(f.b.p)
 		goes.append(f.b.yaw if not goes_on(f) or lives[f.id].st != "stay" else NAN)      # he is where he meant to be
+	var smith := -1
 	if lives.has(ARNOR):
+		smith = L.size()
 		L.append(Vector3(lives[ARNOR].x, lives[ARNOR].a.y, lives[ARNOR].z))
 		goes.append(lives[ARNOR].yaw if lives[ARNOR].st != "stay" else NAN)
 	_leaves(L, goes)
@@ -717,6 +768,7 @@ static func _doors(dt: float) -> void:
 			var l := p.inv * L[i]
 			var way := p.inv.basis * on_
 			if absf(l.y) > 1.2 or absf(l.z) > 1.4 or absf(l.x) > (1.8 if p.k == "gate" else 0.9) or absf(way.z) < 0.5 or way.z * l.z > 0.0: continue
+			if i == smith and _besieged(p): continue
 			_swing(p)
 			_opened.append([p, 0.0])
 			break

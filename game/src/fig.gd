@@ -186,6 +186,7 @@ var over := false                     ## this frame's pose went through `body`: 
 var sleeve := 0.0                     ## how much thicker his sleeve is than a shirt's: the shield on that arm lies so far further out
 var fall: Fall                        ## once it has fallen (src/fall.gd)
 var glide: Glide                      ## for one further off: on his way from one pose to the next (src/glide.gd)
+var cover: Bedclothes                      ## what lies over him while he sleeps (src/bedclothes.gd)
 var now := ""
 
 func _build(s: Src, wear: Array) -> void:
@@ -252,6 +253,70 @@ static func helmed(m: ArrayMesh, curtain := false) -> ArrayMesh:
 		a[Mesh.ARRAY_INDEX] = left
 		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, m.surface_get_blend_shape_arrays(s), {}, m.surface_get_format(s))
 	_cut[key] = o
+	return o
+
+## The same head with its eyes shut, for whoever sleeps: his eyeballs become lids. Every head here has eyeballs of their own (Head in tools/sculpt/people_kit.py: ten rings of sixteen corners round the pupil, and a
+## light in it): the rings are drawn out to an almond as wide as the eye, in the skin of his cheek, with the lashes along the lower edge. A head that has no such eyes is given back as it is.
+const EYE := Vector3(0.0364, 1.7053, 0.0643)      ## the middle of the left one, and the brown-black of its pupil
+const PUPIL := Vector3(23, 17, 15)
+static var _shut := {}
+static func _lid(up: float) -> Vector3: return Vector3(1.0, 0.95, 0.93) * lerpf(0.97, 0.84, smoothstep(-0.3, 0.6, up))      # the shade of his brow
+static func shut(m: ArrayMesh) -> ArrayMesh:
+	if _shut.has(m): return _shut[m]
+	_shut[m] = m
+	var o := ArrayMesh.new()
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s)
+		if not a[Mesh.ARRAY_CUSTOM0] is PackedByteArray: return m
+		var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var c: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
+		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for q: float in [1.0, -1.0]:
+			var on := {}
+			var mid := Vector3()
+			var cheek := Vector4()
+			for i in p.size():
+				var d := p[i] - Vector3(EYE.x * q, EYE.y, EYE.z)
+				if absf(d.x) > 0.026 or absf(d.y) > 0.045 or d.z < -0.026: continue
+				var col := Vector3(c[i * 4], c[i * 4 + 1], c[i * 4 + 2])
+				if col.distance_to(PUPIL) < 2.0:
+					on[i] = true
+					mid += p[i]
+				elif mini(c[i * 4], mini(c[i * 4 + 1], c[i * 4 + 2])) > 251: p[i].z -= 0.02      # the light in his eye goes in behind it
+				elif absf(d.x - 0.010 * q) < 0.012 and absf(d.y + 0.028) < 0.012: cheek += Vector4(col.x, col.y, col.z, 1.0)
+			if on.is_empty() or cheek.w == 0.0: continue
+			mid /= on.size()
+			var ball := PackedInt32Array()      # from the pupil outward, over the triangles near it: the whole ball, and nothing of the face
+			for i in range(0, ix.size(), 3): if (p[ix[i]] - mid).length_squared() < 0.0011: ball.append_array([ix[i], ix[i + 1], ix[i + 2]])
+			var was := 0
+			while was != on.size():
+				was = on.size()
+				for i in range(0, ball.size(), 3):
+					if on.has(ball[i]) or on.has(ball[i + 1]) or on.has(ball[i + 2]): for j in 3: on[ball[i + j]] = true
+			var R := 0.0
+			var front := -1.0
+			for i: int in on:
+				R = maxf(R, Vector2(p[i].x - mid.x, p[i].y - mid.y).length())
+				front = maxf(front, p[i].z)
+			var at := Vector3(mid.x, mid.y, front - R)
+			var skin := Vector3(cheek.x, cheek.y, cheek.z) / cheek.w * 0.96
+			for i: int in on:
+				var d := p[i] - at
+				var t := acos(clampf(d.z / R, -1.0, 1.0))
+				var side := Vector2(d.x, d.y).normalized()
+				if t < 0.6:
+					var w := Vector2(side.x * 0.83, side.y * 0.23 - 0.06 - 0.08 * (1.0 - side.x * side.x)) * R * t / 0.5
+					p[i] = at + Vector3(w.x, w.y, sqrt(maxf(0.0, R * R * 1.05 - w.length_squared())))
+				var k := Vector3(61, 36, 26) if t > 0.45 and t < 0.6 and side.y < 0.12 else skin * _lid((p[i].y - at.y) / R)
+				for j in 3: c[i * 4 + j] = int(k[j])
+			for i in p.size():      # and the dark rim round an open eye, with the lashes on its upper edge, is skin: with it he looked at one through half shut lids
+				var d := p[i] - Vector3(EYE.x * q, EYE.y, EYE.z)
+				if on.has(i) or absf(d.x) > 0.026 or absf(d.y) > 0.0135 or d.z < -0.026: continue
+				if c[i * 4] < skin.x * 0.8: for j in 3: c[i * 4 + j] = int((skin * _lid((p[i].y - at.y) / R))[j])
+		a[Mesh.ARRAY_VERTEX] = p
+		a[Mesh.ARRAY_CUSTOM0] = c
+		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(s))
+	_shut[m] = o
 	return o
 
 ## Another mesh of his own file, or of the clothes that anybody may wear.
@@ -586,6 +651,7 @@ func seen() -> bool:
 ## He falls: from where the blow came, how hard it was (1 a common one) and how fast he went over the ground. Near the eye he falls with weight (src/fall.gd: `fall.tick(dt)` once a
 ## frame, `fall.end()` when the body is taken up); far off, and the small ones, by the movement of dying.
 func die(from := Vector3.ZERO, force := 1.0, going := Vector3.ZERO) -> void:
+	Bedclothes.off(self)
 	now = "death"
 	_rate = 1.0
 	_k = 30.0

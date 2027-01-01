@@ -4,14 +4,12 @@ The one page to open for "what's next" in the 3D game: what Angus, GD does now, 
 in the chapter checklists, `docs/decisions.md`, `docs/chapters.md` and `docs/idea-bank.md`. Update this page whenever something moves.
 The 2D game's own page, as it stood when this project began, is `docs/state-2d/next-up-2d.md`.
 
-Last updated: 2026-12-31.
+Last updated: 2027-01-01.
 
 ## Now (Angus, GD)
 
-**At work: Robin's list of 2026-12-31** (`docs/list-2026-12-31.md`): decorations with a category of their own, trial builds judged by others, the villages, the city, the castle and the raided places made much nicer, and by rule, so that a new world gets them too
-(`docs/nicer-places.md`; `tools/world/new.py <number>` makes a whole new water). Skuggaby keeps its looks: it has the stepped silhouette, the warm windows and the porches the others lack (mine).
-
-**With it, the same evening:** life in the villages (`docs/village-life.md`: errands, children, names, a few people in the wild, the same for the hird) and fishing made anew with old Gamli's quest (`docs/fishing.md`). Each comes in as an update of its own.
+**Robin's list of 2026-12-31 is built** (`docs/list-2026-12-31.md`, all its points with the words): decorations, trial builds judged by others, the villages, the city and the castle anew and by rule (`docs/nicer-places.md`), building in a row with arrows, fishing anew with Gamli's quest and Long Gudrun (`docs/state/fishing.md`),
+his steps as he sets off, stops and turns; and **life in the villages, at his own home and in the wild** (`docs/state/villages.md`, `docs/state/wayside.md`): 55 people at home who go about in errands, the city's market hours, his fellows by the same runner, fifteen meetings. Nothing of it has been played by hand.
 
 **Robin's fourth list of 2026-12-30 is built** (`docs/list-2026-12-30.md`, 22 to 41): rare things in a beast and the tusk dagger, armour as numbers, taking apart, the steps of butchering, the necklace before the cave, one dish from an island's pots, food and drink apart, the bow on the move, the bed's three choices,
 wolves back in the cave each morning, thick round timbers, the rivers laid anew, the yard on posts, a faering as the first ship, panels over a floor's legs. And houses with depth: roofs that lean out, stones and posts by themselves, walls pushed out or in, three pieces for a wall's face, and a shade of its own for each part (`docs/building-depth.md`).
@@ -28,15 +26,14 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 **What stands today** (`Play.bat`): chapters 0, 1 and 2, each with a start of its own on the start screen. Beside them there: the arena, **the raids** (seven places to try, with men, arms and hour to choose) and **the building ground**
 (an empty flat island, every piece free). How each system stands: `docs/state/`. What the testers found: `docs/testing/` (the newest: `qa-5-wayne.md`, `qa-6-terry.md`).
 
-**After that list, one trial** (Robin, 2026-12-31, if I think it good; "Its best if its snappy"): movements for setting off, stopping and turning about, drawn over what he does already and never holding him: from the press to full speed and from letting go to standing the same to the frame, or it goes (Baldr, `craft/animation.md`).
-
 ## Waiting on Robin
 
 - **N in the game** (`docs/state/reports.md`): "read my reports" in the chat, and I begin. Mended ones are cleared out of their folder.
+- **Of the newest**: a day in Dagnysnes or Brynjasmark (busy enough, too busy?), an evening at his own home with some fellows, the woods of the big island (quiet enough?), fishing with Gamli at dusk, the city's market before noon.
 - **To play first**: a house on the building ground with round corners, a stone foot under it; then a boar at the table (a green frame if it had something rare), the bow drawn at a walk, a bed at noon, the river by Torstensdal and the faering from Old Aslak's quest to past the swell. After that a new game from the shore, for the new beginning with Arnor's wall, the food (is it hard enough without, are the small things felt?), three quests at a time and which leads to which, and Old Aslak's yard and store.
 - **Then**, in whatever order: the numbers in a fight (too many, too large?), the bars beside him in a fight, and the same over the toolbar (settings); a new game from the shore to the first house of his own; the storm on Vesterborg from the start screen again (is it a fight now, is it smooth, who is who, the rope); the runes' flap (Tab) and three of them in the arena; the blót from chapter 1; a boar in rags, then three wolves; the pouches and what each takes; building, with 1 to 6 over the pieces, the
   wall's two faces, F's mark, standing on a wall; the book and its achievements.
-- The choices in `docs/decisions.md`, T2 to T118, when there is something to say about them. The new ones are T94 to T118.
+- The choices in `docs/decisions.md`, T2 to T119, when there is something to say about them. The new ones are T94 to T119.
 - **By ear:** the raid's music, three versions (T64); every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio
@@ -55,6 +52,8 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 - His fellows follow him over a low place in a fence, not up the rope: over a high wall he goes alone and opens a gate for them.
 - The lair under Skuggaby is hard in chapter 1's gear: a player of script stood in 17 of 24 tries. If it is too hard, the first crawler's `dm` is the number to lower.
 - The byres at home stand empty: no cow comes home.
+- **The cave's wolves go round the stones to him since 2027-01-01** and two at once bite harder than before: who only hammers wins two times of three, it was nearly always. `kin.gd` has the numbers.
+- **Life in the villages, small things**: nobody milks yet; no errand has a sound of its own; a dog may walk between two who wrestle; frame time in the villages and the city not measured with the card free since the people came.
 - **Off a moored ship at a walk** (X) one leap does not always carry him over her high side (Dagnysnes, `bot=tops_test only=boat`); at a run it does. So since before 2026-12-31.
 
 ## After this, when Robin has played

@@ -20,9 +20,9 @@ static func tick() -> void:
 		if not q.more.has("torch"): continue
 		var on: bool = dark and q.d < NEAR and q.fig != null and q.fig.visible
 		if on and not _lit.has(q):
-			var f := Flame.make(0.36)
+			var f := Flame.make(0.36, true)
 			q.fig.add_child(f)
-			f.position = Ways.LOAD.torch.at + Vector3(0, 0.40, 0)
+			f.position = Ways.burns_at()
 			_lit[q] = [f, Lights.source(Vector3(q.x, q.y + 1.8, q.z), 2.0, 13.0, Lights.FIRE, 0.0)]
 		elif not on and _lit.has(q):
 			_lit[q][0].queue_free()

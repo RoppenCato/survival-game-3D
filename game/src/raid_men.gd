@@ -471,13 +471,15 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 			return [0.0, q.a, 8.0]
 	return super(to, speed, dt, near)
 
-func pose(m: Variant, _dt: float) -> void:
+func pose(m: Variant, dt: float) -> void:
+	if mood != "asleep": Bedclothes.off(m.f)
 	if mood == "asleep":
-		var at := b.p if bed == null else Vector3(bed.x, bed.y + 0.05, bed.z)
+		var at := b.p
 		_bare(true)
-		m.p = at + Vector3(sin(b.yaw) * 0.9, float(bed.get("h", 0.55)) - 0.05 if bed != null else 0.14, cos(b.yaw) * 0.9)
+		var lies := Bedclothes.place(bed, b.yaw, float(bed.get("h", 0.55))) if bed != null else {"p": at + Vector3(sin(b.yaw) * 0.9, 0.14, cos(b.yaw) * 0.9), "tilt": -PI / 2.0, "made": false}
+		m.p = lies.p
 		m.yaw = b.yaw
-		m.tilt = -PI / 2.0
+		m.tilt = lies.tilt
 		m.clip = "lie"
 		m.pose = null
 		m.look = null
@@ -485,6 +487,7 @@ func pose(m: Variant, _dt: float) -> void:
 		m.reach_l = Hero.LIE.L
 		m.rate = 0.5
 		m.rigid = true
+		Bedclothes.over(m.f, bed if bed != null else {"x": at.x, "z": at.z, "hide": true}, dt, lies.made)
 	elif mood == "yields": kneels(m)
 	elif horn and _blows >= 0.0:
 		var u := smoothstep(0.0, 0.6, _blows)

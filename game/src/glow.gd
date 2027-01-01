@@ -21,7 +21,8 @@ static func _by(mat: String) -> Array:
 		var own: Array = {"plant": ["SWAY .075", "SPRING"], "bush": ["SWAY .055", "SPRING"], "piece": ["CUT", "GLOW_Z .00017"]}.get(mat, [])
 		for i in RIMS.size() + 1:
 			var r: Array = [0.0, 0.0] if i == 0 else (WAY if mat == "piece" else RIMS)[i - 1]
-			var m := Data.shader("thing", "unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled", ["GLOW %.1f" % r[0], "GLOW_A %.2f" % r[1]] + own,
+			var all := ", depth_test_disabled" if i == 0 and mat == "thing" else ""      # the whole of its shape, what something else hides of it as well: else its rim ran ragged over the bedclothes of whoever sleeps in it
+			var m := Data.shader("thing", "unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled" + all, ["GLOW %.1f" % r[0], "GLOW_A %.2f" % r[1]] + own,
 				"stencil_mode %s, 7;\n" % ("write, compare_always" if i == 0 else "read, write, compare_not_equal"))
 			m.render_priority = 100 + i
 			L.append(m)
@@ -82,7 +83,7 @@ static func _drop(k: Variant) -> void:
 static func _choose() -> void:
 	for k in _on: _on[k].to = 0.0
 	var h: Variant = Main.it.hero
-	if h == null or UI.is_open() != "" and not Main.it.roams() or UI.fading != null or Main.it.hands.build or h.down or h.swim or Play.S.aboard or Play.talk or Fight.at_him(): return
+	if h == null or UI.is_open() != "" and not Main.it.roams() or UI.fading != null or Main.it.hands.build or h.down or h.swim or h.fixed and h.fixed.get("lie") or Play.S.aboard or Play.talk or Fight.at_him(): return
 	var hint = Main.it.hud.hint if Main.it.hud else null
 	var p: Vector3 = h.p
 	var L := []           # [how far, key, what, brightest]

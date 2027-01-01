@@ -471,6 +471,58 @@ def jarlCloak():
     U = fields((man_body, .066, dict(r=(.096, .092, .078)))); P = []
     for a in np.linspace(.30, 6.283 - .30, 46): fr = ss(1.1, .25, min(a, 6.283 - a)); d = V(math.sin(a), -math.cos(a), 0) * V(lerp(1.25, .85, fr), 1, 0); q = V(0, .016, 0) + d * lerp(.108, .100, fr); zs = np.arange(1.62, 1.18, -.002); v = U.at(np.stack([zs * 0 + q[0], zs * 0 + q[1], zs], 1)); j = np.nonzero(v < 0)[0]; P.append(V(q[0], q[1], zs[j[0]] + .008 if len(j) else 1.42))
     P = np.array(P); P[:, 2] = np.convolve(np.pad(P[:, 2], 2, 'edge'), [.1, .2, .4, .2, .1], 'valid'); MT = (hx('#2a1a12'), hx('#5b3a24'), hx('#9a6b43')); c = lock(P, [.040, .062, .062, .040], [.022, .028, .028, .022], lambda p: V(p[0], p[1] - .016, .11), 60, .2, 7); c.paint(MT[1] * .7); w = lambda p: people.chained(p); L.append((c, w)); L.append(hairy(c, 900, .052, .018, MT, R, lambda P, N: np.stack([P[:, 0], P[:, 1] - .016, P[:, 0] * 0 - .07], 1), w, None, .32, None, 1.0)); return L
+# ---------------------------------------------------------------- what lies over one who sleeps
+LAIN = ('Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase'); COVER_HEM = 1.335      # game/src/bedclothes.gd knows the hem too
+def abed(p):
+    """a cover goes with his hips and his chest and with no limb: so it is the longer or the shorter as he is (a child's bones are of other lengths), it lifts as he breathes, and never bends with a knee"""
+    z = p[:, 2]; a, b, c = ss(1.00, 1.10, z), ss(1.10, 1.22, z), ss(1.24, 1.36, z); return {'mixamorig:Hips': 1 - a, 'mixamorig:Spine': a * (1 - b), 'mixamorig:Spine1': a * b * (1 - c), 'mixamorig:Spine2': a * b * c}
+def lain(name, M):
+    """a garment of the people's as one has it who lies (the movement `lie`): across him, along him, how high over his back"""
+    import mend; g = mend.Figure(os.path.join(HERE, '../../game/models/people.glb')); A, J = mend.arrays(g, name); P = A['POSITION'].astype(float); P = np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1); w = A['WEIGHTS_0'].astype(float); w /= w.sum(1, keepdims=True); W = {}
+    for k in range(4):
+        for j in np.unique(A['JOINTS_0'][:, k]): m = A['JOINTS_0'][:, k] == j; W.setdefault(J[j], np.zeros(len(P)))[m] += w[m, k]
+    import drape; X = drape.posed(P, W, M); return np.stack([X[:, 0], X[:, 2], -X[:, 1]], 1)
+class Lies:
+    """how high a cloth lies over him, on a net of a centimetre: it rests on what is highest (his hand on his belly, his knees, his feet) and hangs from one to the next. loose: how far over his body; slack: how much it sinks between"""
+    def __init__(o, loose, slack, half=.332, foot=-.075, seed=3, folds=.010):
+        import drape; o.M = drape.arms_down(clip='lie', only=LAIN); h = .01; o.h, o.x, o.y = h, np.arange(-.40, .401, h), np.arange(-.13, 1.421, h); U = np.full((len(o.y), len(o.x)), -.12); o.half, o.foot = half, foot
+        for n, low in (('trousers', -1), ('boots', -1), ('arms', -1), ('tunicA', .90)):
+            q = lain(n, o.M); q = q[q[:, 1] > low]; i, j = np.round((q[:, 1] - o.y[0]) / h).astype(int), np.round((q[:, 0] - o.x[0]) / h).astype(int); k = (i >= 0) & (i < len(o.y)) & (j >= 0) & (j < len(o.x)); np.maximum.at(U, (i[k], j[k]), q[k, 2])
+        X, Y = np.meshgrid(o.x, o.y); U = np.maximum(U, .150 * np.exp(-(((np.abs(X) - .105) / .060) ** 2 + ((Y - .045) / .075) ** 2) ** 1.5) - .03)      # his feet stand up under it
+        for r in range(3): U = np.maximum(U, .25 * (np.roll(U, 1, 0) + np.roll(U, -1, 0) + np.roll(U, 1, 1) + np.roll(U, -1, 1)))
+        U = U + loose; Z = np.maximum(U, .10); edge = (np.abs(X) > half - .012) | (Y < foot + .012); low = -.035 + .02 * noise(Y * 5 + seed, X * 5)
+        for r in range(1500): Z = np.maximum(U, .25 * (np.roll(Z, 1, 0) + np.roll(Z, -1, 0) + np.roll(Z, 1, 1) + np.roll(Z, -1, 1)) - slack * h * h); Z = np.where(edge, low, Z); Z[-1] = Z[-2]
+        for r in range(2): Z = .5 * Z + .125 * (np.roll(Z, 1, 0) + np.roll(Z, -1, 0) + np.roll(Z, 1, 1) + np.roll(Z, -1, 1))
+        # folds: they run from what holds the cloth up down to the bed, and across where it was drawn over him
+        a = np.arctan2(X, .30 + np.abs(Y - .60) * .4); f = noise(Y * 9 + 1.6 * X + seed, a * 1.5, 2) - .5 + .6 * (noise(X * 4 + 5, Y * 15 + 2 * np.abs(X), seed) - .5); Z = Z + folds * 1.6 * f * ss(.0, .16, np.abs(X)) * ss(COVER_HEM + .02, COVER_HEM - .20, Y) + folds * .5 * (noise(X * 7, Y * 5, seed + 4) - .5); o.Z = Z
+    def at(o, x, y): return o._get(o.Z, x, y)
+    def _get(o, Z, x, y):
+        u, v = np.clip((np.asarray(x) - o.x[0]) / o.h, 0, len(o.x) - 1.001), np.clip((np.asarray(y) - o.y[0]) / o.h, 0, len(o.y) - 1.001); i, j = v.astype(int), u.astype(int); a, b = v - i, u - j; return lerp(lerp(Z[i, j], Z[i, j + 1], b), lerp(Z[i + 1, j], Z[i + 1, j + 1], b), a)
+    def net(o, rows, cols, fall=.215, low=-.235, seed=1, wavy=.012, hem=None):
+        """the cloth itself: laid over him, and down over the sides and the foot of what he lies on"""
+        S, T = np.linspace(-1, 1, cols), np.linspace(0, 1, rows); s = np.sign(S) * (.55 * np.abs(S) + .45 * np.abs(S) ** 1.0) * (o.half + fall); top = hem or (lambda x: COVER_HEM - .035 * (np.abs(x) / o.half) ** 2 + .010 * (noise(x * 9, seed) - .5)); t = lerp(o.foot - fall, 1.0, T); X, Q = np.meshgrid(s, t); Y = np.where(Q > .5, lerp(.5, top(np.clip(X, -o.half, o.half)), (Q - .5) / .5), Q)
+        ex, ey = np.maximum(0, np.abs(X) - o.half), np.maximum(0, o.foot - Y); d = np.maximum(ex, ey); x, y = np.clip(X, -o.half, o.half), np.maximum(Y, o.foot); z = o.at(x, y); k = np.clip(d / fall, 0, 1); way = noise(Y * 11 + seed, X * 11, 7) - .5
+        z = lerp(z, low + .05 * (noise(X * 5, Y * 5, seed) - .5) + .035 * ss(1.15, 1.32, Y), k); out = .088 * np.sin(np.minimum(k * 1.7, 1) * np.pi / 2) + wavy * 2.4 * way * k; x = x + np.sign(X) * np.where(ex > 0, out, 0) + np.sign(X) * .22 * np.minimum(ex, ey); y = y - np.where(ey > 0, out, 0) - .22 * np.minimum(ex, ey); return np.stack([x, -z, y], 2), X, Y
+    def rest(o, s): import drape; s.p = drape.unposed(s.p, abed(s.p), o.M); return s
+WOVEN, UNDYED, HAIRY = .985, .965, .945      # a coarse wool, its threads drawn by the shader where the eye is near
+def cloth(P, th, C):
+    N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12; k = slab(P, th, C.reshape(-1, 3), N=N * np.sign((N * V(0, -1, 0)).sum() or 1)); inn = ~k.outer; k.f = k.f[~(inn[k.f].all(1) & (k.p[k.f][:, :, 2].max(1) < 1.13))]; return k      # nobody sees its under side but at the hem
+@piece
+def coverWool():
+    """a blanket of wool that lies over whoever sleeps with nothing over him (Angus, GD, 2027-01-01): from his chest over his feet, turned down at the top, down over the sides of the bed. Pale, for the game dyes it (Cover in game/src/bedclothes.gd)"""
+    o = Lies(.016, .9, seed=3, folds=.011); P, X, Y = o.net(52, 38, seed=1); base, pale = hx('#efe8da'), hx('#d8ccb2')
+    C = np.broadcast_to(base, P.shape).copy()
+    C = C * (.86 + .22 * fbm(P[..., 0] * 9, P[..., 2] * 9, P[..., 1] * 6))[..., None]; k = cloth(P, .010, C); L = [(o.rest(k), abed, WOVEN)]
+    # the edge turned back over itself: its other side is paler
+    T, S = np.linspace(0, 1, 9), np.linspace(-1, 1, 40); x = S * (o.half + .020); top = lambda x: COVER_HEM - .035 * (np.abs(x) / o.half) ** 2 + .010 * (noise(x * 9, 1) - .5); wide = .085 + .018 * noise(x * 6, 4); R = np.zeros((9, 40, 3))
+    for i, t in enumerate(T):
+        y = top(x) + .012 * math.sin(min(t / .25, 1) * math.pi) - wide * max(0, (t - .12) / .88); z = o.at(x, np.minimum(y, top(x))) + lerp(-.012, .017, ss(0, .25, t)) + .005 * (noise(x * 14, t * 3 + 2) - .5) - .055 * ss(.90, 1, np.abs(S)); R[i] = np.stack([x, -z, y], 1)
+    C = np.broadcast_to(pale, R.shape) * (.90 + .16 * fbm(R[..., 0] * 9, R[..., 2] * 9, 3.0))[..., None]; C[-2:] *= .80; b = cloth(R, .009, C); L.append((o.rest(b), abed, UNDYED)); return L
+@piece
+def coverFell():
+    """the same of skins sewn together, the hair outward and down toward his feet. Pale, for the game gives it the colour of a sheep, a wolf or a bear"""
+    G = np.random.RandomState(41); o = Lies(.018, .8, seed=8, folds=.006); hem = lambda x: COVER_HEM - .030 * (np.abs(x) / o.half) ** 2 + .035 * (noise(x * 5, 9) - .5); P, X, Y = o.net(46, 36, seed=5, wavy=.008, hem=hem); C = np.broadcast_to(hx('#a59a88'), P.shape) * (.70 + .30 * fbm(P[..., 0] * 8, P[..., 2] * 8, 1.0))[..., None]; k = cloth(P, .012, C)
+    outer = k.outer; s = Skin(k.p, k.f[outer[k.f].all(1)]); s.n = k.n; s.c = k.c; TW = (hx('#a0968a'), hx('#c9bfae'), hx('#f1e9da')); way = lambda p, n: np.stack([p[:, 0] * .9 + .25 * (noise(p[:, 0] * 4, p[:, 2] * 4, 3) - .5), n[:, 1] * 0 + .35 * (np.abs(p[:, 0]) > o.half), np.full(len(p), -1.0)], 1); q, i = furred(s, 1700, .078, .021, TW, G, way, None, .17); w = abed(k.p); L = [(o.rest(k), abed, HAIRY)]; import drape; W = rooted(i, {a: v[i] for a, v in w.items()}); q.p = drape.unposed(q.p, W, o.M); L.append((q, W)); return L
 COATS[:] = [n + t for n in ('paddedCoat', 'lamellarCoat', 'mailShirt', 'mailCoat', 'jarlCoat', 'reindeerCoat', 'trollCoat') for t in ('',)]
 if __name__ == '__main__':
     A_ = sys.argv[sys.argv.index('--') + 1:]; people_kit.CACHE = CACHE; os.makedirs(CACHE, exist_ok=True)

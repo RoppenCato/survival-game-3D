@@ -619,8 +619,8 @@ static func worker(q: Variant, dt: float, _h: Hero, o: Dictionary) -> void:
 	var sits: bool = true if o.get("sit") else false
 	var work: String = o.get("work") if o.get("work") else ""
 	var talk: String = o.get("talk") if o.get("talk") else ""
-	m._take(o.get("load") if (v > 0.1 or o.get("held")) and o.get("load") else "")
-	if m._staff: m._staff.visible = not sits and (work == "" or q.get("role") != "elder")      # he leans it by while he works
+	m._take(o.get("load") if (v > 0.1 or o.get("held") or o.get("load") == "torch") and o.get("load") else "")      # (a torch he holds though he stands: the watch stood with a flame in the air beside them)
+	if m._staff: m._staff.visible = not sits and m._load != "torch" and (work == "" or q.get("role") != "elder")      # he leans it by while he works; and the hand that has the torch has no spear
 	if m._hay and work != "fork": m._hay.visible = false
 	# now and then he looks at something else
 	m._glance_t -= dt
@@ -754,7 +754,7 @@ func _holds(v: float, sits: bool) -> void:
 		if v < 0.12: pose = null
 		_bag.position.y = L.at.y + 0.016 * cos(gait * TAU * 2.0)
 		if _load == "bucket": _bag.rotation.x = 0.10 * cos(gait * TAU)
-	if _staff and not sits:
+	if _staff and not sits and _load != "torch":
 		var s := cos((gait + 0.5) * TAU) if v > 0.1 else 0.0
 		reach_r = {"p": Vector3(-0.33, 1.12, 0.30 + 0.13 * s if v > 0.1 else 0.27), "y": Vector3(0, 1, 0.10 + 0.16 * s if v > 0.1 else 0.06), "x": Vector3(0, -0.08, 1), "k": 14.0, "e": Vector3(-0.7, -0.7, -0.3)}
 
@@ -762,6 +762,13 @@ func _holds(v: float, sits: bool) -> void:
 func _plants() -> void:
 	var at_hand := f.to_local(f.place("R").global_position)
 	_staff.global_transform = f.global_transform * Transform3D(Basis.IDENTITY, Vector3(at_hand.x, 1.12 + _foot, at_hand.z + 0.03))
+
+## He lies down to sleep: the basket, the torch, the old man's staff are set by, and whatever he was at is over (worker() shows the staff again when he is up).
+func empties() -> void:
+	_take("")
+	if doing: Doings.end(self)
+	if _staff: _staff.visible = false
+	if _hay: _hay.visible = false
 
 func _take(n: String) -> void:
 	if _load == n: return
@@ -785,6 +792,7 @@ func _take(n: String) -> void:
 			o.rotation.y = i * 0.12
 		_bag.add_child(o)
 	_bag.position = L.at
+	_bag.rotation = L.get("tip", Vector3.ZERO)
 	f.add_child(_bag)
 
 ## One far off: his movements alone will do (`far`), and when he comes near again he stands as he should at once.

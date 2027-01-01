@@ -30,6 +30,8 @@ static func dark() -> bool: return Play.S.day.t >= DUSK or Play.S.day.t <= DAWN
 ## [{t, go, why: what stands against it, or ""}]
 static func rows(b: Dictionary, roofed: bool) -> Array:
 	var hunted := "Not with that about" if Fight.hunted() else ""
+	var who := Folk.sleeper(b)
+	if who and hunted == "": hunted = "%s sleeps there" % who.n
 	var bare := hunted if hunted else "" if roofed else "It wants a roof over it"
 	return [{"t": "Sleep till morning", "why": bare, "go": Play.sleep.bind(b)}, {"t": "Wait till night", "why": bare if bare else "It is night" if dark() else "", "go": wait.bind(b)}, {"t": "Rest", "why": hunted, "go": rest.bind(b)}]
 
@@ -56,10 +58,12 @@ static func high(b: Dictionary) -> float: return b.h if b.has("h") else {"bedC":
 ## Which way his feet point in it. His own beds lie along their x, their head at its lesser end; of a village's beds the feet's way is what is written down (he lay across them until 2026-12-31).
 static func along(b: Dictionary) -> float: return b.get("a", 0.0) + (0.0 if Village.beds.has(b) else PI / 2.0)
 
-## He lies down in it: where, and which way (Play.sleep has the same).
+## He lies down in it: where, and which way.
 static func laid(b: Dictionary) -> Dictionary:
 	var a := along(b)
-	return {"x": b.x + sin(a) * 0.9, "y": b.y + high(b), "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
+	var o := {"p": Vector3(b.x + sin(a) * 0.9, b.y + high(b), b.z + cos(a) * 0.9), "tilt": -PI / 2.0, "made": false}
+	if Village.beds.has(b) or b.get("k") == "bedC": o = Bedclothes.place(b, a, high(b))      # his own beds are written down in the save as they are
+	return {"x": o.p.x, "y": o.p.y, "z": o.p.z, "yaw": a, "tilt": o.tilt, "clip": "lie", "lie": true, "made": o.made}
 
 ## The day goes by: he has slept through it, and wakes when it is dark. It is no new day, and nothing that comes with one comes.
 static func wait(b: Dictionary) -> void:

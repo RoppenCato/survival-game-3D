@@ -1,6 +1,6 @@
 extends Bot
 ## How many people are round the middle of each village, hour by hour (within 25 m, out of doors or in), and how much of the day (8 to 18) its stalls are minded: a village must look lived in from its middle, not only on its farms (Angus, GD, 2026-12-31).
-##   LIGHT=1 T=300 GODOT="--headless --fixed-fps 60" sh tools/run.sh bot=folk_stage [only=Saltvik] [water=south] [near=25] [days=2] [in=-90,396,90,425: in that piece of ground instead] [kind=rain] [acts=1: what they do in the open and under a roof, in parts of a hundred] [at=great_pot,bowls: how much of the day so many are at these] most=280
+##   LIGHT=1 T=300 GODOT="--headless --fixed-fps 60" sh tools/run.sh bot=folk_stage [only=Saltvik] [water=south] [near=25] [days=2] [hour=95: seconds an hour takes, as in the game; 50 is a quicker day] [from=5 till=23.4] [in=-90,396,90,425: in that piece of ground instead] [kind=rain] [acts=1: what they do in the open and under a roof, in parts of a hundred] [at=great_pot,bowls: how much of the day so many are at these] most=280
 func play() -> void:
 	await secs(0.5)
 	var r := float(main.args.get("near", "25"))
@@ -23,11 +23,11 @@ func play() -> void:
 		var there := {}        # hour: samples, and at each of `at`
 		var at := {}      # who stays in that ground, at what, in which hours
 		for day in int(main.args.get("days", "2")):
-			Play.S.day.t = 5.0
+			Play.S.day.t = float(main.args.get("from", "5"))
 			var n := 0
-			while Play.S.day.t < 23.4:
+			while Play.S.day.t < float(main.args.get("till", "23.4")):
 				Folk.tick(0.1, h())
-				Play.S.day.t += 0.1 / 50.0
+				Play.S.day.t += 0.1 / float(main.args.get("hour", "50"))
 				n += 1
 				if n % 5 == 0 and Play.S.day.t > 8.0 and Play.S.day.t < 18.0 and not v.ground.wet:
 					for t: Errand.Thing in v.ground.stalls:
