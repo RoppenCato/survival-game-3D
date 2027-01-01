@@ -33,10 +33,12 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 			y[k] = Land.high_on(l, x, z)
 			free[k] = 1 if Land.shore_on(l, x, z) > 2.2 and Land.fresh(x, z) == null else 0
 			way[k] = 1 if Land.worn_on(l, x, z) > 0.5 else 0
+	var over := PackedByteArray()      # a floor laid by the side of the water: a jetty, a quay
+	over.resize(w * h)
 	for s: Dictionary in slabs:
 		if s.get("high") or s.get("bench") or _aloft(l, s): continue
 		if s.has("a") or s.has("to"):
-			_floor_on(s, y)
+			_floor_on(s, y, over)
 			continue
 		for j in range(maxi(0, floori((s.z0 - z0) / C)), mini(h, ceili((s.z1 - z0) / C))):
 			for i in range(maxi(0, floori((s.x0 - x0) / C)), mini(w, ceili((s.x1 - x0) / C))):
@@ -44,15 +46,21 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 				if x < s.x0 + 0.25 or x > s.x1 - 0.25: continue
 				var k := j * w + i
 				y[k] = maxf(y[k], s.y)
+				if free[k] == 0 and Land.fresh(x, z0 + (j + 0.5) * C) == null: over[k] = 1
 				free[k] = 1
 				way[k] = 1
+	_paved(y, over)
+	var steep := PackedInt32Array()
 	for j in range(1, h - 1):
 		for i in range(1, w - 1):
 			var k := j * w + i
-			if maxf(absf(y[k + 1] - y[k - 1]), absf(y[k + w] - y[k - w])) > 1.0: free[k] = 0
+			if over[k]:      # nobody steps off it into the water: only what can be walked on counts (a jetty two squares broad had no way out to its end)
+				for o: int in [1, w]: if absf((y[k + o] if free[k + o] else y[k]) - (y[k - o] if free[k - o] else y[k])) > 1.0: steep.append(k)
+			elif maxf(absf(y[k + 1] - y[k - 1]), absf(y[k + w] - y[k - w])) > 1.0: steep.append(k)
+	for k in steep: free[k] = 0
 	walls = walls.filter(func(q: Array) -> bool: return q[6] < _stood(q, y, Land.high_on(l, q[0], q[1])) + 1.6)      # what is overhead, the wall over a door or a gable, stands in nobody's way, and must not be taken for one a step inside it
 	for q: Array in walls:
-		_bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30, q[4] > 1.0 and q[5] - q[6] > 2.4)      # (a haystack is as thick, and round at its ends)
+		_bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30, q[4] > 1.0 and q[5] - q[6] > 2.4, over, y, q[5])      # (a haystack is as thick, and round at its ends)
 	for q: Array in solids: _bar(Vector2(q[0], q[1]), Vector2(q[0], q[1]), q[2] + 0.30)
 	for s: Dictionary in slabs:
 		if s.get("bench") and s.has("a"): _bench(s)
@@ -63,6 +71,7 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 		var m := Vector2(d.x, d.y)
 		var by: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3 and m.distance_to(Geometry2D.get_closest_point_to_segment(m, Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < 1.8)
 		var set_down: Array = solids.filter(func(q: Array) -> bool: return q[2] > 0.2 and m.distance_to(Vector2(q[0], q[1])) < q[2] + 1.8)      # a hearth, a stool, a chest a step inside: nobody goes through it for the door's sake
+		var thick: Array = walls.filter(func(q: Array) -> bool: return q[4] >= 0.3 and m.distance_to(Geometry2D.get_closest_point_to_segment(m, Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < q[4] + 1.8)      # the wheel of a crane between its legs
 		for way_: float in [1.0, -1.0]:
 			var on := Vector2(0, way_).rotated(-d.z)
 			var ahead: Array = by.filter(func(q: Array) -> bool: return Geometry2D.segment_intersects_segment(m + on * 0.1, m + on * 1.7, Vector2(q[0], q[1]), Vector2(q[2], q[3])) != null)
@@ -78,6 +87,7 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 					if k >= 0 and by.any(func(q: Array) -> bool: return place(k).distance_to(Geometry2D.get_closest_point_to_segment(place(k), Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < q[4]): continue
 					# nor may it lie in a wall that stands across the way: three centimetres on this side of its middle, and one went out through the back of a house at Alderholt
 					if k >= 0 and n and ahead.any(func(q: Array) -> bool: return place(k).distance_to(Geometry2D.get_closest_point_to_segment(place(k), Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < 0.22): continue
+					if k >= 0 and n and thick.any(func(q: Array) -> bool: return place(k).distance_to(Geometry2D.get_closest_point_to_segment(place(k), Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < q[4]): continue
 					if k >= 0 and set_down.any(func(q: Array) -> bool: return place(k).distance_to(Vector2(q[0], q[1])) < q[2] + 0.05): continue
 					if k >= 0: free[k] = 1
 	_shut_in(near(middle.x, middle.y, 8.0))
@@ -142,17 +152,21 @@ func _aloft(l: Land.Isle, s: Dictionary) -> bool:
 	if s.has("a"): m = Houses.out_of(s, m.x, m.y)
 	var under := Land.high_on(l, m.x, m.y)
 	var wet: Variant = Land.fresh(m.x, m.y)
+	under = maxf(under, 0.0)      # over the sea a floor is a jetty, however deep it is there (until 2026-12-31 nobody went out on any whose water was deep)
 	if wet != null: under = maxf(under, wet)      # a bridge is as high as it is over the water, however deep that is
 	return minf(s.y, s.get("to", s.y)) > under + (2.6 if wet == null else 3.4)      # (nobody walks under it there: the bridge at Humleby stands 2.7 m over its brook, and no one ever came to the farms beyond)
 
 ## A floor that lies turned, or slopes.
-func _floor_on(s: Dictionary, y: PackedFloat32Array) -> void:
+func _floor_on(s: Dictionary, y: PackedFloat32Array, over: PackedByteArray) -> void:
 	var b := Houses.box(s)
 	for j in range(maxi(0, floori((b.position.y - z0) / C)), mini(h, ceili((b.end.y - z0) / C))):
 		for i in range(maxi(0, floori((b.position.x - x0) / C)), mini(w, ceili((b.end.x - x0) / C))):
 			var f := Things.on_slab(s, x0 + (i + 0.5) * C, z0 + (j + 0.5) * C)
-			if f == INF: continue
+			if f == INF or f < 0.1 and Land.fresh(x0 + (i + 0.5) * C, z0 + (j + 0.5) * C) == null: continue      # (a landing's stairs go on down under the sea)
 			var k := j * w + i
+			if free[k] == 0 and Land.fresh(x0 + (i + 0.5) * C, z0 + (j + 0.5) * C) == null:      # (a bridge over a brook is as it was)
+				if [Vector2(0.22, 0), Vector2(-0.22, 0), Vector2(0, 0.22), Vector2(0, -0.22)].any(func(d: Vector2) -> bool: return Things.on_slab(s, x0 + (i + 0.5) * C + d.x, z0 + (j + 0.5) * C + d.y) == INF): continue      # not on the very edge, over the water
+				over[k] = 1
 			y[k] = maxf(y[k], f)
 			free[k] = 1
 			way[k] = 1
@@ -183,7 +197,8 @@ func _shut_in(from: int) -> void:
 	free = there
 
 ## flat: a wall of stone two metres thick ends straight, and the way through a gate in it is as wide as it looks.
-func _bar(a: Vector2, b: Vector2, r: float, flat := false) -> void:
+## over, y, top: a floor by the water that lies higher than its top is not barred by it: it is the face of the quay one walks on (nobody came down to the jetties of the Long Quay, 2026-12-31).
+func _bar(a: Vector2, b: Vector2, r: float, flat := false, over := PackedByteArray(), y := PackedFloat32Array(), top := INF) -> void:
 	var u := (b - a).normalized()
 	var long := a.distance_to(b)
 	for j in range(maxi(0, floori((minf(a.y, b.y) - r - z0) / C)), mini(h, ceili((maxf(a.y, b.y) + r - z0) / C) + 1)):
@@ -191,7 +206,26 @@ func _bar(a: Vector2, b: Vector2, r: float, flat := false) -> void:
 			var p := Vector2(x0 + (i + 0.5) * C, z0 + (j + 0.5) * C)
 			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) >= r: continue
 			if flat and ((p - a).dot(u) < -0.3 or (p - a).dot(u) > long + 0.3): continue
+			if top < INF and over[j * w + i] and y[j * w + i] > top - 0.35: continue      # (a step of a hand down from the quay to the jetty is none)
 			free[j * w + i] = 0
+
+## The strip of dry ground before a quay or a jetty: it is nearer the water than anybody goes on a beach (2.2 m), but what lies before it there is a floor, as high as itself.
+func _paved(y: PackedFloat32Array, over: PackedByteArray) -> void:
+	var now := PackedInt32Array()
+	for k in w * h:
+		if free[k] or y[k] < 0.5: continue
+		var i := k % w
+		var j := k / w
+		for d: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+			for n in range(1, 6):
+				var a := i + d.x * n
+				var b := j + d.y * n
+				if a < 0 or b < 0 or a >= w or b >= h or y[b * w + a] < 0.5: break
+				if over[b * w + a]:
+					if absf(y[b * w + a] - y[k]) < 0.3 and Land.fresh(x0 + (i + 0.5) * C, z0 + (j + 0.5) * C) == null: now.append(k)
+					break
+			if now.size() and now[-1] == k: break
+	for k in now: free[k] = 1
 
 ## The number of the square at a place; -1 outside.
 func at(x: float, z: float) -> int:

@@ -2207,8 +2207,8 @@
      }
     },
     {
-     "x": -21.86,
-     "z": -4.57,
+     "x": -21.11,
+     "z": -4.86,
      "label": "Open the chest",
      "in": {
       "silver": 8,
@@ -2451,15 +2451,17 @@
     },
     {
      "k": "spearman",
-     "x": -16.47,
-     "z": -4.73,
-     "face": 0.0
+     "x": -21.21,
+     "z": -3.73,
+     "face": 0.0,
+     "asleep": true
     },
     {
      "k": "archer",
-     "x": -19.59,
-     "z": -7.45,
-     "face": 0.0
+     "x": -20.57,
+     "z": -7.88,
+     "face": 0.0,
+     "asleep": true
     },
     {
      "k": "sword",
@@ -4254,15 +4256,15 @@
     },
     {
      "k": "axeman",
-     "x": 37.57,
-     "z": -31.08,
+     "x": 37.82,
+     "z": -30.69,
      "face": 0.0,
      "asleep": true
     },
     {
      "k": "spearman",
-     "x": 33.86,
-     "z": -28.91,
+     "x": 33.85,
+     "z": -29.33,
      "face": 0.0,
      "asleep": true
     }
@@ -4436,54 +4438,54 @@
      "temper": "home"
     },
     {
-     "x": 10.0,
-     "z": 42.34,
+     "x": 9.85,
+     "z": 42.4,
      "asleep": true,
      "temper": "home",
      "woman": true
     },
     {
-     "x": 10.67,
-     "z": 45.98,
+     "x": 10.58,
+     "z": 46.32,
      "asleep": true,
      "temper": "away"
     },
     {
-     "x": 10.31,
-     "z": 36.22,
+     "x": 10.25,
+     "z": 36.26,
      "asleep": true,
      "temper": "fork",
      "woman": true
     },
     {
-     "x": -7.24,
-     "z": 48.76,
+     "x": -7.16,
+     "z": 48.74,
      "asleep": true,
      "temper": "home"
     },
     {
-     "x": -11.88,
-     "z": 41.15,
+     "x": -11.71,
+     "z": 41.46,
      "asleep": true,
      "temper": "home",
      "woman": true
     },
     {
-     "x": -12.16,
-     "z": 37.47,
+     "x": -12.04,
+     "z": 37.13,
      "asleep": true,
      "temper": "away"
     },
     {
-     "x": 15.08,
-     "z": 9.07,
+     "x": 14.63,
+     "z": 9.11,
      "asleep": true,
      "temper": "fork",
      "woman": true
     },
     {
-     "x": 14.79,
-     "z": 4.38,
+     "x": 15.17,
+     "z": 4.55,
      "asleep": true,
      "temper": "home"
     }

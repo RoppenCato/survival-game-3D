@@ -475,7 +475,7 @@ func pose(m: Variant, _dt: float) -> void:
 	if mood == "asleep":
 		var at := b.p if bed == null else Vector3(bed.x, bed.y + 0.05, bed.z)
 		_bare(true)
-		m.p = at + Vector3(sin(b.yaw) * 0.9, 0.50 if bed != null else 0.14, cos(b.yaw) * 0.9)
+		m.p = at + Vector3(sin(b.yaw) * 0.9, float(bed.get("h", 0.55)) - 0.05 if bed != null else 0.14, cos(b.yaw) * 0.9)
 		m.yaw = b.yaw
 		m.tilt = -PI / 2.0
 		m.clip = "lie"

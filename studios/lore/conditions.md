@@ -140,10 +140,13 @@ Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 | `met:boar`, `met:deer`, `met:wolf`, `met:reindeer` | none: `Pages.meet` |
 | `butchered:reindeer` | none: a reindeer cut up at a table |
 
-## Long Gudrun, all of them NEW (2026-12-31, for Norman's fishing)
+## Fishing and Long Gudrun (2026-12-31; in the game, Norman)
 
 | Condition | What makes it true |
 | --- | --- |
+| `caught:pike` | a pike, however small, has been landed |
+| `talk:gamli:soup` | he has eaten with Gamli after it |
+| `kinds:3` | three kinds of fish have been in his hand |
 | `talk:gamli:gudrun` | he has seen three kinds of fish in one's hand, and tells of her. Lines `line.gamli.gudrun` |
 | `talk:nanna:gudrun` | Nanna of Torstensdal has told when. Lines `line.nanna.gudrun` |
 | `talk:ketil:gudrun` | Ketil of Brynjasmark has told with what. Lines `line.ketil.gudrun` |

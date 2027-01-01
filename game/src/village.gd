@@ -407,6 +407,7 @@ func _flames(h: Dictionary) -> void:
 	for f: Dictionary in h.smokes: _smokes(Vector3(f.x, f.y, f.z), 320.0, self, f.get("much", 1.0))
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at
+		if not Things.thing("lanternWall", i).shown: continue      # taken down with the house that stood there: its flame hung alone on the new wall
 		_burn(l * Vector3(0, -0.33, 0.215), 0.11, 60.0)
 	for f: Dictionary in h.shafts: _daylight(f, self)
 	if _beam_mat: _beam_mat.set_shader_parameter("uDim", 0.5 if Waters.now == "north" else 1.0)

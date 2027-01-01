@@ -37,11 +37,11 @@ def bones(dst, src, joints):
         i = src.names.index(n); sk = src.j['skins'][0]; up = src.names[next(m for m, q in enumerate(src.j['nodes']) if i in q.get('children', []))]; at = next(m for m in k if dst.names[m] == up); q = {a: v for a, v in src.j['nodes'][i].items() if a != 'children'}; dst.j['nodes'].append(q); dst.names.append(n); m = len(dst.j['nodes']) - 1; dst.j['nodes'][at].setdefault('children', []).append(m); k.append(m)
         b = dst.j['skins'][0]['inverseBindMatrices']; dst.j['skins'][0]['inverseBindMatrices'] = add(dst, np.concatenate([raw(dst, b), raw(src, sk['inverseBindMatrices'])[sk['joints'].index(i)][None]]).astype('<f4')); print('BONE', n, 'on', up)
 def graft(dst, src, names=None):
-    bones(dst, src, [src.names[i] for i in src.j['skins'][0]['joints']])
-    for q in src.j['nodes']:
+    for q in list(src.j['nodes']):
         n = q.get('name')
         if 'mesh' not in q or names and n not in names: continue
-        A, J = arrays(src, n); put_back(dst, n, A, J); print('GRAFT', n, len(A['POSITION']), 'corners')
+        A, J = arrays(src, n); on = A['WEIGHTS_0'] > 0; used = np.unique(A['JOINTS_0'][on]); at = np.zeros(len(J), A['JOINTS_0'].dtype); at[used] = np.arange(len(used)); A['JOINTS_0'] = np.where(on, at[A['JOINTS_0']], 0).astype(at.dtype); J = [J[i] for i in used]      # only the bones it hangs on: the others may be of another rig
+        bones(dst, src, J); put_back(dst, n, A, J); print('GRAFT', n, len(A['POSITION']), 'corners')
 def grow(path, k):
     """the whole figure k times larger, in place: skin, bones and movements. Its speeds grow with it"""
     g = Figure(path); b = bytearray(g.bin); j = g.j; done = set()

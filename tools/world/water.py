@@ -679,6 +679,26 @@ class Isle:
         for q in s.late: getattr(s, '_' + q[0])(*q[1:])
         w.rng, w.by_rule = was, 0
 
+    def _apart(s, L, drew):
+        """One place's yard, laid with numbers of its own; the island's others go on in theirs as if it had drawn so many (drew: how many, and the half of one that was left over), as it did when they were laid: so it can be laid anew and no other changes a tuft.
+        drew None: laid out of the island's, and says what it drew."""
+        w, g = s.w, s.w.rng
+        b = g.bit_generator
+        was = b.state
+        if drew: w.rng = np.random.default_rng([s.sd, 78])
+        for q in L: getattr(s, '_' + q[0])(*q[1:])
+        w.rng = g
+        if drew:
+            b.state = was
+            b.advance(drew[0])
+            b.state = {**b.state, 'has_uint32': drew[1], 'uinteger': drew[2]}
+            return
+        end, n = b.state, 0
+        b.state = was
+        while b.state['state'] != end['state']: b.advance(1); n += 1
+        b.state = end
+        print('drew', (n, end['has_uint32'], end['uinteger']))
+
     def _set(s, n, x, z, a, size, y, solid, place, lean, more):
         w = s.w
         src = w.stock.kinds.get(n)

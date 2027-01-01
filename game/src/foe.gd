@@ -86,6 +86,10 @@ var cave := false
 var den := []             ## where another of its kind comes up again: [[x, z], ...]
 var leash := 60.0
 var bound := false        ## it is on its way to where it lives now, and does not stop to eat
+var vain := 0.0           ## so long it has been after him without coming nearer (Beasts.in_vain)
+var nearest := INF        ## how near it has been since he stood at `mark`
+var mark := Vector2.INF
+var lets := 0.0           ## it has given him up, and leaves him alone this long
 var pack: Array = []
 var see := -1.0
 var dm := 1.0             ## how hard it strikes against others of its kind
@@ -171,6 +175,8 @@ func put(at_x: float, at_z: float) -> void:
 	open = 0.0
 	bal = 0.0
 	grudge = 0.0
+	lets = 0.0
+	nearest = INF
 	flash = 0.0
 	fire = 0.0
 	wary = 0.0
@@ -694,6 +700,7 @@ func _tick(dt: float) -> void:
 	gave -= dt
 	flash -= Fight.real   # the blink goes over also while the blow holds the time still
 	grudge -= dt
+	lets -= dt
 	bal_t += dt
 	hooked_t = maxf(0.0, hooked_t - dt)
 	if bal_t > 1.5: bal = maxf(0.0, bal - 12.0 * dt)

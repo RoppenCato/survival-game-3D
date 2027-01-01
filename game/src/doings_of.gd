@@ -13,7 +13,7 @@ const FROM_R := {"y": [-1, 0, 0], "x": [0, 0, 1]}
 
 ## What `what` may be: the same as he carries (Ways.LOAD), as it stands on the ground.
 const WHAT := {"basket": "basket", "bucket": [["bucket"], ["life_water", 0.95, [0, 0.22, 0]]], "bucket_empty": "bucket", "sack": "sack", "washing": [["basket"], ["life_heap", 0.80, [0, 0.20, 0]]], "fish_basket": [["basket"], ["life_fishpair", 0.8, [-0.10, 0.27, 0.05], [80, 40, 0]], ["life_fishpair", 0.8, [0.10, 0.28, 0.0], [85, 160, 0]], ["life_fishpair", 0.75, [0.02, 0.30, -0.06], [80, 270, 0]]],
-	"firewood": [["firewood", 1.5, [0, 0.12, -0.03]], ["firewood", 1.5, [0, 0.20, 0.03], [0, 7, 0]], ["firewood", 1.5, [0, 0.28, -0.03], [0, 14, 0]]], "hay": [["hayHeap", 0.40]], "chest": "chest"}
+	"firewood": [["firewood", 1.5, [0, 0.12, -0.03]], ["firewood", 1.5, [0, 0.20, 0.03], [0, 7, 0]], ["firewood", 1.5, [0, 0.28, -0.03], [0, 14, 0]]], "hay": [["hayHeap", 0.40]], "chest": "chest", "basket_arm": "basket", "bowl_arm": [["bowl", 1.35, [0, 0, 0]], ["life_dough", [0.75, 0.35, 0.80], [0, 0.045, 0]]], "lantern": [["hornLantern", 1.0, [0, 0.2, 0]]]}
 
 ## name: [what stands there, where its middle is before him, how high his hands work, how long one round takes (s), what else]
 static var PLACE := DoingsMore.PLACE.merged({

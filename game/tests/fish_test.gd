@@ -505,10 +505,15 @@ func probe() -> void:
 var _line := ""
 
 ## Beside what a bot's step does: what is said meanwhile is written down.
+var _passing := 0      ## steps in which somebody says something in passing, and in which one of these stands beside a line of Gamli's
+var _both := 0
+
 func step(n := 1) -> void:
 	for i in n:
 		if _live: await _real()
 		else: await super.step()
+		_passing += 1 if Murmurs.who != null else 0
+		_both += 1 if Murmurs.who != null and UiSays.who != null else 0
 		var x: String = "" if UiSays._q.is_empty() else str(UiSays._q[0].x)
 		if x != _line and x: say("      %s: \"%s\"" % [UiSays._q[0].who.n if UiSays._q[0].who else "(himself)", x])
 		_line = x
@@ -606,6 +611,8 @@ func quest() -> void:
 		Quests.look(true)
 	if "evening" in only: await _evening_()
 	if "winter" in only: await _winter_()
+	say("in passing: %.0f s of talk about him; beside a line of Gamli's or Ketil's: %.2f s" % [_passing * F, _both * F])
+	want(_both * F < 0.1, "the two never speak over one another")
 
 func _lesson(save: String, late: float, wrong: float) -> void:
 	goal("quest.fish", "open")

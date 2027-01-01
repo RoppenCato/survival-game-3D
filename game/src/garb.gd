@@ -17,6 +17,20 @@ const PIECE := {
 	"woolCloak": {"on": ["woolCloak", "woolCloak_trim"], "dye": ["woolCloak", "woad"]}, "jarlCloak": {"on": ["jarlCloak"]}}
 ## The wool hood lies down on his shoulders (Robin, 2026-12-29: "more discreet and basic. And be down so you can see his head/hair"). Drawn up it is no thing of its own, only how those who stand watch and the north's people wear theirs (mine).
 const UP := {"on": ["woolHoodUp", "woolHoodUp_trim"], "tuck": true, "dye": ["woolHoodUp", "walnut"]}
+## Drawn up it is cut in three ways (armoury.py): over a man's coat; closer, for a woman's shoulders and a gown; and short, for under a cloak, which is pinned over it.
+const UP_CLOSE := ["woolHoodUpF", "woolHoodUpF_trim"]
+const UP_UNDER := ["woolHoodUpC", "woolHoodUpC_trim"]
+## A thick coat needs more room under the cape than there is: so much, in metres.
+const ROOM := {"reindeerCoat": 0.016, "trollCoat": 0.026, "jarlCoat": 0.014}
+
+## The meshes of a hood drawn up for one who wears this (names of meshes); the first takes the dye.
+static func up(wear: Array) -> Array:
+	if ["cloak", "woolCloak", "jarlCloak"].any(func(n: String) -> bool: return wear.has(n)): return UP_UNDER
+	return UP_CLOSE if (wear.has("armsF") or wear.has("robe")) and not ROOM.keys().any(func(n: String) -> bool: return wear.has(n)) else UP.on
+
+## The cape of the one he has on made as roomy as his coat asks.
+static func room(f: Fig) -> void:
+	for c: String in ROOM: if f.parts.has(c): for n: String in UP.on: if f.parts.has(n): (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", -ROOM[c])
 
 ## The dyer's colours: what was had in the north from roots, leaves, lichen and bark. Laid over cloth painted pale.
 const DYES := {"linen": ["Undyed", "c9b48c"], "madder": ["Madder red", "8c3a2c"], "woad": ["Woad blue", "3f6d8a"], "weld": ["Weld yellow", "c39a3e"], "moss": ["Moss green", "6f7f44"],

@@ -8,6 +8,7 @@ const SQ := 32.0            ## the squares things come and go in
 const BIG := 6              ## so many of them each way are one square of what is far off
 const REACH := [104.0, 138.0, 175.0, 138.0]   ## how near a square must be before its things are made: small, middling, trees, large
 const PLAIN := "res://shapes/plain.res"     ## the sheet with the pictures of the plain far shapes
+const WHOLE_INDOORS := 18.0 ## and whole no farther than this, across a great hall (34 m out of doors): 0.25 to 0.6 million triangles a picture in the south's city, as many again in shadows
 const INDOORS := 52.0       ## what stands within a house is seen no farther than this: a street of a hundred shut houses drew all their beds and baskets behind their walls (half a millisecond)
 const BUDGET := 700         ## microseconds a frame for making and taking away
 
@@ -336,6 +337,15 @@ func show_thing(q: Variant, on: bool) -> void:
 	var g := _g(q)
 	if g >= 0: _flag(g, 1, not on)
 
+## Its near shape is one of its own (a trunk with a cut in it: src/wayside_cut.gd); null: as the others of its kind.
+var carved := {}
+func carve(q: Variant, m: Mesh) -> void:
+	var g := _g(q)
+	if g < 0: return
+	if m: carved[g] = m
+	else: carved.erase(g)
+	if rids.has(g) and rids[g]: RenderingServer.instance_set_base(rids[g][0], (m if m else Data.mesh(_list[kind_of[g]].name, 0)).get_rid())
+
 func _flag(g: int, bit: int, on: bool) -> void:
 	var was := off[g]
 	off[g] = was | bit if on else was & ~bit
@@ -514,12 +524,13 @@ func _make(g: int) -> void:
 	var far := Vector2(k.end, k.melt_end)
 	if k.cls < 2 and k.end > INDOORS and _within(k, at.origin):
 		far = Vector2(INDOORS, 10.0)
+		near.x = minf(near.x, WHOLE_INDOORS)
 		on = S.SHADOW_CASTING_SETTING_OFF if k.lods > 1 else on
 	var under := k.name.begins_with("bStoneW") and _at_a_foot(at)
 	if under: on = S.SHADOW_CASTING_SETTING_OFF
 	if k.lods < 2: _add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, far, on, at, tint)
 	else:
-		_add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_OFF, at, tint)
+		_add(L, carved.get(g, Data.mesh(k.name, 0)), m, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_OFF, at, tint)
 		if k.plain and on == S.SHADOW_CASTING_SETTING_ON:      # farther off than the near shape reaches its shadow is thrown by the plain one: a tenth of the faces, for each step of the sun's shadow anew
 			on = S.SHADOW_CASTING_SETTING_OFF
 			_add(L, Data.mesh(k.name, "far"), mats.plainshadow, near, far, S.SHADOW_CASTING_SETTING_SHADOWS_ONLY, at, tint)

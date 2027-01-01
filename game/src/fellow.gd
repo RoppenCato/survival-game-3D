@@ -34,6 +34,7 @@ var talk := 0
 var d: float:                     ## from him, for whoever talks with him (Play.talk)
 	get: return b.d if b and is_instance_valid(b) else 99.0
 var sits := false
+var doing := ""                   ## what he is at, at home (src/ui/names.gd)
 var x: float:
 	get: return b.p.x if is_instance_valid(b) else 0.0
 var y: float:
@@ -197,7 +198,9 @@ func rises() -> void:
 func think(dt: float) -> Array:
 	if not _leap.is_empty(): return _leaps(dt)
 	_eye(dt)
-	_out_of_the_way(dt)
+	var at_home := HirdHome.goes_on(self)
+	if at_home and HirdHome.settled(self): return HirdHome.plan(self, dt)
+	if not at_home: _out_of_the_way(dt)
 	if mood != "down" and (foe == null or b.st != "wind" and b.st != "strike"):
 		var m: Variant = _gives_way()
 		if m != null:
@@ -339,6 +342,10 @@ func _gives_way() -> Variant:
 ## He has walked into this one: he goes on as if nobody stood there, and the other is put aside. Foe asks when they touch.
 func shoved(e: Vector2, gap: float) -> bool:
 	var h: Hero = Main.it.hero
+	if HirdHome.settled(self):      # who sits at home is gone round
+		h.p.x += e.x * gap
+		h.p.z += e.y * gap
+		return true
 	var to := -e * gap
 	if _goes.length() > 0.6:
 		var u := _goes.normalized()
@@ -347,6 +354,10 @@ func shoved(e: Vector2, gap: float) -> bool:
 	b.p.x += to.x
 	b.p.z += to.y
 	return true
+
+func _keep_apart(dt: float) -> void:
+	if HirdHome.goes_on(self): HirdHome.passes(self, dt)
+	else: super(dt)
 
 ## Whether somebody who stands there stands in a doorway.
 func _in_a_door(p: Vector2) -> bool:
@@ -749,6 +760,8 @@ func _put_down() -> void:
 		if is_instance_valid(b.fig): RaidMen.bare(b, false)
 	job = null
 
+func plays(dt: float) -> bool: return HirdHome.plays(self, dt)
+
 func pose(m: Variant, _dt: float) -> void:
 	if not _leap.is_empty():
 		if _path == null: _path = Body.Pose.new()
@@ -782,7 +795,6 @@ func pose(m: Variant, _dt: float) -> void:
 			m.bow = 0.22
 			if right: m.reach_r = hand
 			else: m.reach_l = hand
-	elif order.k == "home": HirdHome.pose(self, m)
 	elif Fight.sneaking() and foe == null and order.k == "with": m.bow = 0.42
 
 # ---------------------------------------------------------------- each frame, for all of them

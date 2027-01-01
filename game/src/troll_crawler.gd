@@ -487,7 +487,7 @@ func _go(dt: float) -> void:
 		var goal: Vector3 = him.p + Vector3(0, 4.5, 0)
 		way = goal - hold_on
 		if d > 5.0:      # round the corners of the cave as one who goes on its floor would, at a man's height and a half and more
-			var c: Variant = Cave.way(p.x, p.z)
+			var c: Variant = Cave.way(p.x, p.z, null, true)
 			if c is float: way = Vector3(sin(c), clampf(way.y * 0.3, -0.6, 0.9), cos(c))
 		way -= nup * way.dot(nup)
 		if d < 1.2 and way.length() < 1.5: v = 0.0

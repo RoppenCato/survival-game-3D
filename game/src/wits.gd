@@ -96,6 +96,9 @@ func plan(_dt_: float) -> Array: return [0.0, b.yaw, 0.0]
 ## What his body does besides going, standing and striking: asleep, kneeling, carrying. m: src/man.gd, all else of it asked already.
 func pose(_m: Variant, _dt: float) -> void: pass
 
+## Whether he shows his body himself this frame, in place of Man.fighter: at home, about his own things.
+func plays(_dt: float) -> bool: return false
+
 # ---------------------------------------------------------------- fighting
 
 func at_him(dt: float) -> Array:

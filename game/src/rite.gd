@@ -1382,7 +1382,10 @@ static func _people_come() -> void:
 	_beat = -9.0
 	_horn = 0.0
 	for q: Folk.Soul in Folk.of(0):
-		var P: Array = PEOPLE.get(q.n, [[[0.0, -6.0]], ""])
+		if not PEOPLE.has(q.n):      # the children, and those who came to the village since (src/households.gd): there is a place in the ring for these nine only. They are asleep
+			Folk.abed(q)
+			continue
+		var P: Array = PEOPLE[q.n]
 		var L := PackedVector2Array()
 		for w: Array in P[0]:
 			var p := by(_a, w[0], w[1])

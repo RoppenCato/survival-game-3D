@@ -188,7 +188,7 @@ func _picture() -> Control:
 func _glass() -> Control:
 	var v := _page()
 	var C := UI.choices
-	var g := _group(v, "Letters and boards", 7)
+	var g := _group(v, "Letters and boards", 8)
 	UiPanel.chips(_line(g, "Size"), [[0.85, "Small"], [1.0, "Medium"], [1.15, "Large"]], func(): return C.size, func(x):
 		C.size = x
 		UI.fit())
@@ -199,6 +199,7 @@ func _glass() -> Control:
 	# Robin, 2026-12-30: "I also want there to be numbers when doing damage, so you can see how much damage you do"
 	UiPanel.chips(_line(g, "Damage numbers"), [["dealt", "What you deal"], ["both", "And what you take"], ["none", "None"]], func(): return C.numbers, func(x): C.numbers = x)
 	UiPanel.chips(_line(g, "Names over people"), [["one", "Whom you look at"], ["near", "All near you"], ["none", "None"]], func(): return C.names, func(x): C.names = x)
+	UiPanel.chips(_line(g, "What people say in passing"), [[true, "Shown"], [false, "Not"]], func(): return C.talks, func(x): C.talks = x)
 	UiPanel.chips(_line(g, "Keys while building"), [[true, "Shown under the bar"], [false, "Put away"]], func(): return C.keys, func(x):
 		C.keys = x
 		UI.dirty())

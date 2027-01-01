@@ -126,6 +126,8 @@ static func _now(p: Dictionary, box: Rect2) -> Array:
 		if a: L.append([STREET, a[0], a[1], a[0], a[1], WAY])
 		var b: Array = who[3].get("beat", [])
 		for i in b.size() - 1: L.append([STREET, b[i][0], b[i][1], b[i + 1][0], b[i + 1][1], WAY])
+	var y := AslaksYard.SHIP      # the ship on Old Aslak's slip is none of the water's things: he could have built in her side
+	if AslaksYard.lot() != null and box.has_point(Vector2(y.x, y.z)): L.append([SHORE, y.x, y.z - 6.5, y.x, y.z + 6.5, 3.2])
 	return L
 
 ## And what the water's own data says, which nothing changes (the worker's).

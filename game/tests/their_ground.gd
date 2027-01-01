@@ -104,10 +104,12 @@ func _sound(p: Dictionary) -> void:
 			if v.task < 0: Folk._wake(v)
 			WorkerThreadPool.wait_for_task_completion(v.task)
 			v.task = -1
-			v.laid = true
-			Folk._woken(v)
-		var S_: Array = v.spots + v.market + v.fire + v.home
-		for s: Folk.Spot in S_: no.call("a place somebody stands at", s.x, s.z)
+			v.jobs = Folk._woken(v)
+			while not v.laid: Folk._lay_on(v)
+		var S_: Array = v.spots + v.fire + v.home
+		var shore: Array = v.ground.has.get("shore", [])
+		var open := func(s: Folk.Spot) -> bool: return s.is_ in ["view", "meadow", "stroll", "shore"] or shore.any(func(o: Errand.Place) -> bool: return Vector2(o.x - s.x, o.z - s.z).length() < 0.5)      # where they only wander, or dip a pail in the open: there he may build
+		for s: Folk.Spot in S_: if not open.call(s): no.call("a place somebody stands at (%s)" % s.is_, s.x, s.z)
 		# where they go from the one to the other: the ways they take over ground that is nobody's are few and short
 		var off := 0
 		var on := 0

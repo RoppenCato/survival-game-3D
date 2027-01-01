@@ -25,6 +25,8 @@ var men: Array[Fig] = []                    ## the two aboard
 var all: Array[Fig] = []                    ## and those they are picked from, made while the game loads: two who row, a man and a woman for the stern
 var line: MeshInstance3D                    ## what he fishes with
 var fishes := false
+var catch_: Array[Node3D] = []              ## the fish in their basket
+var wake: MeshInstance3D                    ## what she leaves on the water
 var basket: Node3D                          ## the fire they fish by at night
 var _glow: Lights.Source
 const BASKET := 0.62
@@ -123,6 +125,9 @@ func _make() -> void:
 		m.scale = Vector3.ONE * e[2]
 		m.rotation.y = e[3]
 		body.add_child(m)
+		if e[0] != "netTangle": catch_.append(m)
+	wake = _strip()
+	add_child(wake)
 	basket = Node3D.new()
 	basket.position = Vector3(0, 0.05, 1.86)
 	var iron := T.one("city_fireBasket_1")
@@ -148,6 +153,37 @@ func _make() -> void:
 
 	body.visible = false
 	line.visible = false
+	_crew()
+
+func _strip() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var g := PlaneMesh.new()
+	g.size = Vector2(6.0, 13.0)
+	g.subdivide_width = 11
+	g.subdivide_depth = 25
+	g.center_offset = Vector3(0, 0, -4.0)
+	m.mesh = g
+	var s := ShaderMaterial.new()
+	s.shader = load("res://shaders/boat_wake.gdshader")
+	s.render_priority = 1
+	m.material_override = s
+	m.visible = false
+	m.extra_cull_margin = 2.0
+	m.visibility_range_end = 120.0
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+## The arms from her bow and the churned water behind her, as fast as she goes.
+func _leaves_a_wake() -> void:
+	var go := smoothstep(0.35, 1.9, b.v)
+	wake.visible = body.visible and go > 0.03
+	if not wake.visible: return
+	wake.global_transform = Transform3D(Basis(Vector3.UP, b.yaw), Vector3(b.x, 0.05, b.z))
+	var mat := wake.material_override as ShaderMaterial
+	mat.set_shader_parameter("go", go)
+	mat.set_shader_parameter("at", Vector2(maxf(0.2, -Land.height(b.x, b.z)), maxf(0.0, -Land.coast(b.x, b.z))))
+
+func _crew() -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.randomize()
 	for i in 4:
@@ -173,6 +209,7 @@ func _end() -> void:
 	_on = false
 	body.visible = false
 	line.visible = false
+	wake.visible = false
 	if _glow: Lights.drop(_glow)
 	_glow = null
 	b.lie(false)
@@ -196,6 +233,7 @@ func _tick(dt: float) -> void:
 	_steer(dt, p, d)
 	b.float_(dt)
 	body.transform = b.at()
+	_leaves_a_wake()
 	if _glow: _glow.at = basket.global_transform * Vector3(0, FIRE_AT + 0.25, 0)
 	_solid(d)
 	if d > 200.0 and _t > 0.5 and fishes: return

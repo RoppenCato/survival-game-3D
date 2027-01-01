@@ -35,7 +35,7 @@ static func fresh() -> Dictionary:
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "bags": [null, null, null, null], "bag_for": [[], [], [], []], "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {"camp": 1, "meals": 1, "newcastle": 1}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
-		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
+		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "wayside": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
 		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}, "steps": {}}, "belt": [], "fish": {}, "fishing": {}}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
 		# which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
@@ -598,7 +598,7 @@ static func what() -> Variant:
 	if now - _talked.t < 0.6 and p.distance_to(_talked.p) < 0.8: return null      # one press too many does not begin it all over
 	if S.aboard:
 		var to = Ship.ashore() if S.aboard == 3 else Boat.ashore()
-		return {"label": "Step out on the ice" if to[2] else "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave if S.aboard == 3 else Boat.leave, "who": h} if to else null
+		return {"label": "Step out on the ice" if to[2] else "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave if S.aboard == 3 else Boat.leave, "who": h} if to else Wayside.over_water(p)
 	if h.swim:      # over the side out of the water, or what floats there; nobody swings himself up with a deer on his back
 		if Fight.carrying() != null: return null
 		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
@@ -658,6 +658,7 @@ static func what() -> Variant:
 	if not fights: Lying.what(add, p)
 	if not fights: Pets.what(add, p)
 	Frost.what(add, p)
+	if not fights: Wayside.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
 	var litter = null if fights else Gather.by_hand(h)
 	# a bush waits for whoever he turns to, however near it stands
@@ -667,7 +668,7 @@ static func what() -> Variant:
 	var best = null
 	for o in all:
 		if best == null or o.d < best.d: best = o
-	return best
+	return best if best or fights else Wayside.over_water(p)
 
 static func _at_bed(b: Dictionary, d: float, p: Vector3, add: Callable) -> void:
 	if d > 1.7: return
@@ -709,7 +710,7 @@ static func new_day(p: Variant) -> void:
 static func sleep(b: Dictionary) -> void:
 	var h = hero()
 	hush()
-	var a: float = b.get("a", 0.0) + PI / 2.0
+	var a := Rest.along(b)
 	h.fixed = {"x": b.x + sin(a) * 0.9, "y": b.y + Rest.high(b), "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
 	S.away = true
 	wear()

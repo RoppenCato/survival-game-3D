@@ -202,13 +202,35 @@ def between(G, ground=None):
     return farmyards.dress(G.p, ground=ground, maker=Within if inside else Raided, clear=clear, blocks=blocks, inside=inside)
 
 
+def reached():
+    """Nobody and nothing to take may stand in a house one cannot enter (Torgnes' storehouse was one: its chest, its lock and two of its night men, and the raider ran at its door 95 times; Norman, 2026-12-31)."""
+    wrong = []
+    for G in ALL:
+        L = [(f"a chest ({q['label']})", q['x'], q['z']) for q in G.row['chests']] + [(f'a {q[0]} to carry', *q[1:3]) for q in G.row['great']] + [(q.get('k', 'one of the folk'), q['x'], q['z']) for k in ('men', 'night', 'folk', 'folk_night') for q in G.row[k]]
+        for B, x, z, _, a, *_ in G.isle.lots:
+            if not B.get('closed'): continue
+            for what, u, v in L:
+                p = spun(G.at[0] + u - x, G.at[1] + v - z, -a)
+                if abs(p[0]) < B['w'] / 2 - .2 and abs(p[1]) < B['d'] / 2 - .2: wrong.append(f"{G.id}: {what} stands in {B['things'][0][0]} at {x:.0f}, {z:.0f}, which is closed")
+            for q in G.row['bars']:
+                p = spun(G.at[0] + q[0] - x, G.at[1] + q[1] - z, -a)
+                if abs(p[0]) < B['w'] / 2 + .3 and abs(p[1]) < B['d'] / 2 + .3: wrong.append(f"{G.id}: a {q[2]} on the door of {B['things'][0][0]} at {x:.0f}, {z:.0f}, which is closed")
+    if wrong: raise SystemExit('south_raids.py, reached:\n   ' + '\n   '.join(wrong))
+
+
+APART = {'torgnes': (69, 0, 2304913786)}      # whose yard was laid anew after the others stood: how much it drew from the island's numbers before (water.py, _apart)
+
+
 def yards(ground):
     """Every guarded place but Vesterborg, whose lanes are a town's (south_town.py). They took 1,988 m2 more once (Angus, GD, 2026-12-31; assets/world/their_ground_south.json.gz) and lie within that since.
     What is kept free there for its men and their rounds (TheirGround.HELD) is the place's own ground: a fence may cross it wherever none of them stands or goes (between)."""
     for G in ALL:
         if G.id == 'vesterborg': continue
         g = ground.get(G.id.title())
+        l = G.p.isle
+        n = len(l.late)
         between(G, {**g, 'code': np.where(g['code'] == 6, 1, g['code'])} if g else None)
+        if G.id in APART: l.late[n:] = [('apart', l.late[n:], APART[G.id])]
 
 
 def beach(isle, x, z, way):
@@ -354,7 +376,7 @@ def torgnes(w, i):
     cx, cz = 466, -104
     y = i.level((cx, cz, 30.), edge=14.)
     T = Guarded(w, i, 'torgnes', 'post', (cx, cz), 6, r=60., plan='gate', wealth=140, fits=6)
-    T.house('frode', 'city_merchant_1', cx - 2, cz - 17, 4, what='merchant').house('hall', 'city_broad_2', cx + 18, cz - 4, 285, what='merchant', new='broad1').house('ware', 'city_merchant_2', cx - 18, cz - 6, 82, what='merchant').house('store', 'store', cx - 16, cz + 9, 110, like=11, new='store2').house('store2', 'store', cx + 14, cz + 13, 230, like=15, new='store3').house('smith', 'smithy', cx + 16, cz - 18, 220, like=9, what='smith', new='smithy1')
+    T.house('frode', 'city_merchant_1', cx - 2, cz - 17, 4, what='merchant').house('hall', 'city_broad_2', cx + 18, cz - 4, 285, what='merchant', new='broad1').house('ware', 'city_merchant_2', cx - 18, cz - 6, 82, what='merchant', new='gable4').house('store', 'store', cx - 16, cz + 9, 110, like=11, new='store2').house('store2', 'store', cx + 14, cz + 13, 230, like=15, new='store3').house('smith', 'smithy', cx + 16, cz - 18, 220, like=9, what='smith', new='smithy1')
     T.house('cellar', 'store', cx + 7, cz - 21, 268, y=y - .9)
     T.p.hearth(cx, cz + 1, seats=5)
     T.props(('stall_1', cx - 7, cz + 8, 160), ('stall_2', cx + 6, cz + 7, 200), ('stall_1', cx - 9, cz - 1, 90), ('well', cx + 8, cz + 1, 20), ('cart', cx - 5, cz + 15, 10), ('lantern', cx + 4.4, cz + 27, 180), ('lantern', cx - 4.4, cz + 27, 180), ('trough', cx + 11, cz + 18, 40))
@@ -368,8 +390,9 @@ def torgnes(w, i):
     T.man('spearman', cx - 2.6, cz + 30, 0, night=True).man('spearman', cx + 2.6, cz + 30, 0).man('archer', cx - 9.5, cz + 20.5, 0, night=True).man('archer', cx + 18.5, cz - 17, 40).man('sword', *T.door('frode', 2.4), 0, night=True).man('axeman', cx - 8, cz + 4, 90, [(cx + 6, cz + 12), (cx + 10, cz - 6), (cx - 10, cz - 8)], night=True)
     T.man('axeman', cx + 12, cz + 6, 180).man('spearman', cx - 14, cz + 2, 90, [(cx - 14, cz - 16), (cx - 4, cz - 25), (cx + 8, cz - 26)]).man('captain', cx + 3, cz - 6, 0).man('axeman', cx - 3, cz + 10, 0).man('sword', cx + 9, cz + 12, 200)
     for k, h, n in (('captain', 'frode', 0), ('axeman', 'hall', 0), ('axeman', 'hall', 1), ('spearman', 'hall', 2), ('spearman', 'ware', 0), ('archer', 'ware', 1), ('sword', 'frode', 1)):
+        o = (rng.uniform(-1.5, 1.5), rng.uniform(-2, 2)) if h != 'hall' else None      # (drawn for the storehouse too, though they have beds there now: whatever is laid after them lies as it did)
         if T.lots[h][0]['beds']: T.sleeper(k, h, n)
-        else: T.man(k, *T.inn(h, rng.uniform(-1.5, 1.5), rng.uniform(-2, 2)), 0, night=True, day=False)
+        else: T.man(k, *T.inn(h, *o), 0, night=True, day=False)
     T.folk(cx - 7, cz + 6.6, False, 'home', 'interact').folk(cx + 6, cz + 5.6, True, 'home', 'interact').folk(cx - 10.4, cz - 1, True, 'away', 'interact').folk(cx - 5, cz + 13, False, 'fork').folk(cx + 9, cz - 1, True, 'home').folk(cx + 2, cz + 9, False, 'away', None, [(cx - 4, cz + 4)])
     T.bar('store', 'lock').bar('store2', 'lock').bar('frode', 'bar', True).bar('cellar', 'lock').bar('ware', 'lock', True)
     # the jetty in the west, where the bay is still

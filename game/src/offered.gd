@@ -10,7 +10,7 @@ const FAR := 45.0      ## it is gone the day after the next night, and only when
 
 static var _lie := []  ## [the entry in the save, the beast]
 
-static func _all() -> Array: return Play.S.c1.get_or_add("lain", [])
+static func _all() -> Array: return Play.S.c1.get("lain", [])      # looking adds nothing to the save
 
 static func start() -> void:
 	_lie = []
@@ -34,7 +34,7 @@ static func leave(b: Variant, a: Variant) -> void:
 		return
 	if _lie.any(func(q: Array) -> bool: return is_same(q[1], b)): return
 	var e := {"k": b.k, "x": a.x, "y": a.y, "z": a.z, "a": (a.get("a", 0.0) if a is Dictionary else a.a), "w": Waters.now, "d": int(Play.S.day.n)}
-	_all().append(e)
+	Play.S.c1.get_or_add("lain", []).append(e)
 	_lie.append([e, b])
 
 static func what(add: Callable, p: Vector3) -> void:

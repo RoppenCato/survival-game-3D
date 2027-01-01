@@ -313,7 +313,9 @@ A doing marked "once" ends standing and stays so: whoever sent him takes it from
 | `poke_fire` | a fire on the ground | 1.05 | 0.6 | 14 | on its heels, a stick in the embers |
 | `knead` | a board 0.80 high, its middle | 0.5 | 0.86 | 20 | brings the dough; up: the board's height over 0.80 |
 | `grind` | the quern, its middle 0.70 before him and its handle on his side of it (he kneels where the quern's own x points) | 0.7 | 0.5 | 16 | on both knees; feeds it now and then |
-| `milk` | a cow across before her, its udder 0.55 high | 0.7 | 0.6 | 14 | sits on a stool 0.45 high; brings the pail |
+| `take_up_yoke`, `set_down_yoke` | his pails by him, the yoke before him | 0.45 | 0.1 | 4.5 | once: to `yoke_empty` and from it, at one's own door |
+| `bake` | a fire on the ground | 0.98 | 0.45 | 16 | on her heels, a flat loaf in a pan on a long haft, held beside the flames; up |
+| `milk` | a cow across before her, its udder 0.55 high | 0.65 | 0.6 | 14 | sits on a stool 0.45 high; brings the pail |
 | `gut` | a board 0.80 high, its middle | 0.5 | 0.86 | 16 | brings the fish; up |
 | `hang_fish` | a rail | 0.4 | 1.62 | 24 | up: the rail's height over 1.62; six pairs |
 | `pour_drink` |  |  | 1.1 | 16 | a jug and a cup: pours for himself and drinks |
@@ -385,6 +387,8 @@ A doing marked "once" ends standing and stays so: whoever sent him takes it from
 | `shoulder` | another, 0.62 before him | 0.62 | 1.42 | 6 | once: a hand on the other's shoulder |
 | `whisper` | another beside him, 0.50 to his left | 0.1, 0.5 to his left | 1.55 | 7 | once |
 | **Small gestures** | | | | | |
+| `waits` |  |  | 1 | 12 | shifts his weight, looks about, stretches: for one who is on his way |
+| `shelters` |  |  | 1 | 14 | out of the rain: looks up at it, wipes his brow; no arm goes over his head |
 | `stretch` |  |  | 1.95 | 5 | once |
 | `yawn` |  |  | 1.6 | 4 | once |
 | `scratch` |  |  | 1.55 | 4 | once |
@@ -635,6 +639,6 @@ A cost is only worth something if the figures are seen: the tests set the eye an
 - In thick wood a trunk between the eye and him melts only from his chest up (`thing.gdshaderinc`); at a tree it stays where Robin has it.
 - In the great blows a wrist or forearm still goes past its bounds for a few sixtieths in passing: the long sword's stab out of a leap and `great2`, `greatHeavy` and `longHeavy` as they are gathered (`feats measure=1` marks them).
 - An elbow comes through the bear's cape from behind as he runs, on the left most of the time: `Hang` holds the ends of its chains off his arms, not the cloth between them.
-- What people do: she who milks has her hands at the far edge of her lap. A doing costs a third to two fifths more than standing (a tenth was asked for). The sledge has 2426 triangles, more than twice what it should.
+- What people do: she who milks has her knees together and the pail before them, not between (nobody milks in a village yet). A doing costs a third to two fifths more than standing (a tenth was asked for). The sledge has 2426 triangles, more than twice what it should.
   Not made: two at one saw (no two-handed saw is known here from that age: boards were split and hewn), casting a net, a child's skipping gait.
 - Nothing of it is judged in the hand by Robin yet.

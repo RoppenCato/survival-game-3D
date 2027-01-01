@@ -3,7 +3,7 @@ a town within its palisade and a castle on an island of its own, or a great town
     python tools/world/new.py 7 [name of its folder: new] [C:/folder/seen from above]        ; sh tools/run.sh water=new go=1 ...          (--land: the land alone, half a minute)
 It says at its end whether the world is whole, and what it lacks if not (then it begins anew with other dice, at most four times). What a settlement is like is not decided here: grow.py (villages), grow_town.py, grow_castle.py.
 This file shapes the land so that each has its ground. How: docs/state/waters.md, "A new world"."""
-import sys, time
+import os, subprocess, sys, time
 from water import *
 import grow, grow_town, grow_castle
 
@@ -213,8 +213,9 @@ def main(seed, id='new', show=None, plain=False, tries=4):
         what = [k for i in s.w.isles for k, *_ in i.seats if k != 'lake']
         print(f'WORLD {seed}' + (f', dice {turn + 1}' if turn else '') + f': {"the land alone" if plain else "whole" if not s.lacks else "NOT WHOLE: " + "; ".join(s.lacks)}. {len(s.w.isles)} islands, {what.count("great") + what.count("middle")} town'
               f'{" with its castle" if "great" in what else ""}, {what.count("castle")} castle of its own, {sum(k in ("large", "village", "hamlet") for k in what)} villages, {what.count("farm")} farms; {time.time() - t:.0f} s')
-        if not s.lacks: return True
-    return False
+        if not s.lacks: break
+    if not plain: subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wayside.py'), id])      # who is met in the wild
+    return not s.lacks
 
 
 if __name__ == '__main__':

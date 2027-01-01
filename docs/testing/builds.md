@@ -67,12 +67,12 @@ Built again after everything above was mended, as a player who has found decorat
 22. (Mended, `faces.gd`, `_top`.) **On a wall cut by a slope nothing could be hung higher than its low corner, if it was laid by one who stood inside.** Two walls of boards in a gable, laid from the room; hold a banner at them: "no room". Laid from outdoors it went. The upper edge was read off one corner, which was the low one when the wall was turned.
 23. (Mended, `build.gd`, `load_saved`.) **A stair in a round tower held less after a save was read** (50 of 100 instead of 70, and what hangs on it less as well): a window found its breadth only after what touches it had been noted. Nothing fell of it in the ten.
 24. (Mended, `snap.gd`.) **In a round tower a stair was offered with its head in the slanting wall**; he stuck 0.6 m under the next floor. Lay a stair in the storey over the ground of a tower of eight sides, go up. Now the place in the middle of the opening comes from nearly everywhere in the room, once he has turned it the way he wants it; which way it is to rise the game still guesses wrong as often as right.
-25. **A pointed roof has no smoke hole.** A fire in the tower's top room burns under straw and no smoke comes out. Four slopes to a point, a hearth under them.
-26. **A bay pushed out at the corner of a log house** shows two rows of log ends beside a pale post. Push the last wall of great logs before a corner by one. I left it out.
+25. (Mended, Dale.) **A pointed roof has no smoke hole.** A fire in the tower's top room burns under straw and no smoke comes out. Four slopes to a point, a hearth under them.
+26. (Mended, Dale.) **A bay pushed out at the corner of a log house** shows two rows of log ends beside a pale post. Push the last wall of great logs before a corner by one. I left it out.
 27. **Windows glow weakly at 19.6**, clearly from 21. The judges look at 19.6.
 28. (Mended, `why.gd`: ten plain reasons, and what is in the way gets a warm rim of light.) **"No room for it there"** was all he was told, whether a hanging went past the wall's end, a post in the room stood before it or a beam's end was in the way.
-29. **Where two turf roofs meet round a corner a green knob stands on the ridge**, and the sod ridge stops a metre short of it on either side. `only=farm`, seen from the yard. The judges' "kink where its ridge turns a corner" is the same place. Cause not looked for.
-30. **A beam in the smithy ends otherwise after F and Z**: one end that was drawn as going on into the next beam is drawn as cut (`Timbers._beam`). `sh tools/run.sh ground=build bot=moved_test part=tries only=smithy`. It was so before number 28 was mended. Cause not looked for.
+29. (Mended, Dale.) **Where two turf roofs meet round a corner a green knob stands on the ridge**, and the sod ridge stops a metre short of it on either side. `only=farm`, seen from the yard. The judges' "kink where its ridge turns a corner" is the same place. Cause not looked for.
+30. (Mended, Dale.) **A beam in the smithy ends otherwise after F and Z**: one end that was drawn as going on into the next beam is drawn as cut (`Timbers._beam`). `sh tools/run.sh ground=build bot=moved_test part=tries only=smithy`. It was so before number 28 was mended. Cause not looked for.
 
 ### What was asked, and how it went
 

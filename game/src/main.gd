@@ -207,6 +207,7 @@ func _parts(glass: CanvasLayer) -> void:
 		Arena.start()
 		UI.open("arena")
 		return
+	Wayside.start()      # after all else that sets things down, and before the beasts look for room
 	Beasts.settle()
 	Play.settle()
 	if from.get("chapter") == 2: Starts.home()
@@ -527,6 +528,7 @@ func _frame(real: float) -> void:
 	Village.tick(real, hero.p.x, hero.p.z)
 	AslaksYard.tick(real)
 	Folk.tick(dt, hero)
+	Wayside.tick(dt, hero)
 	Gamli.tick(dt)
 	Gudrun.tick(dt)
 	Pets.tick(dt, hero)

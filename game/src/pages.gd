@@ -8,7 +8,7 @@ extends RefCounted
 const AT := ["akkerey", "steinborg", "inn", "church", "humleby", "epleton", "sildevik", "tarwick", "skarvik", "alderholt", "kirkholm", "havrestad", "torgnes", "vesterborg",
 	"kaldey", "skuggafjord", "skuggaby", "stair", "hetta", "rimfonn", "hut", "kobbey", "vrakey", "vardey"]
 const IN := {"quay": "steinborg", "undergate": "steinborg", "overgate": "steinborg", "silverhall": "steinborg", "warmhall": "stair", "redhall": "stair", "icehall": "stair", "thirdstair": "stair"}      ## what lies within another shows that one
-const HEAD := {"head": "Skuggaby's head"}
+const HEAD := {"head": "Head of Skuggaby"}
 ## The beasts: under what name they are counted when they fall (`fell`), and are cut up or broken (`cut`), and which table says what they give.
 const BEAST := {"boar": {"fell": "boar", "cut": "boar"}, "deer": {"fell": "deer", "cut": "deer"}, "wolf": {"fell": "wolf", "cut": "wolf"}, "reindeer": {"cut": "reindeer"}, "old-man": {"fell": "oldman"},
 	"brute": {"fell": "brute", "stone": "brute"}, "crawler": {"fell": "crawler", "stone": "crawler"}, "jutul": {"fell": "jutul", "stone": "jutul"}, "thurs": {"fell": "thurs", "stone": "thurs"}, "old": {}}

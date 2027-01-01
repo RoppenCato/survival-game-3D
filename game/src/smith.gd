@@ -17,6 +17,7 @@ var fig: Fig
 var _solid := []
 var _greeted := false
 var _nod := 0.0          ## seconds left of a greeting
+var sits := false        ## at the hero's home, on a bench or by the fire
 
 func start() -> void:
 	name = "Arnor"
@@ -36,30 +37,56 @@ func go(where: String, p: Variant = null) -> void:
 	yaw = home
 	position = Vector3(x, y, z)
 	rotation.y = yaw
+	sits = false
+	at_his_post()
+	_greeted = false
+
+## At the hero's own home he goes about (src/hird_home.gd), and whoever walks into him meets him where he is.
+func leaves_his_post() -> void:
 	if _solid: Things.drop_solid(_solid)
+	for i in range(Things.movers.size() - 1, -1, -1): if is_same(Things.movers[i], _solid): Things.movers.remove_at(i)
+	_solid = [x, z, 0.32, y + 1.9, y - 1.0, "arnor", 0]
+	Things.movers.append(_solid)
+
+func stands_where_he_is() -> void:
+	_solid[0] = x
+	_solid[1] = z
+	_solid[3] = y + 1.9
+	_solid[4] = y - 1.0
+	home = yaw
+
+## He stands still where he is.
+func at_his_post() -> void:
+	if _solid:
+		Things.drop_solid(_solid)
+		for i in range(Things.movers.size() - 1, -1, -1): if is_same(Things.movers[i], _solid): Things.movers.remove_at(i)
 	_solid = [x, z, 0.35, y + 1.9, y - 1.0, "arnor", 0]
 	Things.solid(_solid)
-	_greeted = false
 
 func tick(dt: float) -> void:
 	var h = Main.it.hero
 	d = Vector2(h.p.x - x, h.p.z - z).length()
 	visible = d < 170.0
 	if d > 90.0: return
-	var sits := at == "fire"
+	if HirdHome.has_arnor():
+		position = Vector3(x, y, z)
+		rotation.y = yaw
+		fig.parts.hammer.visible = false
+		return HirdHome.arnor_shown(dt)
+	sits = at == "fire"
 	var near := d < NEAR and not HisWall.closing()
 	var to := atan2(h.p.x - x, h.p.z - z) if near and not sits else home
 	yaw = lerp_angle(yaw, to, 1.0 - exp(-5.0 * dt))
 	rotation.y = yaw
 	fig.parts.hammer.visible = not sits
-	_stand(dt, near, sits)
+	_stand(dt, near)
 
 ## His supper.
 func _bowl(on: bool) -> void:
 	if fig.held.has("L") != on: Supper.bowl(fig, on)
 
 ## His feet, his hands and his eyes are src/man.gd's; what he is at is said here.
-func _stand(dt: float, near: bool, sits: bool) -> void:
+func _stand(dt: float, near: bool) -> void:
 	if Supper.on(): near = false      # he eats, and does not mind him
 	_bowl(sits and Play.S.q == "sleep" and not near)
 	var h: Hero = Main.it.hero

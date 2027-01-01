@@ -515,8 +515,11 @@ def people(p, r, F):
     """One or two for each dwelling, of its craft."""
     pool = NAMES['pool'].get(p.w.about.get('region', 'south')) or NAMES['pool']['south']
     had = {str(q[0]) for o in p.w.places for q in o.who}
-    def someone(woman):
-        L = [n for n in pool['women' if woman else 'men'] if n not in had] or pool['women' if woman else 'men']
+    def someone(woman):          # a name nobody in the water has; else one of the other pool; else one that nobody in this place has
+        k = 'women' if woman else 'men'
+        here = {str(q[0]) for q in p.who}
+        both = pool[k] + [n for o in NAMES['pool'].values() if o is not pool for n in o[k]]
+        L = [n for n in pool[k] if n not in had] or [n for n in both if n not in had] or [n for n in both if n not in here] or both
         n = str(r.choice(L))
         had.add(n)
         return n

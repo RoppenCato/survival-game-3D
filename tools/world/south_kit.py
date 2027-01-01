@@ -145,22 +145,42 @@ def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
     if t: w.row(t['shape'], yaw_row(a), (at(t['x'], t['z'])[0], y + t['up'], at(t['x'], t['z'])[1]))
 
 
+# What each sleeper lies on, by the house's means (Floyd, for Angus, GD, 2026-12-31; which, mine). The rows name the place only: 275 slept in the air, and where a straw bed stood they lay across it, its end out through the wall.
+# Three kinds, all of them pieces that stood in houses already: straw for the poor, a craftsman and the guard; a bench along the wall with a fell or a blanket on it; a box bed with a fur and pillows for whoever has means.
+# [kind, x, z, which way his feet point (degrees; 0 south), the y of the floor if it is not the ground floor's]. A bench has its back 0.37 m from the wall: west of him (feet north) or east (feet south).
+STRAW, FELL, BLANKET, BOX = 'strawBed', 'decoBench0', 'decoBench1', 'bedV'
+LIE = {STRAW: .30, FELL: .43, BLANKET: .43}      # how high he lies over the place (which is 0.1 over the floor): the game reads it as "h"; a box bed it knows
+SMALL = lambda half, back: [(BLANKET, -half + .37, back + 1.19, 180), (FELL, half - .37, back + 1.19, 0)]          # the room behind of a narrow house
+RICH = lambda half, back: [(BOX, -half + .72, back + 1.2, 0), (FELL, half - .37, back + 1.19, 0)]
+SHOP = lambda half, back: [(STRAW, half - 1.09, back + .64, -90)]                                        # along the wall behind, beside the back door
+LIES = {
+    'city_narrow_1': SMALL(2.54, -4.34), 'city_narrow_2': SMALL(2.44, -4.14), 'city_narrow_3': SMALL(2.54, -4.24), 'city_narrow_4': SMALL(2.34, -4.54),
+    'city_broad_1': [(BOX, -4.14, -2.22, 90), (BLANKET, -4.97, 1.9, 180)], 'city_broad_2': [(BOX, -4.44, -2.42, 90), (BLANKET, -5.27, 2.1, 180)],
+    'city_tall_1': [(BOX, 1.92, -3.64, 0)], 'city_inn_1': [(BOX, 7.36, -2.38, 0)], 'city_hall_2': [(FELL, -3.87, 7.0, 180), (FELL, 3.87, 7.0, 0)],
+    'city_barracks_1': [(STRAW, x, z, a) for x in (-6.9, -5.4, -3.9) for z, a in ((2.19, 180), (-2.19, 0))] + [(BOX, 6.86, -2.08, 0)],
+    'city_keepGreat_1': [(BOX, 3.9, -3.45, 0, 11.4), (BOX, -3.9, -3.45, 0, 11.4)], 'city_keep_1': [(BOX, 3.35, -2.35, 0, 9.5), (BOX, -3.35, -2.35, 0, 9.5)],
+    'city_poor_1': [(STRAW, -1.5, -1.62, 0)], 'city_poor_2': [(BLANKET, -1.62, -2.0, 180)],
+    'city_baker_1': SHOP(2.48, -3.68), 'city_comber_1': SHOP(2.24, -3.44), 'city_shoemaker_1': SHOP(2.24, -3.54), 'city_cooper_1': SHOP(2.74, -3.74), 'city_dyer_1': SHOP(2.84, -4.04),
+    'city_potter_1': SHOP(2.64, -3.64), 'city_smithy_1': SHOP(2.94, -3.84), 'city_weaver_1': SHOP(2.54, -3.64)}
+LIES_MEANS = {'city_narrow_1': RICH(2.54, -4.34), 'city_narrow_2': RICH(2.44, -4.14), 'city_narrow_3': RICH(2.54, -4.24), 'city_narrow_4': RICH(2.34, -4.54)}      # under shingles or tiles the couple has a box bed; under straw nobody has
+
+
 # What is ours to add inside Murray, AD's houses: beds [shape, x, y of the floor, z, turn] for whoever sleeps there, and other things [shape, x, y, z, turn].
 # In the hall the jarl's household sleeps on the raised floors along its walls, as was done; Onund on the dais behind his high seat (mine).
-INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52, 1.32, -6.7, 0), ('strawBed', -4.5, 1.32, -6.7, 90), ('strawBed', -4.5, 1.32, -3.3, 90)], 'things': [('rug', 0, 1.2, -11.9, 90), ('rug', 3.2, 1.32, -6.7, 0), ('loom', 4.3, 1.32, -2.9, 270), ('shelf', -2.9, 1.2, -14.55, 0)]},
+INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.6, 0), ('bedV', 4.52, 1.32, -6.7, 0), ('strawBed', -4.5, 1.32, -6.7, 90), ('strawBed', -4.5, 1.32, -3.3, 90)], 'things': [('rug', 0, 1.2, -11.9, 90), ('rug', 3.2, 1.32, -6.7, 0), ('loom', 4.3, 1.32, -2.9, 270), ('shelf', -2.9, 1.2, -14.55, 0)]},
           # the keep: the guard's room, the jarl's own chamber, the look-out's
-          'city_keep_1': {'skip': ('wallHanging_1', 'wallHanging_2'), 'beds': [('strawBed', -3.1, 4.5, 3.75, 0), ('strawBed', 3.3, 14.5, 3.6, 0)],
+          'city_keep_1': {'skip': ('wallHanging_1', 'wallHanging_2'), 'beds': [('strawBed', -2.0, 4.5, 3.4, 0), ('strawBed', -2.0, 14.5, 3.4, 0)],
                           'things': [('bearRug', 0, 4.51, .2, 90), ('barrel', -3.5, 4.5, -3.6, 0), ('barrel2', -2.7, 4.5, -4.2, 30), ('grainBin', 3.3, 4.5, -3.8, 40), ('chest', 4.5, 4.5, 1.1, 270), ('stool', 1.9, 4.5, -.9, 0), ('roundShield_2', -4.6, 4.5, 1.2, 90),
                                      ('bearRug', 0, 9.53, .3, 0), ('shelf', -4.9, 9.5, 1.0, 90), ('cradle', 1.5, 9.5, -3.9, 90), ('stool', 1.2, 9.5, .3, 0), ('chair', -3.4, 9.5, 3.5, 135), ('stool', -2.4, 9.5, 3.9, 0),
                                      ('table', -.2, 14.5, 0, 0), ('stool', .9, 14.5, .7, 0), ('stool', -1.1, 14.5, -.6, 0), ('barrel', -3.6, 14.5, 3.5, 0), ('shelf', 4.9, 14.5, 1.0, 270), ('sackPile', -3.4, 14.5, -3.5, 40)]},
-          'city_keepGreat_1': {'skip': ('wallHanging_1', 'wallHanging_2'), 'beds': [('strawBed', -4.2, 4.5, 3.9, 0), ('strawBed', 4.2, 17.0, 3.8, 0)],
+          'city_keepGreat_1': {'skip': ('wallHanging_1', 'wallHanging_2'), 'beds': [('strawBed', -3.35, 4.5, 3.9, 0), ('strawBed', 3.45, 17.0, 3.97, 0)],
                                'things': [('bearRug', 0, 4.51, .9, 90), ('barrel', -4.6, 4.5, -4.0, 0), ('grainBin', 4.4, 4.5, -4.0, 40), ('stool', 1.9, 4.5, -.9, 0), ('bearRug', 0, 11.43, .3, 0), ('shelf', -5.9, 11.4, 1.2, 90), ('stool', 1.2, 11.4, .3, 0), ('stool', .9, 17.0, .7, 0), ('stool', -1.1, 17.0, -.6, 0), ('barrel', -4.6, 17.0, 3.7, 0), ('shelf', 5.9, 17.0, 1.2, 270), ('sackPile', -4.4, 17.0, -3.7, 40)]},
           # the soup Osric has for whoever comes, by the door; hangings on the long walls, a cloth before the altar
           'city_church_1': {'things': [('rug', 0, .32, -8.6, 90), ('rug', 0, .32, -5.6, 90), ('basket', 3.7, .3, 3.4, 20), ('barrel', -3.6, .3, 5.9, 0), ('chest', -3.7, .3, 4.4, 90),
                                        ('wallHanging_1', -4.1, 1.7, .2, 90), ('wallHanging_2', 4.1, 1.7, .2, 270), ('wallHanging_3', -4.1, 1.7, -4.4, 90), ('wallHanging_3', 4.1, 1.7, -4.4, 270)]},
           # the old one on Kirkey is poor: a cloth before the altar, the tithe's bin, a basket
           'city_oldChurch_1': {'things': [('rug', 0, .32, -7.5, 90), ('grainBin', 2.75, .3, -3.1, 270), ('basket', -2.9, .3, -4.1, 20)]},
-          'city_broad_1': {'skip': ('sackPile',), 'things': [('sackPile', -4.7, .22, .1, 80)]}, 'city_broad_2': {'skip': ('sackPile',), 'things': [('sackPile', -5.0, .22, .1, 80)]},      # it stood in the back door
+          'city_broad_1': {'skip': ('sackPile',), 'things': [('sackPile', -4.7, .22, -.4, 80)]}, 'city_broad_2': {'skip': ('sackPile',), 'things': [('sackPile', -5.0, .22, -.4, 80)]},      # it stood in the back door
           'city_chapel_1': {'things': [('rug', 0, .32, -4.4, 0), ('chest', -1.3, .3, -7.2, 90), ('wallHanging_2', -2.4, 1.6, .4, 90)]}}
 
 
@@ -291,7 +311,7 @@ def building(w, n, wares=None, look=None):
     o = {k: [] for k in ('things', 'walls', 'solids', 'rooms', 'slabs', 'seats', 'beds', 'lamps', 'shafts', 'smokes', 'fires', 'benches', 'tables', 'chests', 'use', 'panes', 'lit')}
     y0 = q.get('floor', .22)
     o.update(id={'poor': 'house', 'narrow': 'house', 'tall': 'house', 'broad': 'house', 'merchant': 'house'}.get(q.get('kind', ''), q.get('kind', 'house')), n=0, w=max(f['x1'], -f['x0']) * 2, d=max(f['z1'], -f['z0']) * 2, m=1., big=float((f['x1'] - f['x0']) * (f['z1'] - f['z0']) > 100), what=q.get('what', ''),
-             win=[[p['x'], p['z']] for p in q.get('windows', []) if p['y'] < 3.2], floor=True, doors=[])
+             win=[[p['x'], p['z']] for p in q.get('windows', []) if p['y'] < 3.2], floor=True, doors=[], closed=q.get('enter') is False)
     v = q.get('over', f)
     o['roofs'] = [[(v['x0'] + v['x1']) / 2, (v['z0'] + v['z1']) / 2, v['x1'] - v['x0'], v['z1'] - v['z0'], 0.]]
     down = lambda y: y - .3 if y > 2. else -99.                       # what stands upstairs is no pillar down through the rooms under it
@@ -322,7 +342,8 @@ def building(w, n, wares=None, look=None):
         o['things'].append([leaf, np.cos(t) * k, 0, -np.sin(t) * k, 0, h, 0, np.sin(t), 0, np.cos(t), d['x'] + u, d['y'], d['z'] + z, 1, 1, 1, 0.])
     for r in q.get('rooms', []): o['rooms'].append(dict(x0=r['x0'], x1=r['x1'], z0=r['z0'], z1=r['z1'], y=r['y'] + .02, eave=min(r['ceil'], r['top']), ridge=r['top'], along=float(q.get('along', 0)), loft=None))
     o['slabs'] = floors(q.get('stands', []))
-    for r in q.get('beds', []): o['beds'].append(dict(x=r['x'], y=r['y'] + .1, z=r['z'], a=float(np.radians(r['yaw']))))
+    beds = look and look[0] != 'thatch' and LIES_MEANS.get(n) or LIES.get(n)
+    if q.get('beds') and not beds: raise SystemExit(f'south_kit.py, LIES: somebody sleeps in {n}, and nothing is said of what he lies on')
     for r in q.get('seats', []): o['seats'].append(dict(x=r['x'], z=r['z'], a=float(np.radians(r['yaw']))))
     for r in q.get('lamps', []): o['lamps'].append(dict(x=r['x'], y=r['y'], z=r['z']))
     for r in q.get('windows', []):                                     # a skin hung in it of an evening, the hearth behind it (lights.gd, _panes); on the street's side its light falls on the ground
@@ -342,6 +363,7 @@ def building(w, n, wares=None, look=None):
     s = q.get('smoke')
     if s: o['smokes'].append(dict(x=s['x'], y=s['y'], z=s['z']))
     for t in q.get('things', []):
+        if t['n'] == STRAW and beds: continue
         if t['n'] not in stock.shapes or t['n'] in INSIDE.get(n, {}).get('skip', ()) or own and t['n'] not in sold.KEEP[n]: continue
         a = float(np.radians(t.get('yaw', 0.)))
         if t['n'].startswith('wallHanging'):                           # its face is to the room (in the rows of inn and keep it is to the wall)
@@ -357,11 +379,17 @@ def building(w, n, wares=None, look=None):
         if e and t['y'] < y0 + .5:                                      # nobody goes up to work: she wove in the air under a loom one floor up
             u, z = buildings._spun(e['dx'], e['dz'], a)
             o['use'].append({**{k: v for k, v in e.items() if k not in ('dx', 'dz', 'da')}, 'x': t['x'] + u, 'z': t['z'] + z, 'a': a + e['da']})
+    for k, x, z, a, *up in beds or []:
+        y, r = up[0] if up else y0, float(np.radians(a))
+        t = r - (0 if k == BOX else np.pi / 2)                            # straw and bench lie along x, their head at its lesser end
+        o['things'].append(row(k, x, y, z, t))
+        for u in ((0,) if k in (BOX, STRAW) else (-.62, .62)): o['solids'].append([x + np.cos(t) * u, z - np.sin(t) * u, .62 if not u else .36, y + .58, down(y), len(o['things']) - 1])
+        o['beds'].append(dict(x=x, y=y + .1, z=z, a=r, **({'h': LIE[k]} if k in LIE else {})))
     more = INSIDE.get(n, {})
     for k, x, y, z, turn in more.get('beds', []) + ([(k, x, y + y0, z, a) for k, x, y, z, a in sold.BED] if own and not q.get('beds') else []):
         o['things'].append(row(k, x, y, z, float(np.radians(turn))))
         o['solids'].append([x, z, .62, y + .58, down(y), len(o['things']) - 1])
-        o['beds'].append(dict(x=x, y=y + .1, z=z, a=float(np.radians(turn + (90 if k == 'strawBed' else 0)))))
+        o['beds'].append(dict(x=x, y=y + .1, z=z, a=float(np.radians(turn + (90 if k == 'strawBed' else 0))), **({'h': LIE[k]} if k in LIE else {})))
     for k, x, y, z, turn in more.get('things', []): o['things'].append(row(k, x, y, z, float(np.radians(turn))))
     for k, x, y, z, turn, *lean in own:
         if k not in stock.shapes: raise SystemExit(f'south_wares.py: no shape {k}')

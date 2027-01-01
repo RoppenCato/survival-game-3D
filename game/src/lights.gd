@@ -119,6 +119,7 @@ func _sources() -> void:
 		else: source(Vector3(f.x, f.y + f.high + 0.55, f.z), f.get("e", 1.5 if f.size > 0.5 else 1.0), f.get("reach", 9.5), HEARTH, 0.75)
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at
+		if not Things.thing("lanternWall", i).shown: continue
 		source(l * Vector3(0, -0.2, 0.5), 1.6, 11.0, OIL, Waters.it.get("lamps", 0.0))      # the north burns them by day too
 	_panes()
 	_brand = source(Vector3(-2.75, 5.35, 24.2), 2.2, 13.0, HEARTH, 0.8)

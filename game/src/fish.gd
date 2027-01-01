@@ -682,7 +682,7 @@ static func _plays(dt: float, h: Hero, o: Dictionary) -> String:
 	_st.gone = _st.gone + dt if _st.d > _st.d0 + LOST * (1.6 if _st.has("great") else 1.0) else 0.0
 	if _st.gone > 1.5:
 		Snd.at("splash", Vector3(_st.x, 0, _st.z), 0.8, 0.9)
-		UI.note("He got away")
+		UI.note("She got away" if _st.get("kind") == "pike" else "He got away")      # the pike is "she" everywhere (studios/lore/fishing.md)
 		Play.did("lost:fish")
 		Gamli.sees("lost", _st)
 		_after()

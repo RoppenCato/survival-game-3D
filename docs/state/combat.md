@@ -89,6 +89,10 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 - **The farm's beasts** are never hurt: they shy from a blade and run.
 - **Where they fight:** in the shallows a blow, a fall, the Old Man's slam and a perfect dash throw up water, on snow and ice a cloud of snow (`Bits.under`, `Bits.cloud`).
 - **Whoever hunts him comes after him** onto the beach, into the water as deep as it can stand (`Beasts.WADES`: a boar 0.35 m, a wolf 0.45, a man 0.8, the Old Man 1.0) and out on the ice. At peace the beasts keep 4 m from the shore. In water a beast carries its head high.
+- **What hunts him in vain gives him up** (Angus, GD, 2026-12-31; how is mine). Whoever has not come nearer by 0.3 m for 4 s while he stays within 4 m of where he stood goes round, to one side for 2 s and to the other; after 8 s it goes home, and leaves him alone for 15 s, unless he
+  strikes it or goes elsewhere (`Beasts.in_vain`, `round_it`, `lets_be`). It holds for wolves, the Old Man, boars and the ring's men; not for who shoots, a wolf that minds the torch, one that waits its turn beside others, trolls, or men in a raid (they have minds of their own). Behind a wall all round him, from 12 m off:
+  a wolf goes after 11 s, the bear after 15, a boar after 19. In 504 fights with beasts in the open (`beast_test only=duels`) none ever gave him up, and what they cost him is as before.
+  How it came up: a walk by script through the cave (`wayne1 cave seed=9`) where he and the last wolf stood an hour. It was the wolf: it hunted and ran on the spot between a stone 0.6 m thick and the rock, a gap narrower than itself, since the cave's way knew nothing of the stones (`docs/state/world.md`); he, by script, pushed at the rock on the other side.
 - **How a beast falls and lies** (`fall.gd`, anew 2026-12-30 after Robin's "The wolfs legs acted weird when it died"): one heavy trunk with legs, neck and head on joints that bend the way they may and no further; how it hangs on his shoulders is `borne.gd`. The whole of it, with what was counted: `docs/state/figures.md`; the test is `bot=carcass`.
 - **The dead** lie where they fall: on the ice, or, where the water is too deep to lie in, half under at the surface, going up and down with the waves (`fall.gd`). A shield floats, iron sinks. Grass is pressed flat under a dead body, and under him when he has fallen, and rises when it is gone.
 - **The hunt's end:** take up, carry, lay on the table with E, butcher with a second E; broken off, it is gone on with where he was. From the water too. A lit torch stays lit while he carries. A beast forgotten on one
@@ -154,23 +158,25 @@ Hammering eight times a second with a sword, blows land at 0.13, 0.80, 1.43, 2.2
 | 75% | 59 | 0.06 | 0.23 | 0.52 | 0.93 | 20 | 33 |
 | 100% | 66 | 0.05 | 0.18 | 0.41 | 0.73 | 30 | 51 |
 
-**The table below is from 2026-12-28.** For men it still holds (measured again 2026-12-31 with the axes a little slower: within a few points of health); for beasts see "The beasts, weighed".
+**Men, weighed again 2026-12-31** (Lloyd; `fight_test only=men n=48`), today's code beside the same code with the weapons' paces of that morning: next to no difference. Health lost is give or take 8 at the most. Beasts: "The beasts, weighed".
 
-| Fight | with | seconds | won, of 24, at skill 0 / .35 / .70 / 1 | health lost at the same |
+| Fight | with | seconds | won, of 48, at skill 0 / .35 / .70 / 1 | health lost at the same | until 2026-12-31 |
+| --- | --- | --- | --- | --- | --- |
+| A farmer | flint axe, leather, shield | 4 | 48 / 48 / 48 / 48 | 7 / 4 / 2 / 0 | 7 / 4 / 2 / 1 |
+| A swordsman | flint axe, leather, shield | 5 to 6 | 48 / 48 / 48 / 48 | 26 / 20 / 7 / 2 | 24 / 19 / 7 / 6 |
+| An axeman and a spearman | flint spear, wolf-skin, shield | 9 to 11 | 48 / 48 / 48 / 48 | 36 / 28 / 13 / 3 | 34 / 30 / 16 / 4 |
+| Sword, axe and a bow | flint spear, wolf-skin, shield | 14 to 17 | 45 / 45 / 48 / 48 | 61 / 59 / 36 / 22 | 62 / 62 / 32 / 25 |
+
+**One weapon against another** (`beast_test only=arms n=48`, a shield on the arm in all; he won every time, then and now, but for two fights in 288 against the captain with the old paces):
+
+| Health lost, poor / middling / good, until 2026-12-31 > now | wooden sword | flint axe | flint spear | forged sword |
 | --- | --- | --- | --- | --- |
-| A boar | wooden sword, rags | 6 to 8 | 24 / 24 / 24 / 24 | 14 / 9 / 6 / 1 |
-| Three wolves | flint axe, leather, shield | 8 to 9 | 24 / 24 / 24 / 24 | 60 / 48 / 20 / 7 |
-| Three wolves | flint spear, leather, shield | 8 to 11 | 24 / 24 / 24 / 24 | 53 / 39 / 18 / 4 |
-| Four wolves | flint spear, leather, shield | 9 to 16 | 24 / 22 / 23 / 24 | 68 / 63 / 35 / 7 |
-| A farmer | flint axe, leather, shield | 4 | 24 / 24 / 24 / 24 | 7 / 5 / 4 / 1 |
-| A swordsman | flint axe, leather, shield | 6 to 7 | 24 / 24 / 24 / 24 | 21 / 20 / 10 / 5 |
-| An axeman and a spearman | flint spear, wolf-skin, shield | 9 to 12 | 24 / 24 / 24 / 24 | 46 / 16 / 8 / 2 |
-| Sword, axe and a bow | flint spear, wolf-skin, shield | 15 to 16 | 24 / 24 / 24 / 24 | 79 / 46 / 32 / 22 |
-| The Old Man | flint spear, wolf-skin, shield | 19 to 34 | 0 / 5 / 20 / 24 | 137 / 125 / 80 / 32 |
+| A swordsman, leather | 29/11/2 > 18/9/2 | 25/16/5 > 27/17/4 | 27/12/3 > 27/11/2 | 21/9/1 > 11/8/2 |
+| An axeman and a spearman, wolf-skin | 19/25/2 > 46/21/3 | 37/22/6 > 45/28/5 | 37/21/4 > 30/22/4 | 14/13/3 > 22/14/2 |
+| A ship's captain, mail | 62/25/7 > 53/21/4 | 71/23/7 > 51/31/10 | 59/25/8 > 61/23/6 | 30/14/2 > 22/13/5 |
 
+- One man alone falls to a sword sooner than before and hurts him less. **Against two at once a sword is the worse for who only hammers**: between his slow blows the other comes in. Who answers what he sees coming does not feel it.
 - Health lost can pass 100 because some is won back during the fight.
-- The axe against the Old Man was cut off by the clock above skill .35 (0 and 6 of 24 won below it).
-- A row at skill 0 is one fight told 24 times: there is no chance in it.
 
 ## The beasts, weighed
 
@@ -206,25 +212,37 @@ The sword needs half as many and gives them half as often, so a beast falls in t
 
 In the south its boar takes 26 in wolf-skin, 23 in mail, 17 in the jarl's (it was 8, 7 and 5); in the north a wolf 21, 19 and 14 (12, 11 and 8).
 
-**Whole fights**, twelve each: a poor hand only hammers, a middling one answers every other blow he sees coming, a good one nine of ten (and neither strikes while a blow is told). As they came out with the weapons' new paces (2026-12-31), beside the same table from the days before; a row for a poor hand is one fight told twelve times.
+**Whole fights**, forty-eight of each: a poor hand only hammers, a middling one answers every other blow he sees coming, a good one nine of ten (and neither strikes while a blow is told). Weighed again 2026-12-31 (Lloyd), today's code beside the same code with the weapons' paces of that morning. Health lost is give or take 12 at the most, mostly 4 to 9; of fights won, some eight more or less in 48 are chance where he wins half, three where he wins nearly all.
 
 | Fight | with | won, poor / middling / good | until 2026-12-31 | health lost | until then |
 | --- | --- | --- | --- | --- | --- |
-| A boar | wooden sword, rags | 0 / 12 / 12 | 0 / 10 / 12 | 120 / 56 / 24 | 120 / 51 / 11 |
-| | wooden sword, leather, shield | 12 / 12 / 12 | the same | 90 / 37 / 1 | 87 / 28 / 2 |
-| | flint spear, leather, shield | 12 / 12 / 12 | the same | 34 / 27 / 4 | 34 / 11 / 7 |
-| A wolf alone | flint axe, leather, shield | 12 / 12 / 12 | the same | 63 / 19 / 2 | 59 / 28 / 4 |
-| | flint spear, wolf-skin, shield | 12 / 12 / 12 | the same | 16 / 8 / 1 | 16 / 8 / 0 |
-| Three wolves | flint axe, leather, no shield | 0 / 7 / 12 | 0 / 8 / 12 | 102 / 93 / 24 | 105 / 100 / 25 |
-| | flint axe, leather, shield | 0 / 6 / 12 | 0 / 7 / 12 | 103 / 105 / 23 | 105 / 105 / 35 |
-| | flint spear, wolf-skin, shield | 12 / 10 / 12 | the same | 64 / 69 / 18 | 47 / 67 / 19 |
-| The Old Man | flint spear, wolf-skin, shield | 0 / 3 / 11 | 0 / 1 / 12 | 147 / 120 / 60 | 146 / 147 / 38 |
-| A boar of the south | flint spear, wolf-skin, shield | 11 / 11 / 12 | 12 / 10 / 12 | 44 / 32 / 3 | 39 / 37 / 5 |
-| | forged sword, mail, shield | 12 / 12 / 12 | the same | 79 / 23 / 4 | 55 / 38 / 7 |
-| Three wolves of the north | forged sword, the north's furs, shield | 0 / 9 / 12 | 10 / 11 / 12 | 110 / 66 / 29 | 53 / 79 / 18 |
-| | bearded axe, long mail, shield | 0 / 12 / 12 | 0 / 9 / 12 | 108 / 71 / 13 | 107 / 99 / 25 |
+| A boar of the first island | wooden sword, rags | 0 / 46 / 48 | 3 / 44 / 48 | 112 / 50 / 11 | 109 / 51 / 13 |
+| | wooden sword, leather, shield | 48 / 48 / 48 | the same | 84 / 28 / 4 | 84 / 29 / 3 |
+| A lone wolf of the cave | wooden sword, rags | 48 / 48 / 48 | the same | 24 / 15 / 4 | 27 / 22 / 6 |
+| Two wolves of the cave | wooden sword, rags | 30 / 43 / 48 | 48 / 44 / 48 | 91 / 42 / 9 | 54 / 50 / 11 |
+| | wooden sword, leather, shield | 31 / 48 / 48 | 48 / 48 / 48 | 73 / 25 / 4 | 36 / 33 / 9 |
+| A boar | wooden sword, rags | 0 / 47 / 48 | 0 / 43 / 48 | 120 / 55 / 13 | 120 / 58 / 16 |
+| | wooden sword, leather, shield | 48 / 47 / 48 | 48 / 44 / 48 | 90 / 28 / 4 | 89 / 34 / 7 |
+| | flint spear, leather, shield | 48 / 48 / 48 | the same | 39 / 24 / 6 | 41 / 23 / 3 |
+| A wolf alone | flint axe, leather, shield | 48 / 48 / 48 | the same | 56 / 14 / 4 | 53 / 36 / 2 |
+| | flint spear, wolf-skin, shield | 48 / 48 / 48 | the same | 13 / 15 / 1 | 14 / 10 / 3 |
+| Three wolves | flint axe, leather, no shield | 1 / 28 / 48 | 0 / 17 / 47 | 104 / 95 / 26 | 105 / 109 / 42 |
+| | flint axe, leather, shield | 1 / 28 / 48 | 0 / 20 / 48 | 104 / 92 / 18 | 104 / 108 / 21 |
+| | flint spear, wolf-skin, shield | 18 / 38 / 48 | 15 / 42 / 47 | 92 / 80 / 22 | 95 / 76 / 18 |
+| The Old Man | flint spear, wolf-skin, shield | 0 / 13 / 46 | 0 / 11 / 44 | 150 / 125 / 53 | 150 / 130 / 55 |
+| A boar of the south | flint spear, wolf-skin, shield | 34 / 47 / 48 | 31 / 48 / 48 | 58 / 21 / 6 | 63 / 24 / 6 |
+| | forged sword, mail, shield | 48 / 48 / 47 | 48 / 47 / 48 | 72 / 19 / 9 | 52 / 25 / 7 |
+| Three wolves of the north | forged sword, the north's furs, shield | 10 / 35 / 48 | 13 / 33 / 48 | 100 / 71 / 20 | 98 / 83 / 20 |
+| | bearded axe, long mail, shield | 0 / 37 / 48 | 0 / 41 / 48 | 109 / 83 / 14 | 108 / 89 / 20 |
 
-**One weapon against another, the day the paces changed** (`beast_test only=arms`; won by a poor, a middling and a good hand, before > now, of twelve each; in brackets the health lost):
+**What was meant still holds, and no number of any beast was changed:** who only hammers at the first boar in rags loses to it (48 of 48), who answers half of what he sees coming wins (46 of 48); three wolves are death for a careless man with an axe (47 of 48) and mostly with a spear in wolf-skin (30 of 48); the boar of the south and the wolves of the north stand and strike more than home's (the tables above), and cost him about as much in the gear of their chapter as home's do in the first.
+
+- **What did shift: two wolves of the cave at once, for who only hammers with the wooden sword.** He won 49 of 50 and wins two of three; who answers a quarter of the blows won 98 of 100 and wins 79; who answers half wins as often as before and loses less. Left so (mine): that morning it made no difference there whether he answered none, a quarter or half of them, and it is meant to.
+  Tried and not taken: their health 62 to 44 (seven of eight won), their bite 24 to 17 (four of five) or 14 (all); each makes them milder for who has learnt than they were that morning, and the bite less than what Robin found too little. How long they rest or keep away changes nothing.
+  Walked through the cave itself by the keys (`wayne1 cave`, seeds 3 to 10, ragged, the wooden sword): he fell in three of eight with either paces, and lost 92 health a walk (122 with that morning's).
+- Until this weighing each fight in the ring began on the same spot with the same chance, so a row for a poor hand was one fight told twelve times: that who hammers with a forged sword "now falls to the three wolves of the north" was such a one. He fell to them in three of four before as well.
+
+**One weapon against another, the day the paces changed** (`beast_test only=arms`, twelve of each and so only roughly true; men are under "Measured"; won by a poor, a middling and a good hand, before > now, of twelve each; in brackets the health lost):
 
 | | wooden sword | tusk dagger | flint axe | flint spear |
 | --- | --- | --- | --- | --- |
@@ -232,9 +250,8 @@ In the south its boar takes 26 in wolf-skin, 23 in mail, 17 in the jarl's (it wa
 | A boar, leather, shield | 12/12/12 > 12/12/12 (-90/33/5 > -90/30/6) | 12/12/12 > 12/12/12 (-34/21/4 > -56/27/5) | 12/12/12 > 12/12/12 (-70/29/6 > -79/32/7) | 12/12/12 > 12/12/12 (-34/36/6 > -34/37/4) |
 | Three wolves, wolf-skin, shield | 0/10/12 > 3/10/12 (-110/66/18 > -98/78/19) | 12/11/12 > 7/11/12 (-60/64/13 > -92/67/14) | 0/8/12 > 3/12/12 (-108/96/19 > -103/81/19) | 12/11/12 > 12/10/12 (-73/60/14 > -72/91/16) |
 | The Old Man, wolf-skin, shield | 0/2/11 > 0/4/11 (-136/128/51 > -127/120/39) | 0/5/11 > 0/8/12 (-147/114/44 > -152/96/46) | 0/0/12 > 0/3/12 (-115/130/57 > -118/106/44) | 0/1/12 > 0/1/11 (-147/133/55 > -147/145/38) |
-| An axeman and a spearman, wolf-skin, shield | 12/12/12 > 12/12/12 (-9/26/2 > -32/17/1) | 12/12/12 > 12/12/12 (-13/17/2 > -17/21/2) | 12/12/12 > 12/12/12 (-24/26/5 > -34/34/6) | 12/12/12 > 12/12/12 (-29/22/8 > -29/26/8) |
 
-Against a lone wolf, a farmer and a swordsman all four won every time, before and now. In chapter 2 (forged sword, seaxes, bearded and Dane axe, broad spear, two-handed sword against a boar of the south, a captain, three wolves of the north) a middling and a good hand came out as before; who only hammers with a forged sword now falls to the three wolves of the north. **What came out easier:** a brute of the trolls falls to an iron sword in 29 s (it was 37, twelve of twelve won both times), because the sword now gives its whole weight in the short while he can be reached; with a flint axe 45 (49), a flint spear as before. The raids came out as before for his part: at Vesterborg with twelve men he felled 8 (8.5), each of them after 2.6 blows (3.9), at Skarvik 4 (4).
+Against a lone wolf, a farmer and a swordsman all four won every time, before and now. In chapter 2 (forged sword, seaxes, bearded and Dane axe, broad spear, two-handed sword against a boar of the south, a captain, three wolves of the north) a middling and a good hand came out as before. **What came out easier:** a brute of the trolls falls to an iron sword in 29 s (it was 37, twelve of twelve won both times), because the sword now gives its whole weight in the short while he can be reached; with a flint axe 45 (49), a flint spear as before. The raids came out as before for his part: at Vesterborg with twelve men he felled 8 (8.5), each of them after 2.6 blows (3.9), at Skarvik 4 (4).
 
 - **Who only stands there among three wolves** in leather is dead after 8 s (12 before); with a torch held they come no nearer than 7.7 m and take nothing.
 - **Played by Wayne's man** (`wayne1`, he sees a blow a third of a second late): the wolves' cave in a ragged shirt with a wooden sword, seven wolves by ones and twos: through, 91 health lost, one meal (with the home wolves' numbers he fell to two at once: those under the mountain are therefore leaner).
@@ -252,7 +269,8 @@ Against a lone wolf, a farmer and a swordsman all four won every time, before an
 - **The ring by script:** `sh tools/run.sh arena=wolf:3 arms=flintAxe,flintSpear,torch wear=leather shield=1 hard=game`. `hard`: still, mild, game, fierce. From a menu: `Arena.start()`, then `Arena.begin({"wolf": 3})` or `Arena.rounds()`; Enter fights again. Nothing in it is saved (`Play.keep` is false there).
 - **In a played piece** (`play="..."`): `ring wolf:2`, `arm flintAxe` or `arm none`, `shield 0`, `wear wolf`, `torch 1`, `at 1.8 wind0` (the first foe so far off, drawing back blow 0), `all charge`, `aim`, `weak 3`, `film name 5,4,900` (moments side by side; `,1` at the end: the foe alone in the middle), `tell name`.
 - **The tables:** `L=200 T=170 sh tools/run.sh bot=fight_test only=pack n=24 most=150 out=C:/folder`; `pace` holds each kind's pace and what breaks out of it; `points` measures every man with a blade and the captain's shield (all come within 0.55 m of the middle of his chest when they count); the parts are blows, hold, throw, parry, points, bow, boar, crash, pack, still, men, bear, four. **The cost:** `bot=cost_test`.
-- **The beasts' tables:** `L=300 T=290 GODOT="--headless --fixed-fps 60" sh tools/run.sh bot=beast_test only=fells,hits,duels,arrows,bay,food,torch who=boar,wolf,pack,bear,south,north n=12 most=280` (duels: two or three of `who` in one run); pictures: `bot=beast_look only=side,bay,hook,bite out=C:/folder`.
+- **The beasts' tables:** `L=300 T=290 GODOT="--headless --fixed-fps 60" sh tools/run.sh bot=beast_test only=fells,hits,duels,arrows,bay,food,torch who=boar,wolf,pack,bear,south,north n=12 most=280` (duels: two or three of `who` in one run; `start`, `cave` and `two` are the first island's boar and the cave's wolves; `n=48` where chance is to be told from truth, the column "give or take" is twice the error of the mean); pictures: `bot=beast_look only=side,bay,hook,bite out=C:/folder`.
+- **Whether what hunts him gets to him:** `L=900 T=300 GODOT="--headless --fixed-fps 60" sh tools/run.sh bot=hunt_test out=C:/folder [only=cave,shut] [grid=4] most=280` (all over the cave with `grid=4`, ten minutes; `water=north only=cave` under Skuggaby).
 - **In the game itself:** `sh tools/play.sh play0 boar C:/folder`, `play0 deer`, `play1 pack`, `play1 old`.
 - **Faults of the measuring, found and mended:** the script player saw a blow only while it was drawn back, not on its way, so his skill meant nothing; and a death left "wake at home" waiting, which went off in the next fight. All tables from before that were thrown away.
 

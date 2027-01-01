@@ -6,6 +6,7 @@ extends Bot
 ##   LIGHT=1 GODOT="--headless" T=170 L=200 sh tools/run.sh ground=build bot=far_walk most=160 [only=folk,beasts,pets] [hz=120,240] [at=10,25,45,70,110]
 ##   LIGHT=1 GODOT="--headless" T=170 L=200 sh tools/run.sh ground=raid place=vesterborg crew=8 hour=13 bot=far_walk only=raid most=160      everybody in a raid, by how far off he is
 ##   LIGHT=1 GODOT="--headless" T=170 L=200 sh tools/run.sh [water=south] bot=far_walk only=place at_=x,z,fx,fz most=160                    everybody in sight there
+##       ... still=1: those who stay where they are and do something, by their hands; slowly=0: with a pose for them in every picture as well, to compare; names=1: who is uneven, and at what
 ##   T=120 W=1720 H=720 sh tools/run.sh ground=build bot=far_walk only=sheet out=C:/folder most=110                                       eight pictures in a row of him at 25 and 45 m (the folder must be there)
 
 const MAN := ["LeftHand", "RightHand", "LeftFoot", "RightFoot"]
@@ -15,6 +16,7 @@ func on(n: String) -> bool: return n in str(main.args.get("only", "folk,beasts,p
 
 func play() -> void:
 	await secs(0.5)
+	if main.args.has("slowly"): Folk.slowly = float(main.args.slowly)
 	Play.S.day.t = 11.0
 	if on("folk"): await _folk()
 	if on("beasts"): await _beasts()
@@ -35,6 +37,7 @@ class Trace:
 	var way := {}                 ## root and each bone: where it was in every step
 	var d := 0.0                  ## how far from the eye, the mean
 	var n := 0
+	var least := 0.3              ## metres a second under which it hardly goes
 	func _init(f_: Fig) -> void:
 		f = f_
 		bones = MAN if f.S.at.has("LeftHand") else BEAST.filter(func(b: String) -> bool: return f.S.at.has(b))
@@ -59,7 +62,7 @@ class Trace:
 			if was >= 0.0: off += absf(s - was)
 			was = s
 		var mean := sum / maxi(1, to - from - 1)
-		return [most / mean, off / sum, mean * hz] if mean * hz > 0.3 else []
+		return [most / mean, off / sum, mean * hz] if mean * hz > least else []
 
 	func slides() -> float:
 		var on_ := 0.0
@@ -192,6 +195,7 @@ func _pets() -> void:
 ## Of all who go anywhere, in stretches of a quarter of a second: how uneven they themselves and their limbs are, the middle and the worst twentieth.
 func _crowd(figs: Array, hz: float, secs_: float, each := Callable()) -> void:
 	var L := figs.map(func(f: Fig) -> Trace: return Trace.new(f))
+	if main.args.has("still"): for t: Trace in L: t.least = 0.08
 	var part := int(hz / 4.0)
 	var by := {}
 	for i in int(secs_ * 4.0):
@@ -203,17 +207,25 @@ func _crowd(figs: Array, hz: float, secs_: float, each := Callable()) -> void:
 		for t: Trace in L:
 			if not is_instance_valid(t.f) or not t.f.is_visible_in_tree() or not t.f.seen(): continue
 			var r := t.tells("root", hz)
-			if r.is_empty() or r[2] < 0.6 or r[2] > 9.0: continue
+			if main.args.has("still"):
+				if not r.is_empty() and r[2] > 0.1: continue
+			elif r.is_empty() or r[2] < 0.6 or r[2] > 9.0: continue
 			var d := t.d / t.n
 			var band := "to 12 m" if d < 12.0 else "12 to 24 m" if d < 24.0 else "24 to 44 m" if d < 44.0 else "44 to 85 m" if d < 85.0 else "beyond"
 			var most := 0.0
 			var off := 0.0
+			var leap := 0.0      # the largest step over the mean one, in pixels of a picture 1440 high
 			for k: String in t.bones:
 				var q := t.tells(k, hz)
 				if q.is_empty(): continue
 				most = maxf(most, q[0])
 				off = maxf(off, q[1])
+				leap = maxf(leap, (q[0] - 1.0) * q[2] / hz * 1413.0 / d)
+			if main.args.has("still"):
+				if most == 0.0: continue
+				r = [1.0, 0.0]
 			by.get_or_add(band, []).append([r[0], r[1], most, off])
+			if main.args.has("names") and (off > 0.7 or leap > 0.5): for q in Folk.list: if q.fig == t.f: say("  %s, %.0f m: %s %s, step %d, %.1f and %.2f; %.2f of a pixel" % [q.n, d, q.st, Folk._does(q) if q.st == "stay" else q.load, q.e.k if q.e else -1, most, off, leap])
 	for band: String in ["to 12 m", "12 to 24 m", "24 to 44 m", "44 to 85 m", "beyond"]:
 		if not by.has(band): continue
 		var M: Array = by[band]

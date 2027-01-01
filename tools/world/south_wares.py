@@ -45,7 +45,7 @@ M = {
 WAY = {'S': [(-1.1, 6.2), (-1.1, 3.4), (-.75, 1.6), (-.5, -.3), (-.5, -1.9), (-.2, -2.5)], 'M': [(1.86, 8.4), (1.86, 5.2), (.6, 2.8), (-.8, .5), (-.8, -1.1)]}
 
 SHELL = {'city_comber_1': S, 'city_shoemaker_1': S, 'city_merchant_1': M}
-KEEP = {'city_comber_1': ('strawBed', 'chest'), 'city_shoemaker_1': ('strawBed', 'chest'), 'city_merchant_1': ('chest', 'table', 'bench', 'chair', 'barrel', 'barrel2', 'wallHanging_2')}          # what stays of the row's own: the bedroom's, and what stands behind
+KEEP = {'city_comber_1': ('chest',), 'city_shoemaker_1': ('chest',), 'city_merchant_1': ('chest', 'table', 'bench', 'chair', 'barrel', 'barrel2', 'wallHanging_2')}          # what stays of the row's own: the bedroom's, and what stands behind
 # what a house may have: its own craft first
 MAY = {'city_comber_1': ('combs', 'pots', 'cloth', 'food', 'leather'), 'city_shoemaker_1': ('shoes', 'food', 'pots', 'cloth'), 'city_merchant_1': ('cloth', 'food', 'pots', 'leather')}
 SIGN = {'combs': 'comb', 'shoes': 'shoe', 'cloth': 'skein', 'pots': 'jug', 'food': 'bread', 'leather': 'shoe'}

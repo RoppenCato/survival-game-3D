@@ -63,3 +63,6 @@ Which line belongs to which moment: `studios/lore/fishing.md`.
 
 **Village life (2026-12-31; all of it mine):** what is said in passing, nineteen children and fifteen meetings by the way are in `game/text/life.json`; how it is read, `studios/lore/life.md`. Couples it settles: Gunnhild and Arnfinn, Bera and Eyvind
 in Brynjasmark, Asa and Hakon in Saltvik. Vigdis has two children, and nobody says where their father is. The reindeer herder Elle is of the people who were there before the town; she is nobody's joke.
+
+**The households (2026-12-31; mine):** twenty-four more in home water's villages, `game/text/households.json`; whose kin, and who needs a house, in `studios/lore/life.md`. Ketil has a son, Eldgrim, so Gamli is an uncle and does not say so.
+Hallfred works for Vigdis; whether he is more than that, nobody says. The southern villages have a voice of their own since the same day.

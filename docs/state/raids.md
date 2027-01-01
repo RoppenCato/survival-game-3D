@@ -17,7 +17,7 @@ Why it is as it is: `docs/raid-3d.md`. The older rules of Robin's (`CLAUDE.md`, 
 | What every man with a mind has, whichever side: whom he fights, how he walks there | `wits.gd`, on `net.gd` |
 | The battle round him: who holds him, who waits, who is taken up by his fellows; the parts of a place | `melee.gd` |
 | Who is with him and whom he fights: the signs over their heads and on the small map | `ui/sides.gd` |
-| Fellows: who is his; in the raid; his shield wall; at home | `hird.gd`, `fellow.gd`, `fellow_wall.gd`, `hird_home.gd` |
+| Fellows: who is his; in the raid; his shield wall; at home | `hird.gd`, `fellow.gd`, `fellow_wall.gd`, `hird_home.gd` with `home_ground.gd`, `home_life.gd`, `home_habits.gd`, `home_talk.gd` |
 | Tried from the start screen: the world, the board, the words on G and the card after, the reckoning | `raid_ground.gd`, `ui/raid.gd`, `ui/raid_hud.gd`, `ui/reckoning.gd` |
 
 **The tests' own sky:** `raid_bot.gd` steps only what a raid is made of, to be quick. Until 2026-12-29 the sky was not among it and stood at nine in the morning, so that every "night" raid of the tests was played against daylight eyes: numbers from
@@ -100,7 +100,7 @@ before his eye. Into a house under 34 square metres nobody follows: they wait tw
 One who falls lies until somebody helps him up (E, or one of them when it is quiet). Who lies there when the ship goes is lost for good.
 **They speak at sea**, by turns, every 50 to 85 seconds (`Hird._talk`): Lorne, LD's lines for the sea, the storm, the cold, land in sight, and each one's own.
 If he falls on a raid and wakes in a bed on another island, his ship comes after him.
-At home they are about on the ground of his claim stone, by the fire at meals; they come aboard when he sails and sit at the oars.
+At home they live by what he has built there, in errands as the villages' people do (`villages.md`, "The people at his own home"); they come aboard when he sails and sit at the oars.
 
 ## The trial on the start screen
 
@@ -130,6 +130,8 @@ Hardness "game". Home: how much of the place's worth came aboard; lost: fellows 
 | | bold, twelve | 57 % | 3.8 | 4 of 4 | 0 | 3.3 | 3.6 |
 | | careful, six | 47 % | 7.3 | never | 0 | 3.7 | 4.7 |
 | | careful, twelve | 44 % | 8.4 | never | 0 | 1.7 | 3.8 |
+
+**After the weapons' new paces (2026-12-31, Lloyd):** Vesterborg, bold, twelve, three seeds of four raids each, beside the same twelve with that morning's paces: home 52 % (52), 4.0 minutes (4.5), he fell in 8 of 12 (9), no fellow lost but in one raid, where all were (before: five men, in three raids); he fells 10 men himself (8), each after 2.5 blows (4.3). At him 1.3 on the average (1.3), three at the most, now and then four; never four for more than a hundredth of the time. So it is still a fight against one to three.
 
 **Against before** (Vesterborg, bold, twelve): a man lasted 1.1 to 1.9 seconds and 2.5 to 4.1 blows. One of his cuts bites 1.0 to 1.1 men (1.1 to 1.25 where he runs into the wall of Torgnes).
 At him, that is within four metres and after him, are 1.0 to 1.25 on the average and three at the most, once four; at Torgnes 1.3 to 2.0 and now and then five, for there he runs into a shield wall five men wide. They too take turns: no more strike than may hold him.

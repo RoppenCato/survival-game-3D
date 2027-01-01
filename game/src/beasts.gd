@@ -30,6 +30,7 @@ static func _kinds() -> Dictionary:
 		"cow": {"n": "Cow", "tame": true, "hp": 90.0, "see": 0.0, "run": 3.6, "r": 0.62, "len": 1.0, "tall": 1.35, "pace": [0.65, 4.7]},
 		"sheep": {"n": "Sheep", "tame": true, "hp": 30.0, "see": 0.0, "run": 4.6, "r": 0.36, "len": 0.5, "tall": 0.8, "pace": [0.57, 3.6]},
 		"goat": {"n": "Goat", "tame": true, "hp": 30.0, "see": 0.0, "run": 4.8, "r": 0.32, "len": 0.5, "tall": 0.85, "pace": [0.6, 4.3]},
+		"reindeer": {"n": "Reindeer", "tame": true, "hp": 46.0, "see": 0.0, "run": 5.4, "r": 0.44, "len": 0.75, "tall": 1.1, "pace": [0.70, 6.0]},      # those that somebody herds (src/wayside.gd)
 		"hen": {"n": "Hen", "tame": true, "hp": 6.0, "see": 0.0, "run": 2.6, "r": 0.14, "len": 0.15, "tall": 0.35, "pace": [0.3, 1.35]}}
 	K.merge(Foes.FOE)
 	K.merge(Foes.MEN)
@@ -61,7 +62,7 @@ static func dress(b: Foe) -> void:
 	b.arrows = []
 	if b is Troll: b.dress_up()
 	elif not b.K.has("man"):
-		b.fig = _reindeer(b) if b.k == "deer" and float(Waters.it.snow) > 0.5 else Fig.beast(b.k)
+		b.fig = _reindeer(b) if b.k == "reindeer" or b.k == "deer" and float(Waters.it.snow) > 0.5 else Fig.beast(b.k)
 	else: b.fig = Fig.person(b.look if b.look else clothes(b.k, b.rng.randi()))
 	b.add_child(b.fig)
 
@@ -280,7 +281,8 @@ static func think(b: Foe, dt: float) -> Array:
 static func _graze(b: Foe, h: Variant, dx: float, dz: float, out: bool) -> Array:
 	if b.bound:
 		b.bound = Vector2(b.p.x - b.hx, b.p.z - b.hz).length() > b.roam * 0.5
-		return [1.95, atan2(b.hx - b.p.x, b.hz - b.p.z) + sin(b.p.x * 0.17 + b.p.z * 0.11) * 0.3, 2.0]
+		var a: Variant = Fight.ask(Cave, "way", [b.p.x, b.p.z, Vector2(b.hx, b.hz)]) if b.cave else null
+		return [1.95, a if a is float else atan2(b.hx - b.p.x, b.hz - b.p.z) + sin(b.p.x * 0.17 + b.p.z * 0.11) * 0.3, 2.0]
 	if b.t < 0.0:
 		b.go = 0.0 if b.rng.randf() < 0.55 or not b.eats else 1.0
 		b.eats = b.go > 0.0 or b.eats and b.rng.randf() < 0.6 or not b.eats   # it lifts its head now and then, and goes on eating
@@ -290,9 +292,49 @@ static func _graze(b: Foe, h: Variant, dx: float, dz: float, out: bool) -> Array
 		return [b.K.run * 0.5, atan2(-dx, -dz) + sin(b.p.x * 0.3 + b.p.z * 0.2) * 0.35, 2.2]
 	return [b.go * (b.K.pace[0] * (0.9 if b.K.has("atk") else 1.0) if b.K.has("atk") or b.K.has("tame") else 1.0), b.want, 2.2]
 
+## Whoever hunts him and comes no nearer, for a stone, a wall or a ledge between them, does not stand there running on the spot: after a while it tries to one side of it and to the other,
+## and then it gives him up and goes home (Angus, GD, 2026-12-31: he and a wolf of the cave had stood an hour at either side of a stone). wants: whether it means to get at him now;
+## while it waits its turn at its ring nothing is counted, and it begins anew when he goes elsewhere or it has got to him. True when it has given him up.
+const TRIES := 4.0
+const GIVES_UP := 8.0
+const LETS_BE := 15.0      ## so long it leaves him alone then, unless he strikes it or goes elsewhere
+const MOVED := 4.0         ## metres he has gone when he stands somewhere else
+static func in_vain(b: Foe, dt: float, h: Variant, wants: bool) -> bool:
+	var at := Vector2(h.p.x, h.p.z)
+	if b.td < b.nearest - 0.3 or at.distance_to(b.mark) > MOVED or b.td < b.K.r + 2.2 and not Houses.between(b.p.x, b.p.z, at.x, at.y, maxf(b.p.y, h.p.y)):
+		b.vain = 0.0
+		b.nearest = b.td
+		b.mark = at
+		return false
+	if wants: b.vain += dt
+	if b.vain < GIVES_UP: return false
+	b.vain = 0.0
+	b.nearest = INF
+	b.lets = LETS_BE
+	b.grudge = 0.0
+	b.st = "graze"
+	b.t = 1.0
+	b.a = {}
+	b.bound = b.leash < 1000.0
+	return true
+
+## Which way round it goes when straight on is no use: first to one side, then to the other.
+static func round_it(b: Foe) -> float:
+	return 0.0 if b.vain < TRIES else 1.35 * b.way0 * (1.0 if b.vain < (TRIES + GIVES_UP) * 0.5 else -1.0)
+
+## Whether no other is after him: then it waits for nobody's turn but its own breath.
+static func _alone(b: Foe) -> bool:
+	for q: Foe in list:
+		if q != b and q.alive and q.K.has("atk") and not q.calm() and q.d < 20.0: return false
+	return true
+
+## Whether it leaves him alone yet, having given him up.
+static func lets_be(b: Foe, h: Variant) -> bool:
+	return b.lets > 0.0 and b.grudge <= 0.0 and Vector2(h.p.x, h.p.z).distance_to(b.mark) <= MOVED
+
 static func _hunter(b: Foe, dt: float, h: Variant, out: bool) -> Array:
 	b.side = 0.0
-	if b.st == "graze" and out and not h.down and absf(h.p.y - b.p.y) < 4.0:
+	if b.st == "graze" and out and not h.down and absf(h.p.y - b.p.y) < 4.0 and not lets_be(b, h):
 		var far: float = minf(b.see if b.see > 0.0 else b.K.see, (RuneUtility.hush(9.0) * Garb.clinks() if Fight.sneaking() else 24.0) if b.night else heard() * 1.1 + 2.0)
 		if b.d < far or b.grudge > 0.0 and b.d < 60.0:
 			b.st = "rouse"
@@ -301,11 +343,16 @@ static func _hunter(b: Foe, dt: float, h: Variant, out: bool) -> Array:
 			Snd.at(b.K.voice, b.p, 1.4 if b.K.has("boss") else 0.8, 0.62 if b.K.voice == "wolf" else 0.8)
 			b.wake()
 	var m := Foes.mind(b, dt, h, list)
-	if b.cave and m and m[0] > 0.0 and b.st == "close":   # under the rock it goes round the corners and over the bridge
+	if m.is_empty(): return m
+	var wants: bool = m[0] > 0.0 or absf(h.p.y - b.p.y) >= 2.6 if b.st == "close" else b.st in ["wind", "strike", "rest"]
+	if b.K.has("shoots") or b.K.has("fears") and Fight.torch_lit() and not b.cave: b.vain = 0.0      # it stands off because it shoots, or for the fire in his hand
+	elif in_vain(b, dt, h, wants or b.st == "close" and _alone(b)): return []
+	if b.cave and m[0] > 0.0 and b.st == "close":   # under the rock it goes round the corners and over the bridge
 		var a: Variant = Fight.ask(Cave, "way", [b.p.x, b.p.z])
 		if a is float:
 			b.side = 0.0
 			return [maxf(m[0], b.K.trot), a, m[2]]
+	if b.vain > TRIES and wants and b.st == "close": return [maxf(m[0], b.K.trot), m[1] + round_it(b), m[2]]
 	return m
 
 static func _tame(b: Foe, h: Variant, dx: float, dz: float) -> Array:
@@ -382,7 +429,7 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 	if b.calm():
 		var near: float = minf(b.K.see if bold(b) else 5.0, heard() * 0.75)
 		if b.grudge > 0.0: near = 40.0
-		if out and not h.down and b.d < near and (yard > YARD or Arena.here) and absf(h.p.y - b.p.y) < 3.0:
+		if out and not h.down and b.d < near and (yard > YARD or Arena.here) and absf(h.p.y - b.p.y) < 3.0 and not lets_be(b, h):
 			b.st = "turn"
 			b.t = 0.55
 			Snd.at("boar", b.p, 0.4, 0.8)
@@ -391,6 +438,7 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 		b.st = "graze"
 		b.t = 0.0
 		return []
+	elif in_vain(b, dt, h, true): return []
 	match b.st:
 		"turn":
 			if b.t < 0.0 and b.d < 2.5 and off < 0.5:   # too near to run at him: it hooks with its tusks
@@ -408,7 +456,7 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 				b.scrapes = 0
 				Snd.at("tell_boar", b.p, 1.5)
 				Snd.at("boar", b.p, 0.35, 0.7)
-			return [2.6 if b.d > 7.0 else 0.0, aw, 9.0]
+			return [2.6 if b.d > 7.0 or b.vain > TRIES else 0.0, aw + round_it(b), 9.0]
 		"warn":
 			_scrape(b)
 			if b.t < 0.0:

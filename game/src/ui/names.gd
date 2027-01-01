@@ -123,7 +123,7 @@ static func _off_him(p: Vector3) -> float: return Vector2(p.x - Main.it.hero.p.x
 func _may(q: Object, h: Hero, d: float) -> void:
 	var cam: Camera3D = Main.it.cam
 	var p := at(q)
-	if absf(p.y - h.p.y) > 2.4: return
+	if absf(p.y - h.p.y) > 2.4 or q == Murmurs.who: return      # what he says stands there
 	var f := -cam.global_basis.z
 	var ahead := Vector2(f.x, f.z).normalized()
 	var from := Vector2(p.x - cam.global_position.x, p.z - cam.global_position.z)
@@ -150,6 +150,8 @@ static func busy() -> bool:
 	return Fellow.crew.any(func(f: Fellow) -> bool: return f.foe != null)
 
 static func at(q: Object) -> Vector3: return q.b.p if q is RaidMen else Vector3(q.x, q.y, q.z)
+## Whether he is there still: a fellow outlives his body for as long as his name stands over him (he stayed behind, or went aboard).
+static func lives(q: Variant) -> bool: return is_instance_valid(q) and (not q is Wits or is_instance_valid(q.b))
 static func figure(q: Object) -> Fig: return q.b.fig if q is RaidMen or q is Fellow else q.fig
 
 # ---------------------------------------------------------------- what they are called
@@ -172,7 +174,7 @@ static func _soul(q: Folk.Soul) -> Dictionary:
 		return {"name": q.n if knows(id) else "", "calling": word([id])}
 	var what: String = _doing(q.more.doing) if q.more.get("doing") else word([id, q.n, q.role + ".woman" if q.woman else "", q.role], q.role)
 	var own: String = q.more.get("calling", "")      # as the wayside's have it (text/life.json): "Woman by the fire", small once her name stands over it
-	if own and not q.more.get("doing"): what = own.left(1).to_lower() + own.substr(1)
+	if own and not q.more.get("doing"): what = own if own.get_slice(" ", 0).ends_with("'s") else own.left(1).to_lower() + own.substr(1)      # "Aage's girl": a name keeps its capital
 	return {"name": "" if q.more.get("unknown", false) and not knows(id if id else q.n) else q.n, "calling": what}
 
 static func _doing(s: Variant) -> String: return str(s)
@@ -272,7 +274,7 @@ func tick(dt: float, there: bool) -> void:
 		_look_t = 0.1
 		if there and Play.talk == null:
 			_look()
-			for t: Tag in tags: if t.on and is_instance_valid(t.who): _tell(t)
+			for t: Tag in tags: if t.on and lives(t.who): _tell(t)
 		else:
 			_cands = []
 			_off = true
@@ -282,7 +284,7 @@ func tick(dt: float, there: bool) -> void:
 	if _cands: _see()
 	_choose(dt)
 	for t: Tag in tags:
-		if not is_instance_valid(t.who):
+		if not lives(t.who):
 			t.a = 0.0
 			t.on = false
 			continue
@@ -305,7 +307,7 @@ func _choose(dt: float) -> void:
 	var want: Array = []
 	var most := CROWD if UI.choices.names == "near" else 1
 	for c: Dictionary in _cands:
-		if want.size() < most and is_instance_valid(c.who) and _is_seen(c.who): want.append(c)
+		if want.size() < most and lives(c.who) and _is_seen(c.who): want.append(c)
 	if most == 1:
 		var first: Object = want[0].who if want else null
 		if first != _next:
@@ -316,7 +318,7 @@ func _choose(dt: float) -> void:
 		if first and not (t and t.on) and _next_t < WAITS:      # the one before keeps it until the new one has been looked at that long
 			want = []
 			for c: Dictionary in _cands:
-				var o := _of(c.who) if is_instance_valid(c.who) else null
+				var o := _of(c.who) if lives(c.who) else null
 				if o and o.on and _is_seen(c.who): want = [c]
 	for t: Tag in tags:
 		var c: Variant = null
@@ -366,7 +368,7 @@ func _place(dt: float) -> void:
 	var other := hud.stood.grow(3.0) if E and asks == null else Rect2()      # what E would do with something else: on it a name would seem to belong to it, so there is none
 	var stood: Array[Rect2] = []
 	for t: Tag in tags:
-		if not is_instance_valid(t.who): continue
+		if not lives(t.who): continue
 		_head(t, dt)
 		var to := lerpf(1.0, 0.5, clampf((t.d - FULL) / (COMES - FULL), 0.0, 1.0))
 		t.strong = to if t.new_ else lerpf(t.strong, to, 1.0 - exp(-6.0 * dt))

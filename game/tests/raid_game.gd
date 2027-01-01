@@ -18,21 +18,20 @@ func _home() -> void:
 	for id: String in ["sven", "eskil", "dunstan", "signe"]: Play.S.get_or_add("hird", {})[id] = {"n": 1, "day": 20}
 	Play.S.hird_home = 1
 	sails("karve")      # four of them, and the faering seats three
-	await secs(4.0)
+	await until(func() -> bool: return bodies().size() == 4, 30.0)      # his ground is laid out on a thread first, and here a second is over in no time
 	want(HirdHome.on() and bodies().size() == 4, "four of them live at his home: %d" % bodies().size())
-	Play.S.day.t = 12.0
-	HirdHome.spots = {}
-	await secs(32.0)
-	var by := bodies().filter(func(f: Fellow) -> bool: return f.sits).size()
-	want(by >= 3, "at noon they sit by the fire: %d" % by)
+	Play.S.day.t = 19.3      # each begins by a clock of his own, over two hours
+	var eat := func() -> int: return HirdHome.lives.values().filter(func(l: HomeLife) -> bool: return l.f != null and l.sits() and l.e.act == "supper").size()
+	await until(func() -> bool: return eat.call() >= 3, 110.0)
+	var by: int = eat.call()
+	want(by >= 3, "at supper they sit by the fire: %d at %.1f (%s)" % [by, Play.S.day.t, HirdHome.lives.values().map(func(l: HomeLife) -> String: return "%s %s %s" % [l.n, l.st, l.e.act])])
 	var f0: Fellow = bodies()[0]
 	main.hero.place(Vector3(f0.b.p.x + 3.4, 0, f0.b.p.z + 3.0), atan2(-3.4, -3.0))
-	await pic("home_noon", {"dist": 7.0, "yaw": 0.0, "pitch": 0.25})
+	await pic("home_supper", {"dist": 7.0, "yaw": 0.0, "pitch": 0.25})
 	Play.S.day.t = 15.0
-	HirdHome.spots = {}
 	await secs(26.0)
-	var on_ground := bodies().all(func(f: Fellow) -> bool: return Vector2(f.b.p.x, f.b.p.z).distance_to(HirdHome.stone()) < Ch1.GROUND + 3.0)
-	want(on_ground, "all of them are on his ground: %s" % str(bodies().map(func(f: Fellow) -> Array: return [f.n, HirdHome.spots.get(f.id, {}).get("do"), f.stuck_n])))
+	var on_ground := bodies().all(func(f: Fellow) -> bool: return Vector2(f.b.p.x, f.b.p.z).distance_to(HirdHome.stone()) < HomeGround.WIDE)
+	want(on_ground, "all of them are on his ground: %s" % str(bodies().map(func(f: Fellow) -> Array: return [f.n, HirdHome.lives[f.id].e.act if HirdHome.lives.has(f.id) else "-", f.stuck_n])))
 	await pic("home_day", {"dist": 14.0, "yaw": 0.8, "pitch": 0.35})
 	f0 = bodies()[1]
 	main.hero.place(f0.b.p + Vector3(1.2, 0, 1.2), atan2(-1.2, -1.2))

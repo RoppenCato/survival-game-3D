@@ -37,7 +37,7 @@ const PLACE := {
 	"dice": ["flat ground, and the other 0.96 before him", [0, 0, 0.48], 0.05, 22, "with; on their heels; brings the hide and the dice"], "dice_other": ["the same", [0, 0, 0.48], 0.05, 22, "with"],
 	"doze": ["a seat 0.45 high", [0, 0, 0], 0.90, 40, "sits, arms crossed, asleep"],
 	"eat_bowl": ["a seat 0.45 high", [0, 0, 0], 0.90, 20, "sits, bowl and spoon"], "eat_stand": ["", [0, 0, 0], 1.06, 20, "the same on his feet"],
-	"milk": ["a cow across before her, its udder 0.55 high", [0, 0, 0.70], 0.60, 14, "sits on a stool 0.45 high; brings the pail"],
+	"milk": ["a cow across before her, its udder 0.55 high", [0, 0, 0.65], 0.60, 14, "sits on a stool 0.45 high; brings the pail"],
 	"gut": ["a board 0.80 high, its middle", [0, 0, 0.50], 0.86, 16, "brings the fish; up"],
 	"lyre": ["a seat 0.45 high", [0, 0, 0], 0.90, 20, "sits; brings the lyre"],
 	"flute": ["a seat 0.45 high", [0, 0, 0], 1.10, 16, "sits"],
@@ -54,10 +54,13 @@ const PLACE := {
 	"ball": ["the other, 2.5 to 6 before him", [0, 0, 4.0], 1.20, 3.6, "with; the one who does not have it does the same"],
 	"skim": ["water, 2 m off or more", [0, 0, 3.0], 0.90, 9, "`hit` when the stone leaves his hand"],
 	"stretch": ["", [0, 0, 0], 1.95, 5, "once"], "yawn": ["", [0, 0, 0], 1.60, 4, "once"], "scratch": ["", [0, 0, 0], 1.55, 4, "once"], "brow": ["", [0, 0, 0], 1.65, 3, "once"], "sky": ["", [0, 0, 0], 1.0, 5, "once: looks up at the weather"],
-	"lookout": ["", [0, 0, 0], 1.72, 8, "a hand over his eyes; goes on"], "point": ["", [0, 0, 5], 1.45, 4, "once: shows the way straight before him"], "wave": ["", [0, 0, 5], 1.85, 3, "once"], "clap": ["", [0, 0, 2], 1.25, 5, "goes on"],
+	"waits": ["", [0, 0, 0], 1.0, 12, "shifts his weight, looks about, stretches: for one who is on his way"], "shelters": ["", [0, 0, 0], 1.0, 14, "out of the rain: looks up at it, wipes his brow; no arm goes over his head"], "lookout": ["", [0, 0, 0], 1.72, 8, "a hand over his eyes; goes on"], "point": ["", [0, 0, 5], 1.45, 4, "once: shows the way straight before him"], "wave": ["", [0, 0, 5], 1.85, 3, "once"], "clap": ["", [0, 0, 2], 1.25, 5, "goes on"],
 	"laugh": ["", [0, 0, 1], 1.10, 5, "once"], "shrug": ["", [0, 0, 1], 1.10, 3, "once"], "nod": ["", [0, 0, 1.2], 1.0, 3, "once: a bow of the head to one he meets"], "whisper": ["another beside him, 0.50 to his left", [0.50, 0, 0.10], 1.55, 7, "once"], "shoulder": ["another, 0.62 before him", [0, 0, 0.62], 1.42, 6, "once: a hand on the other's shoulder"],
 	"hug": ["another, 0.42 before him, who does it too", [0, 0, 0.42], 1.30, 5, "once; with"],
 	"pour_yoke": ["a trough or a tub, its rim 0.4 to 0.6 high", [0, 0, 0.85], 0.75, 21, "once, from the load yoke to yoke_empty: lets it down, empties one pail and the other, takes it up; `hit` as each is poured"],
+	"take_up_yoke": ["", [0, 0, 0.45], 0.10, 4.5, "once, to yoke_empty: his pails stand by him, the yoke before him"], "set_down_yoke": ["", [0, 0, 0.45], 0.10, 4.6, "once, from yoke_empty"],
+	"bake": ["a fire on the ground, 0.98 from its middle", [0, 0, 0.98], 0.45, 16, "on one knee, a flat loaf in a pan on a long haft; up"],
+	"hang_lantern": ["a wall 0.50 before him", [0, 0, 0.44], 1.80, 4.2, "once, from the load lantern: up on its nail"], "take_lantern": ["the same", [0, 0, 0.44], 1.80, 3.4, "once"],
 	"draw": ["a well, its middle 1.10 before him, its rim 0.80 high", [0, 0, 1.10], 1.20, 38, "once, from yoke_empty to yoke: his own pails and rope; `hit` as each comes up"],
 	"grind": ["the quern, its middle 0.70 before him and its handle on his side of it (he kneels where the quern's own x points)", [0, 0, 0.70], 0.50, 16, "on both knees; feeds it now and then"],
 	"twine_stand": ["", [0, 0, 0], 1.05, 18, "twists a cord on his feet"], "hone": ["", [0, 0, 0], 1.10, 18, "a knife on a hone, tries its edge"],
@@ -145,6 +148,8 @@ static func _gestures() -> Dictionary:
 	o.whisper["look"] = [0.55, 1.55, 0.35]
 	for n: String in ["shoulder", "hug", "nod", "laugh", "shrug"]: o[n]["look"] = [0, 1.55, 1.0]
 	o.hug["with"] = "hug"
+	o.waits = {"base": o.stretch.base, "look": [0, 1.4, 6.0], "eyes": {"stands": [[0, [-3, 1.4, 6.0]], [0.5, [4, 1.4, 7.0]]]}, "parts": {"stands": o.stretch.parts.stands, "stretch": P.stretch, "brow": P.brow}, "plan": [["stands", 1, 2], ["stretch", 1, 1], ["stands", 1, 2], ["brow", 0, 1]]}
+	o.shelters = {"base": o.stretch.base, "look": [0, 1.4, 6.0], "eyes": {"stands": [[0, [-2, 5.0, 6.0]], [0.35, [2, 6.0, 6.0]], [0.6, [3, 1.4, 7.0]]]}, "parts": {"stands": o.stretch.parts.stands, "scratch": P.scratch, "brow": P.brow}, "plan": [["stands", 1, 2], ["brow", 1, 1], ["stands", 2, 3], ["scratch", 0, 1]]}
 	return o
 
 static func _rub(n: int, a: float, b: float, f: Callable) -> Array:
@@ -194,11 +199,11 @@ static func _wools() -> Dictionary:
 	var l := _t("L", 0.17, 0.72, 0.33, still, [0.8, -0.5, -0.3])
 	var up := func(y: float) -> Dictionary: return _t("R", -0.22, y, 0.34, {"y": [0.45, 0.88, 0.15], "x": [0.55, -0.40, 0.73]}, [-0.9, -0.3, -0.2])
 	var through := func(d: float) -> Array: return [[0, {"R": up.call(0.96), "L": l, "c": [0, 10, 0]}], [0.26, {"R": {"p": [-0.14, 0.95, 0.42], "y": [0.65, 0.76, 0.0], "x": [0.60, -0.51, 0.62]}}], [0.46, {"R": {"p": [-0.13, 0.80 - d, 0.42]}, "c": [2, 13, 0]}], [0.70, {"R": {"p": [-0.27, 0.74 - d, 0.31], "y": [0.62, 0.74, 0.25], "x": [0.60, -0.66, 0.45]}, "c": [-4, 11, 0]}], [0.86, {"R": {"p": [-0.30, 0.86, 0.30]}}], [1, {"R": {"p": [-0.22, 0.96, 0.34], "y": [0.45, 0.88, 0.15], "x": [0.55, -0.40, 0.73]}, "c": [0, 10, 0]}]]
-	return {"sits": "sit", "holds": {"R": "life_woolcomb", "L": "life_woolcomb"}, "base": {"c": [0, 10, 0]}, "look": [0.02, 0.86, 0.44], "eyes": {"looks": [0.8, 1.2, 3.0], "lays": [[0, [0.02, 0.86, 0.44]], [0.55, [-0.45, 0.2, 0.40]], [0.90, [0.02, 0.86, 0.44]]]},
-		"beside": [["basket", -0.44, 0, 0.36, 20, 0.95], ["life_fleeces", -0.44, 0.13, 0.36, 20, 0.95], [["life_woolcomb", 1.0, [0, 0, 0], [0, 0, 90]], -0.10, 0.635, 0.26, 40]],
+	return {"sits": "sit", "holds": {"R": "life_woolcomb", "L": "life_woolcomb"}, "base": {"c": [0, 10, 0]}, "look": [0.02, 0.86, 0.44], "eyes": {"looks": [0.8, 1.2, 3.0], "lays": [[0, [0.02, 0.86, 0.44]], [0.55, [-0.30, 0.2, 0.56]], [0.90, [0.02, 0.86, 0.44]]]},
+		"beside": [["basket", -0.29, 0, 0.54, 20, 0.95], ["life_fleeces", -0.29, 0.13, 0.54, 20, 0.95], [["life_woolcomb", 1.0, [0, 0, 0], [0, 0, 90]], -0.10, 0.635, 0.26, 40]],
 		"cords": [[["L", 0.06, 0.17, 0], ["R", 0, 0, 0.02], 0.016, "#e0d8c4"], [["R", 0, 0, 0.02], ["by_R", 0.01, -0.24, 0.02], 0.018, "#e0d8c4"]], "cords_shown": true,
 		"parts": {"combs": [1.5, through.call(0.0)], "deep": [1.7, through.call(0.05)],
-			"lays": [6.0, [[0, {"R": up.call(0.96), "L": l, "c": [0, 10, 0]}], [0.12, {"R": _t("R", -0.14, 0.72, 0.30), "c": [-3, 14, 0]}], [0.24, {"R": _t("R", 0.04, 0.95, 0.42, {"y": [0.3, 0.85, 0.3], "x": [0.8, -0.2, 0.5]}), "c": [2, 12, 0]}], [0.32, {"R": {"p": [-0.04, 0.96, 0.40]}}], [0.46, {"R": {"p": [-0.26, 1.02, 0.34]}, "c": [-6, 7, 0]}], [0.62, {"R": _t("R", -0.44, 0.50, 0.38), "c": [-16, 28, 8]}], [0.72, {"R": {"p": [-0.43, 0.42, 0.38]}}], [0.86, {"R": _t("R", -0.16, 0.74, 0.30), "c": [-2, 14, 0]}], [1, {"R": up.call(0.96), "c": [0, 10, 0]}]]],
+			"lays": [6.0, [[0, {"R": up.call(0.96), "L": l, "c": [0, 10, 0]}], [0.12, {"R": _t("R", -0.14, 0.72, 0.30), "c": [-3, 14, 0]}], [0.24, {"R": _t("R", 0.04, 0.95, 0.42, {"y": [0.3, 0.85, 0.3], "x": [0.8, -0.2, 0.5]}), "c": [2, 12, 0]}], [0.32, {"R": {"p": [-0.04, 0.96, 0.40]}}], [0.46, {"R": {"p": [-0.26, 1.02, 0.34]}, "c": [-6, 7, 0]}], [0.62, {"R": _t("R", -0.31, 0.50, 0.56), "c": [-6, 34, 5]}], [0.72, {"R": {"p": [-0.30, 0.42, 0.57]}}], [0.86, {"R": _t("R", -0.16, 0.74, 0.30), "c": [-2, 14, 0]}], [1, {"R": up.call(0.96), "c": [0, 10, 0]}]]],
 			"looks": [4.5, [[0, {"R": up.call(0.80), "L": l, "c": [0, 6, 0]}], [0.4, {"c": [5, 0, 0], "hd": [6, -4]}], [0.75, {"c": [3, 1, 0], "hd": [-3, -2]}], [1, {"c": [0, 8, 0], "hd": [0, 0]}]]]},
 		"shows": {"combs": {"by2": false}, "deep": {"by2": false}, "looks": {"by2": false}, "lays": {"R": [0, 0.12, 0.87, 2], "by2": [0.12, 0.87], "cord0": [0.25, 0.44], "cord1": [0.44, 0.70]}}, "plan": [["combs", 5, 8], ["deep", 1, 3], ["lays", 1, 1], ["combs", 3, 5], ["looks", -1, 1]]}
 
@@ -379,6 +384,32 @@ static func _yoked(well: bool) -> Dictionary:
 	o["parts"] = P
 	return o
 
+## Out of the house with it, and home again: the end of the one way and the beginning of the other.
+static func _yoke_up() -> Dictionary:
+	var o := _yoked(false)
+	for k: String in ["cords", "cords_shown", "hits"]: o.erase(k)
+	o.plan = [["on", 1, 1], ["up", 1, 1], ["stand", 999, 999]]
+	return o
+
+static func _yoke_down() -> Dictionary:
+	var o := _yoked(true)
+	for k: String in ["cords", "cords_shown", "hits", "more"]: o.erase(k)
+	o.look = [0, 0.5, 0.80]
+	o.parts["left"] = [5.0, [[0, HANG.merged(_UP)], [0.5, {"c": [4, 0, 0]}], [1, {"c": [0, 0, 0]}]]]
+	o.shows["left"] = o.shows.takeR.merged({"by0": true, "bucket": false}, true)
+	o.plan = [["down", 1, 1], ["off", 1, 1], ["left", 999, 999]]
+	return o
+
+## A lantern to its nail and from it. Its ring is what he holds; the wall is half a metre before him.
+static func _nailed(up: bool) -> Dictionary:
+	var low := {"R": _t("R", -0.27, 1.12, 0.36, UPT), "L": HL, "c": [0, 0, 0], "hd": [0, 0], "h": [0, 0, 0]}
+	var on := {"R": _t("R", -0.03, 1.80, 0.40, UPT, [-0.7, -0.6, -0.1]), "L": _t("L", 0.12, 1.45, 0.42, UPT, [0.7, -0.7, 0]), "c": [0, -3, 0], "hd": [0, -12], "h": [0, 0.01, 0.04]}
+	var way := [[0, low], [0.34, {"R": {"p": [-0.12, 1.50, 0.36]}, "L": _t("L", 0.14, 1.20, 0.34, UPT)}], [0.56, on], [0.70, {}], [1, {"R": HR, "L": HL, "c": [0, 0, 0], "hd": [0, -6], "h": [0, 0, 0]}]]
+	if not up: way = [[0, {"R": HR, "L": HL, "c": [0, 0, 0], "hd": [0, -6], "h": [0, 0, 0]}], [0.36, on], [0.48, {}], [0.74, {"R": {"p": [-0.12, 1.50, 0.36]}, "L": _t("L", 0.14, 1.20, 0.34, UPT)}], [1, low]]
+	return {"first": true, "base": F1, "look": [0, 1.62, 0.44], "eyes": {"rest": [0, 1.55, 0.6]}, "bears": ["lantern"], "beside": [["hornLantern", -0.03, 1.80, 0.44]],
+		"parts": {"goes": [2.6 if up else 2.4, way], "rest": [5.0, [[0, {"R": HR if up else low.R, "L": HL, "c": [0, 0, 0], "hd": [0, -6 if up else 0]}], [0.5, {"c": [4, 0, 0]}], [1, {"c": [0, 0, 0]}]]]},
+		"shows": {"goes": {"bears0": [0, 0.62] if up else [0.42, 2], "by0": [0.62, 2] if up else [0, 0.42]}, "rest": {"bears0": not up, "by0": up}}, "hits": {"goes": 0.62 if up else 0.42}, "plan": [["goes", 1, 1], ["rest", 999, 999]]}
+
 ## The pail in the well goes straight down the middle of it, and comes up there.
 static func _shaft(m: Man, A: Doings.At) -> void:
 	var b: Node3D = A.extra.get("bucket")
@@ -522,9 +553,9 @@ static var ALL := {
 		"eats": [3.2, [[0, {"R": _t("R", -0.20, 0.98, 0.36)}], [0.24, {"R": _t("R", 0.02, 0.76, 0.58), "c": [0, 30, 0], "hr": [0, 18, 0], "h": [0, -0.10, -0.09]}], [0.32, {}], [0.56, {"R": _t("R", -0.055, 1.50, 0.205, FACE, [-0.7, -0.8, 0.2]), "c": [0, 4, 0], "hr": [0, 2, 0], "h": [0, -0.02, -0.02], "hd": [0, 5]}], [0.68, {"hd": [0, -2]}], [1, {"R": _t("R", -0.20, 0.98, 0.36), "hd": [0, 0], "c": [0, 14, 0]}]]],
 		"looks": [4.0, [[0, {"R": HR, "c": [0, 4, 0]}], [0.5, {"c": [12, 0, 0], "hd": [6, -3]}], [1, {"c": [0, 6, 0], "hd": [0, 0]}]]]},
 		"hits": {"one": 0.31, "two": 0.31, "three": 0.31}, "plan": [["one", 1, 2], ["two", 1, 2], ["three", 1, 1], ["eats", -1, 1], ["looks", 0, 1]]},
-	"milk": {"sits": "sit", "look": [0, 0.45, 0.72], "eyes": {"looks": [0.8, 1.0, 1.6]}, "beside": [["bucket", 0, 0, 0.76, 0, 0.9]], "base": {"c": [0, 34, 0]}, "parts": {
-		"milks": [1.3, [[0, {"R": _t("R", -0.075, 0.56, 0.52, UPT), "L": _t("L", 0.075, 0.50, 0.52, UPT), "hd": [8, 0]}], [0.25, {"R": {"p": [-0.07, 0.59, 0.68]}, "L": {"p": [0.07, 0.62, 0.68]}}], [0.5, {"R": {"p": [-0.075, 0.57, 0.68]}, "L": {"p": [0.075, 0.63, 0.68]}}], [0.75, {"R": {"p": [-0.07, 0.62, 0.68]}, "L": {"p": [0.07, 0.59, 0.68]}}], [1, {"R": {"p": [-0.075, 0.63, 0.68]}, "L": {"p": [0.075, 0.57, 0.68]}}]]],
-		"looks": [3.6, [[0, {"R": _t("R", -0.10, 0.64, 0.56, UPT), "L": _t("L", 0.10, 0.64, 0.56, UPT), "c": [0, 28, 0]}], [0.3, {"L": _t("L", 0.24, 0.98, 0.50, {"y": [-0.2, 0.95, 0.1], "x": [-0.2, 0, 1]}), "c": [6, 10, 0]}], [0.5, {"L": {"p": [0.30, 0.94, 0.48]}}], [0.68, {"L": {"p": [0.22, 0.98, 0.50]}}], [1, {"L": _t("L", 0.10, 0.64, 0.56, UPT), "c": [0, 30, 0]}]]]},
+	"milk": {"sits": "sit", "look": [0, 0.45, 0.62], "eyes": {"looks": [0.8, 1.0, 1.6]}, "beside": [["bucket", 0, 0, 0.75, 0, 0.9]], "base": {"c": [0, 26, 0]}, "parts": {
+		"milks": [1.3, [[0, {"R": _t("R", -0.075, 0.60, 0.46, UPT), "L": _t("L", 0.075, 0.55, 0.46, UPT), "hd": [8, 0]}], [0.25, {"R": {"p": [-0.07, 0.59, 0.62]}, "L": {"p": [0.07, 0.62, 0.62]}}], [0.5, {"R": {"p": [-0.075, 0.57, 0.62]}, "L": {"p": [0.075, 0.63, 0.62]}}], [0.75, {"R": {"p": [-0.07, 0.62, 0.62]}, "L": {"p": [0.07, 0.59, 0.62]}}], [1, {"R": {"p": [-0.075, 0.63, 0.62]}, "L": {"p": [0.075, 0.57, 0.62]}}]]],
+		"looks": [3.6, [[0, {"R": _t("R", -0.10, 0.67, 0.50, UPT), "L": _t("L", 0.10, 0.67, 0.50, UPT), "c": [0, 20, 0]}], [0.3, {"L": _t("L", 0.24, 0.98, 0.50, {"y": [-0.2, 0.95, 0.1], "x": [-0.2, 0, 1]}), "c": [6, 10, 0]}], [0.5, {"L": {"p": [0.30, 0.94, 0.48]}}], [0.68, {"L": {"p": [0.22, 0.98, 0.50]}}], [1, {"L": _t("L", 0.10, 0.67, 0.50, UPT), "c": [0, 24, 0]}]]]},
 		"hits": {"milks": 0.25}, "plan": [["milks", 7, 14], ["looks", 0, 1]]},
 	# ------------------------------------------------ sitting
 	"doze": {"sits": "sit", "look": [0, 0.2, 1.2], "eyes": {"wakes": [0.8, 1.2, 3.0]}, "base": CROSS_SIT.merged({"c": [0, 8, 0], "hd": [0, 20]}), "puff": 1.6, "k": 7.0, "kh": 9.0, "parts": {
@@ -589,6 +620,11 @@ static var ALL := {
 		"pokes": [2.8, [[0, {"T": {"tip": [-0.04, 0.16, 0.98], "via": [-0.20, 0.62, 0.30], "a": 0.72, "down": true, "x": [1, 0, 0], "eR": [-0.7, -0.6, -0.4]}}], [0.18, {"T": {"tip": [-0.02, 0.10, 1.06], "via": [-0.20, 0.60, 0.34]}}], [0.34, {"T": {"tip": [0.03, 0.14, 1.02], "via": [-0.20, 0.62, 0.31]}}], [0.52, {"T": {"tip": [0.02, 0.09, 1.06], "via": [-0.20, 0.60, 0.34]}}], [0.70, {"T": {"tip": [-0.08, 0.12, 1.02]}}], [1, {"T": {"tip": [-0.04, 0.16, 0.98], "via": [-0.20, 0.62, 0.30]}}]]],
 		"lifts": [3.6, [[0, {"T": {"tip": [-0.04, 0.16, 0.98], "via": [-0.20, 0.62, 0.30], "a": 0.72, "down": true, "x": [1, 0, 0], "eR": [-0.7, -0.6, -0.4]}}], [0.30, {"T": {"tip": [-0.02, 0.72, 0.96], "via": [-0.18, 0.60, 0.32]}, "c": [0, 16, 0], "hd": [0, -4]}], [0.60, {"T": {"tip": [0.02, 0.76, 0.96]}}], [1, {"T": {"tip": [-0.04, 0.16, 0.98], "via": [-0.20, 0.62, 0.30]}, "c": [0, 24, 0], "hd": [0, 0]}]]]},
 		"plan": [["pokes", 2, 4], ["lifts", 0, 1]]},
+	"bake": {"base": SQUAT.merged({"c": [0, 22, 0], "L": _t("L", 0.20, 0.50, 0.22)}, true), "holds": {"R": "life_pan"}, "hafted": true, "down": true, "look": [-0.25, 0.32, 0.95], "eyes": {"looks": [0.8, 0.9, 2.5]}, "parts": {
+		"holds": [3.4, [[0, {"T": {"tip": [-0.30, 0.34, 0.88], "via": [-0.29, 0.62, 0.28], "a": 0.72, "down": true, "x": [1, 0, 0], "eR": [-0.7, -0.6, -0.4]}}], [0.30, {"T": {"tip": [-0.27, 0.33, 0.90]}, "c": [2, 23, 0]}], [0.42, {"T": {"tip": [-0.33, 0.34, 0.86]}}], [0.54, {"T": {"tip": [-0.27, 0.33, 0.90]}}], [0.66, {"T": {"tip": [-0.31, 0.34, 0.87]}}], [1, {"T": {"tip": [-0.30, 0.34, 0.88], "via": [-0.29, 0.62, 0.28]}, "c": [0, 22, 0]}]]],
+		"looks": [4.2, [[0, {"T": {"tip": [-0.30, 0.34, 0.88], "via": [-0.29, 0.62, 0.28], "a": 0.72, "down": true, "x": [1, 0, 0], "eR": [-0.7, -0.6, -0.4]}}], [0.26, {"T": {"tip": [-0.14, 0.52, 0.70], "via": [-0.26, 0.74, 0.14]}, "c": [0, 16, 0], "hd": [0, 4]}], [0.44, {"L": _t("L", -0.08, 0.66, 0.60, {"y": [-0.6, 0.6, 0.3], "x": [-0.5, -0.3, 0.8]})}], [0.52, {"L": {"p": [-0.09, 0.63, 0.61]}}], [0.62, {"L": {"p": [-0.02, 0.72, 0.54]}}], [0.78, {"L": _t("L", 0.20, 0.50, 0.22), "T": {"tip": [-0.17, 0.50, 0.74], "via": [-0.26, 0.70, 0.18]}}], [1, {"T": {"tip": [-0.30, 0.34, 0.88], "via": [-0.29, 0.62, 0.28]}, "c": [0, 22, 0], "hd": [0, 0]}]]]},
+		"plan": [["holds", 2, 3], ["looks", 1, 1]]},
+	"take_up_yoke": _yoke_up(), "set_down_yoke": _yoke_down(), "hang_lantern": _nailed(true), "take_lantern": _nailed(false),
 }.merged(_gestures())
 
 # ---------------------------------------------------------------- what he goes with
@@ -651,9 +687,9 @@ static func _ball(m: Man, A: Doings.At) -> void:
 	var u := A.u
 	var at := held.lerp(hand, smoothstep(0.04, 0.16, u))
 	if u > 0.37:
-		if not A.own.has("off"): A.own.off = hand
+		if not A.own.has("flew"): A.own.flew = hand
 		var k := clampf((u - 0.37) / 0.31, 0.0, 1.0)
-		at = (A.own.off as Vector3).lerp(far, k) + Vector3(0, 4.0 * k * (1.0 - k) * 0.16 * (A.own.off as Vector3).distance_to(far), 0)
-	else: A.own.erase("off")
+		at = (A.own.flew as Vector3).lerp(far, k) + Vector3(0, 4.0 * k * (1.0 - k) * 0.16 * (A.own.flew as Vector3).distance_to(far), 0)
+	else: A.own.erase("flew")
 	b.global_position = at
 	b.rotation += Vector3(0.11, 0.05, 0) if u > 0.37 and u < 0.68 else Vector3.ZERO

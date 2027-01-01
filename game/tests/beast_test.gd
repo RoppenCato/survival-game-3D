@@ -9,6 +9,8 @@ const HANDS := [0.0, 0.5, 0.9]      ## how often he answers a blow he sees comin
 ## Who is met with what: [heading, who, [[what he has, arms, clothes, shield], ...], where they live ("" home water)]
 const MET := {
 	"start": ["A boar of the first island", {"boar": 1}, [["wooden sword, rags", ["woodSword"], "rags", false], ["wooden sword, leather, shield", ["woodSword"], "leather", true]], "start"],
+	"cave": ["A wolf of the cave", {"wolf": 1}, [["wooden sword, rags", ["woodSword"], "rags", false]], "cave"],
+	"two": ["Two wolves of the cave", {"wolf": 2}, [["wooden sword, rags", ["woodSword"], "rags", false], ["wooden sword, leather, shield", ["woodSword"], "leather", true]], "cave"],
 	"boar": ["A boar", {"boar": 1}, [["wooden sword, rags", ["woodSword"], "rags", false], ["wooden sword, leather, shield", ["woodSword"], "leather", true], ["flint spear, leather, shield", ["flintSpear"], "leather", true]], ""],
 	"wolf": ["A wolf alone", {"wolf": 1}, [["flint axe, leather, shield", ["flintAxe"], "leather", true], ["flint spear, wolf-skin, shield", ["flintSpear"], "wolf", true]], ""],
 	"pack": ["Three wolves", {"wolf": 3}, [["flint axe, leather, no shield", ["flintAxe"], "leather", false], ["flint axe, leather, shield", ["flintAxe"], "leather", true], ["flint spear, wolf-skin, shield", ["flintSpear"], "wolf", true]], ""],
@@ -22,6 +24,7 @@ func play() -> void:
 	N = int(main.args.get("n", "8"))
 	early = float(main.args.get("early", "0.15"))
 	rng.seed = int(main.args.get("seed", "5"))
+	seed(rng.seed)
 	waits = true
 	Fight.start()
 	Beasts.tick(0.0)

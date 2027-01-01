@@ -56,6 +56,7 @@ func play() -> void:
 			var now := Vector2(dog.who.x, dog.who.z)
 			if now.distance_to(last) > 0.6: say("    %s was set %.0f m further off at once, frame %d; the dog is %.1f m from him" % [dog.who.n, now.distance_to(last), i, dog.at().distance_to(now)])
 			last = now
+		await until(func(): return dog.does != "sleep", 60.0)      # asleep it hears a stranger only from six metres, and by day it naps now and then
 		await at_(dog, 10.0)
 		var barks := [0]
 		Snd.heard.clear()

@@ -382,11 +382,73 @@ def woolHood():
     hem = lambda X, Y, Z: np.sqrt((X / 1.12) ** 2 + (Y - .012) ** 2 + (Z - 1.560) ** 2) - .184 - .008 * ss(0, .1, Y) - .004 * np.sin(np.arctan2(X, Y - .02) * 5 + 1)
     q.d = np.maximum(np.maximum(u - .012 - .004 * ss(0, -.08, Y) - w, -(u - .002)), np.maximum(hem(X, Y, Z), np.maximum(Z - 1.62, .082 - np.sqrt(X * X + (Y - .014) ** 2)))).astype(F); q.smooth(1); c = whole(q.mesh(0)); c = fewer(c, 3400, lambda p: .5 - .4 * (U.at(p) < .006), 2.0); dyed(c, q, None); c.c = c.c * (1 - .30 * np.exp(-((hem(*c.p.T) + .012) / .0035) ** 2))[:, None]
     return {'': [(k, down)], '_cape': [(c, down)]}
+def lowered(M, body, off, arm, k=.055):
+    """his shoulders and his breast with the arms down (M from drape.arms_down()): what a hood's cape lies on. arm: how thick the sleeve is at the shoulder, the elbow and the wrist"""
+    u = Field((-.44, -.34, 1.04), (.44, .38, 1.66), .0068); body(u, off, .42, 0)
+    for s, n in ((1, 'Left'), (-1, 'Right')): j = [(M[n + b] @ np.append(mir(J[q], s), 1))[:3] for b, q in (('Arm', 'sh'), ('Arm', 'el'), ('ForeArm', 'wr'))]; u.chain(j, list(arm), k)
+    return u
+def leans(M, name, file='people'):
+    """how cloth goes that lies on a garment with the arms down: every point with what is under it there, evened out over a hand's breadth, so that a cape lifts with an arm and does not break at it"""
+    import mend, drape; g = mend.Figure(os.path.join(HERE, '../../game/models/%s.glb' % file)); A, N = mend.arrays(g, name); P = A['POSITION'].astype(float); P = np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1); w = A['WEIGHTS_0'].astype(float); w /= w.sum(1, keepdims=True); W = {}
+    for k in range(4):
+        for q in np.unique(A['JOINTS_0'][:, k]): m = A['JOINTS_0'][:, k] == q; W.setdefault(N[q], np.zeros(len(P)))[m] += w[m, k]
+    X = drape.posed(P, W, M); up = X[:, 2] > 1.10; X = X[up]; names = [n for n in W if n.replace('mixamorig:', '') in ('Spine2', 'Neck', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm')]; V_ = np.stack([W[n][up] for n in names], 1); V_[V_.sum(1) < .3, 0] += 1e-6
+    def f(p, soft=.034):
+        o = np.zeros((len(p), len(names)))
+        for a in range(0, len(p), 400): d = ((p[a:a + 400, None] - X[None]) ** 2).sum(2); d -= d.min(1, keepdims=True); o[a:a + 400] = np.exp(-d / (2 * soft * soft)) @ V_
+        return dict(zip(['mixamorig:' + n.replace('mixamorig:', '') for n in names], (o / o.sum(1, keepdims=True)).T))
+    return f
+def gugel(body, off, arm, on, reach, chin, tris, lay=lambda r: .012 + .010 * ss(.17, .11, r), over=(), wide=1.20, brow=21.0, deep=1.0, back=.014):
+    """a hood with its cape, drawn up. Cut as it is worn, over arms that hang (cut over arms held out its cape stood off the shoulders like a board, with a hole over each arm, and its corners stuck out: Norman's
+    women in the rain, 2026-12-31), then taken back to where the bones expect it. reach: how long the cape is from the neck; chin: how far under the face it is closed, centimetres; lay: how high it lies over
+    the body, by how far from the neck; over: what lies under it besides (brooches), (place, half sizes); deep: how deep its folds are; back: so much more room behind the shoulders, where a sleeve came through as the arms go back under a yoke or swing"""
+    import drape; M = drape.arms_down(); U = lowered(M, body, off, arm); vx = .0066; lo, hi = (-.43, -.31, 1.10), (.43, .35, 1.93); C = V(0, .012, 1.530)
+    for c, r in over: U.ell(V(*c), r, .075)
+    far = lambda X, Y, Z: np.sqrt((X / wide) ** 2 + (Y - .012) ** 2 + (Z - C[2]) ** 2)
+    hem = lambda X, Y, Z: far(X, Y, Z) - reach - .010 * ss(0, .12, Y) - .006 * np.sin(np.arctan2(X, Y - .012) * 5 + 1.3)
+    def pleats(X, Y, Z):      # 0 in the bottom of a fold, 1 on its back: they run out from the neck, none like the next
+        a = np.arctan2(X / wide, Y - .012); a = a + .10 * np.sin(a * 3 + .8) + .22 * noise(X * 4 + 3, Y * 4, Z * 2.5); return np.clip(.68 * np.abs(np.sin(a * 6 + .6)) ** .8 + .32 * np.abs(np.sin(a * 9 + 2.1)) ** .8, 0, 1)
+    lies_ = lambda X, Y, Z: ss(.12, reach * .85, far(X, Y, Z)) * ss(1.54, 1.46, Z)
+    def fold(X, Y, Z): free = ss(.24, .12, np.abs(X)); return (pleats(X, Y, Z) * (.010 + .008 * free) * lies_(X, Y, Z) + .0036 * np.sin(Z * 78 + 6 * noise(X * 8, Y * 8, Z * 4)) * ss(1.635, 1.57, Z) * ss(1.42, 1.49, Z)) * deep      # deeper toward the hem, most where it hangs free before and behind; and a few lie round the neck
+    def shell(o, inner):
+        f = Field(lo, hi, vx); f.ell(hcm(0, 1.7, 17.2), V(.1050, .118, .1050) + o); f.ell(hcm(0, 9.0, 18.0), V(.066, .068, .060) + o, .05); f.chain([hcm(0, 5.2, 10), hcm(0, 5.4, 2), hcm(0, 4.6, -5)], [.088 + o, .080 + o, .086 + o], .05, flat=1.16, up=(1, 0, 0)); f.chain([hcm(0, 11.4, 12), hcm(0, 10.6, 3), hcm(0, 10.8, -5)], [.036 + o] * 3, .045)
+        if not inner: f.chain([hcm(0, 10.6, 24.0), hcm(0, 16.4, 20.6), hcm(0, 19.0, 12), hcm(0, 19.0, 1), hcm(0, 17.6, -9)], [.046 + o * .5, .032 + o * .4, .022 + o * .3, .017 + o * .3, .012 + o * .3], .045)      # its long tail, and no hollow in that: it tore
+        G = np.stack(np.broadcast_arrays(*f.grid()[1:]), -1); X, Y, Z = G[..., 0], G[..., 1], G[..., 2]; r = far(X, Y, Z); q = U.at(G.reshape(-1, 3)).reshape(G.shape[:3]) - lay(r) - back * ss(-.02, .05, Y) * ss(.09, .17, np.abs(X)) * ss(1.485, 1.43, Z)
+        if inner: q = np.maximum(q + .017 + .010 * ss(reach - .015, reach - .07, r), hem(X, Y, Z) - .06)      # thin at the hem, and well inside where nobody sees it
+        else: q = np.maximum(q, hem(X, Y, Z))
+        f.d = smin(f.d, np.maximum(q, Z - 1.60).astype(F), .040).astype(F); f.push(fold); return f
+    f = shell(.017, False); g = shell(-.001, True); f.smooth(1); X, Y, Z = f.grid()[1:]; f.d = np.maximum(f.d, -g.d)
+    zz = (Z - HC[2]) / .0101; edge = np.interp(zz.ravel(), EDGE_Z, EDGE_Y).reshape(Z.shape) * .0101 + HC[1]; mid = (brow - chin) / 2; r = (brow + chin) / 2; face = (np.sqrt((np.abs(X) / (.0101 * 11.2)) ** 2.4 + (np.abs(zz - mid) / r) ** 2.4 + 1e-9) ** (1 / 1.2) - 1) * .09      # round the face: no square corner anywhere
+    gone = np.maximum(Y - np.maximum(edge, HC[1] - .050 * ss(-4, -9, zz)), face); f.d = np.maximum(f.d, -gone).astype(F); k = whole(f.mesh(0)); k = fewer(k, tris, lambda p: np.where(g.at(p) < .005, .05, .5), 2.5); k.normals(); inn = g.at(k.p) < .005; dyed(k, f, None)
+    k.c = k.c * np.where(inn, .55, 1)[:, None] * (1 - .28 * np.exp(-((hem(*k.p.T) + .011) / .0035) ** 2) * (k.p[:, 2] < 1.50))[:, None] * (1 - .34 * min(deep, 1) * lies_(*k.p.T) * (1 - ss(.10, .62, pleats(*k.p.T))))[:, None]
+    # the hem round the face, one band all the way: through the corners the opening left
+    q = Field(lo, hi, vx); q.d = np.broadcast_to(gone, q.d.shape).astype(F).copy(); near_ = k.p[(np.abs(q.at(k.p)) < .0045) & (k.p[:, 1] < .02)]; a = np.arctan2(near_[:, 0], (near_[:, 2] - HC[2]) - mid * .0101); n = 56; E = []
+    for i in range(n): d = np.abs((a - (i / n * 2 * np.pi - np.pi) + np.pi) % (2 * np.pi) - np.pi); w = np.exp(-(d / .07) ** 2); E.append((near_ * w[:, None]).sum(0) / w.sum())
+    E = np.array(E)
+    for _ in range(3): E = (np.roll(E, 1, 0) + 2 * E + np.roll(E, -1, 0)) / 4
+    E = np.concatenate([E, E[:2]]); t = lock(E + V(0, -.0015, 0), [.0095] * 3, [.0078] * 3, lambda p: V(p[0], -.06, .02), 60, .1, 6); t.paint(hx('#6b4a32'))
+    lies = leans(M, *on)
+    def goes(p):
+        z = p[:, 2]; by = ss(.165, .100, np.abs(p[:, 0])); h = ss(1.500, 1.590, z) * np.maximum(by, ss(1.585, 1.62, z)); nk = (1 - h) * ss(1.440, 1.525, z) * .55 * by; o = {a: w * (1 - h - nk) for a, w in lies(p).items()}
+        ribs = .9 * ss(.210, .150, np.abs(p[:, 0])) * ss(1.47, 1.38, z)      # what hangs before and behind his ribs stays there as the arm swings
+        for a in [n for n in o if n.endswith('Arm')]: o['mixamorig:Spine2'] = o['mixamorig:Spine2'] + o[a] * ribs; o[a] = o[a] * (1 - ribs)
+        for a, w in (('Head', h), ('Neck', nk)): o['mixamorig:' + a] = o.get('mixamorig:' + a, 0) + w
+        n_ = list(o); W = np.stack([o[a] for a in n_], 1); W[W < np.sort(W, 1)[:, -4:-3]] = 0; W /= W.sum(1, keepdims=True); return dict(zip(n_, W.T))      # four bones to a corner, as in the file: else it would not come back to where it was cut
+    o = []
+    for m in (k, t): W = goes(m.p); m.p = drape.unposed(m.p, W, M); m.normals(); o.append((m, W))
+    return {'': [o[0]], '_trim': [o[1]]}
 @piece
 def woolHoodUp():
-    """the same worn up, with a long tail and its cape over the shoulders: those who stand watch in the night, and the north's people in the snow"""
-    def more(f, X, Y, Z): f.chain([hcm(0, 11, 24.5), hcm(0, 17.0, 21), hcm(0, 20.0, 12), hcm(0, 20.4, 1), hcm(0, 19.4, -9)], [.050, .036, .026, .021, .016], .045); f.push(lambda X, Y, Z: .0045 * np.sin(Z * 70 + 5 * noise(X * 9, Y * 9, Z * 5)) * ss(1.62, 1.52, Z) * ss(1.38, 1.44, Z) + .004 * np.sin(np.arctan2(X, Y - .02) * 11 + 4 * noise(X * 6, Y * 6)) * ss(1.50, 1.42, Z))
-    k, f, g, inn = hooded(.018, .003, .215, 1.335, .008, 7600, 1.14, more); dyed(k, f, None); k.c = k.c * np.where(inn, .55, 1)[:, None]; E = lip(f); T = [(lock(E, [.011, .012, .011], [.0065, .0070, .0065], lambda p: V(p[0], -.06, .02), 48, .1, 5), hoodgoes)]; T[0][0].paint(hx('#6b4a32')); return {'': [(k, hoodgoes)], '_trim': T}
+    """the same worn up, with a long tail and its cape over the shoulders: those who stand watch in the night, the north's people in the snow, the villages' men in the rain; over a thick coat the game swells it. Open below the chin, where a beard goes"""
+    return gugel(man_body, .031, (.081, .071, .069), ('gambeson',), .300, 7.0, 8000)
+@piece
+def woolHoodUpF():
+    """and cut closer, for a woman's shoulders and an old man's gown; closed under the chin, and it goes over her brooches"""
+    return gugel(woman_body, .026, (.066, .058, .055), ('dress_shift',), .285, 4.6, 7600, over=[((0, -.070, 1.340), (.170, .062, .105))])
+@piece
+def woolHoodUpC():
+    """and for who wears a cloak: that is pinned over it, so its cape is short and lies close, and all one sees is what stands up out of the cloak's neck"""
+    return gugel(man_body, .040, (.090, .080, .078), ('tunicA',), .175, 6.0, 6400, lay=lambda r: .002 - .015 * ss(.105, .150, r), deep=.25, back=0)
 @piece
 def reindeerHood():
     """a deep hood of reindeer, a ruff of wolf round the face"""

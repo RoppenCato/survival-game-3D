@@ -146,6 +146,7 @@ ak.by_rule(lambda: None, [(-35.8, 372.9, 1.2)])                       # a boulde
 isles = {k: island(k, r) for k, r in (('skarvey', 'hamlet'), ('lammey', 'farm'), ('kirkey', 'farm'), ('havrey', 'village'), ('vestrey', 'town'))}
 begin(1843, 0, 5509)
 later = [f for f in (getattr(raids, k)(w, i) for k, i in isles.items()) if f]      # what is built of the walls' pieces when the ground lies as it will
+raids.reached()
 raids.yards(GROUND)                                                    # and what lies round the houses of the guarded places
 w.outside = town.outside(w, ak)                                         # last of all places: the others keep their numbers
 for q in w.outside: farmyards.dress(q)

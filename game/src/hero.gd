@@ -556,7 +556,7 @@ func _go(dt: float, dry: bool) -> void:
 			nz = p.z
 			break
 		var run := Vector2(nx - p.x, nz - p.z).length()
-		if ground and not dry and run > 1e-5:   # too steep to walk up: along it
+		if ground and not dry and run > 1e-5 and not (swim and Land.height(nx, nz) < p.y):   # too steep to walk up: along it (what lies under a swimmer does not stop him)
 			var h0 := Land.height(p.x, p.z)
 			if _too_steep(nx, nz, h0, run):
 				var q := Land.normal(nx, nz)

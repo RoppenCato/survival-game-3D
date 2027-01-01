@@ -77,6 +77,8 @@ var tell := 0.0
 var _armed := true
 var _grid: AStarGrid2D
 var _ways := {}
+var _room: PackedFloat32Array      ## metres a beast has round it at each point of the floor: to the rock, and to the stones and pillars that stand there
+var _mid: PackedInt32Array         ## in each square of the grid the point with the most of it
 var _was := {}
 var _look_him := 0.0
 
@@ -189,36 +191,67 @@ static func oak() -> Dictionary:
 	_have()
 	return {"x": AT.x + _plain.oak.x, "z": AT.z + _plain.oak.z}
 
-## Which way a wolf goes to him that cannot go straight: a yaw, or null if the way is open.
-static func way(x: float, z: float) -> Variant:
+## Which way a wolf goes to him that cannot go straight, or to where it lives: a yaw, or null if the way is open or there is none.
+## climbs: it goes on the rock itself, over all that stands on the floor.
+static func way(x: float, z: float, to: Variant = null, climbs := false) -> Variant:
 	if not _on: return null
 	var p: Vector3 = Main.it.hero.p
-	var d := Vector2(p.x - x, p.z - z)
-	var far := d.length()
-	var t := 0.6
-	var open := true
-	while t < far and open:
-		if not _firm(x + d.x * t / far, z + d.y * t / far): open = false
-		t += 0.5
-	if open: return null
-	return it._way(x, z, p)
+	var from := Vector2(x, z)
+	var end: Vector2 = to if to is Vector2 else Vector2(p.x, p.z)
+	if climbs and it._grid.is_point_solid(it._square(x, z)): return null
+	return null if it._open_to(from, end, 0.0 if climbs else 0.8, BRUSHES, climbs) else it._way(from, end, climbs)
 
-## Floor a wolf goes on: not the bottom of the abyss.
-static func _firm(x: float, z: float) -> bool:
-	return deck(x, z) > -INF or _wide_at(x, z) > 0.25 and _read(_high, x, z) > ABYSS
+## Floor a wolf goes on: not the bottom of the abyss, nor where the rock or a stone is nearer than it is wide.
+const FITS := 0.40         ## by the floor's own measure: Foe._go keeps it 0.5 from the line where the floor ends and 0.46 from what stands there
+const BRUSHES := 0.32      ## a line past a corner this near is as good as open: it slides along
+static func _firm(x: float, z: float, least := BRUSHES) -> bool:
+	return _read(it._room, x, z) > least and (deck(x, z) > -INF or _read(_high, x, z) > ABYSS)
 
-func _way(x: float, z: float, p: Vector3) -> Variant:
-	var a := _square(x, z)
-	var b := _square(p.x, p.z)
-	var k := a.y * 100000 + a.x
-	var now: Array = _ways.get(k, [])
-	if now.is_empty() or now[1] != b:
-		var L := _grid.get_id_path(a, b, true)
-		now = [L[mini(5, L.size() - 1)] if L.size() > 1 else a, b]
-		_ways[k] = now
-	if now[0] == a: return null
-	var to: Vector2i = now[0]
-	return atan2(AT.x + _fx + (to.x + 0.5) * 2.0 * _fs - x, AT.z + _fz + (to.y + 0.5) * 2.0 * _fs - z)
+## Whether it can go straight there, but for the last `short` of the way: he stands where it could not.
+func _open_to(a: Vector2, b: Vector2, short := 0.0, least := BRUSHES, climbs := false) -> bool:
+	var far := a.distance_to(b)
+	var t := 0.3
+	while t < far - short:
+		var q := a.lerp(b, t / far)
+		if climbs:
+			if deck(q.x, q.y) == -INF and (_wide_at(q.x, q.y) < 0.25 or _read(_high, q.x, q.y) < ABYSS): return false
+		elif not _firm(q.x, q.y, least): return false
+		t += 0.25
+	return true
+
+func _way(from: Vector2, to: Vector2, climbs := false) -> Variant:
+	var a := _nearest(from)
+	var b := _nearest(to)
+	if a == b: return null
+	var k := [a, b]
+	if not _ways.has(k): _ways[k] = _grid.get_id_path(a, b, true).slice(0, 8)
+	var L: Array = _ways[k]
+	# the farthest of the next squares it can go straight to; never one behind a corner, against which it then ran on the spot
+	for i in range(L.size() - 1, -1, -1):
+		var q := _middle(L[i])
+		if q.distance_to(from) < 0.15: return null
+		if i == 0 or _open_to(from, q, 0.0, BRUSHES, climbs): return atan2(q.x - from.x, q.y - from.y)
+	return null
+
+## The square it goes from or to: the one it is in, or the nearest a beast has room in.
+func _nearest(p: Vector2) -> Vector2i:
+	var a := _square(p.x, p.y)
+	if not _grid.is_point_solid(a): return a
+	var best := a
+	var m := INF
+	for j in range(-3, 4):
+		for i in range(-3, 4):
+			var q := a + Vector2i(i, j)
+			if not _grid.is_in_boundsv(q) or _grid.is_point_solid(q): continue
+			var l := _middle(q).distance_squared_to(p)
+			if l < m and _open_to(p, _middle(q), 0.0, 0.0):      # none on the other side of the rock
+				m = l
+				best = q
+	return best
+
+func _middle(q: Vector2i) -> Vector2:
+	var k := _mid[q.y * (_fw / 2) + q.x]
+	return Vector2(AT.x + _fx + (k % _fw) * _fs, AT.z + _fz + (k / _fw) * _fs)
 
 func _square(x: float, z: float) -> Vector2i:
 	return Vector2i(clampi(int((x - AT.x - _fx) / _fs / 2.0), 0, _fw / 2 - 1), clampi(int((z - AT.z - _fz) / _fs / 2.0), 0, _fh / 2 - 1))
@@ -345,6 +378,7 @@ func _go(on: bool) -> void:
 		if on: Things.solid(oak_solid)
 		else: Things.drop_solid(oak_solid)
 	dress.stop(on)
+	if on and _grid == null: _squares()      # when all that stands in it is there
 	_lamp(main.hero, on)
 	if on:
 		eye = 0.0 if day > 0.5 else 0.6
@@ -690,7 +724,7 @@ func _mushrooms() -> void:
 		g.visible = not gone.has(str(i))
 		mushrooms.append({"i": i, "x": AT.x + q[0], "z": AT.z + q[2], "m": g})
 
-## What stops him: the line where the floor ends. And the squares a wolf can go over.
+## What stops him: the line where the floor ends.
 func _edge() -> void:
 	var E: PackedFloat32Array = _res.get_meta("edge")
 	for i in range(0, E.size(), 5): walls.append([AT.x + E[i], AT.z + E[i + 1], AT.x + E[i + 2], AT.z + E[i + 3], 0.05, AT.y + 99.0, AT.y + E[i + 4], false])
@@ -703,20 +737,55 @@ func _edge() -> void:
 		for side: float in [-1.0, 1.0]:
 			var z: float = AT.z + _bridge.z + side * (_bridge.w + 0.22)
 			walls.append([AT.x + a, z, AT.x + b, z, 0.05, y + 1.25, y - 0.5, false])
+
+## What stands from a to b, so thick to each side and from one height to the other, leaves less room round it.
+func _takes_room(a: Vector2, b: Vector2, r: float, top: float, bottom: float) -> void:
+	var o := Vector2(AT.x + _fx, AT.z + _fz)
+	a = (a - o) / _fs
+	b = (b - o) / _fs
+	r /= _fs
+	var far := r + 0.8 / _fs
+	for j in range(maxi(0, floori(minf(a.y, b.y) - far)), mini(_fh, ceili(maxf(a.y, b.y) + far) + 1)):
+		for i in range(maxi(0, floori(minf(a.x, b.x) - far)), mini(_fw, ceili(maxf(a.x, b.x) + far) + 1)):
+			var k := j * _fw + i
+			if _room[k] <= 0.0: continue
+			var y := stands(o.x + i * _fs, o.y + j * _fs)
+			if y > top or y + 0.93 < bottom: continue      # it goes over that one, or under it
+			var q := Vector2(i, j)
+			_room[k] = minf(_room[k], (q.distance_to(Geometry2D.get_closest_point_to_segment(q, a, b)) - r) * _fs)
+
+## The squares a wolf can go over, of half a metre: those with room for its body between the rock and what stands on the floor. Without the stones it ran on the spot against one, and he
+## and it stood an hour at either side of it.
+func _squares() -> void:
+	_room = _wide.duplicate()
+	if not _bridge.is_empty():
+		for j in range(floori((_bridge.z - _bridge.w - _fz) / _fs), ceili((_bridge.z + _bridge.w - _fz) / _fs) + 1):
+			for i in range(floori((_bridge.x0 - _fx) / _fs), ceili((_bridge.x1 - _fx) / _fs) + 1):
+				if deck(AT.x + _fx + i * _fs, AT.z + _fz + j * _fs) == -INF: continue
+				_room[j * _fw + i] = 1.0
+	for q: Array in Things.solids:
+		if q[0] > Land.UNDER: _takes_room(Vector2(q[0], q[1]), Vector2(q[0], q[1]), q[2], q[3] - 0.3, q[4])
+	for w: Array in walls:      # the ice, and the ropes of the bridge; the line where the floor ends is in the floor's own measure
+		if w[5] < AT.y + 90.0: _takes_room(Vector2(w[0], w[1]), Vector2(w[2], w[3]), 0.05, w[5] - 0.2, w[6])
 	_grid = AStarGrid2D.new()
 	_grid.region = Rect2i(0, 0, _fw / 2, _fh / 2)
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.update()
+	_mid.resize((_fw / 2) * (_fh / 2))
 	for j in _fh / 2:
 		for i in _fw / 2:
 			var k := j * 2 * _fw + i * 2
-			if (_wide[k] <= 0.35 or _high[k] < ABYSS) and deck(AT.x + _fx + (i + 0.5) * 2.0 * _fs, AT.z + _fz + (j + 0.5) * 2.0 * _fs) == -INF: _grid.set_point_solid(Vector2i(i, j))
+			var best := k
+			for n: int in [k + 1, k + _fw, k + _fw + 1]: if _room[n] > _room[best]: best = n
+			_mid[j * (_fw / 2) + i] = best
+			if _room[best] < FITS or _high[best] < ABYSS and deck(AT.x + _fx + (best % _fw) * _fs, AT.z + _fz + (best / _fw) * _fs) == -INF: _grid.set_point_solid(Vector2i(i, j))
 
 # ---------------------------------------------------------------- the wolves
 
 func _settle() -> void:
 	var dead: Dictionary = Play.S.c1.get_or_add("wolves", {})
 	_day = int(Play.S.day.n)
+	wolves = wolves.filter(func(q: Dictionary) -> bool: return is_instance_valid(q.b))      # one that has lain long enough is gone
 	for i in HOLD.size():
 		if wolves.any(func(q: Dictionary) -> bool: return q.i == i and (q.b.alive or Beasts.list.has(q.b) and q.b.d < NEW)): continue
 		if wolves and Vector2(Main.it.hero.p.x - AT.x - HOLD[i][0], Main.it.hero.p.z - AT.z - HOLD[i][1]).length() < NEW: continue      # none stands up before his eyes

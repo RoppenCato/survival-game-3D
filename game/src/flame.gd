@@ -33,7 +33,8 @@ static func tick() -> void:
 	var c: Variant = Main.it.sky.now.get("smoke")
 	if c is Color: c *= lerpf(1.0, Waters.it.get("smoke", 1.0), Main.it.sky.now.night)      # over snow by night it is no lighter than the snow
 	if _smoke_mat and c is Color: _smoke_mat.set_shader_parameter("smoke_col", Vector3(c.r, c.g, c.b))
-	if _smoke_mat: _smoke_mat.set_shader_parameter("busy", _busy(float(Play.S.day.t) if Play.S.has("day") else 12.0))
+	if _smoke_mat:
+		for m: ShaderMaterial in [_smoke_mat, _smoke_mat.next_pass]: m.set_shader_parameter("busy", _busy(float(Play.S.day.t) if Play.S.has("day") else 12.0))
 
 ## How many of a village's hearths are kept up at an hour: most when the pots are on, in the morning and towards evening; fewest in the middle of the day and before dawn.
 static func _busy(t: float) -> float:
@@ -74,6 +75,7 @@ static func _smoke_made() -> void:
 	for i in PUFFS: own.append(Color(float(i) / PUFFS, rnd.randf(), rnd.randf(), rnd.randf()))
 	_smoke_mesh = cards(own, -1.0, 1.0, -1.0, 1.0)
 	_smoke_mat = _material("smoke", 6)
+	_smoke_mat.next_pass = _material("smoke_veil", 7)      # the lines of what it hides sink in it
 
 ## A mesh of square cards, each with four numbers of its own in CUSTOM0.
 static func cards(own: Array[Color], x0: float, x1: float, y0: float, y1: float) -> ArrayMesh:

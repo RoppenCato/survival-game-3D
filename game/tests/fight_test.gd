@@ -14,6 +14,7 @@ func play() -> void:
 	N = int(main.args.get("n", "12"))
 	early = float(main.args.get("early", "0.15"))
 	rng.seed = int(main.args.get("seed", "5"))
+	seed(rng.seed)
 	Fight.start()
 	Beasts.tick(0.0)
 	Arena.O.wear = "rags"
@@ -407,6 +408,9 @@ func duel(who: Dictionary, arms: Array, wear: String, shield: bool, skill: float
 	he(arms, wear, shield)
 	Arena.O.hard = "game"
 	Arena.begin(who)
+	for b: Foe in Arena.foes:      # by itself each begins on its spot with a chance that goes by the spot: twelve fights would be one told twelve times
+		b.rng.seed = rng.randi()
+		b.p += Vector3(rng.randf_range(-1.2, 1.2), 0.0, rng.randf_range(-1.2, 1.2))
 	if main.args.has("meal"):      # another meal, or none: what it is worth to him in a fight
 		Play.S.buffs = {}
 		if main.args.meal != "none": Meals.fed(main.args.meal, main.args.get("drink", "berryDrink"))
@@ -493,16 +497,18 @@ var await_side := 0
 
 func table(head: String, who: Dictionary, sets: Array, skills := [0.0, 0.35, 0.7, 1.0], most := 90.0) -> void:
 	print(head)
-	row(["With", "Skill", "won", "seconds", "health lost", "blows landed", "parried", "blocked", "slipped"])
+	row(["With", "Skill", "won", "seconds", "health lost", "give or take", "blows landed", "parried", "blocked", "slipped"])
 	for s: Array in sets:
 		for k: float in skills:
 			var w := 0
 			var sum := {"t": 0.0, "lost": 0.0, "hits": 0.0, "parry": 0.0, "slip": 0.0, "block": 0.0}
+			var sq := 0.0
 			for i in N:
 				var r := await duel(who, s[1], s[2], s[3], k, most)
 				w += int(r.won)
 				for q: String in sum: sum[q] += float(r[q]) / N
-			row([s[0], "%.2f" % k, "%d of %d" % [w, N], sum.t, sum.lost, "%.1f" % sum.hits, "%.1f" % sum.parry, "%.1f" % sum.block, "%.1f" % sum.slip])
+				sq += float(r.lost) * float(r.lost) / N
+			row([s[0], "%.2f" % k, "%d of %d" % [w, N], sum.t, sum.lost, 2.0 * sqrt(maxf(0.0, sq - sum.lost * sum.lost) / N), "%.1f" % sum.hits, "%.1f" % sum.parry, "%.1f" % sum.block, "%.1f" % sum.slip])
 			await get_tree().process_frame
 
 func _boar() -> void:

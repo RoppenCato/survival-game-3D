@@ -315,6 +315,16 @@ def cartbed():
     sacks = [((-.13, .635, -1.20), (.145, .150, .200), '#b5a27e', 4), ((.14, .625, -1.24), (.140, .145, .215), '#a59069', 9), ((-.10, .63, -1.62), (.165, .145, .200), '#a89671', 2), ((.15, .615, -1.68), (.125, .130, .190), '#bba984', 7), ((.02, .800, -1.40), (.165, .110, .215), '#af9b76', 5)]
     for c, q, col, i in sacks: L += [wool(c, 1, i, col, q, 9, 7, .13)]
     return L + [wool((.02 + .02, .845, -1.62), 1, 3, '#a08c66', (.040, .036, .055), 6, 4, .2), haft([(-.30, .77, -1.80), (.30, .79, -1.77)], .055, '#7a5a3e', 8, 3, 5)]
+def cartlegs():
+    """what a hand cart stands on when he has let go of the shafts: a leg under each, pinned to it, and a rail from the one to the other"""
+    return [haft([(q * .372, 0, -.47), (q * .366, .35, -.48), (q * .362, .72, -.49)], [.0190, .0175, .0165], WORN, 6, 4, q) for q in (-1, 1)] + [haft([(-.372, .27, -.478), (.372, .27, -.478)], .0135, ASH, 5, 2, 3)]
+def pan():
+    """an iron pan on a long haft for the embers, with a flat loaf in it (such lie in graves at Birka). Nought where the haft meets it; the pan lies level when the haft goes up from it at 30 degrees."""
+    s, c = math.sin(math.radians(30)), math.cos(math.radians(30)); up, to = np.array([0, s, c]), np.array([0, -c, s])
+    def lies(a, y):      # (what the makers give back lies as Blender has it: x, -z, y)
+        q = a.p[:, :1] * np.array([[1., 0, 0]]) + (a.p[:, 2:3] + y) * up - a.p[:, 1:2] * to + to * .125; a.p = np.stack([q[:, 0], -q[:, 2], q[:, 1]], 1); return a
+    plate = wool((0, 0, 0), 1, 3, '#4b4844', (.132, .007, .132), 18, 4, .0); rim = tube([G(math.cos(t) * .130, 0, math.sin(t) * .130) for t in np.linspace(0, 6.2832, 21)], [.0065], 5, 20, hx('#55514b'))
+    return [lies(plate, 0), lies(rim, .010), lies(loaf()[0], .024), haft([(0, -.03, 0), (0, .20, .0), (0, .42, 0)], [.0075, .0085, .0095], '#4b4844', 6, 3), haft([(0, .40, 0), (0, .66, 0), (0, .92, 0)], [.0150, .0135, .0145], ASH, 7, 4)]
 def wheel():
     """of a hand cart: nought in its middle, the axle along x; eight spokes and 0.3295 to its rim, so that it goes round once while he takes two steps"""
     r = .3110; L = [tube([G(0, math.cos(a) * r, math.sin(a) * r) for a in np.linspace(0, 6.2832, 25)], [.0262], 4, 24, woody('#8a6f4c', .2, 5)), haft([(-.075, 0, 0), (0, 0, 0), (.075, 0, 0)], [.036, .050, .036], WORN, 8, 4)]
@@ -376,7 +386,7 @@ for n, f in dict(life_scythe=scythe, life_rake=rake, life_yoke=yoke, life_pail=l
                  life_kerchief_1=lambda: kerchief('#d8cfba', '#c9bda2', 2), life_kerchief_2=lambda: kerchief('#9c4a38', '#7f3a2c', 5), life_kerchief_3=lambda: kerchief('#6b8299', '#54697e', 9), life_kerchief_4=lambda: kerchief('#c2a25a', '#a88a48', 12),
                  life_cap_1=lambda: cap('felt'), life_cap_2=lambda: cap('looped'), life_cap_3=lambda: cap('sewn'), life_cap_4=lambda: cap('fleece'), life_straw=straw_hat,
                  life_cartBed=cartbed, life_wheel=wheel, life_woolcomb=woolcomb, life_fleeces=fleeces, life_tub=tub, life_dicing=dicing, life_dice_1=lambda: dice(1), life_dice_2=lambda: dice(2),
-                 life_sprig=sprig, life_lyre=lyre, life_flute=flute, life_tarbrush=tarbrush, life_pole=pole, life_spade=spade, life_dough=dough, life_loaf=loaf, life_tafl=tafl, life_taflman=man_, life_crook=crook, life_pack=pack, life_ball=leatherball, life_goose=goose, life_jug=jug, life_netover=netover, life_baby=baby, life_play=playthings, life_coil=coil, life_clod=clod, life_cod=lyingcod, life_sledge=sledge).items():
+                 life_sprig=sprig, life_lyre=lyre, life_flute=flute, life_tarbrush=tarbrush, life_pole=pole, life_spade=spade, life_dough=dough, life_loaf=loaf, life_pan=pan, life_cartLegs=cartlegs, life_tafl=tafl, life_taflman=man_, life_crook=crook, life_pack=pack, life_ball=leatherball, life_goose=goose, life_jug=jug, life_netover=netover, life_baby=baby, life_play=playthings, life_coil=coil, life_clod=clod, life_cod=lyingcod, life_sledge=sledge).items():
     if want(n): out(n, f())
 if want('life_tongsHot'): out('life_tongsHot', tongs(True), glow=True)
 O.save()

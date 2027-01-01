@@ -50,7 +50,6 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 ## Known and small
 
 - **The shield wall lets two shots by at times:** in one of six runs of `raid_crew` (2026-12-30) an archer and one with an axe took 18 of his 100 in nine seconds as he stood behind four fellows; in the others nothing came through. Not looked into: past the wall's end a shot may come, two in a row was not meant.
-- **One more that Baldr's copy found and cured:** a swimmer can stick over a steep bottom (`hero.gd`, `_go`).
 - **Before the first alpha:** a game built with Godot's own export would be silent, for `game/sounds/.gdignore` keeps the sounds out of it. The cure (Doug, SD): lay `game/sounds/` beside the program and change one path.
 - Swimming in the winter water costs health for as long as he is in it, in the north as at home (Robin, 2026-11-10); if the north feels harsh for it, that is where to look.
 - His fellows follow him over a low place in a fence, not up the rope: over a high wall he goes alone and opens a gate for them.

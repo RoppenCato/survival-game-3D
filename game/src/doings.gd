@@ -140,10 +140,14 @@ static func _haft(k: Dictionary, h: Dictionary) -> void:
 # ---------------------------------------------------------------- played
 
 ## Asks of a man what the thing he does wants of him this frame. going: how fast he walks.
+static func _holds(A: At) -> bool:
+	for w: String in A.things: if not is_instance_valid(A.things[w]): return false      # his hand was emptied meanwhile, and he begins the same thing again
+	return true
+
 static func play(m: Man, n: String, dt: float, going: float, o: Dictionary) -> void:
 	n = DoingsOf.OTHERWISE.get("%s %s" % [n, o.get("what", "")], n)
 	var A: At = m.doing
-	if A == null or A.n != n:
+	if A == null or A.n != n or not _holds(A):
 		end(m)
 		A = _begin(m, n, DoingsOf.WHAT.get(o.get("what", "basket"), "basket"))
 	A.up = o.get("up", 0.0)
@@ -246,7 +250,10 @@ static func _begin(m: Man, n: String, what: Variant = "") -> At:
 
 ## A thing by its name, or by [name, size], or [name, size, place, turned (degrees)].
 static func _thing(w: Variant) -> Node3D:
-	if w is String: return Fig.thing(w)
+	if w is String:
+		var o := Fig.thing(w)
+		if w == "hornLantern" and o and Traces.burning(): o.material_override = Main.it.things.mats.lit      # its panes shine in the hand as well
+		return o
 	if w[0] is Array:
 		var all := Node3D.new()
 		for one: Array in w:

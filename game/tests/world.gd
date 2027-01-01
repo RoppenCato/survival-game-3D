@@ -168,7 +168,7 @@ func light() -> void:
 ## A whole day in each village: does everybody get where he is going, does nobody walk through a wall?
 func folk() -> void:
 	say("folk")
-	want(Folk.list.size() == 23 or not Waters.at_home(), "%d people" % Folk.list.size())
+	want(Folk.list.size() == 55 or not Waters.at_home(), "%d people" % Folk.list.size())
 	var L := _asked()
 	say("%d of %d places: %s" % [L.size(), Folk._places.filter(_has_ways).size(), ", ".join(L.map(func(v: Folk.Place) -> String: return v.p.name))])
 	for v: Folk.Place in L:
@@ -189,13 +189,15 @@ func folk() -> void:
 		var h: Hero = Main.it.hero
 		var cost := 0
 		var n := 0
-		while Play.S.day.t < 23.4:
+		var clock := 5.0
+		while clock < 25.2:      # some sit by the fire till towards midnight
 			var before := v.who.map(func(q): return Vector2(q.x, q.z))
 			var from := Time.get_ticks_usec()
 			Folk.tick(0.1, h)
 			cost += Time.get_ticks_usec() - from
 			n += 1
-			Play.S.day.t += 0.1 / 50.0
+			clock += 0.1 / 50.0
+			Play.S.day.t = fposmod(clock, 24.0)
 			for q in v.who:
 				var a: Vector2 = before[q.i]
 				var b := Vector2(q.x, q.z)
@@ -245,6 +247,7 @@ func _in_something(q: Folk.Soul) -> bool:
 			_what = "%s of %.2f at %.1f, %.1f, %.2f away" % [o[5], o[2], o[0], o[1], Vector2(o[0] - q.x, o[1] - q.z).length()]
 			return true
 	for w in Things.walls_near(q.x, q.z):
+		if w[5] < q.y + 0.65 and (q.spot and q.spot.sit and Vector2(q.spot.x - q.x, q.spot.z - q.z).length() < 0.9 or q.st == "walk" and q.pi < 2 and q.path[0].distance_to(Vector2(q.x, q.z)) < 0.9): continue      # the bench he sits down on, or gets up from
 		var far: float = Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(Vector2(q.x, q.z))
 		var on := (Vector2(q.x, q.z) - Vector2(w[0], w[1])).dot((Vector2(w[2], w[3]) - Vector2(w[0], w[1])).normalized())
 		if w[4] > 1.0 and (on < -0.1 or on > Vector2(w[0], w[1]).distance_to(Vector2(w[2], w[3])) + 0.1): continue      # a wall of stone or a stack two metres thick ends straight (net.gd, _bar): beyond its end he is not in it, whatever his shoulder brushes

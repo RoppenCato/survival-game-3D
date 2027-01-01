@@ -1,0 +1,31 @@
+{
+ "about": "The households of home water's villages, beside those who live there already (Lorne, LD). who: the grown, calling as in src/folk.gd (new ones: netmaker, ropemaker, thatcher, goatherd, shepherd, beekeeper, dairy); children: as in life.json. of: whose kin; house: whose house they live in (Bjalfi has the one that stands empty; Bergthora, Gorm and Hallfred need one of their own). is: half a line on who they are. studios/lore/life.md, The households",
+ "who": [
+  { "id": "herdis", "name": "Herdis", "woman": true, "calling": "goatherd", "at": "Dagnysnes", "of": ["Ingolf"], "house": "Ingolf", "is": "Ingolf's wife and Dis's mother. Dalla on the hill is her sister's girl." },
+  { "id": "hrapp", "name": "Hrapp", "woman": false, "calling": "elder", "at": "Dagnysnes", "of": ["Frida"], "house": "Frida", "is": "Frida's father. Sits by the jetty, and has a view on every landing." },
+  { "id": "torfi", "name": "Torfi", "woman": false, "calling": "thatcher", "at": "Dagnysnes", "of": ["Sigrun"], "house": "Sigrun", "is": "Sigrun's husband. Every roof is sound but their own." },
+  { "id": "steinvor", "name": "Steinvor", "woman": true, "calling": "dyer", "at": "Dagnysnes", "of": ["Thorir"], "house": "Thorir", "is": "Thorir's wife. Blue to the elbows till midsummer, red after." },
+  { "id": "bjalfi", "name": "Bjalfi", "woman": false, "calling": "netmaker", "at": "Dagnysnes", "of": [], "house": "Bjalfi", "is": "Came for one winter with his needle, and took the empty house." },
+  { "id": "gerd", "name": "Gerd", "woman": true, "calling": "ropemaker", "at": "Dagnysnes", "of": ["Bjalfi"], "house": "Bjalfi", "is": "Bjalfi's wife. Twists bast and hide, all of it uphill, she says." },
+  { "id": "bergthora", "name": "Bergthora", "woman": true, "calling": "brewer", "at": "Brynjasmark", "of": [], "house": "Bergthora", "is": "Brews for the blót, and for those who can't wait for it." },
+  { "id": "vestein", "name": "Vestein", "woman": false, "calling": "shepherd", "at": "Brynjasmark", "of": ["Bergthora"], "house": "Bergthora", "is": "Bergthora's husband. Counts sheep all day, and sleeps badly." },
+  { "id": "alfdis", "name": "Alfdis", "woman": true, "calling": "beekeeper", "at": "Brynjasmark", "of": ["Gorm"], "house": "Gorm", "is": "Gorm's wife. Talks to the bees, and tells Gorm what they said." },
+  { "id": "thorbrand", "name": "Thorbrand", "woman": false, "calling": "elder", "at": "Brynjasmark", "of": ["Gorm"], "house": "Gorm", "is": "Gorm's father. Cleared half the field, and talks about the other half." },
+  { "id": "hrani", "name": "Hrani", "woman": false, "calling": "salt", "at": "Saltvik", "of": ["Jorunn"], "house": "Jorunn", "is": "Jorunn's brother. Minds the fires under the pans, and never quite sleeps." },
+  { "id": "dotta", "name": "Dotta", "woman": true, "calling": "dairy", "at": "Saltvik", "of": ["Hrani"], "house": "Jorunn", "is": "Hrani's wife. Two cows, one cheese, and plans for another." },
+  { "id": "finna", "name": "Finna", "woman": true, "calling": "elder", "at": "Saltvik", "of": ["Jorunn"], "house": "Jorunn", "is": "Jorunn's aunt. Boiled salt for forty years, and takes none in her food." },
+  { "id": "bork", "name": "Bork", "woman": false, "calling": "woodcutter", "at": "Saltvik", "of": ["Asa"], "house": "Asa", "is": "Asa's brother. Fells for the pans. Sleeps by the hearth, and prefers it." },
+  { "id": "thorkatla", "name": "Thorkatla", "woman": true, "calling": "elder", "at": "Torstensdal", "of": ["Vigdis"], "house": "Vigdis", "is": "Vigdis's mother and Torstein's daughter. She remembers the oxen." },
+  { "id": "hallfred", "name": "Hallfred", "woman": false, "calling": "farmer", "at": "Torstensdal", "of": [], "house": "Hallfred", "is": "Came to help with one harvest, four years back. Nobody has said stop." }
+ ],
+ "children": [
+  { "id": "vala", "name": "Vala", "girl": true, "age": 5, "at": "Dagnysnes", "of": ["Sigrun", "Torfi"], "house": "Sigrun", "is": "Climbs everything her father has left a ladder against." },
+  { "id": "orri", "name": "Orri", "girl": false, "age": 10, "at": "Dagnysnes", "of": ["Thorir", "Steinvor"], "house": "Thorir", "is": "Sells things. Some of them are his." },
+  { "id": "ama", "name": "Ama", "girl": true, "age": 7, "at": "Dagnysnes", "of": ["Bjalfi", "Gerd"], "house": "Bjalfi", "is": "Can tie eleven knots, and untie nine." },
+  { "id": "glum", "name": "Glum", "girl": false, "age": 6, "at": "Dagnysnes", "of": ["Halla"], "house": "Halla", "is": "The name means gloomy. It hasn't helped." },
+  { "id": "solva", "name": "Solva", "girl": true, "age": 8, "at": "Brynjasmark", "of": ["Bergthora", "Vestein"], "house": "Bergthora", "is": "Sings to the sheep. Her father has asked her not to." },
+  { "id": "tjorvi", "name": "Tjorvi", "girl": false, "age": 9, "at": "Brynjasmark", "of": ["Gorm", "Alfdis"], "house": "Gorm", "is": "Stung more often than anybody, and proud of the number." },
+  { "id": "eldgrim", "name": "Eldgrim", "girl": false, "age": 11, "at": "Brynjasmark", "of": ["Ketil"], "house": "Ketil", "is": "Rows for his father. Gamli is his uncle, which isn't said at supper." },
+  { "id": "geira", "name": "Geira", "girl": true, "age": 7, "at": "Torstensdal", "of": ["Hallfred"], "house": "Hallfred", "is": "Hallfred's girl. Finds more stones than Una, by her own count." }
+ ]
+}

@@ -1,5 +1,5 @@
 {
- "about": "What the villages' people, their children and those one meets by the way say in passing (Lorne, LD). talk: by situation; who: who a and b are; all: anybody anywhere, home: the big island's three villages, hamlet: Saltvik, town: Steinborg, north: Skuggaby; each draws from all and from its own, those named in alone only from their own. A line alone is one's; a list is a talk, a and b by turns. In brackets before a line: its season, or its speaker. season: said anywhere. children: who they are, whose (of: they sleep in that house), what they call. wayside: calling stands over the head till the first talk is over, then the name; first is called, lines and one of news are the first talk, again the second meeting; until: a condition after which it is no longer said. studios/lore/life.md",
+ "about": "What the villages' people, their children and those one meets by the way say in passing (Lorne, LD). talk: by situation; who: who a and b are; all: anybody anywhere, home: the big island's three villages, hamlet: Saltvik, south: the southern villages outside the city, town: Steinborg, north: Skuggaby; each draws from all and from its own, those named in alone only from their own. A line alone is one's; a list is a talk, a and b by turns. In brackets before a line: its season, or its speaker. season: said anywhere. children: who they are, whose (of: they sleep in that house), what they call. wayside: calling stands over the head till the first talk is over, then the name; first is called, lines and one of news are the first talk, again the second meeting; until: a condition after which it is no longer said. studios/lore/life.md",
  "talk": {
   "well": {
    "who": "a comes by or waits, b draws; a line alone is b's",
@@ -34,6 +34,9 @@
     "Break the ice first. Then the bucket.",
     ["Bring it in under the roof.", "I am under the roof.", "So you are."],
     "Warm your hands before you take the rope."
+   ],
+   "south": [
+    ["Is it chalky?", "It's always chalky. Let it stand."]
    ]
   },
   "wash": {
@@ -68,6 +71,9 @@
     "Mosa's apron took the whole line.",
     ["Is it dry?", "It's hard. That's the first half."],
     "Hot water coming. Mind your feet."
+   ],
+   "south": [
+    ["Hang it on the hedge.", "The hedge keeps what it likes."]
    ]
   },
   "nets": {
@@ -100,6 +106,9 @@
     "Pull it in before it freezes to you.",
     ["Cold fingers?", "Which fingers?"],
     ["Small mesh.", "Small fish.", "Small supper."]
+   ],
+   "south": [
+    ["Who gets the first barrel?", "The jarl.", "And the second?", "We'll see how he liked the first."]
    ]
   },
   "wood": {
@@ -132,7 +141,8 @@
     "One stack for us, one for below.",
     ["Frozen through.", "It'll burn. It just has to think first."],
     "Fill the box by the door. Always the door first."
-   ]
+   ],
+   "south": ["Hedge wood. It's all elbows."]
   },
   "pot": {
    "who": "a comes by, b stirs; a line alone is b's",
@@ -164,6 +174,9 @@
     "Stir it from the bottom. The warm's at the bottom.",
     ["More butter.", "There's butter in it.", "More."],
     "That's the small pot. The big one needs a ladder."
+   ],
+   "south": [
+    ["Beans?", "Beans.", "And tomorrow?", "There's cabbage."]
    ]
   },
   "smithy": {
@@ -195,6 +208,9 @@
     "Copper wants patience. Put the big hammer down.",
     ["What's that for?", "A button. For one of them."],
     "Everybody's only come to look. It's the warm they look at."
+   ],
+   "south": [
+    ["The ploughshare's bent.", "What did you plough, the church?"]
    ]
   },
   "stall": {
@@ -231,6 +247,9 @@
     ["What does it cost?", "What have you got?", "Time.", "Then sit down."],
     ["Is this for people?", "That end is."],
     ["A candle.", "One? It's a long night.", "Two."]
+   ],
+   "south": [
+    ["In the city they'd give me double.", "In the city they'd ask double."]
    ]
   },
   "hay": {
@@ -266,6 +285,9 @@
     ["Moss for the reindeer?", "And hay for the cow. She's from the south."],
     "Shake the snow off it first.",
     ["Will it last?", "It'll last. The cow won't think so."]
+   ],
+   "south": [
+    ["One load in ten's the jarl's.", "Then he can rake that one."]
    ]
   },
   "rain": {
@@ -303,6 +325,10 @@
     "It's gone quiet. That's snow.",
     "Get the broom. No, the big one.",
     ["Will it stop?", "It always has."]
+   ],
+   "south": [
+    "The city gets it first. Let them have it.",
+    ["Is it coming this way?", "The cows have lain down."]
    ]
   },
   "washing-in": {
@@ -327,7 +353,8 @@
    "north": [
     "Bring it in. Carefully. The sleeves snap.",
     ["Is it snowing on it?", "It's snowing on me."]
-   ]
+   ],
+   "south": ["Off the hedge with it! Mind the thorns!"]
   },
   "supper": {
    "who": "by the fire, with bowls",
@@ -360,6 +387,9 @@
     "Hands round the bowl. Get warm first, then eat.",
     ["Is it evening?", "They've brought the bowls. So it's evening."],
     "One bowl goes down to the Stair first."
+   ],
+   "south": [
+    ["The jarl's man's been.", "What did he leave?", "The bowl."]
    ]
   },
   "board": {
@@ -390,7 +420,8 @@
    "north": [
     ["Whose turn?", "Yours. Since yesterday."],
     "One of them plays. He moves once a winter. He's winning."
-   ]
+   ],
+   "south": ["My father cut these pieces. One of them's a tooth."]
   },
   "wrestling": {
    "who": "the two who wrestle",
@@ -429,7 +460,7 @@
     ["A day's wood on the tall one.", "Done. Which is the tall one?"],
     "Don't break him. He's mowing tomorrow."
    ],
-   "hamlet": ["That's half of Saltvik on the ground.", "If they roll any further, they'll be wet."],
+   "hamlet": ["That's Saltvik's strongest, and that's the other one.", "If they roll any further, they'll be wet."],
    "town": [
     ["A penny on the big one.", "He's been the big one before."],
     "Make room! There's people trying to see!"
@@ -468,6 +499,10 @@
     ["Do you remember the sun?", "Round. Yellow. A bit much."],
     "This stone was warm when my mother sat on it.",
     "At noon you can nearly see your hand. I look every day."
+   ],
+   "south": [
+    "You could hear the bell just then. The wind's turned.",
+    ["There's more on the road than there was.", "And all of it going uphill."]
    ]
   },
   "greeting": {
@@ -500,6 +535,10 @@
     ["Cold?", "Not yet."],
     ["Is that you?", "I think so. Hold the lamp up."],
     "Good evening. Or whatever it is."
+   ],
+   "south": [
+    ["Going up to the city?", "Only if I must."],
+    "Mind the ox. He leans."
    ]
   },
   "fire": {
@@ -534,6 +573,10 @@
     ["How long till morning?", "It's been and gone."],
     "The lamp shook. Somebody's out walking. It's all right.",
     "Tell the one about the sun. They like to be frightened."
+   ],
+   "south": [
+    ["What's the news from the city?", "It was last week's."],
+    "There's a light on the road. That's late, for a carter."
    ]
   },
   "watch": {
@@ -590,7 +633,8 @@
     "There's light in the sky at noon. Don't stare.",
     ["Is it warmer?", "No. But it means well."],
     "The seals have pups. You can hear them from here."
-   ]
+   ],
+   "south": ["The orchard's white. Say it softly, there's frost yet."]
   },
   "summer": {
    "all": [
@@ -608,7 +652,8 @@
     "The lamps burn less oil now. A little less.",
     ["I saw a flower.", "Where?", "It's gone now."],
     "They sleep most of the day now, below. Walk softly."
-   ]
+   ],
+   "south": ["Dust on the road, dust on the beans, dust on me."]
   },
   "autumn": {
    "all": [
@@ -626,6 +671,9 @@
     "The guests from the south have gone home.",
     ["Is the wood in?", "It's in. It's never enough."],
     "The hills are restless. It's the time of year."
+   ],
+   "south": [
+    ["Is it a good year?", "Ask me when the tenth's been counted."]
    ]
   },
   "winter": {
@@ -644,7 +692,8 @@
     "They're livelier now. You can hear them sing, below.",
     ["Which way's the well?", "Follow the rope."],
     "Green lights last night. Nobody slept, and nobody minded."
-   ]
+   ],
+   "south": ["Slush. It can't make up its mind down here."]
   }
  },
  "children": {

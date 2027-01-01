@@ -403,6 +403,7 @@ static func _carries(K: Dictionary) -> String:
 
 ## b: a man of src/foe.gd (or whatever has p, yaw, v, sv, d, alive, K, a, st, t, wt, up, gave, one, calm()); h: whom he fights, the hero or another man.
 static func fighter(b: Variant, dt: float, h: Variant, floor_ := Callable()) -> void:
+	if b is Foe and b.alive and b.brain and b.brain.plays(dt): return      # at home, about his own things (hird_home.gd)
 	var m := of(b.fig)
 	var K: Dictionary = b.K
 	if m._arms == "": m._arms = _carries(K)

@@ -61,7 +61,7 @@ func _through(N: Net) -> Array:
 		for w: Array in Things.walls_near(p.x, p.y):
 			var a := Vector2(w[0], w[1])
 			var b := Vector2(w[2], w[3])
-			if y == FLOOR: y = maxf(Land.height(p.x, p.y), Things.slab_at(p.x, p.y, Land.height(p.x, p.y) + 1.6))
+			if y == FLOOR: y = maxf(Land.height(p.x, p.y), Things.slab_at(p.x, p.y, maxf(Land.height(p.x, p.y), 0.0) + 1.6))      # (a quay stands on the sea's bed)
 			if w[6] > y + 1.2 or w[5] < y + 0.4: continue
 			var along := (p - a).dot((b - a).normalized())
 			var hit: bool = Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < w[4] - 0.02 and (w[4] < 1.0 or along > 0.0 and along < a.distance_to(b))      # (a town's wall ends flat at its gate)

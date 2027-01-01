@@ -119,8 +119,8 @@ static func number(id: String) -> int:
 	return 0
 
 static func tick(dt: float) -> void:
+	HirdHome.tick(dt)      # Arnor lives there before he has any fellows
 	if Grounds.on() or Play.S.get("hird", {}).is_empty(): return
-	HirdHome.tick(dt)
 	if _landing: _step_ashore()
 	_t -= dt
 	if _t > 0.0: return

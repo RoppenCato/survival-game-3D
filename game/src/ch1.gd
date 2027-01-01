@@ -266,6 +266,7 @@ static func _bare(s: String) -> String:
 	return s.substr(s.find(") ") + 2) if s.begins_with("(") else s
 
 static func words(q: Variant) -> Array:
+	if q is Folk.Soul and q.more.has("child"): return Murmurs.to_him(q)
 	if not Waters.at_home(): return Ch2.words(q)      # Eadric is met in both waters, and deals only in the south
 	match q.n:
 		"Old Aslak": return _aslak()
@@ -540,7 +541,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 		elif Smithy.WORK.has(s.k) and _dist(s, p) < 2.4 and (s.k != "anvil" or Smithy.hearth(s) != null): add.call(Smithy.WORK[s.k], s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "at:" + s.k.replace("charClamp", "clamp")))
 	for f in Village.fires:
 		if f.get("big") and int(f.get("l", 0)) != 3 and _dist(f, p) < 2.6:
-			if pot_has_more(f): add.call("Taste what is in the pot", f.x, f.y + 1.4, f.z, 1.3, _pot.bind(f))
+			if pot_has_more(f): add.call("Taste what is in the pot", f.x, f.y + 1.4, f.z, 0.3, _pot.bind(f))      # before whoever sits by the fire, for as long as it has something to teach
 	if _old and not _old.alive and not c().has("oldman") and _dist(_old, p) < 3.2: add.call("Skin the Old Man", _old.x, _old.y + 1.6, _old.z, -1.0, _skin)
 	if _old_stone and _dist(_old_stone.position, p) < 2.6: add.call("Take up the stone", _old_stone.position.x, _old_stone.position.y + 1.05, _old_stone.position.z, -1.1, _strong)
 	Ship.what(add, p)
@@ -650,7 +651,7 @@ static func _let_live(R: RandomNumberGenerator, l: Dictionary, n: int, kind: Str
 		for i in mini(n, 1 + int(R.randf() < 0.55) + int(kind == "deer" and R.randf() < 0.3)):
 			var q := Vector2(x, z) + Vector2.from_angle(R.randf() * TAU) * (0.0 if i == 0 else 3.0 + R.randf() * 3.0)
 			if i and Things.near(q.x, q.y).any(func(s): return Vector2(s[0], s[1]).distance_to(q) < s[2] + 1.0): continue
-			Beasts.make(kind, q.x, q.y, {"den": [[x, z]], "home": 24.0})
+			if kind == "deer" or not Wayside.lives_by(x, z): Beasts.make(kind, q.x, q.y, {"den": [[x, z]], "home": 24.0})      # nobody has his fire, or his work, beside a boar's bed
 			n -= 1
 
 ## The Old Man of the flax (Robin, 2026-11-10): alone on Ulfar's island, in the fields gone wild.

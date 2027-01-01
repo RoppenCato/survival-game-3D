@@ -400,6 +400,12 @@ static func stands_at(x: float, z: float, r := 40.0, n := 0) -> Dictionary:
 		# at the end with the legs over it, then along its sides
 		var at := Vector2(p.pier.x, p.pier.z) - way * (0.35 if n % 3 == 0 else 2.2 * (n % 3)) + aside * (0.0 if n % 3 == 0 else 0.55 if n % 2 else -0.55)
 		var out := way if n % 3 == 0 else aside * (1.0 if n % 2 else -1.0)
+		var edge := at      # a quay's jetty is broader and goes on farther than a village's: he sat in the middle of it, his legs down through the planks
+		for i in 80:
+			var q := edge + out * 0.1
+			if Things.slab_at(q.x, q.y, 3.0) < 0.2: break
+			edge = q
+		if edge.distance_to(at) > 0.8: at = edge - out * 0.35
 		var to := at + out * 7.0
 		if wet(to.x, to.y, 0.35): return {"x": at.x, "z": at.y, "yaw": atan2(out.x, out.y), "sits": true, "edge": true, "to": to}
 	for i in 40:
