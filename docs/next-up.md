@@ -4,9 +4,13 @@ The one page to open for "what's next" in the 3D game: what Angus, GD does now, 
 in the chapter checklists, `docs/decisions.md`, `docs/chapters.md` and `docs/idea-bank.md`. Update this page whenever something moves.
 The 2D game's own page, as it stood when this project began, is `docs/state-2d/next-up-2d.md`.
 
-Last updated: 2027-01-01.
+Last updated: 2027-01-02.
 
 ## Now (Angus, GD)
+
+**Nine parts to work on first, with Robin, before the chapters are gone through** (Robin, 2027-01-02; `docs/work-first.md` has the words): W1 basic fighting, W2 chopping, mining and gathering, W3 the quest windows and the marks on the map, W4 some quests played for fun, W5 the timing of the seasons and the blót,
+W6 the hero's movements (the hand in a blow, the arms at a run, the stop), W7 how people walk, children above all, W8 the window of a talk, W9 the book and a nearer way into it. None begun; the order is Robin's.
+**Then Robin goes through the chapters by hand**: the three checklists were made anew for 3D that day (`docs/chapter-0-checklist.md`, `chapter-1-checklist.md`, `chapter-2-checklist.md`), every item Built, those that a part above will change marked so.
 
 **Robin's list of 2026-12-31 is built** (`docs/list-2026-12-31.md`, all its points with the words): decorations, trial builds judged by others, the villages, the city and the castle anew and by rule (`docs/nicer-places.md`), building in a row with arrows, fishing anew with Gamli's quest and Long Gudrun (`docs/state/fishing.md`),
 his steps as he sets off, stops and turns; and **life in the villages, at his own home and in the wild** (`docs/state/villages.md`, `docs/state/wayside.md`): 55 people at home who go about in errands, the city's market hours, his fellows by the same runner, fifteen meetings. Nothing of it has been played by hand.

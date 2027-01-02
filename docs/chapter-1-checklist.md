@@ -1,131 +1,119 @@
-# Chapter 1, home water: the checklist
+# Chapter 1, home water: what Robin tries by hand
 
-**The states below are the 2D game's (to 2026-12-27).** For the 3D game no item is Checked; where each stands is in
-`docs/chapters.md`, "Where each item stands in 3D". **In 3D the whole chapter is Built (2026-12-28)**: played by script and looked at in
-pictures. **Changed in the night to 2026-12-30** (`docs/list-2026-12-29-night.md`): the blót's scene, the runes, the book, achievements, crafting beside the bags, how hard the beasts are, building; all Built again. When Robin plays it, this list is gone through item by item and gets the 3D game's own states.
+Made anew on 2027-01-02 for the 3D game (Robin: "update and make checklists for chapter 0, 1 and 2 that are things i need to try manually"). The 2D game's list is `docs/archive/chapter-1-checklist-2d.md`.
+How the lists work: `docs/chapter-checks.md`. **Built**: in the game, played by script and looked at in pictures by Angus, GD; Robin has not said yes. **Checked**: Robin played it and said yes, with the date. **To fix**: what is wrong is written beside it. A change moves an item back to Built.
+**"Waits for W1"** and so on: one of the nine parts Robin wants worked on first (`docs/work-first.md`) will change it; it can be left until then.
 
-**The chapter: Not started as a chapter** (chapter 0 is current). **Second draft, 2026-11-10**: what is already built (two rounds, 2026-10-29), what `docs/chapters.md` asks for, and
-Robin's answers to the questionnaire of 2026-11-10. The Not built items are the work ahead, in the order of `docs/chapter-1-build-order.md`.
-
-How the list works is in `docs/chapter-checks.md`: **To fix**, **Built** (built and tested by Clive, GD; Robin has not said
-yes), **Checked** (Robin played it and said yes), **Open** (a choice that waits on Robin), and here also **Not built**.
-"Built" means it ran in the pane or by script, not that it feels right. Robin has played none of it.
+**How to go through it:** on from chapter 0 in the same game, or the start screen's start in chapter 1. About an hour and a half on a known path. Say the numbers that are good and what is wrong with the rest, in the chat or with N in the game.
 
 ## 1. The path, from landing on the big island to sailing out
 
 | # | What to try | State |
 | --- | --- | --- |
-| 1.1 | **Landing on the big island**: its name in the map's lettering, the quest East done, the first village found by its road or smoke. | Built |
-| 1.2 | **The first village**: people at their work, their lines, the animals, the butcher's table, the palisade as a polygon. | Built |
-| 1.3 | **Old Aslak** lives and works at his yard by the shore below Brynjasmark, a ship half built on the slip (Robin, 2026-12-30: "obvious "Ship builder person""): his story of Hogni gives the quest Old Aslak's brother, and its reward is said: his store, with all that a ship asks. | Built |
-| 1.4 | **Night on the big island**: a wolf pack of three or four; a held torch keeps them off; they give up when you get away. | Built |
-| 1.5 | **The cave**: wolves one or two at a time, mushrooms, the troll's traces each with a line, Hogni in the depths and his adze. | Built |
-| 1.6 | **The adze brought back**: the quest closes, Old Aslak's craft opens (lessons paid in things). | Built |
-| 1.7 | **Hallveig** gives the quest A wolf for the table. | Built |
-| 1.8 | **The wolf**: killed, or knocked out with the cudgel at low health; carried and laid on the village's altar. Butchered, it gives a pelt, a leather and **a bowl of its blood**. | Built (the cudgel never kills and its own blows are 1 each, so it only fells a wolf already near death: that was so already; the blood by the table's list) |
-| 1.9 | **The village's blót** at dusk once summer is due: the cut-scene, the first rune (ár), the season turned by morning. | Built (made anew in 3D as a scene with the whole village, 2026-12-29: `docs/state/rite.md`) |
-| 1.10 | **Building opens with the village's blót, and a home of your own is asked for then** (Robin, 2026-12-30): a claim stone, a floor, walls with a door, a roof over a bed and a fire, on an island you choose. | Built |
-| 1.11 | **Arnor comes over** the morning after the blót and works about your home as its smith. | Built |
-| 1.12 | **The shipwright's craft** learnt: a pier and a shipyard built, a rowboat made. | Built |
-| 1.13 | **The sail** learnt, **only once you have stood at the village's blót and a claim stone of yours stands** (Robin, 2026-11-15, both; until then Old Aslak says why): **a faering** built (Robin, 2026-12-30: "The first ship you can make should be Faering"; the karve is chapter 2's); it carries you past the swell at home water's edge. **Its price** (the numbers mine): 9 timber (three wolf pelts at Old Aslak's), 14 wood, 2 sailcloth, 3 rope, 2 tar, all of it from the big island. | Built (from nothing to past the swell in `qa_whole`, 14.6 minutes, no faults) |
-| 1.14 | **The chapter ends when you have built the new boat and sailed out into the deeper waters** (Robin, 2026-11-10). **Its last quest, A boat for deep water** (Alistair, LD's, handoff 28): in the book once Old Aslak's craft is open, naming a mast of old pine and a sail of flax and no numbers; closed when your sail ship rides the swell past home water's edge; no farewell. | Built (the quest by its rules only: **not played**) |
-| 1.15 | **The first claim stone** at your home (Robin, 2026-11-10): 6 stone on the Building board, shown once a wolf's blood was held; laid flat; E held about 4 s carves it; E pours the wolf's blood; E held 2 s raises it; the place is named after you (`Ketilstad`: your name + stad) in the map's lettering; Arnor, if he is by, has a line for each act. | Built (the three acts run through by stepping the game; the lettering and the standing stone seen; **the hero's three animations not watched**, the pane was hidden) |
-| 1.16 | **The steading's other houses mended by Arnor** once you have landed on another island: come back and they stand whole (Robin, 2026-11-10: "Arnor fixed them"). | Built 2026-11-10 (`steadMendTick`: the burnt hall whole and thatched, the scorch and axe marks gone, the fence closed, once you have stood on another island and are far away; seen in the pane) |
-| 1.17 | **Small quests** (Robin, 2026-12-28): seventeen in the villages, dealt out anew in each game, with rewards; the log shows them with their count (`docs/state/quests.md`). | Built |
+| 1.1 | **Landing on the big island**: its name in the map's lettering, East done, the first village found. | Built |
+| 1.2 | **The first village**: its houses, green and people; its fires, bench, beds and butcher's table are his to use before he can build. | Built |
+| 1.3 | **Old Aslak at his yard** by the shore, a ship half built on the slip: his story of Hogni and the quest it gives. | Built; the talk waits for W8 |
+| 1.4 | **Night on the big island**: a pack of three or four wolves; a held torch keeps them off. | Built; the fight waits for W1 |
+| 1.5 | **The mountain's path and the cave**: tight cracks, great halls, the rope bridge, dark beyond the torch, wolves, small life, Hogni and his adze, the necklace. Does it feel big and never empty? | Built |
+| 1.6 | **The adze brought back**: the quest ends, and talking to Old Aslak opens his store. | Built |
+| 1.7 | **Hallveig's quest, A wolf for the table**: the wolf killed or knocked out with the cudgel, carried, laid on the village's altar. | Built |
+| 1.8 | **The village's blót**: one scene without a cut, the people with torches, the stones, the lightning, the first rune (the Stone-biter or the Strong back). Epic? | Built |
+| 1.9 | **When the blót comes and the season turns**: the first summer is four days now, then autumn. | Built; waits for W5 |
+| 1.10 | **Building opens with the blót**, and the first house is asked for a step at a time: a claim stone, a floor, walls with a door, a roof over a bed and a fire. | Built |
+| 1.11 | **The claim stone**: stone and a wolf's blood; laid, carved (E held), filled, raised, named after the hero. | Built |
+| 1.12 | **Arnor comes over** as his smith, and **Styr the butcher** with him (for now, so that it can be tried). | Built |
+| 1.13 | **The faering**: the sail learnt from Old Aslak once the blót is done and a claim stone stands; built in four steps (9 timber, 14 wood, 2 sailcloth, 3 rope, 2 tar), white sail, a tar to choose. | Built |
+| 1.14 | **The end: A boat for deep water.** Out past the last island into the swell. | Built |
 
-## 2. What chapter 1 adds
+## 2. His home
 
 | # | What to try | State |
 | --- | --- | --- |
-| 2.1 | **The spear** of wood and stone: its reach and thrust, good against wolves. | Built |
-| 2.2 | **The torch in the shield's hand**; the bash with it sets fire and frightens a beast. | Built |
-| 2.3 | **A meat for each beast**; dishes and drinks (one of each at a time since 2026-12-30, the better ones with a small thing more) learnt by E at a village's pot or from a quest; mushrooms and angelica. | Built (pictures stand in) |
-| 2.4 | **Fishing**, taught by Gamli the fisherman on his own island, Tangholm: the rod, the cast, the bite, the leading, fourteen kinds, the fish dishes; then Long Gudrun and the two on one bench. | Built (made anew 2026-12-31, both quests played by script; not by hand, the sounds heard by nobody) |
-| 2.5 | **The runes**: the first one from the blót; in 3D a flap of the Tab screen, three active at a time (2026-12-30). | Built |
-| 2.6 | **Your own altar and blót**: taught after the village's; seasons are independent of the chapter (Robin, 2026-11-10). | Built as a system; not played in the chapter |
-| 2.7 | **The year**: the first summer four days, autumn's look, what a season gives. | Built |
-| 2.8 | **Piers and the shipyard**: built from the beach, the boat launched into free water, taken down safely. | Built |
-| 2.9 | **Ship looks** from Old Aslak's store (a board of its own since 2026-12-30): sail colours and patterns, shield paints, stem heads; Refit. | Built |
-| 2.12 | **Flint tools**: a flint axe and pick (and knife), a step over the stone ones (chop 1.9 against 1.7). Made by hand from wood, flint and fibre. | Built (made and held in the pane; Colin, AD's layers and icons) |
-| 2.13 | **Flint weapons**: the flint sword (at a bench) and knife beside the spear, and a flint spear. | Built (the sword not tried in a fight) |
-| 2.14 | **Flint arrows** in the quiver, beside wooden ones: five for a flint, a wood and a fibre, a quarter more damage; the bow takes the best arrows first; each sticks and is picked up again as its own kind. | Built (made by script; not shot in the pane) |
-| 2.15 | **Wolf-skin gear** at the bench: the Wolf-skin Hood (1 leather, 1 pelt), the Wolf-lined Tunic (3 and 2), the Wolf-skin Cloak (2 and 2); 1.4 times leather's armor; each piece takes 12 in a hundred off how far a wolf notices you. | Built (the recipes show; **not worn or looked at in the pane**) |
-| 2.16 | **Barter** with Jorunn the salt-wife at Saltvik (E, Trade: a board as Old Aslak's): 2 flint for 3 salt, a wolf pelt for 4, a leather for 2; 6 flint, 2 wolf pelts and 4 leather for the loom's weights and weaving sword. She greets you in the lore's words. | Built (all four swaps made in the pane) |
-| 2.17 | **The loom**, a new bench at home (6 wood, 4 fibre and Jorunn's loom parts): E, Weave: 6 **wild flax** (2 a plant, pulled by hand) into a bolt of sailcloth. | Built (raised and woven at in the pane) |
-| 2.18 | **The old pines and the big log** (Robin, 2026-11-10): a flint axe or better bites (a stone axe: "The axe will not bite"); the felled trunk gives one big log; E shoulders it and sets it down; with an axe in hand E splits it into 6 timber; by your boat E ties it behind (two at most, each slowing her), and where you live E unties them. | Built (felled, split and shouldered in the pane; the tow not seen on the water) |
-| 2.22 | **Log and elm pieces** on the Building board (Robin, 2026-11-10): the Big log wall (2 timber) and the Split log floor (1 timber), the Sitting log; the Elm board wall (2 elm wood) and floor (1), the Elm bench and table. Each shows once its material has been held. | Built (all placed and seen in the pane; the walls' corner ends and posts and the elm door not wired) |
-| 2.23 | **The elm bow**: elm gives elm wood, its own thing; the bow from 4 elm wood, a sinew and 2 fibre at a bench, stronger than the first bow (0.9 against 0.7). | Built (the recipe shows; not made or shot in the pane) |
-| 2.24 | **A butcher's table of your own** (Robin, 2026-11-15): on the Building board once a claim stone of yours stands, 8 wood and 2 stone, only on your own ground. | Built (built beside a raised stone in the pane; no beast butchered at it there) |
-| 2.25 | **The throwing axe** of wood and stone, and **the spear thrown** (Robin, 2026-12-28): both lie where they fell, marked, and are taken up again. | Built |
-| 2.26 | **A butcher's table in every village; 32 boar and 40 deer on the big island; wolves with 64 health and a bite of 21** (Robin, 2026-12-28). | Built |
-| 2.19 | **Salt**: the boar stew and the smoked fish ask for one each; the karve asked for 8; the faering asks for none (2026-12-30). | Built (not cooked in the pane) |
-| 2.20 | **Roseroot** on the mountain's high ground only (E picks one), and **the roseroot drink** at any fire from 2 roseroot and 2 berries: 80 health at once. | Built (62 plants on the test world's mountain; the drink not cooked in the pane) |
-| 2.10 | **Quest marks**: `!` over Old Aslak until his story is told, over Hallveig when her quest can be had, `?` over the altar when you carry a wolf (Robin, 2026-12-28), `!` over Gamli until he has taught you and over Jorunn until you have traded. | Built (seen 2026-11-11: the `!` over Jorunn and over Old Aslak; Hallveig's and Gamli's by the same code, not looked at) |
-| 2.11 | **Rumours** from villagers (trolls gone north, and more from the lore). | Built (2026-11-11: every rumour of the lore that home water's folk may know is said by somebody, thirteen of them, a line a villager; the west's own and the truths wait for their chapters. One heard in the pane, Ulf's) |
-| 2.21 | **Clues steer you to the islands, subtly** (Robin, 2026-11-10): each villager of the big island has one of the lore's clues among his lines (flint, Almey's elm, the Old Man, wild flax, Saltvik, Gamli on Tangholm, Ulfar's place, roseroot); when he says it, the place gets a `?` on the map and the minimap, the newest one you have not been to, until you go there. | Built to the dealing of the lines (16 lines dealt to the villagers); **the saying and the mark not verified**: the pane was hidden and a talk could not be driven |
+| 2.1 | **Building a house** with B as a player would: pieces that fit the gap, the roof that closes, the wheel, the six of his own, F to take down, G to move a thing. Does it feel as good as Windrose? | Built |
+| 2.2 | **A floor on posts on a slope and by the water**, its height with Ctrl and the wheel; level into a bank. | Built (changed 2027-01-02) |
+| 2.3 | **Depth**: roofs that lean out, a wall pushed out or in, panels, round posts, a shade for each part. | Built (Robin, 2026-12-31: "Yeah this looks so much better") |
+| 2.4 | **A fire indoors**: the smoke hole or the chimney comes by itself, lit windows, worn grass before the door. | Built |
+| 2.5 | **Decorations**, fourteen tiles, and what stands and hangs on a wall. | Built |
+| 2.6 | **Rested**: a bed under a roof by a fire; longer for each category of decoration in the room. With food and Rested a normal challenge, without either a disadvantage? | Built |
+| 2.7 | **The bed's three choices**: sleep till morning, wait till night, rest. | Built |
+| 2.8 | **Styr, the butcher**: a beast brought to his table, a day's wait, much more than from the field; his own chest; his quests that better his table. Is a day right, is the yield right? | Built |
+| 2.9 | **Arnor, the smith** at his home: what he asks and what it opens. | Built |
+| 2.10 | **The craftsmen's quests** in a row of their own in the tracker, one at a time from each. | Built; waits for W3 |
+| 2.11 | **A pier, a slip, the boat on it** on his own beach. | Built |
+| 2.12 | **A butcher's table, a loom, an altar of his own.** | Built |
 
-## 3. The islands round
+## 3. What chapter 1 adds
 
 | # | What to try | State |
 | --- | --- | --- |
-| 3.1 | **Small unguarded villages that differ** from island to island. | Built by the generator; not looked at for chapter 1 |
-| 3.2 | **Three islands with a reason** (Robin, 2026-11-10): the fisherman's island (Tangholm, Gamli's hut), the trading hamlet (Saltvik, Jorunn), the elm island (Almey). | Built: the islands, their names on the map, the places and the two people (`tests/isles.js`; seen in the pane: Ulfarstad). Jorunn's barter is 2.16 |
-| 3.6 | **Flint on the beaches of the islands round**, never on the big island, the starter island or Saltvik's own beach: a nodule gives one flint. | Built (`tests/isles.js`; picked up in the pane) |
-| 3.7 | **The elm island** (Almey): elm for the better bow and elm pieces (2.22, 2.23). **The Old Man** (Robin, 2026-11-10): a named old bear on one island round (the ruin's), weakened by age and still a miniboss (132 health, 55 a blow, slower), optional, dead for good once killed; in Colin, AD's own old look (grey muzzle, scars, a torn ear). Butchered, he gives 6 meat, 4 leather and **two halves of his pelt**: one makes **the Bear Cape, the best of chapter 1** (armor 1.8 against wolf skin's 1.4; a pelt, 2 leather and a sinew at a bench), the other **the Bear rug** (it counts twice for comfort). **His rune, Bear strength** (Robin, 2026-11-10): into your library when he dies; bound at an altar, what you carry on your shoulders does not slow you (two beasts at once is its third tier, not built). | Built (seen 2026-11-11: the Old Man in his old look, the Bear Cape on the hero, the rug on a floor; his blow 40 since the same day, Robin's yes, it was 55; the rune by the rune test only) |
-| 3.3 | **Places to want to build a home on**, each a little different so some are interesting to build at: a land feature (a spring, a sheltered bay, a wide meadow, a hill with a view), more of one resource, or an old ruin, mixed by the generator; wild flax and the old pines among them. | Built (the bay, the hill with its cairn, the mound, the wide meadow, the spring, more of one resource: all in since 2026-11-10; the list said Not built by mistake. The meadow island seen 2026-11-11; the others by `tests/isles.js`) |
-| 3.4 | **The mountain** (Robin, 2026-11-10): the wolves' cave; **the lookout cairn shows the islands round on the map** (they fade in the next time it opens); **roseroot** only up there (2.20). | Built (the lookout by stepping the game) |
-| 3.5 | **The glimpses of chapter 2** (Robin, 2026-11-10): **Eadric the copper-man** at Saltvik one day in three, with words of the south and nothing to swap; **the raided ruin** Ulfarstad with two things seen in it and what villagers say of it afterwards; the troll traces; rumours from villagers (2.21). | Built (seen 2026-11-11: Eadric at Saltvik with his pack and his line; the ruin's first line at Ulfarstad; a villager's line of the Old Man after his death) |
+| 3.1 | **Flint** on the beaches round, never on the big island: axe, pick, knife, sword, spear, arrows. | Built |
+| 3.2 | **The spear and the throwing axe**: thrown, lying where they fell, taken up again. | Built |
+| 3.3 | **The knives' pace and the sword's**: the sword half as often, each blow worth two. | Built; waits for W1 |
+| 3.4 | **The torch in the shield's hand**; its bash sets fire. | Built |
+| 3.5 | **Wolf-skin** cloak, hood and lined tunic; leather gear at 4 leather a piece. | Built |
+| 3.6 | **Something rare in a beast**: a green frame, the tusk dagger. | Built |
+| 3.7 | **Dishes**: one learnt at an island's pot and one from a quest there; one meal and one drink at a time. | Built |
+| 3.8 | **Fishing with Gamli** on Tangholm: one press casts, the rod's bend tells, no gauge; at dusk when the wind lies down; Long Gudrun. Relaxing and fun? | Built |
+| 3.9 | **Barter with Jorunn** at Saltvik: flint, pelts and leather for salt and the loom's parts; sailcloth woven of wild flax. | Built |
+| 3.10 | **Old pines**: a flint axe bites; one big log, carried. | Built |
+| 3.11 | **Elm** on its island: the better bow, elm pieces. | Built |
+| 3.12 | **The Old Man** in the flax fields: very hard and optional; his cape, and Bear strength. | Built |
+| 3.13 | **The mountain**: the winding path, the cairn that shows the big island on the map, roseroot and its drink, the cloud some mornings. | Built |
+| 3.14 | **The high place of each island**: the island shown on the map and no more; a few things that draw the eye to other islands. | Built |
+| 3.15 | **The runes' flap** (Tab): three active, one sentence each. | Built |
+| 3.16 | **Achievements** in five categories, all shown, each giving something real. | Built; the book waits for W9 |
+| 3.17 | **Winter**: the sea that carries, thin ice that creaks and gives way, ice fishing. | Built |
+| 3.18 | **The open sea**: shadows in the deep, porpoises, skerries, a boat that passes. Alive without being in the way? | Built |
 
-## 4. The six areas, for what chapter 1 shows
+## 4. The quests
 
 | # | What to try | State |
 | --- | --- | --- |
-| 4.1 | **Models and art**: wolves, villagers and their clothes, Old Aslak, Hallveig, Gamli, the cave's pieces, the altar. | Built |
-| 4.2 | **Combat**: a pack of three or four; the spear; the cudgel; the torch. | Built |
-| 4.3 | **Menus and crafting**: Old Aslak's board, the pot, the shipyard panel, the rune screen. | Built |
-| 4.4 | **The interface**: the quests in the book, the season dial, the map of several islands. | Built |
-| 4.5 | **Music, sound and effects**: night and danger music on the big island, the cave, the blót, fishing, the boat under sail. | Built (the blót's sounds and the fishing picks not yet judged by ear) |
-| 4.6 | **The day and night**: night with wolves, the torch's light, dusk at the blót. | Built |
-| 4.7 | **Villagers with things to do** (Robin, 2026-11-10: "some hang around in communion areas, some do some work and so on. So that it feels more alive"): workers, idlers and rovers by name; the fire to stand round, the well to talk at, the food table, the trough, the field, the stones, the shore, gathering outside and carrying it home; everybody drawn to the fire and the seats in the evening; two with nothing to do turn to each other; children run about the green. | Built (a village simulated two minutes in the pane and looked at: a knot at the fire, one at the well, one at the table, two talking by a fence; about half are walking at any moment) |
+| 4.1 | **The tree**: few show at a time (two at the most call in a village), one follows on another, what leads off an island comes when that island's are done. | Built; waits for W4 |
+| 4.2 | **The small counted ones** ("hunt 3 boars") with rewards that make sense. | Built; waits for W4 |
+| 4.3 | **Track** in the log, the quest at the right, the ground washed in gold on both maps; the newest tracked by itself. | Built; waits for W3 |
+| 4.4 | **! and ?** over people and on the maps: one ! for a village far off. | Built; waits for W3 |
+| 4.5 | **The log**, as classic World of Warcraft's. | Built; waits for W3 |
 
-## 5. The foundations
+## 5. The islands and their people
 
 | # | What to try | State |
 | --- | --- | --- |
-| 5.1 | **Save and load** across what chapter 1 adds. | Built (a save after the stone, the loom, the swaps and the flint arrows, loaded again: all as saved; `tools/visual/play1.js` `saveLoad`, `afterLoad`). Not at every step |
-| 5.2 | **No errors** after a full play. | Built for the second half (the scripted run of 2026-11-10: an empty error log) |
-| 5.3 | **The frame rate** in a village and at sea. | Not measured (the pane ran in the background); the game's own work was 10 ms a frame aboard the karve; 337 MB of decoded sheets |
-| 5.4 | **No leaks of chapter 2**: no trolls, copper, raids, soldiers, hird or silver in home water; **no jarl** (Robin, 2026-11-10: the seat is out of home water); a claim stone shows no Muster while there is no hird. | Built (the rest not gone through) |
-| 5.5 | **A scripted playthrough of the whole chapter**: `tools/visual/play0.js` to the blót, `tools/visual/play1.js` from flint to the sail out (seventeen steps; what each step is given, not earned, it says). | Built (both halves; the second run clean on 2026-11-10). Old Aslak's quest, the wolf and the home in between are play0's and the earlier rounds' |
+| 5.1 | **A day in a village** (Dagnysnes or Brynjasmark): people on their errands, children, the name over whom he walks close to. Busy enough, too busy? | Built; their walk waits for W7 |
+| 5.2 | **The villages' houses**: no two alike, a green with something to gather at, as detailed as his own. | Built |
+| 5.3 | **The three islands with a reason**: Tangholm, Saltvik, the elm island. | Built |
+| 5.4 | **In the wild**: about one meeting in ten minutes on the big island. Quiet enough? | Built |
+| 5.5 | **The woods, the beaches, lakes and rivers**: a swim in a lake, the river by Torstensdal. Entrancing to walk in? | Built |
+| 5.6 | **Small life**: mice, birds, crabs, cats and dogs with owners. | Built |
+| 5.7 | **The glimpses of chapter 2**: Eadric the copper-man at Saltvik, the raided ruin, rumours. | Built; not looked at since the 2D game's were carried over |
+
+## 6. The six areas, for what chapter 1 shows
+
+| # | What to try | State |
+| --- | --- | --- |
+| 6.1 | **Models and art**: wolves, the bear, villagers and their clothes, Old Aslak, Hallveig, Gamli, the altar. | Built |
+| 6.2 | **Combat**: a pack, a man in the arena, the spear, the cudgel. | Built; waits for W1 |
+| 6.3 | **Menus**: Old Aslak's store, the pot, the yard's board, the bags hung on him. | Built |
+| 6.4 | **The interface**: the season's turn in the map's lettering, the map of several islands. | Built |
+| 6.5 | **Sound**: the cave, the blót, fishing, the boat under sail, the villages. | Built; heard by nobody |
+| 6.6 | **Day and night**: lit windows, the village of an evening, dusk at the blót. | Built |
+
+## 7. The foundations
+
+| # | What to try | State |
+| --- | --- | --- |
+| 7.1 | **Save and load** with a home built, a ship, quests open. | Built |
+| 7.2 | **A steady frame rate** in a village, in the thick wood, at sea (with the card free). | Built |
+| 7.3 | **Nothing of chapter 2** in home water: no trolls, copper, raids, silver or jarl. | Built |
+
+## 8. Beside the chapter
+
+| # | What to try | State |
+| --- | --- | --- |
+| 8.1 | **A new world**: "A new world" where a game is begun, a seed or "Any". Another place, good names, villages that differ? | Built |
+| 8.2 | **The building ground** on the start screen: every piece free. | Built |
+| 8.3 | **N**: a report spoken in the game. | Built |
 
 ## What changed (newest first)
 
-- 2026-11-24, night: **the blot's art is in** (1.9, 4.1): Hallveig's own look, the rite's clips with the horn, torch, bowl, twigs and ring, the ve posts, the great kettle and the folk's ale and bread, the wolf laid on the stone; a kettle with its dish on each village's cooking hearth (2.3). A white screen left by the scene's bolt is fixed.
-- 2026-11-24, evening: **Robin's third questionnaire on chapter 1** (so the way out uses more of the chapter): the karve also asks for **ten fish** (provisions; 1.13, 2.4); Old Aslak teaches the sail only to a man with **a home: a claim stone and, on its ground, a roofed sleeping place with a fire** (1.10, 1.13, 1.15); the mountain and the Old Man stay optional; Old Aslak alone asks. His two new lines are placeholders of mine.
-- 2026-11-24: **a day of work without Robin** (his list of that day). The sea: shadows of great things under the boat and the ice, porpoises, geese, things adrift (`docs/state-2d/game.md`, "The deep"). Villages: the infield of strips and hay meadows with Colin, AD's ground pictures, no back lane, the inside cleared, guardian oaks, Gamli's place named Tangholm (`docs/state-2d/world.md`). Ice fishing. A second pass through the unplayed parts (2.4, 2.13, 2.14, 2.19, 2.20, 2.24, 2.6 now run in the pane). Every item that shows a village or the sea is for Robin's look again; an older save is dropped (`Village.VERSION` 9).
-- 2026-11-15, later: **the villages reworked on Robin's word**: no fence or wall round an ordinary place, every door to the south, fewer people who spread out, flowerbeds and small kitchen plots (`docs/state-2d/world.md`, pictures in `docs/pictures/villages/`). Every item that shows a village is for Robin's look again. An older save is dropped (`Village.VERSION` 7). The cave's mouth no longer takes you in from the mountain above it.
-- 2026-11-15, late: **Robin's second questionnaire**: the sail lesson also waits for a claim stone of yours (1.13, 1.15); the Old Man's place is among the flax nearest the big island, his round wider, and he comes to you in his fields (3.7). The blót gate, the islands and the rowing are left.
-- 2026-11-15, night: **the chapter played again under the new rules** (`docs/chapter-1-goals.md`, "The second run"): the ship sailed on day 3 at 21:41, 60 minutes awake, the same hour as before. Fixed in the run: E by the fire's bench reaches Old Aslak before a plain elder who sits nearer (1.3); Hallveig's first words when the wolf already lies on her stones (1.7).
-- 2026-11-15, later: **lore handoff 31** (Alistair, LD): Old Aslak's own words for why the sail waits and for when the blót is held, in place of my placeholders (1.13); the flax clue's second line now names the island the flax grows on, and its ? on the maps is that island (2.21).
-- 2026-11-15: **Robin's eight answers to the played run's questions, built** (`docs/chapter-1-goals.md`): the sail lesson waits for the village's blót (1.13, 1.9); the old pines on one island and the flax on another, neither on the island nearest the landing, two old pines at the mountain's foot (2.17, 2.18, 3.3, 3.7); the Old Man at pace 60 with a quicker blow (3.7); a butcher's table of your own (2.24); a dearer ship with rope and salt (1.13); Old Aslak's village the nearest place to the landing (1.1, 1.2); a villager's clue as his first words (2.21). Older saves are dropped (`Village.VERSION` 6).
-- 2026-11-14, evening: **lore handoff 30** (Alistair, LD, after the played run): two greeting pairs replaced (Arnor's boat for the raft, Hallveig's blót for the troll in the hill cave); home water's merchants say why their stalls are bare and that Old Aslak lives at Brynjasstad (`line.folk.merchant-home`, wired in `cluesMake`). Seen in the pane: all five of Dagnysnes' merchants.
-- 2026-11-14: **the chapter played from its own start to the sail out, then on to the blót and Arnor's arrival** (Robin's ask; `docs/chapter-1-goals.md`: the goals and subgoals, what each cost, sixteen findings, eight questions). The ship sailed on day 4, about an hour of game time; the blót came on day 7. Fixed in the run: a wolf could not be carried out of the cave (1.5, 1.8), a fall before you have a bed on the big island left the boat across the sea, the first summer was six days on a new game (2.7), two villagers had an empty line. Not played: Gamli and fishing, the elm island, the lookout and roseroot, the dishes, wolf-skin gear worn, your own altar.
-- 2026-11-11: **a looking pass in the pane, and what it found** (Robin: "Do all of them"). Seen: Jorunn's swaps, Eadric, the ruin's line, the quest marks, the claim stone carved, filled and raised, the Old Man, the cape and rug, a lake by day and by night, two logs towed behind the rowboat. Fixed: Jorunn's line lay half under her board (set narrow between the bag and the board while both are open); her three salt rows all said "Salt" (now "Salt: flint", "Salt: a pelt", "Salt: leather") and the button says Swap; the crafting list's `new` is the red mark alone, so names are no longer cut (Robin's yes; it touches chapter 0's board); a claim stone says its name alone while there is no hirdman; a lake's night met the grass in steps (the edge of the night's water is soft now); two villagers of one name in a hamlet (the next free name of the list); the Old Man's blow 40; damp earth round a village's well; the lore's seven unused rumours given to villagers; the hero's kit no longer loads trousers, tunic and shoes nobody wears (217 MB of sheets decoded down to 167). `tools/visual/play1.js` steps whole frames where things are picked up (drops move only in a frame) and the debug hook `kick()` restarts a driven page's loop.
-- 2026-11-10: Colin, AD's Eadric (his own look at Saltvik), a plank bridge on every river and the ford's stones as pictures: in the game, seen in the pane.
-- 2026-11-10, Robin: "Do all of them". Built: Old Aslak's two clues (the old pines' island gets its `?`), Arnor's loom line, a whisper of chapter 2 among every grown villager's lines in home water, the steading mended (1.16); on the water a ford of stepping stones on every river, a spring on a home island, tall grass at the lakes' edges, the marks at half by night, a pair of ducks on a river, salmon in rivers; no lake on the hamlet's or the ruin's island (a lake had pushed Saltvik onto the elm island: found by the scripted run, now checked by `tests/isles.js`). The scripted run again: clean to the sail out, the ship's price unchanged.
-- 2026-11-10: the scripted run of the second half (`play1.js`), the balance (`docs/chapter-1-balance.md`: the ship 12 timber and 4 bolts, the loom's parts 8 flint and 3 pelts, a few old pines at the mountain's foot), the foundations; found by the run and fixed: village furniture taken for logs (the flag `big`), four bears on the mountain.
-- 2026-11-10: lore handoff 28: the quest A boat for deep water wired; the rune's card is the lore's.
-- 2026-11-10: Robin: the chapter ends with the new boat sailed out to deeper water; Bear strength; no jarl. Built: the rune, Eadric, the ruin's lines, Jorunn's other lines, what folk say after the Old Man.
-- 2026-11-10: step 6 built but for the rune: the Old Man's own look, his pelt, the Bear Cape and the Bear rug.
-- 2026-11-10: step 7 built (roseroot, the drink, the lookout) and step 8's core (clues that mark the map, quest marks over the other quest-givers).
-- 2026-11-10: step 5 built: wolf's blood, the claim stone's three acts and its name, wolf-skin gear.
-- 2026-11-10: step 4 built: Jorunn's swaps, salt, the loom and sailcloth, the sail ship's price.
-- 2026-11-10: step 3, second half: log and elm pieces on the Building board, elm wood and the elm bow.
-- 2026-11-10: step 3, first half: the old pine's big log (flint axe, shoulder, split into timber, tow).
-- 2026-11-10: step 2 built: flint is a thing of its own; the first tools are now stone (they were called flint); flint tools, weapons and arrows. The elm and the old pine draw as Colin, AD's trees.
-- 2026-11-10: step 1's second half built: Saltvik with Jorunn, Tangholm with Gamli, the ruin Ulfarstad, the names on the map, the Old Man; no jarl's seat in home water (D47). Robin: villagers with things to do (4.7).
-- 2026-11-10: step 1's first half built: every island round has its role, flint on its beaches, flax on three or more, old pines on two and at the mountain's foot, elms on the elm island (`tests/isles.js`, ten seeds). Robin: clues that leave a question mark on the map (2.21).
-- 2026-11-10: Robin on the bear: no island of its own, a named old bear as a miniboss, the best cape of the chapter and a rune (D46).
-- 2026-11-10: Robin's second round: the healing herb, three wolf-skin pieces, the hamlet's swaps and the loom, wild flax, the big-log tree, the very hard bear, home sites that differ, flint arrows' numbers, the claim stone of stone and a wolf's blood in three steps.
-- 2026-11-10: Robin's questionnaire: three islands with a reason, the bear, flint gear and wolf-skin gear, flint on the outer beaches, barter, the lookout and a rare thing on the mountain, the claim stone, four glimpses; the end is being able to leave; no practice ground, no hirdman; seasons independent.
-- 2026-11-10: the list drafted from what is built and from `docs/chapters.md`.
+- 2027-01-02: the list made anew for 3D; every item Built, none Checked.

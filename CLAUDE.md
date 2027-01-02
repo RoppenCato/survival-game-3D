@@ -83,6 +83,7 @@ the south with its great city, the north with Skuggaby and the trolls, raids, ru
 - **The lists (Robin, 2026-11-10), all four kept current:** `docs/next-up.md` is the one page for "what's next"; `docs/decisions.md`
   every choice waiting for Robin, numbered, with my recommendation; each chapter's checklist (`docs/chapter-0-checklist.md`,
   `docs/chapter-1-checklist.md`); `docs/idea-bank.md` undecided ideas only. An answer leaves the decisions list.
+- **Nine parts are worked on first, with Robin, and then Robin goes through the chapters by hand** (Robin, 2027-01-02): fighting, gathering, the quest windows and map marks, some quests for fun, the timing of seasons and blót, the hero's and people's movements, the talk window, the book. `docs/work-first.md` has the words; the checklists mark what waits for which.
 - **Proposals waiting for Robin** say so at their top: `world-shape.md`, `build-plan-waters.md`, `raid-build-plan.md`,
   `settlements-plan.md`, `interiors-plan.md`, `combat-crowd.md`, `building-review.md`, `glimpses-chapter0.md`, `release-and-coop.md`, `pet.md`, `runes-rework.md`,
   `ice.md`, `chapter-1-goals.md`, `chapter-1-balance.md`, `inland-water.md`, `big-island-run.md`, `reasons-to-play.md`. Finished business is in

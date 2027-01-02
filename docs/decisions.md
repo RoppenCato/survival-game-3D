@@ -123,7 +123,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 ## From the 2D game: chapter 0
 
 These were asked about the 2D game. D5 rests with it; D1 and D8 come back when 3D reaches them.
-D2, D3, D4, D6 and D7 were answered by Robin on 2026-11-10 (`docs/chapter-0-checklist.md`, 4.1 to 4.3, and `CLAUDE.md`).
+D2, D3, D4, D6 and D7 were answered by Robin on 2026-11-10 (`docs/archive/chapter-0-checklist-2d.md`, 4.1 to 4.3, and `CLAUDE.md`).
 
 | # | The choice | Mine | Where it is written up |
 | --- | --- | --- | --- |

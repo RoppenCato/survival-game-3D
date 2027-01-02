@@ -255,7 +255,7 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 | Flint, elm, old pines and big logs, flax and the loom | Yes | Built |
 | The claim stone, a home of your own, Arnor coming over | Yes | Built |
 | The Old Man in the flax; his cape and rune | Yes | Built, and made tougher (480 health) |
-| The karve built in stages, the sail out | Yes | Built (from the keel to past the last island) |
+| The first ship built in stages, the sail out | Yes (a karve) | Built: a faering since 2026-12-30, the karve is chapter 2's |
 | Dishes learnt at a village's pot, mushrooms, angelica | Yes | Built |
 | The mountain: the lookout, roseroot and its drink | Yes | Built; 140 m high since 2026-12-28 with a path of 565 m, a cloud round it some mornings |
 | Lakes, rivers, springs, fords | Partly: lakes and rivers, no springs or fords found in the code | As the browser version |

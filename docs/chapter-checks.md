@@ -1,5 +1,8 @@
 # Finishing chapters: checks, the dev version and the alpha
 
+**In the 3D game (2027-01-02):** the rules below hold as they are. "I" is Angus, GD; there is no dev version or alpha yet, the game is played with `Play.bat`. The three checklists were made anew that day for what Robin tries by hand, and
+an item may say it waits for one of the nine parts to work on first (`docs/work-first.md`). What Robin finds is said in the chat or with N in the game.
+
 Robin's rules (2026-10-29 and 2026-10-30). The rest of this file is mine, and Robin accepted it on 2026-10-30 ("Set it up").
 
 > "I think we need to be better at finishing a chapter. [...] I think its best the basics are done right first."
